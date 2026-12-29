@@ -51,6 +51,8 @@ export type Context = {
 	Arriving: boolean?,
 
 	Gumdrops: boolean?,
+	--- The round of the Robo Bear Challenge that is being played
+	RoundRBC: number?,
 	IgnoreHeight: boolean?,
 	OneSprinkler: boolean?,
 	XFlame: boolean?,

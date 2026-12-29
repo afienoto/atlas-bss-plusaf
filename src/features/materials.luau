@@ -20,11 +20,17 @@ export type Material =
 	| "Purple Potion"
 	| "Super Smoothie"
 	| "Bloom Shaker"
+	| "Red Drive"
+	| "Blue Drive"
+	| "White Drive"
+	| "Glitched Drive"
 
-type MaterialData = {
+export type MaterialData = {
 	Name: Material,
 	DefaultInterval: number, --minutes
 	Seconds: number?, --seconds interval
+	--- Lasts for one round of the Robo Bear Challenge, and does nothing without one
+	Drive: boolean?,
 }
 
 const List: { MaterialData } = {
@@ -45,33 +51,69 @@ const List: { MaterialData } = {
 	{ Name = "Bloom Shaker", DefaultInterval = 3 },
 }
 
-const function EggType(name: Material): string
+--- What helps in a round of the Robo Bear Challenge. The game turns Cool Breeze off there, so no Snowflakes.
+const ListRBC: { MaterialData } = {
+	{ Name = "Red Drive", DefaultInterval = 5, Drive = true },
+	{ Name = "Blue Drive", DefaultInterval = 5, Drive = true },
+	{ Name = "White Drive", DefaultInterval = 5, Drive = true },
+	{ Name = "Glitched Drive", DefaultInterval = 5, Drive = true },
+}
+for _, material in List do
+	if material.Name ~= "Snowflake" then
+		table.insert(ListRBC, material)
+	end
+end
+
+const function EggType(name: string): string
 	return (string.gsub(name, " ", ""))
 end
 
-const function ConfigPrefix(name: Material): string
+const function ConfigPrefix(name: string): string
 	return "materials_" .. string.lower(EggType(name))
 end
 
-const materials = {}
-for i, material in List do
-	const prefix = ConfigPrefix(material.Name)
+const function ConfigPrefixRBC(name: string): string
+	return "rbc_materials_" .. string.lower(EggType(name))
+end
 
-	materials[i] = {
-		Name = material.Name,
-		EggType = EggType(material.Name),
-		Seconds = if material.Seconds then 1 else 60,
-		DefaultInterval = material.DefaultInterval,
+const function with_options(list: { MaterialData }, prefix_of: (string) -> string)
+	const materials = {}
+	for i, material in list do
+		const prefix = prefix_of(material.Name)
 
-		Enabled = prefix,
-		Interval = prefix .. "_interval",
-		UseAfterInterval = prefix .. "_after_interval",
+		materials[i] = {
+			Name = material.Name,
+			EggType = EggType(material.Name),
+			Seconds = if material.Seconds then 1 else 60,
+			DefaultInterval = material.DefaultInterval,
+			Drive = material.Drive == true,
 
-		StarSaw = prefix .. "_star_saw",
-		Pop = prefix .. "_pop",
-		Scorch = prefix .. "_scorch",
-		Gummy = prefix .. "_gummy",
-	}
+			Enabled = prefix,
+			Interval = prefix .. "_interval",
+			UseAfterInterval = prefix .. "_after_interval",
+			Keep = prefix .. "_keep",
+
+			StarSaw = prefix .. "_star_saw",
+			Pop = prefix .. "_pop",
+			Scorch = prefix .. "_scorch",
+			Gummy = prefix .. "_gummy",
+		}
+	end
+	return materials
+end
+
+const farm_materials = with_options(List, ConfigPrefix)
+const rbc_materials = with_options(ListRBC, ConfigPrefixRBC)
+
+--- The round a Drive was last used in. It is over with the round, so the time does not tell.
+const ROUND_SECONDS = 330
+const drives: { [string]: { Round: number, At: number }? } = {}
+
+const function wants_drive(name: string, round: number, amount: number, keep: unknown, now: number): boolean
+	const last = drives[name]
+	return amount > (if type(keep) == "number" then keep else 0)
+		and not (last and last.Round == round and now - last.At < ROUND_SECONDS)
+		and GetBuffInfo(name) == nil
 end
 
 const function has_item_buff(name: Material): boolean
@@ -91,6 +133,10 @@ type Options = {
 	Enzymes: boolean?,
 	Oil: boolean?,
 	StarSaw: boolean?,
+	--- The round of the Robo Bear Challenge that is being played
+	Round: number?,
+	--- Whether the materials chosen for the challenge are used instead of the others
+	RBC: boolean?,
 }
 
 const function Run(
@@ -102,18 +148,22 @@ const function Run(
 	const data = cache or Remotes.Cache()
 	const times = data.PlayerActiveTimes
 
-	const use_config = StateConfig.materials and not (options and options.Skip)
+	const round = if options then options.Round else nil
+	const rbc = round ~= nil and options ~= nil and options.RBC == true
+	const use_config = (StateConfig.materials or rbc) and not (options and options.Skip)
 	const has_star_saw = data.Abilities and data.Abilities["Star Saw"] ~= nil
 
 	const now = workspace:GetServerTimeNow()
 	local pop: boolean?, scorch: boolean?, gummy: boolean?
 
-	for _, material in materials do
-		if (data.Eggs[material.EggType] or 0) <= 0 then
+	for _, material in if rbc then rbc_materials else farm_materials do
+		const amount = data.Eggs[material.EggType] or 0
+		const name = material.Name
+		--Cool Breeze is off in a round
+		if amount <= 0 or round and name == "Snowflake" then
 			continue
 		end
 
-		const name = material.Name
 		const last = times[name]
 
 		const elapsed = if last then now - last else math.huge
@@ -129,7 +179,15 @@ const function Run(
 			use = options.Oil and elapsed > 600
 		end
 
-		if not use and use_config and StateConfig[material.Enabled] then
+		if material.Drive then
+			use = round ~= nil
+				and use_config
+				and StateConfig[material.Enabled] == true
+				and wants_drive(name, round, amount, StateConfig[material.Keep], now)
+			if use and round then
+				drives[name] = { Round = round, At = now }
+			end
+		elseif not use and use_config and StateConfig[material.Enabled] then
 			const saved = StateConfig[material.Interval]
 			const interval = if type(saved) == "number" then saved else material.DefaultInterval
 
@@ -177,7 +235,9 @@ end
 
 return {
 	List = List,
+	ListRBC = ListRBC,
 	EggType = EggType,
 	ConfigPrefix = ConfigPrefix,
+	ConfigPrefixRBC = ConfigPrefixRBC,
 	Run = Run,
 }

@@ -10,6 +10,8 @@ return {
 	Blooms = require("@s/ui_modals/blooms"),
 	Petals = require("@s/ui_modals/petals"),
 	Lobs = require("@s/ui_modals/lobs"),
+	RBCUpgrades = require("@s/ui_modals/rbc_upgrades"),
+	RBCBees = require("@s/ui_modals/rbc_bees"),
 
 	Schemas = {
 		require("@s/ui_modals/schema/duped_tokens"),
@@ -20,5 +22,8 @@ return {
 		require("@s/ui_modals/schema/blooms"),
 		require("@s/ui_modals/schema/petals"),
 		require("@s/ui_modals/schema/lobs"),
+		require("@s/ui_modals/schema/rbc_materials"),
+		require("@s/ui_modals/schema/rbc_upgrades"),
+		require("@s/ui_modals/schema/rbc_bees"),
 	},
 }

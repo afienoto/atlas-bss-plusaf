@@ -68,7 +68,19 @@ return function(library: Types.UI)
 	end)
 
 	OnChange("materials_open", function()
-		Modals.Materials(library)
+		Modals.Materials.Farm(library)
+	end)
+
+	OnChange("rbc_materials_open", function()
+		Modals.Materials.RBC(library)
+	end)
+
+	OnChange("rbc_beepriority_open", function()
+		Modals.RBCBees(library)
+	end)
+
+	OnChange("rbc_upgrades_open", function()
+		Modals.RBCUpgrades(library)
 	end)
 
 	OnChange("sticker_stacker_open", function()

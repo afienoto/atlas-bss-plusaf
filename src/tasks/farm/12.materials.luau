@@ -6,13 +6,17 @@ const Config = require("@s/core/config")
 const StateConfig = Config.State
 
 Manager.Add("materials", function(context)
-	if not StateConfig.materials and not context.Gumdrops then
+	const round = context.RoundRBC
+	const rbc = round ~= nil and StateConfig.rbc_materials and round >= StateConfig.rbc_materials_min
+	if not StateConfig.materials and not context.Gumdrops and not rbc then
 		Manager.EnabledTasks.materials = nil
 		return true
 	end
 
 	return Materials(context, {
 		Gumdrops = context.Gumdrops,
+		Round = round,
+		RBC = rbc,
 	})
 end, true, { "IgnoreMats" })
 

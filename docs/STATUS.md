@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.22`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.23`.
 
 ## Ce este verificat
 
@@ -38,6 +38,8 @@ Cauze găsite și reparate în plus.5:
 
 De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Report For Help*.
 
+După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor).
+
 De încercat, în ordinea asta:
 
 0. *Home > Boost*: nivelul *Easy*, apoi *Start Boost* de două ori. De urmărit în consolă (filtrul *Boost*): golirea sacului, boosterul, „The field is ready”, ce folosește și raportul de la final. Abia apoi *Medium* și *Max*.
@@ -45,6 +47,7 @@ De încercat, în ordinea asta:
 0. *Hive > Hive Combos*: lista de sugestii, *What They Give* și harta stupului. De comparat harta cu stupul din joc (rândul 1 e jos). *Build This Combo* consumă Slot Swappers.
 0. *Farming > Instant Convert* cu *Micro Converter*: la sac plin folosește unul în câmp și rămâne acolo. Dacă sacul nu se golește în 6 secunde, scrie în consolă și merge la stup.
 0. *Home > Farming Check*: după 5 minute de farmat dă sfaturi. *Copy Farming Check* e textul cel mai util de trimis.
+0. *RBC*: *Buy Custom Upgrades* pornit; de urmărit ce upgrade-uri cumpără. *Auto Use Materials* cu *Red Drive*: unul pe rundă, din runda 10, și rămân 5.
 1. *Settings > Run Self Check*, apoi *Copy Errors*.
 2. Tabul *Hive*: datele se potrivesc cu stupul. Apoi *Set Up For A Red Hive* și *Undo Setup*.
 3. Farm pe un câmp roșu cu *Farm Precise*: ordinea țintelor.
@@ -132,10 +135,13 @@ De încercat, în ordinea asta:
 - Umblat în meniu (plus.22): `lune run tests/boot.luau world 30 1 chaos` schimbă opțiuni, câmpul, Start/Stop și boostul la întâmplare. 24 de jocuri, 3.032 de schimbări pe 567 de opțiuni: nicio eroare, iar după ce totul e pus la loc revine de fiecare dată la 93% din timp în câmp.
 - `WORLD_FPS`, `WORLD_SPEED` și `WORLD_STAR=0` schimbă telefonul și stupul din simulare. Între 5 și 20 FPS, Precision rămâne la x9,3–9,6. Fără Scorching Star: 68–75% din timp în câmp, restul e drum la stup și conversie.
 - Viteza se măsoară cu vectori nativi, ca în `tests/pathfinding.luau`. Vectorii din `boot.luau` sunt tabele și fac căutarea unui drum să pară de zeci de ori mai lentă: 5–50 ms, față de 1,3 ms în realitate. Indexul punctelor hărții: 46 → 18 ms, mutat la încărcare.
+- RBC (plus.23): valoarea unui upgrade se calculează din datele jocului (`RBCUpgrades.BuffMods`), pe nivelul următor și pe Cog cheltuit. Cât polen vine din flăcări, albine sau unealtă și cât contează criticele (0,6 la roșu) sunt estimări, în `TAG_SHARES` și `CRITICAL_SHARES` din `src/features/rbc.luau`. Pentru roșu ies primele: Overfit: Red, Wifi, Respec: Blue/White, Bruteforce; Normalize e la coadă, pentru că anulează criticele.
+- În joc, `RBCDisable` oprește în runde: Cool Breeze (Snowflake), Conversion Boost, conversia și capacitatea de câmp. Boostul de câmp, băuturile și Drive-urile merg.
+- Limita *Keep* de 5 la Drive-uri vine de la Glitched Drive, care cere câte 5 din fiecare culoare.
 
 ## Ce urmează
 
 1. Reparat ce apare în *Copy Errors* din joc.
-2. Restul din `src/utils/constants/unfinished.luau`: graficul și panoul web, *Anonymous Mode*, fundalul ferestrei, materialele separate pentru RBC.
+2. Restul din `src/utils/constants/unfinished.luau`: graficul și panoul web, *Anonymous Mode*, fundalul ferestrei, *Auto Delete Beequips*, *Stop Farming Degraded Loot*.
 3. De confirmat în joc cumpărarea de Treats: scriptul merge la Treat Shop, dar nu se vede în cod ce verifică serverul.
 4. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.

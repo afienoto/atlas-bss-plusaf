@@ -39,7 +39,10 @@ return UI.Tab("RBC", "rbxassetid://113324128574355", {
 		UI.Slider("Maximum Rerolls (Bees)", "rbc_reroll_bees_max", 0, 5, 2),
 		UI.Switch("Kill Gold Cogmowers", "rbc_gold_cog", true),
 		UI.Slider("Maximum Round (Gold Cog)", "rbc_gold_cog_max", 1, 22, 6),
-		UI.Switch("Auto Use Materials", "rbc_materials", false),
+		UI.Switch("Auto Use Materials", "rbc_materials", false, {
+			Tooltip = "Uses the materials and Drives you choose below in every round, instead of those of the Farming tab",
+		}),
+		UI.Slider("Minimum Round (Materials)", "rbc_materials_min", 1, 25, 10),
 		UI.Button("Configure Materials (RBC)", "rbc_materials_open"),
 		UI.Button("Configure Bee Priority", "rbc_beepriority_open"),
 	}, { Enabled = true }),

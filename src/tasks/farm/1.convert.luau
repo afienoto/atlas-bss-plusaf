@@ -19,6 +19,7 @@ const Items = require("@s/listeners/state").Items
 const WreathReady = require("@s/tasks/main/25.wreath").Ready
 const Toys = require("@s/features/toys")
 const ChooseInstant = require("@s/features/instant_core").Choose
+const RoundOf = require("@s/features/rbc").RoundOf
 
 const State = require("@s/state")
 const Context = State.Context
@@ -113,7 +114,9 @@ const function try_field_converter(
 
 	const eggs = cache.Eggs
 
+	--the game turns Cool Breeze off in a round of the Robo Bear Challenge
 	const snowflake = StateConfig.convert_snowflake
+		and not RoundOf(cache)
 		and bag_percentage >= StateConfig.convert_snowflake_at
 		and (eggs.Snowflake or 0) > 0
 		and (not times["Snowflake"] or now - times["Snowflake"] > 3)
@@ -497,7 +500,11 @@ Manager.Add("convert", function(context, rbc: boolean?)
 			const times = cache.PlayerActiveTimes
 			const now = workspace:GetServerTimeNow()
 
-			if (cache.Eggs.Snowflake or 0) > 0 and (not times["Snowflake"] or now - times["Snowflake"] > 3) then
+			if
+				(cache.Eggs.Snowflake or 0) > 0
+				and not RoundOf(cache)
+				and (not times["Snowflake"] or now - times["Snowflake"] > 3)
+			then
 				Remotes.Event.PlayerActivesCommand({ Name = "Snowflake" })
 				times["Snowflake"] = now
 			end

@@ -11,11 +11,6 @@ return {
 	planters_rewards_print_timers = true,
 	planters_rewards_swirled = true,
 	planters_rewards_swirled_p = true,
-	-- RBC
-	rbc_beepriority_open = true,
-	rbc_materials = true,
-	rbc_materials_open = true,
-	rbc_upgrades_open = true,
 	-- Settings
 	anonymous = true,
 	window_background = true,

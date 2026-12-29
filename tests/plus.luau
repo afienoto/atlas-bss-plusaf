@@ -186,6 +186,120 @@ do
 	assert(core.ChooseBee(picks, "Blue", get_bee, function(option)
 		return if option[1] == 1 then 1 else 0
 	end) == 1, "a combo decides between bees of equal color")
+
+	-- what the player chose comes first, a Digital Bee even before that
+	local types = { "Tabby", "Basic", "Spicy" }
+	local wishes = { Tabby = 9 }
+	local function get_typed(option)
+		return { Type = types[option[1]], Lvl = bees[option[1]].Lvl }, ({ "White", "White", "Red" })[option[1]]
+	end
+	local function wish(name)
+		return wishes[name] or core.AUTOMATIC
+	end
+	assert(core.ChooseBee(picks, "Red", get_typed, nil, wish) == 1, "the chosen bee beats the right color")
+	wishes = { Spicy = 0 }
+	assert(core.ChooseBee(picks, "Red", get_typed, nil, wish) == 2, "0 is the last choice")
+	wishes = { Tabby = 0, Basic = 0, Spicy = 0 }
+	assert(core.ChooseBee(picks, "Red", get_typed, nil, wish) == 3, "one has to be taken anyway")
+	types[2] = "Digital"
+	assert(select(2, core.ChooseBee(picks, "Red", get_typed, nil, wish)) == true)
+
+	-- Upgrades
+	local function pollen(value, params, max)
+		return { Type = "PollenBonus", Op = "Mul", MinValue = value, MaxValue = max, Params = params }
+	end
+	local function zones(...)
+		local mods = {}
+		for _, zone in { ... } do
+			table.insert(mods, pollen(1.3, { Zone = zone }))
+		end
+		return { MaxStacks = 10, BuffMods = mods }
+	end
+	local upgrades = {
+		Plain = { MaxStacks = 100, BuffMods = { pollen(1.05, nil, 6) } },
+		RedColor = { MaxStacks = 10, BuffMods = { pollen(1.25, { Color = "Red" }, 4) } },
+		RedTag = {
+			MaxStacks = 1,
+			BuffMods = { { Type = "PollenBonus", Op = "Mul", Value = 1.25, Params = { Tag = "Red" } } },
+		},
+		BlueTag = {
+			MaxStacks = 1,
+			BuffMods = { { Type = "PollenBonus", Op = "Mul", Value = 1.25, Params = { Tag = "Blue" } } },
+		},
+		Start = zones("Sunflower", "Dandelion", "Mushroom", "Blue Flower"),
+		Late = zones("Pepper", "Coconut", "Stump", "Mountain"),
+		NoCrits = {
+			MaxStacks = 1,
+			BuffMods = {
+				{ Type = "PollenBonus", Op = "Mul", Value = 2 },
+				{ Type = "CriticalChance", Op = "Mul", Value = 0 },
+			},
+		},
+		Income = { MaxStacks = 3, BuffMods = { { Type = "CogsPerRound", Op = "Add", MinValue = 2, MaxValue = 6 } } },
+	}
+	local function zone_share(zone)
+		return if zone == "Pepper" then 0.5 else 0.04
+	end
+	local function worth(name, level, preset, round)
+		return core.UpgradeWorth(upgrades[name], level or 0, preset or "Red", round or 10, zone_share)
+	end
+	local function near(a, b)
+		return math.abs(a - b) < 0.001
+	end
+	assert(near(worth("RedColor"), 0.25) and near(worth("RedTag"), 0.25), "a color can be a tag")
+	assert(near(worth("BlueTag"), 0) and near(worth("BlueTag", 0, "Blue"), 0.25), "the wrong color is worth nothing")
+	assert(worth("Start") < worth("Plain"), "four fields one is rarely in are not four bonuses")
+	assert(worth("Late") > worth("Plain"), "the own field counts")
+	assert(near(worth("Plain", 1), 1.1 / 1.05 - 1), "the next level is worth what it adds")
+	assert(worth("NoCrits") < 0 and worth("NoCrits", 0, "Blue") > 0, "red hives need their critical hits")
+	assert(worth("Income", 0, "Red", 2) > worth("Income", 0, "Red", 20), "Cogs are worth more early")
+
+	local config = { rbc_upgrades = true, rbc_preset = "Red", rbc_homepage_min = 1 }
+	local offered = { { "Plain", 7 }, { "RedColor", 7 }, { "BlueTag", 15 }, "None", { "NoCrits", 12 } }
+	local function buy(cogs, active)
+		return core.ChooseUpgrade(
+			offered,
+			{ Round = 10, ActiveUpgrades = active },
+			cogs,
+			config,
+			upgrades,
+			wish,
+			zone_share
+		)
+	end
+	wishes = {}
+	assert(buy(50) == 2 and buy(6) == nil)
+	assert(buy(50, { { "RedColor", 10 } }) == 1, "one with every level is not for sale")
+	wishes = { NoCrits = 8 }
+	assert(buy(50) == 5, "bought because the player wants it, although it looks bad")
+	assert(buy(11) == 2, "too expensive")
+	wishes = { RedColor = 0 }
+	assert(buy(50) == 1, "0 is never bought")
+	wishes = { RedColor = 1 }
+	assert(buy(50) == 1, "less than 5 comes after the others")
+	wishes = { NoCrits = 8 }
+	config.rbc_upgrades = false
+	assert(buy(50) == nil, "nothing without the switch")
+	config.rbc_cog_upgrades = true
+	table.insert(offered, { "Income", 6 })
+	assert(buy(50) == 6)
+end
+
+-- The lists of upgrades and bees: every option once
+do
+	for _, path in { "src/utils/constants/rbc_upgrades.luau", "src/utils/constants/bees.luau" } do
+		local list = load(path)
+		local seen, count = {}, 0
+		for _, group in list.Groups do
+			for _, name in group.Names do
+				local id = list.Id(name)
+				assert(not seen[id] and id:match("^rbc_%l+_[%w_]+$"), `{name}: {id}`)
+				seen[id] = true
+				count += 1
+			end
+		end
+		assert(count == (if path:find("bees", 1, true) then 45 else 73), `{path} has {count}`)
+	end
 end
 
 -- Field boosts

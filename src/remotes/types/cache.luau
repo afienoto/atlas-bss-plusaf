@@ -38,17 +38,20 @@ export type RBCChallenge = {
 	ActiveBees: { [string | number]: { [string | number]: any } }?,
 }
 
+export type RBCUpgradeMod = {
+	read Type: string,
+	read Op: string?,
+	read Value: number?,
+	read MinValue: number?,
+	read MaxValue: number?,
+	read Params: { read Color: string?, read Tag: string?, read Zone: string? }?,
+}
+
 export type RBCUpgrade = {
+	read Rarity: string?,
+	read Description: string?,
 	read MaxStacks: number?,
-	read BuffMods: {
-		{
-			read Type: string,
-			read Op: string?,
-			read Value: number?,
-			read MinValue: number?,
-			read Params: { read Color: string?, read Tag: string? }?,
-		}
-	}?,
+	read BuffMods: { RBCUpgradeMod }?,
 }
 
 export type BeeFile = {

@@ -1186,6 +1186,26 @@ if MODE == "leftovers" then
 			report("rbc stacker", `round {case[1]}, {case[2]} seconds in: {activated}, {table.concat(sent, ", ")}`)
 		end
 	end
+	--a round that is played tells the materials which one it is, and turns them on
+	local unlocked = import("@s/movement/field").FieldNames
+	local rose_before = unlocked["Rose Field"]
+	unlocked["Rose Field"] = true
+	challenge.ActiveQuest.Tasks[1].Zone = "Rose Field"
+	Config.State.rbc_stacker, Config.State.materials = false, false
+	Config.State.rbc_materials, Config.State.rbc_materials_min = true, 10
+	for _, case in { { 5, false }, { 12, true } } do
+		challenge.Round = case[1]
+		RBC.State.Phase, RBC.State.Answer, RBC.State.Starting = nil, nil, nil
+		RBC.State.RoundStartedAt = clock + 5000
+		Manager.EnabledTasks.materials = nil
+		run_task("rbc")
+		local enabled = Manager.EnabledTasks.materials == true
+		if enabled ~= case[2] or State.Context.RoundRBC ~= case[1] then
+			report("rbc materials", `round {case[1]}: {enabled}, the round is {State.Context.RoundRBC}`)
+		end
+	end
+	Config.State.materials = true
+	unlocked["Rose Field"] = rose_before
 	stack.Next, RBC.Active, RBC.Running, RBC.QuestDone = real_next, real_active, real_running, real_done
 	rawset(State.Root, "Position", stack_root)
 
@@ -1778,6 +1798,101 @@ if MODE == "leftovers" then
 		toys_api.DoToy, toys_api.GetCooldown = do_toy, cooldown_of
 		import("@s/remotes").Event = event_was
 		rawset(pollen, "Value", pollen_was)
+	end
+
+	-- Robo Bear Challenge: its own materials, one Drive a round, and no Snowflakes, which do nothing there
+	do
+		local materials
+		for _, entry in Manager.Fallback do
+			materials = if entry.Name == "materials" then entry else materials
+		end
+		local event_was, state_was, eggs_was = import("@s/remotes").Event, table.clone(Config.State), cache.Eggs
+		local taken = {}
+		import("@s/remotes").Event = setmetatable({}, {
+			__index = function(_, name)
+				return function(data)
+					if name == "PlayerActivesCommand" then
+						table.insert(taken, data.Name)
+					end
+				end
+			end,
+		})
+		for id in Config.Defaults do
+			if id:find("materials", 1, true) then
+				Config.State[id] = Config.Defaults[id]
+			end
+		end
+		for _, id in
+			{
+				"materials",
+				"materials_oil",
+				"materials_oil_after_interval",
+				"materials_snowflake",
+				"materials_snowflake_after_interval",
+				"rbc_materials_reddrive",
+				"rbc_materials_glue",
+				"rbc_materials_glue_after_interval",
+			}
+		do
+			Config.State[id] = true
+		end
+		Config.State.rbc_materials_min = 10
+		cache.Eggs = { RedDrive = 6, BlueDrive = 9, Glue = 5, Oil = 5, Snowflake = 5 }
+		local function farm(round, seconds)
+			clock += seconds
+			table.clear(taken)
+			table.clear(State.Context)
+			table.clear(cache.PlayerActiveTimes)
+			State.Context.RoundRBC = round
+			State.Task2 = materials
+			run("rbc materials", function()
+				return materials.FN(State.Context)
+			end, 100)
+			table.sort(taken)
+			return table.concat(taken, " ")
+		end
+		local function expect(text, answer, why)
+			if answer ~= text then
+				report("rbc materials", `{why}: used "{answer}" instead of "{text}"`)
+			end
+		end
+		table.clear(buff_tiles)
+		expect("Oil Snowflake", farm(nil, 900), "without a challenge")
+		expect("Oil", farm(12, 900), "in a round, with the switch off")
+		Config.State.rbc_materials = true
+		expect("Oil", farm(9, 900), "before the first round for them")
+		expect("Glue Red Drive", farm(12, 900), "in a round")
+		cache.Eggs.RedDrive = 9
+		expect("Glue", farm(12, 20), "one Drive a round")
+		expect("Glue Red Drive", farm(13, 20), "the next round")
+		expect("Glue Red Drive", farm(13, 900), "the same round of the next challenge")
+		buff_tiles["Red Drive"] = { TimerStart = clock, TimerDur = 5000, Combo = 1, Obj = make("tile") }
+		expect("Glue", farm(14, 20), "while it is active")
+		table.clear(buff_tiles)
+		cache.Eggs.RedDrive = 5
+		expect("Glue", farm(15, 20), "with only those that are kept")
+
+		-- their windows open, and close with a second click
+		local Modals = import("@s/ui_modals")
+		local library = { Screen = make("screen"), Main = make("main") }
+		for name, open in { bees = Modals.RBCBees, upgrades = Modals.RBCUpgrades, materials = Modals.Materials.RBC } do
+			for click = 1, 3 do
+				local ended = run(`rbc window {name}`, function()
+					open(library)
+				end, 60)
+				if not ended then
+					report("rbc window", `{name} did not finish at click {click}`)
+				end
+			end
+		end
+
+		table.clear(Config.State)
+		for id, value in state_was do
+			Config.State[id] = value
+		end
+		cache.Eggs = eggs_was
+		import("@s/remotes").Event = event_was
+		table.clear(State.Context)
 	end
 
 	-- Combo Maker: builds what was picked, inside the limits, and the automatic one skips combos of other colors

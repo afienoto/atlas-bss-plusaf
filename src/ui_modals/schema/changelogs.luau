@@ -1,5 +1,15 @@
 return {
 	{
+		Version = "v1.3.0-plus.23",
+		Changes = {
+			"Robo Bear Challenge: Auto Use Materials works, with its own list, Drives (one in every round, 5 are kept) and a minimum round",
+			"RBC: Configure Upgrades and Configure Bee Priority work: 0 never, 5 automatic, 10 first",
+			"RBC: much better automatic upgrades. Bonuses for fields you are not in counted four times before, and red ones like Bruteforce almost not at all",
+			"No Snowflakes are used in a round of RBC any more, the game turns Cool Breeze off there",
+			"Long option windows open without freezing the phone",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.22",
 		Changes = {
 			"Shorter freeze at the first walk after Start: the points of the map are prepared while the script loads, more than twice as fast as before",

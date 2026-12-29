@@ -22,6 +22,8 @@ const Toys = require("@s/features/toys")
 const StickerStack = require("@s/features/sticker_stack")
 const Boosts = require("@s/features/boosts")
 const ShareWith = require("@s/features/beesmas/combos").ShareWith
+const BeeId = require("@s/utils/constants/bees").Id
+const UpgradeId = require("@s/utils/constants/rbc_upgrades").Id
 const StateRBC = RBC.State
 
 require("@s/listeners/events/rbc")
@@ -175,12 +177,25 @@ const function digital_inactive(data: Types.ClientStatCache, challenge: Types.RB
 	return true
 end
 
+const function priority_at(id: string): number
+	const priority = ConfigValues[id]
+	return if type(priority) == "number" then priority else RBC.AUTOMATIC
+end
+
+const function upgrade_priority(name: string): number
+	return priority_at(UpgradeId(name))
+end
+
+const function bee_priority(name: string): number
+	return priority_at(BeeId(name))
+end
+
 const function choose_bee(data: Types.ClientStatCache, challenge: Types.RBCChallenge)
 	const choice, digital = RBC.ChooseBee(StateRBC.Options, StateConfig.rbc_preset, function(option)
 		const bee = Remotes.StatTools.GetBeeFile(data, option[1], option[2])
 		const info = if bee then Remotes.BeeTypes:Get(bee.Type) else nil
 		return bee, if info then info.ColorType else nil
-	end, ShareWith(challenge.ActiveBees))
+	end, ShareWith(challenge.ActiveBees), bee_priority)
 
 	const rerolls = challenge.RoundBeeRerolls or 0
 	const reroll = StateConfig.rbc_reroll_bees
@@ -198,6 +213,16 @@ const function choose_bee(data: Types.ClientStatCache, challenge: Types.RBCChall
 	end
 end
 
+--- About how much of a challenge is spent in a field: quests ask for all of them, the best one gets the rest
+const function zone_share(zone: string): number
+	const preset = StateConfig.rbc_preset
+	return if not field_available(zone)
+		then 0
+		elseif best_field(preset) == zone then 0.5
+		elseif zone_color(zone) == preset then 0.1
+		else 0.04
+end
+
 const function choose_upgrade(data: Types.ClientStatCache, challenge: Types.RBCChallenge, skip: boolean)
 	const cogs = data.Eggs.Cog or 0
 	const rerolls = challenge.RoundUpgradeRerolls or 0
@@ -206,7 +231,15 @@ const function choose_upgrade(data: Types.ClientStatCache, challenge: Types.RBCC
 
 	--if the game ignored the last purchase just start the round
 	if not skip and StateRBC.Retries == 0 then
-		choice = RBC.ChooseUpgrade(StateRBC.Options, challenge, cogs, StateConfig, Remotes.RBCUpgrades.GetUpgrades())
+		choice = RBC.ChooseUpgrade(
+			StateRBC.Options,
+			challenge,
+			cogs,
+			StateConfig,
+			Remotes.RBCUpgrades.GetUpgrades(),
+			upgrade_priority,
+			zone_share
+		)
 		reroll = StateConfig.rbc_reroll_upgrades
 			and StateRBC.Bought == true
 			and rerolls < StateConfig.rbc_reroll_upgrades_max
@@ -557,6 +590,11 @@ const function play_round(
 			context.Loot2 = true
 			break
 		end
+	end
+
+	context.RoundRBC = round
+	if StateConfig.rbc_materials and round >= StateConfig.rbc_materials_min then
+		Manager.EnabledTasks.materials = true
 	end
 
 	if StateConfig.rbc_goo_method == "Gumdrops" then

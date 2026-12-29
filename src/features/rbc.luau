@@ -108,6 +108,12 @@ const function Running(challenge: Types.RBCChallenge): boolean
 	return state ~= nil and state ~= false and state ~= "Complete" and state ~= "Lost"
 end
 
+--- The number of the round that is being played
+const function RoundOf(data: Types.ClientStatCache): number?
+	const challenge = Active(data)
+	return if challenge and Running(challenge) then challenge.Round else nil
+end
+
 --- Round is the finished round until the next one's menus open
 const function Completed(challenge: Types.RBCChallenge, in_menu: boolean): number
 	return if challenge.RoundState == "Complete" and not in_menu then challenge.Round else challenge.Round - 1
@@ -140,6 +146,9 @@ const function needs_convert(quest: Types.RBCQuest): boolean
 	end
 	return false
 end
+
+--- What the priority sliders mean: 0 is never (for a bee: last), this is automatic, and more goes first
+const AUTOMATIC = 5
 
 --- In Cogs, the reward of a round is 10 to 20
 const STOP_COST = 4
@@ -239,14 +248,18 @@ end
 
 --- Less than a bee of the right color is worth, more than any level
 const COMBO_POINTS = 300
+--- More than the right color is worth
+const PRIORITY_POINTS = 10000
 
 --- Returns the best bee, and if it's the digital bee.
---- `combo_share` is how much of a Hive Combo would be active with that bee, from 0 to 1.
+--- `combo_share` is how much of a Hive Combo would be active with that bee, from 0 to 1, and `priority_of` is
+--- what the player set for a type of bee.
 const function ChooseBee(
 	options: { any },
 	preset: string,
 	get_bee: (any) -> (Types.BeeFile?, string?),
-	combo_share: ((any) -> number)?
+	combo_share: ((any) -> number)?,
+	priority_of: ((string) -> number)?
 ): (number?, boolean)
 	local best: number?
 	local best_score = -math.huge
@@ -268,6 +281,7 @@ const function ChooseBee(
 		const score = (bee.Lvl or 0)
 			+ (if bee_color == preset then 1000 elseif bee_color == "White" then 500 else 0)
 			+ (if combo_share then combo_share(option) * COMBO_POINTS else 0)
+			+ (if priority_of then (priority_of(bee.Type) - AUTOMATIC) * PRIORITY_POINTS else 0)
 
 		if score > best_score then
 			best = i
@@ -287,34 +301,105 @@ const function upgrade_level(challenge: Types.RBCChallenge, name: string): numbe
 	return 0
 end
 
-const function pollen_score(upgrade: Types.RBCUpgrade, preset: string): number
-	local score = 0
+const LAST_ROUND = 25
+const COLORS: { [string]: boolean? } = { Red = true, Blue = true, White = true }
+--- About how much of the pollen of a hive comes from one source. Estimates, the game does not tell.
+const TAG_SHARES: { [string]: number } = {
+	["Bee Gather"] = 0.2,
+	["Bee Ability"] = 0.25,
+	Tool = 0.15,
+	Bomb = 0.1,
+}
+const FAVORITE_TAGS: { [string]: string } = { Red = "Flame", Blue = "Bubble" }
+const FAVORITE_SHARE = 0.35
+const OTHER_SHARE = 0.05
+--- A bigger bag only helps when it gets full, and a giant one not more than a big one
+const CAPACITY_SHARE = 0.25
+const CAPACITY_MOST = 0.15
+--- Red hives live from critical hits: Precise Bees raise their chance and power
+const CRITICAL_SHARES: { [string]: number } = { Red = 0.6, Blue = 0.35, White = 0.35 }
+--- What a Cog more in each round that is left is worth, next to a pollen bonus
+const COG_WORTH = 0.002
 
-	for _, mod in upgrade.BuffMods or {} do
-		const value = mod.Value or mod.MinValue
-		if mod.Type ~= "PollenBonus" or type(value) ~= "number" then
-			continue
-		end
-
-		const params = mod.Params
-		if params and params.Color and params.Color ~= preset then
-			continue
-		end
-
-		const gain = if mod.Op == "Mul" then value - 1 else value
-		--bonuses for one source like bombs only help some hives
-		score += if params and params.Tag then gain * 0.25 else gain
+--- The value of a bonus with that many levels, like the game works it out
+const function value_at(mod: Types.RBCUpgradeMod, level: number, stacks: number): number?
+	const first, last = mod.MinValue or mod.Value, mod.MaxValue
+	if first and last and stacks > 1 then
+		return first + (last - first) / (stacks - 1) * (level - 1)
 	end
-
-	return score
+	return first
 end
 
+--- How much one more level changes it, 0.25 for 25% more
+const function gain_of(mod: Types.RBCUpgradeMod, level: number, stacks: number): number
+	const after = value_at(mod, level + 1, stacks)
+	if not after then
+		return 0
+	end
+	const before = if level > 0 then value_at(mod, level, stacks) else nil
+	if mod.Op == "Mul" then
+		return after / math.max(before or 1, 0.01) - 1
+	end
+	return after - (before or 0)
+end
+
+--- The part of the pollen a bonus is for
+const function share_of(mod: Types.RBCUpgradeMod, preset: string, zone_share: (string) -> number): number
+	const params = mod.Params
+	if not params then
+		return 1
+	end
+
+	--some name the color as a tag
+	const tag = params.Tag
+	const color = params.Color or if tag and COLORS[tag] then tag else nil
+	if color then
+		return if color == preset then 1 else 0
+	elseif params.Zone then
+		return zone_share(params.Zone)
+	elseif tag then
+		return if tag == FAVORITE_TAGS[preset] then FAVORITE_SHARE else TAG_SHARES[tag] or OTHER_SHARE
+	end
+	return 1
+end
+
+--- What one more level of an upgrade is worth for a hive of a color
+const function UpgradeWorth(
+	upgrade: Types.RBCUpgrade,
+	level: number,
+	preset: string,
+	round: number,
+	zone_share: (string) -> number
+): number
+	const stacks, critical = upgrade.MaxStacks or 1, CRITICAL_SHARES[preset] or 0
+	--bonuses multiply: twice the pollen without the critical hits can still be less
+	local worth = 1
+	for _, mod in upgrade.BuffMods or {} do
+		const gain = gain_of(mod, level, stacks)
+		if mod.Type == "PollenBonus" then
+			worth *= 1 + gain * share_of(mod, preset, zone_share)
+		elseif mod.Type == "ContainerSpaceMultiplier" then
+			worth *= 1 + math.min(gain * share_of(mod, preset, zone_share) * CAPACITY_SHARE, CAPACITY_MOST)
+		elseif mod.Type == "CriticalPower" or mod.Type == "CriticalChance" and mod.Op ~= "Mul" then
+			worth *= 1 + gain * critical * 0.5
+		elseif mod.Type == "CriticalChance" then
+			worth *= 1 + gain * critical
+		elseif mod.Type == "CogsPerRound" then
+			worth *= 1 + gain * COG_WORTH * math.max(LAST_ROUND - round, 0)
+		end
+	end
+	return worth - 1
+end
+
+--- `priority_of` is what the player set for an upgrade, and `zone_share` how much of the time goes to a field.
 const function ChooseUpgrade(
 	options: { any },
 	challenge: Types.RBCChallenge,
 	cogs: number,
 	config: Types.StateConfig,
-	upgrades: { [string]: Types.RBCUpgrade? }
+	upgrades: { [string]: Types.RBCUpgrade? },
+	priority_of: (string) -> number,
+	zone_share: (string) -> number
 ): number?
 	local best: number?
 	local best_score = 0
@@ -337,6 +422,11 @@ const function ChooseUpgrade(
 			continue
 		end
 
+		const priority = if config.rbc_upgrades then priority_of(name) else AUTOMATIC
+		if priority <= 0 then
+			continue
+		end
+
 		local score = 0
 		if config.rbc_homepage and name == "Homepage" and level < config.rbc_homepage_min then
 			score = 1000
@@ -352,7 +442,14 @@ const function ChooseUpgrade(
 		end
 
 		if config.rbc_upgrades then
-			score = math.max(score, pollen_score(upgrade, config.rbc_preset))
+			--Cogs are what runs out, so what counts is how much each of them buys
+			const worth = UpgradeWorth(upgrade, level, config.rbc_preset, challenge.Round, zone_share)
+			score = math.max(score, worth * 10 / math.max(cost, 1))
+			if priority > AUTOMATIC then
+				score = math.max(score, 0) + (priority - AUTOMATIC) * 10000
+			elseif priority < AUTOMATIC then
+				score *= 0.001 * priority
+			end
 		end
 
 		if score > best_score then
@@ -506,6 +603,7 @@ return {
 
 	Active = Active,
 	Running = Running,
+	RoundOf = RoundOf,
 	Completed = Completed,
 	NormalColor = normal_color,
 
@@ -514,6 +612,8 @@ return {
 	RerollCost = RerollCost,
 	ChooseBee = ChooseBee,
 	ChooseUpgrade = ChooseUpgrade,
+	UpgradeWorth = UpgradeWorth,
+	AUTOMATIC = AUTOMATIC,
 	ChooseField = ChooseField,
 	QuestDone = QuestDone,
 	ConvertLeft = ConvertLeft,
