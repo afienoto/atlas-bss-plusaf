@@ -209,7 +209,10 @@ do
 				end,
 			},
 			require = function(name)
-				if name == "@s/remotes" then
+				if name == "@s/types" then
+					--made by the build, so it may not be there
+					return {}
+				elseif name == "@s/remotes" then
 					return {
 						Cache = function()
 							return { Honeycomb = hive_bees, UnlockedCells = 50 }
