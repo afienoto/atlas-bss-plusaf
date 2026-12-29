@@ -25,9 +25,21 @@ const SHARE = 0.02
 const FORGET = 0.986
 
 --boss fights and waiting for a sprout earn nothing for minutes
-const SLOW: { [string]: boolean? } = { mobs = true, mondo = true, sprouts = true, follow = true }
+const SLOW: { [string]: boolean? } = {
+	mobs = true,
+	mondo = true,
+	sprouts = true,
+	follow = true,
+	bosses = true,
+	snowbear = true,
+	ants = true,
+	roboparty = true,
+	gummy = true,
+	huntwindy = true,
+	huntvicious = true,
+}
 --farming itself; skipping these would stop the account
-const CORE: { [string]: boolean? } = { menus = true, setfield = true, passives = true }
+const CORE: { [string]: boolean? } = { menus = true, set_field = true, passives = true }
 
 const function SkipSeconds(times: number): number
 	return math.min(600 * 2 ^ (times - 1), 7200)

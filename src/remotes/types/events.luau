@@ -21,7 +21,8 @@ export type EggTypes = {
 
 export type PurchaseData = {
 	Type: string,
-	Category: "Bundle",
+	Category: "Bundle" | "Eggs",
+	Amount: number?,
 }
 
 export type Events = {

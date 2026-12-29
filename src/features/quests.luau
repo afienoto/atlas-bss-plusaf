@@ -166,6 +166,11 @@ const function Score(quest: QuestData): number
 		score += 5
 	end
 
+	--more than anything else, so it only waits for the quest that is being done
+	if StateConfig.quest_bear_priority and quest.NPC and quest.NPC == StateConfig.quest_first_bear then
+		score += 50
+	end
+
 	if StateConfig.quest_xmas_prio and quest.Theme == "Xmas" then
 		score += 10
 	end
@@ -180,7 +185,6 @@ const function compare(a: QuestData, b: QuestData): boolean
 		return current_a
 	end
 
-	--todo quest_bear_priority
 	const score_a, score_b = Score(a), Score(b)
 	if score_a ~= score_b then
 		return score_a > score_b
@@ -257,6 +261,7 @@ const function Refresh()
 						Title = display_name or quest_data.Name,
 						Description = description,
 						Theme = quest_data.Theme,
+						NPC = quest_data.NPC,
 					}
 
 					if quest_type == "Farm" or quest_type == "Goo" then

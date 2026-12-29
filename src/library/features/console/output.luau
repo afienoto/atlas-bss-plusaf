@@ -180,6 +180,7 @@ return function(box: ScrollingFrame, layout: UIListLayout)
 	--- `ignore = true` means the label will be replaced and will not be in history.
 	const function status(ignore: boolean?, ...: unknown)
 		const output = format_values(...)
+		State.StatusText = output
 		if status_label and status_text == output then
 			status_print = not ignore
 			return

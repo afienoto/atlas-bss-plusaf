@@ -5,6 +5,7 @@ const StateConfig = Config.State
 
 const State = require("@s/state")
 const Remotes = require("@s/remotes")
+const Shops = require("@s/movement/shops")
 const Reach = require("@s/features/reach")
 const Quests = require("@s/features/quests")
 const Core = require("@s/features/quest_items_core")
@@ -111,6 +112,35 @@ const function auto_jelly_on(): boolean
 	return false
 end
 
+--- A treat costs 10000 honey once some were bought
+const TREAT_COST = 10000
+const HONEY_SHARE = 0.05
+local next_purchase = 0
+
+--- Buys treats for at most a small part of the honey. Returns whether it did something.
+const function buy_treats(context: Types.Context, amount: number): boolean
+	const honey = Player.CoreStats.Honey.Value
+	const count = math.min(amount, StateConfig.quest_treats_most, honey * HONEY_SHARE // TREAT_COST)
+	if count < 1 or os.clock() < next_purchase then
+		return false
+	end
+	next_purchase = os.clock() + FEED_RETRY
+
+	const console = assert(State.Console)
+	console.Status(nil, "Buying", count, "Treats")
+	if Reach(Shops.TreatShop, "Treat Shop") then
+		if Remotes.Event.ItemPackageEvent("Purchase", { Type = TREAT, Category = "Eggs", Amount = count }) then
+			console.Log("Bought", count, "Treats")
+			next_purchase = 0
+		else
+			console.Warn("The game refused to sell Treats")
+		end
+	elseif context.Cancelled then
+		next_purchase = 0
+	end
+	return true
+end
+
 --- Quests for Royal Jelly and bee levels. Returns nil when there is nothing to do.
 const function change_hive(context: Types.Context): boolean?
 	const data = Remotes.Cache()
@@ -132,7 +162,7 @@ const function change_hive(context: Types.Context): boolean?
 		elseif quest.Type == "Level" and quest.Level and (quest.Left or 0) >= 1 then
 			const bee = Core.PickLevel(get_bees((data :: any).Honeycomb) :: any, quest.Level)
 			const have = data.Eggs[TREAT] or 0
-			if not bee or have <= StateConfig.quest_treats_keep then
+			if not bee or have <= StateConfig.quest_treats_keep and not StateConfig.quest_treats then
 				continue
 			end
 			const console = assert(State.Console)
@@ -142,7 +172,11 @@ const function change_hive(context: Types.Context): boolean?
 			end
 			const bond, multiplier = Remotes.Event.GetBondToLevel(bee.X, bee.Y, TREAT)
 			const value = Remotes.EggTypes[TREAT].TreatValue or 0
+			const needed = Core.TreatsFor(bond, multiplier, value, math.huge, 0)
 			const amount = Core.TreatsFor(bond, multiplier, value, have, StateConfig.quest_treats_keep)
+			if amount < needed and StateConfig.quest_treats and buy_treats(context, needed - amount) then
+				return false
+			end
 			if amount < 1 then
 				next_feed = os.clock() + FEED_RETRY
 			elseif give(bee, TREAT, amount) then

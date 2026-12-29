@@ -122,4 +122,22 @@ do
 	local may = core.Limit(3)
 	assert(may(0) and may(1) and may(2) and not may(3) and not may(900) and may(901) and not may(901))
 end
+-- Stuck Recovery never blocks farming itself, whatever the task is called
+do
+	local source = fs.readFile("src/core/stall_core.luau")
+	local core = source:match("const CORE[^{]*(%b{})")
+	local names = {}
+	for _, entry in fs.readDir("src/tasks/main") do
+		for name in fs.readFile(`src/tasks/main/{entry}`):gmatch('Manager%.Add%(%s*"([%w_]+)"') do
+			names[name] = true
+		end
+	end
+	for name in core:gmatch("([%w_]+) = true") do
+		assert(names[name], `{name} is protected but there is no such task`)
+	end
+	for name in source:match("const SLOW: [^=]*=%s*(%b{})"):gmatch("([%w_]+) = true") do
+		assert(names[name], `{name} is slow but there is no such task`)
+	end
+end
+
 print("Leftover tests passed")

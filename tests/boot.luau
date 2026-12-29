@@ -807,6 +807,63 @@ if MODE == "leftovers" then
 		report("roboparty", `a party runs but the task returned {result}`)
 	end
 
+	-- a slime in a field is fought there, one in a blocked field is not
+	local slime = make("Slime (Lvl 5)")
+	rawset(slime, "Name", "Slime (Lvl 5)")
+	rawset(slime, "Parent", world)
+	local slime_root = make("HumanoidRootPart")
+	rawset(slime_root, "Position", State.FieldPosition)
+	rawset(slime, "HumanoidRootPart", slime_root)
+	Items.Mob[slime] = true
+	Config.State.gummy_beacon, Config.State.gummy_beacon_activate = true, false
+	Config.State.gummy_beacon_fields_bl = {}
+	result = run_task("gummy")
+	if result ~= "farm" then
+		report("gummy", `a slime is in the field but the task returned {result}`)
+	end
+	local blocked = {}
+	for field in import("@s/movement/field").FieldNames do
+		blocked[field] = true
+	end
+	Config.State.gummy_beacon_fields_bl = blocked
+	result = run_task("gummy")
+	if result ~= true then
+		report("gummy", `every field is blocked but the task returned {result}`)
+	end
+	Items.Mob[slime] = nil
+
+	-- treats: only bought when allowed, and never for more than a small part of the honey
+	local honey = import("@s/services").LocalPlayer.CoreStats.Honey
+	local had = honey.Value
+	-- nobody walks here, so the shop is next to the hive
+	local shop = import("@s/movement/shops").TreatShop
+	local spawn = import("@s/services").LocalPlayer.SpawnPos
+	local spawn_was, root_was = spawn.Value, State.Root.Position
+	rawset(spawn, "Value", roblox.CFrame.new(shop.X, shop.Y, shop.Z))
+	rawset(State.Root, "Position", shop)
+	cache.Eggs.Treat = 0
+	hive.x1.y1.Lvl = 3
+	Quests.State.Priority = { { Type = "Level", Left = 1, Level = 6 } }
+	Config.State.quest_treats, Config.State.quest_treats_most = true, 1000
+	rawset(honey, "Value", 100000)
+	table.clear(sent)
+	run_task("quest_items")
+	if table.find(sent, "ItemPackageEvent Purchase") then
+		report("quest_items", "bought treats without enough honey")
+	end
+	rawset(honey, "Value", 1e12)
+	run_task("quest_items")
+	was_sent("ItemPackageEvent Purchase")
+	rawset(honey, "Value", 1e12)
+	Config.State.quest_treats = false
+	run_task("quest_items")
+	if table.find(sent, "ItemPackageEvent Purchase") then
+		report("quest_items", "bought treats although it is off")
+	end
+	rawset(honey, "Value", had)
+	rawset(spawn, "Value", spawn_was)
+	rawset(State.Root, "Position", root_was)
+
 	for _, id in { 1, 2 } do
 		Items.FestiveGift[id] = vector3(8, 3, 8)
 		Items.TokensIdMap[id] = { End = clock + 50, Bucket1 = { [id] = vector3(8, 3, 8) } }

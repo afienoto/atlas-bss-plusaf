@@ -20,6 +20,8 @@ const CreateBarButton = require("@s/library/elements/button_bar")
 const CreateNotification = require("@s/library/features/notification")
 const CreateConsole = require("@s/library/features/console")
 const CreateSearch = require("@s/library/features/search")
+const CreateStatusOverlay = require("@s/library/features/status_overlay")
+const Battery = require("@s/features/battery")
 const CreateMobileToggle = require("@s/library/features/mobile_toggle")
 
 const SetupWindow = require("@s/library/elements/window")
@@ -117,6 +119,7 @@ return function(title_text: string): Types.UI
 
 	main.Position = Utils.CenteredPosition(screen.AbsoluteSize, window.GetExpandedSize())
 	const SetMobileToggle = CreateMobileToggle(screen, main)
+	const SetStatusOverlay = CreateStatusOverlay(screen)
 
 	State.Notify = CreateNotification(screen)
 	local search: Types.Search?
@@ -159,6 +162,7 @@ return function(title_text: string): Types.UI
 
 	screen.Destroying:Connect(function()
 		State.Active = false
+		Battery.Restore()
 		CloseWebsocket()
 
 		Listeners.DisconnectAll()
@@ -197,6 +201,7 @@ return function(title_text: string): Types.UI
 		read SetTitle: (string?) -> (),
 		read SetMobileToggle: (boolean) -> (),
 		read SetScale: (number) -> (),
+		read SetStatusOverlay: (boolean) -> (),
 		read Load: (self: UI, schema: Types.Schema) -> (),
 	}
 
@@ -218,6 +223,7 @@ return function(title_text: string): Types.UI
 		SetTitle = SetTitle,
 		SetMobileToggle = SetMobileToggle,
 		SetScale = window.SetScale,
+		SetStatusOverlay = SetStatusOverlay,
 		Load = Load,
 	}
 end

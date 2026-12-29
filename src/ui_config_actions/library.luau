@@ -1,4 +1,5 @@
 const Types = require("@s/types")
+const Battery = require("@s/features/battery")
 const Modals = require("@s/ui_modals")
 
 const Config = require("@s/core/config")
@@ -23,6 +24,17 @@ return function(library: Types.UI)
 	if StateConfig.mobile_toggle and StateConfig.start_minimized then
 		library.Main.Visible = false
 	end
+
+	const function update_overlay(value: Config.ConfigValue?)
+		library.SetStatusOverlay(value == true)
+	end
+
+	OnChange("status_overlay", update_overlay)
+	update_overlay(StateConfig.status_overlay)
+
+	OnChange("battery_saver", Battery.Refresh)
+	OnChange("fps_limit", Battery.Refresh)
+	Battery.Refresh()
 
 	const function update_scale(value: Config.ConfigValue?)
 		library.SetScale(if type(value) == "number" then math.clamp(value, 50, 200) / 100 else 1)

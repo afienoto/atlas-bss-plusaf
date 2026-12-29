@@ -40,12 +40,20 @@ end
 
 --- The field to farm out of `fields`: first the ones nothing is known about, then the one that earns most.
 --- `current` stays unless another one is clearly better.
-const function Choose(records: FieldRecords, fields: { string }, current: string?, now: number): string?
+const function Choose(
+	records: FieldRecords,
+	fields: { string },
+	current: string?,
+	now: number,
+	skip: { [string]: boolean? }?
+): string?
 	const known = {}
 	local unknown: string?
 	for _, field in fields do
 		if Known(records[field], now) then
 			table.insert(known, field)
+		elseif skip and skip[field] then
+			continue
 		elseif field == current then
 			return field
 		else

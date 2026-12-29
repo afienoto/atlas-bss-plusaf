@@ -24,6 +24,8 @@ Tasks.Add("next_up_labels", function()
 					set_label(`next_up{i}`, if item then `{FormatTime(item.Left)}  {item.Name}` else "")
 				end
 			end
+			--every look asks the game about all toys
+			task.wait(2)
 		end
 		task.wait(1)
 	end

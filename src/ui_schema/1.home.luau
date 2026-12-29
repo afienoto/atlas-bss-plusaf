@@ -14,6 +14,7 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		UI.Label("Picks field and options for your hive and farms."),
 		UI.Button("Start Farming", "quick_start"),
 		UI.Button("Stop", "quick_stop"),
+		UI.Slider("Stop After (hours, 0 = never)", "stop_after", 0, 24, 0),
 	}, { Enabled = true }),
 
 	UI.Folder("Next Up", {

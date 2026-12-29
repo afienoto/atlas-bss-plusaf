@@ -95,6 +95,9 @@ end)
 
 local chosen: string?
 local chosen_at = 0
+--- A field that is boosted all the time never gets measured, so there is an end to trying
+const GIVE_UP = 900
+const spent: { [string]: number } = {}
 
 --- The field Auto Best Field wants, nil when it is off or no field is allowed
 const function Choose(): string?
@@ -108,6 +111,14 @@ const function Choose(): string?
 		return chosen
 	end
 
+	if chosen then
+		spent[chosen] = (spent[chosen] or 0) + math.min(now - chosen_at, STAY * 2)
+	end
+	const skip: { [string]: boolean? } = {}
+	for field, seconds in spent do
+		skip[field] = seconds >= GIVE_UP
+	end
+
 	const fields = {}
 	for field, on in StateConfig.best_fields do
 		if on and Field.FieldNames[field] then
@@ -116,7 +127,7 @@ const function Choose(): string?
 	end
 	table.sort(fields)
 
-	chosen = Core.Choose(records, fields, chosen or StateConfig.field, os.time())
+	chosen = Core.Choose(records, fields, chosen or StateConfig.field, os.time(), skip)
 	chosen_at = now
 	return chosen
 end
@@ -124,6 +135,7 @@ end
 const function Clear()
 	records = {}
 	chosen = nil
+	table.clear(spent)
 	save()
 end
 

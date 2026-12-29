@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.5`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.6`.
 
 ## Ce este verificat
 
@@ -20,7 +20,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**Nimic din plus.3, plus.4 și plus.5 nu a fost rulat în joc.** Utilizatorul folosește **Delta, pe telefon**, și a spus că plus.4 nu pornește deloc.
+**Nimic din plus.3 până la plus.6 nu a fost rulat în joc.** Utilizatorul folosește **Delta, pe telefon**, și a spus că plus.4 nu pornește deloc.
 
 Cauze găsite și reparate în plus.5:
 
@@ -48,7 +48,10 @@ De încercat, în ordinea asta:
 12. *Snowbear*, *Robo Party*, *Collect Festive Blessing* (doar de Beesmas).
 13. O amuletă nouă, cu *Auto Ant Amulet* pornit.
 14. *Quick Start*, *Sticker Stacker* (consumă 25 de tickete), *Nectar Condenser*, zaruri.
-15. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
+15. *Status Overlay*, *Battery Saver* (ecranul jocului rămâne gol, farmul continuă), *FPS Limit*, *Stop After*.
+16. *Gummy Beacon*: numele mobilor (`Slime`, `Goo Ghost`) sunt din codul jocului, dar lupta nu a fost văzută.
+17. *Purchase Treats To Level Up*: cel mult 5% din miere la o cumpărare.
+18. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
 
 ## Decizii
 
@@ -69,7 +72,9 @@ De încercat, în ordinea asta:
 ## Ce urmează
 
 1. Reparat ce apare în *Copy Errors* din joc.
-2. Restul din `src/utils/constants/unfinished.luau`: Gummy Beacon, Dapper Bear, câmpuri cu vânt, ștergerea de stickere, recompensele lunare la plantere, Baby Love la boși.
+2. Restul din `src/utils/constants/unfinished.luau`: Dapper Bear, câmpuri cu vânt, ștergerea de stickere, recompensele lunare la plantere, Baby Love la boși.
 3. Cumpărat Treats pentru *Level Up Bees*: nu se vede în cod de unde cere serverul cumpărarea.
 4. Prioritatea între urși la questuri și ferestrele *Configure Amulet*.
 5. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.
+- *Prepare To Kill Mondo Chick* rămâne ascuns: codul jocului pe care îl avem nu spune când apare Mondo, iar o oră ghicită ar opri farmul degeaba.
+- Taskul `ants` e printre primele din coadă, pentru că plecarea din câmp ar opri provocarea. Nu începe în timpul unui boost puternic.

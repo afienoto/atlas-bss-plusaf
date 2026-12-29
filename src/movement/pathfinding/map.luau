@@ -11,22 +11,21 @@ do
 		--only a gap in the numbers is written down
 		const own_id = string.match(text, "^(%d+)=")
 		id = if own_id then tonumber(own_id) :: number else id + 1
-		const x, y, z = string.match(text, "([^=,]+),([^,]+),([^,]+)$")
+		const x: any, y: any, z: any = string.match(text, "([^=,]+),([^,]+),([^,]+)$")
 		Waypoints[id] = Vector3.new(tonumber(x), tonumber(y), tonumber(z))
 		Connections[id] = {}
 	end
 
 	for from_text, list in string.gmatch(Packed.Links, "(%d+):([%d,]+)") do
 		const from = tonumber(from_text) :: number
-		for step in string.gmatch(list, "%d+") do
+		for step in string.gmatch(list :: any, "%d+") do
 			const to = from + tonumber(step) :: number
 			Connections[from][to] = ""
 			Connections[to][from] = ""
 		end
 	end
 
-	for from, to, text in string.gmatch(Packed.Special, "(%d+)>(%d+)=([^;]*)") do
-		const label: string = text or ""
+	for from, to, label in string.gmatch(Packed.Special, "(%d+)>(%d+)=([^;]*)") do
 		Connections[tonumber(from) :: number][tonumber(to) :: number] = label :: any
 	end
 end

@@ -44,6 +44,9 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 
 		UI.TextBox("Window Title", "window_title", ""),
 		UI.TextBox("Window Background", "window_background", ""),
+		UI.Switch("Status Overlay", "status_overlay", IS_PHONE, {
+			Tooltip = "A small box with what is being done, honey per hour and a Start/Stop button",
+		}),
 		UI.Slider("Window Scale (%)", "window_scale", 50, 200, 100),
 		UI.ColorPicker("Configure Color", "color", `#{Utils.OriginalColor:ToHex()}`),
 	}, { Enabled_D = true }),
@@ -52,6 +55,12 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Button("Phone Mode", "phone_mode", {
 			Confirm = "Turn on the options below that make the game faster? Destroyed flowers and lighting come back after a rejoin",
 		}),
+		UI.Switch("Battery Saver", "battery_saver", false, {
+			Tooltip = "The 3D world is not drawn any more, everything goes on. The Status Overlay shows what happens",
+		}),
+		UI.Slider("FPS Limit (0 = none)", "fps_limit", 0, 120, 0),
+		UI.Label("Below 20 the character would miss its turns."),
+
 		UI.Switch("Hide Tokens", "hide_tokens", false),
 		UI.Switch("Only Hide Honey Tokens", "hide_honey_tokens", false, { Indent = true }),
 

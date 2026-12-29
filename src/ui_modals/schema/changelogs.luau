@@ -1,5 +1,17 @@
 return {
 	{
+		Version = "v1.3.0-plus.6",
+		Changes = {
+			"Status Overlay: a small box with what is being done, honey per hour and Start/Stop, on by default on phones",
+			"Battery Saver and FPS Limit in Settings, Stop After on Home",
+			"Gummy Beacon: activates it and fights the invasion",
+			"One quest giver first, and buying Treats to level bees for a quest",
+			"Fixed: Stuck Recovery could pause farming itself",
+			"Fixed: a mob or planter could end a running Ant Challenge",
+			"Fixed: Auto Best Field could stay forever on a field it can't measure",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.5",
 		Changes = {
 			"Starts on executors with an older Luau, like mobile ones, that refused the whole file before",

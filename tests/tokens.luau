@@ -121,4 +121,13 @@ assert(
 	Report.Choose(records, { "Clover" }, nil, 3700 + 4 * 24 * 3600) == "Clover"
 		and Report.Choose(records, {}, "Rose", 1) == nil
 )
+do
+	local records = { A = { Rate = 5, Seconds = 9999, At = 1000 } }
+	assert(Report.Choose(records, { "A", "B" }, nil, 1000) == "B", "an unknown field is tried")
+	assert(
+		Report.Choose(records, { "A", "B" }, "B", 1000, { B = true }) == "A",
+		"one that can't be measured is given up"
+	)
+	assert(Report.Choose({}, { "B" }, "B", 1000, { B = true }) == nil)
+end
 print("Token tests passed")

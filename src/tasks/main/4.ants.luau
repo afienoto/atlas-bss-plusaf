@@ -7,6 +7,7 @@ const Context = State.Context
 const Remotes = require("@s/remotes")
 const Items = require("@s/listeners/state").Items
 const Field = require("@s/movement/field")
+const Boosts = require("@s/features/boosts")
 const Quests = require("@s/features/quests")
 const Reach = require("@s/features/reach")
 const Toys = require("@s/features/toys")
@@ -143,6 +144,7 @@ const function play(context: Types.Context): boolean | string
 	return "farm"
 end
 
+--early in the list: leaving for a mob or a planter would end the challenge
 Manager.Add("ants", function(context)
 	if playing() then
 		return play(context)
@@ -155,6 +157,8 @@ Manager.Add("ants", function(context)
 	const data = Remotes.Cache()
 	if
 		State.Bees < MIN_BEES
+		--it can wait, a strong boost can not
+		or Boosts.HoldField()
 		or Remotes.StatTools.CheckIfRoboBearChallengeIsActive(data)
 		or not StateConfig.ant and not quest_wants_ants()
 	then

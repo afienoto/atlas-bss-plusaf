@@ -21,6 +21,9 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Blooms**: Bloom Shaker in Auto Materials.
 - **Starts on mobile executors**: the built script avoids syntax that older Luau versions refuse, and missing executor functions are replaced (`.vscode/prelude.luau`).
 - **Quick Start** on Home: one button picks field and options for your hive and farms.
+- **Status Overlay**: a small box with what is being done, honey per hour and a Start/Stop button. On by default on phones.
+- **Battery Saver, FPS Limit, Stop After**: for a phone that farms alone.
+- **Gummy Beacon**: activates it when it is ready and fights the invasion in the fields you allow.
 - **Errors**: a part that breaks is paused and the rest goes on. *Settings > Copy Errors* copies what went wrong, *Run Self Check* names what the executor or the game is missing.
 - **Phone**: the button to open the window is on by default, *Window Scale* and *Phone Mode*.
 - **Hive tab**: colors, levels, gifted bees and combos, what to improve first, and one button that sets farming up for a red, blue or white hive. Another one puts your settings back.

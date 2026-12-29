@@ -3,6 +3,21 @@ const Field = require("@s/movement/field")
 const QuestPlanters = require("@s/utils/constants/planters/quest_planters")
 const IsBeesmas = require("@s/remotes").IsBeesmas
 
+const QUEST_GIVERS = {
+	"Black Bear",
+	"Mother Bear",
+	"Panda Bear",
+	"Science Bear",
+	"Dapper Bear",
+	"Onett",
+	"Spirit Bear",
+	"Brown Bear",
+	"Bucko Bee",
+	"Riley Bee",
+	"Honey Bee",
+	"Polar Bear",
+}
+
 return UI.Tab("Quests", "rbxassetid://10709781824", {
 	UI.Folder("Quests", {
 		UI.Switch("Auto Complete Quests", "quest_enabled", false),
@@ -92,8 +107,11 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 			ShowIf = { Id = "quest_planters" },
 		}),
 
-		UI.Switch("Prioritise Bears", "quest_bear_priority", false),
-		UI.Button("Configure Bear Priority", "quest_bear_priority_open"),
+		UI.Switch("One Quest Giver First", "quest_bear_priority", false),
+		UI.Dropdown("First", "quest_first_bear", QUEST_GIVERS, "Brown Bear", {
+			Indent = true,
+			ShowIf = { Id = "quest_bear_priority" },
+		}),
 	}, { Right = true, Enabled_D = true }),
 
 	UI.Folder("Main Quest Toggles", {
@@ -130,7 +148,15 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 			Indent = true,
 			ShowIf = { Id = "quest_level_bees" },
 		}),
-		UI.Switch("Purchase Treats To Level Up", "quest_treats", false),
+		UI.Switch("Purchase Treats To Level Up", "quest_treats", false, {
+			Tooltip = "10000 honey each, never for more than 5% of your honey at once",
+			Indent = true,
+			ShowIf = { Id = "quest_level_bees" },
+		}),
+		UI.Slider("Most Treats At Once", "quest_treats_most", 10, 10000, 1000, {
+			Indent = true,
+			ShowIf = { Id = "quest_treats" },
+		}),
 		UI.Switch("Use Royal Jelly", "quest_rj", false, {
 			Confirm = "A Royal Jelly turns a bee into another one. Only the types below are used, never a gifted or mutated bee",
 			ConfirmOn = "Enable",

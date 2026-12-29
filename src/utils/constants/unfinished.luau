@@ -10,7 +10,6 @@ return {
 	mondo_prep = true,
 	mondo_prep_time = true,
 	windy_degrade = true,
-	-- Farming
 	-- Planters
 	planters_rewards_caustic = true,
 	planters_rewards_caustic_p = true,
@@ -19,10 +18,6 @@ return {
 	planters_rewards_print_timers = true,
 	planters_rewards_swirled = true,
 	planters_rewards_swirled_p = true,
-	-- Quests
-	quest_bear_priority = true,
-	quest_bear_priority_open = true,
-	quest_treats = true,
 	-- RBC
 	amulet_cog_open = true,
 	rbc_beepriority_open = true,
@@ -41,9 +36,6 @@ return {
 	bqs_del_open = true,
 	dapper = true,
 	dapper_slots = true,
-	gummy_beacon = true,
-	gummy_beacon_activate = true,
-	gummy_beacon_fields_bl = true,
 	stacker_discard = true,
 	winds_farm = true,
 	winds_fields_bl = true,
