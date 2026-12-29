@@ -73,8 +73,8 @@ De încercat, în ordinea asta:
 
 1. Reparat ce apare în *Copy Errors* din joc.
 2. Restul din `src/utils/constants/unfinished.luau`: Dapper Bear, câmpuri cu vânt, ștergerea de stickere, recompensele lunare la plantere, Baby Love la boși.
-3. Cumpărat Treats pentru *Level Up Bees*: nu se vede în cod de unde cere serverul cumpărarea.
-4. Prioritatea între urși la questuri și ferestrele *Configure Amulet*.
+3. De confirmat în joc cumpărarea de Treats: scriptul merge la Treat Shop, dar nu se vede în cod ce verifică serverul.
+4. Ferestrele *Configure Amulet*.
 5. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.
 - *Prepare To Kill Mondo Chick* rămâne ascuns: codul jocului pe care îl avem nu spune când apare Mondo, iar o oră ghicită ar opri farmul degeaba.
 - Taskul `ants` e printre primele din coadă, pentru că plecarea din câmp ar opri provocarea. Nu începe în timpul unui boost puternic.
