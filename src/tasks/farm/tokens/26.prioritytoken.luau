@@ -6,11 +6,32 @@ const FarmParticle = require("@s/movement").FarmParticle
 const CheckRange = require("@s/tasks/farm/check_range")
 const Hit = require("@s/utils/hit")
 const TokenPick = require("@s/tasks/farm/token_pick")
-const GetBuffTile = require("@s/remotes").GetBuffTile
+const Remotes = require("@s/remotes")
+const GetBuffTile = Remotes.GetBuffTile
+const GetBuffInfo = Remotes.GetBuffInfo
+const Red = require("@s/features/red")
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Field
 const TokensIdMap = Items.TokensIdMap
+
+--- The token of a Precise Bee brings three targets. All three give a stack of Precision and collect every
+--- ability token, so until there are ten stacks it is worth more than any other one.
+const TARGETS = "Precision"
+const TARGETS_VALUE = 4
+const MOST_PRECISION = 10
+
+const function is_targets(_pos: Vector3, data: any): boolean
+	return data.Name == TARGETS
+end
+
+const function wants_targets(): boolean
+	if not Red.WantsPrecise() then
+		return false
+	end
+	const _, stacks = GetBuffInfo(TARGETS)
+	return (stacks or 0) < MOST_PRECISION
+end
 
 Manager.Add("prioritytoken", function(context, loot: boolean?)
 	const field = State.FieldName
@@ -29,6 +50,9 @@ Manager.Add("prioritytoken", function(context, loot: boolean?)
 	const sources: { Types.TokenSource } = { { Bucket = bucket.PriorityTokenLoot, Value = 1 } }
 	if not loot then
 		table.insert(sources, { Bucket = bucket.PriorityToken, Value = 1 })
+		if wants_targets() then
+			table.insert(sources, { Bucket = bucket.BuffToken, Value = TARGETS_VALUE, Filter = is_targets })
+		end
 	end
 	local id_bucket, id, nearest, nearestd = TokenPick(context, sources, not context.XFlame)
 

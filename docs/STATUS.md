@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.13`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.14`.
 
 ## Ce este verificat
 
@@ -10,6 +10,7 @@ Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.13`.
 | Testele din `tests/` | trec |
 | `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile pornite, toate taskurile și butoanele rulate | nicio eroare |
 | Ruta prin țintele Precise, comparată cu toate ordinile posibile | mereu cea mai bună; 194 de grupuri complete din 500, față de 132 mergând la cea mai apropiată cu aceeași marjă de timp și 62 cu marja veche |
+| Ținte Precise cu lag de telefon, simulat | grupuri complete 31–47% → 55–91%, Precision în medie x4–8 → x7–9, polen +0,3–2,8% |
 | Alegerea tokenurilor, într-un câmp simulat | cu circa 2% mai multă valoare decât „cel mai apropiat” |
 | Locul din flăcări, comparat cu vechea grilă | niciodată mai slab |
 | Rute blocate, pe harta reală de puncte | alt drum la 134 din 136 |
@@ -22,7 +23,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 **plus.9 a mers în jocul real, în Delta pe telefon (29 decembrie 2026):** pornește, farmează Rose Field cu circa 450B miere pe oră, iar meniul, caseta de status și consola se deschid. Restul funcțiilor nu sunt confirmate încă. Utilizatorul are stup roșu, nivel 21, și vrea Pepper Patch.
 
-Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp, plus.15 Boost Mode (Easy / Medium / Max), plus.16 Stick Bug, plus.17 combouri, apoi 5 runde libere.
+Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (Easy / Medium / Max), plus.16 Stick Bug, plus.17 combouri, apoi 5 runde libere.
 
 Cauze găsite și reparate în plus.5:
 
@@ -94,6 +95,8 @@ De încercat, în ordinea asta:
 - **Red 21** (`src/features/preset_config.luau`): opțiunile roșii din `hive_setups.luau`, plus nectare, plantere reutilizabile și balon Smart, peste setările curente ale jucătorului. `tests/boot.luau` oprește orice opțiune care consumă obiecte sau schimbă aspectul jocului.
 - Ordinea nectarelor pentru roșu vine din `NectarTypes` din joc: Invigorating și Refreshing dau până la x1.5 polen roșu, Satisfying x2 conversie la albinele roșii și x1.5 miere la stup, Motivating x1.5 conversie.
 - Orice token cu eticheta „Boost” (Red, Blue, White, Pollen) numără pentru Scorching Star: 30 pornesc steaua.
+- Mersul pe câmp (plus.14), decis după simulări cu cifrele din joc (`tests/field.luau`): traseul fără întoarceri bruște și valorile diferite pe token **nu** au adus nimic măsurabil (sub 1%), deci nu au fost puse. Au rămas confirmarea țintelor, oprirea scurtă adaptivă, durata reală (`Config.TargetPracticeBeamDur`) și prioritatea tokenului *Target Practice* până la x10.
+- De ce: când toate cele 3 ținte sunt atinse, jocul adună singur toate tokenurile, deci ordinea lor contează puțin.
 
 ## Ce urmează
 

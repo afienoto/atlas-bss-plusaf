@@ -140,7 +140,7 @@ const function look(passed: number)
 	precision_seconds += passed
 	for id, data in Items.Precise do
 		if data.Field == State.FieldName then
-			targets[id] = targets[id] or data.Touched == true or Items.PreciseCollected[id] == true
+			targets[id] = targets[id] or data.Touched == true
 		end
 	end
 
@@ -150,7 +150,7 @@ const function look(passed: number)
 		write("Farm", `10 minutes: {FormatNum(gained)} honey, {Core.ShareText(seconds)}`)
 		const text = Core.PrecisionText(targets, precision_sum / math.max(precision_seconds, 1))
 		if text then
-			write("Farm", text)
+			write("Farm", `{text}, {math.floor(Items.PreciseConfirm.Sure() * 100 + 0.5)}% at the first try`)
 		end
 		table.clear(targets)
 		precision_sum, precision_seconds = 0, 0

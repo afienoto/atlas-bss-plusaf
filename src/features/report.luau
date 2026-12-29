@@ -6,6 +6,7 @@ const Errors = require("@s/core/errors")
 const SelfCheck = require("@s/checks/self_check")
 const Snapshot = require("@s/features/session_stats")
 const Hive = require("@s/features/hive")
+const Items = require("@s/listeners/state").Items
 
 const PATH = "atlas/_report.txt"
 
@@ -39,6 +40,7 @@ const function Text(): string
 		"\n== Now",
 		`{now}, {if ok then summary.Color else "unknown"} hive`,
 		`uptime {Snapshot.Uptime or "?"}, {Snapshot.Rate or "?"} honey per hour`,
+		`Precise targets stay {Items.PreciseSeconds or "?"} s, {math.floor(Items.PreciseConfirm.Sure() * 100)}% confirmed at the first try`,
 		"\n== Missing",
 		missing(),
 		"\n== Changed options",

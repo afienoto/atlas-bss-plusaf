@@ -44,7 +44,7 @@ const function NextTarget(context: Types.Context, field: string): (number?, Vect
 	const open: { [number]: number } = {}
 
 	for id, target in Items.Precise do
-		if target.Touched or target.Field ~= field or Items.PreciseCollected[id] then
+		if target.Touched or target.Field ~= field or Items.PreciseConfirm.Waiting(id, now) then
 			continue
 		end
 		const pos = target.Position

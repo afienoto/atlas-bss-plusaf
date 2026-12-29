@@ -1,4 +1,5 @@
 const Types = require("@s/types")
+const NewConfirm = require("@s/features/red_core").NewConfirm
 
 --FX
 export type ShowerEventData = {
@@ -149,7 +150,17 @@ export type ParticlesState = {
 	PreciseGroup: { [number]: number? },
 	--- Usual seconds between two groups of targets
 	PreciseGap: number?,
-	PreciseCollected: { [number | Instance | Vector3]: boolean? },
+	--- How long the game shows a target
+	PreciseSeconds: number?,
+	--- Which targets the server confirmed, see red_core
+	PreciseConfirm: {
+		read Reached: (id: any, now: number) -> (),
+		read Touched: (id: any, now: number) -> (),
+		read Waiting: (id: any, now: number) -> boolean,
+		read Forget: (id: any) -> (),
+		read Stay: () -> number,
+		read Sure: () -> number,
+	},
 
 	Guiding: { [Instance]: GuidingStarData? },
 	Fuzzbomb: { [Instance]: FuzzbombData? },
@@ -171,7 +182,7 @@ return function(items: Types.ItemsState)
 
 	items.Precise = {}
 	items.PreciseGroup = {}
-	items.PreciseCollected = {}
+	items.PreciseConfirm = NewConfirm()
 
 	--Events
 	items.Guiding = {}

@@ -87,7 +87,7 @@ Manager.Add("xflamelineup", function(context)
 	if not nearest or not id or not FarmParticle(nearest, 2, Bucket, id) then
 		return true
 	end
-	Items.PreciseCollected[id] = true
+	Items.PreciseConfirm.Reached(id, os.clock())
 
 	WaitWhile(function()
 		return not context.Cancelled and not context.Cancelled2 and id ~= nil and Bucket[id] ~= nil

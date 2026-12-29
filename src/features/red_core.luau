@@ -90,6 +90,75 @@ const function Route(
 	return best
 end
 
+--- Follows which targets the server really activated. It sees the player a moment later than the player does, and
+--- only a few times a second, so running over a target can miss it. A target that is not confirmed in time is
+--- walked to again, and when that happens often the character stays on every target for a moment.
+const FIRST_DELAY = 0.3
+const LEAST_GRACE, MOST_GRACE = 0.25, 0.9
+const SURE = 0.85
+const STAY = 0.1
+
+const function NewConfirm()
+	local delay = FIRST_DELAY
+	--- Part of the targets that were confirmed without going back
+	local sure = 0.5
+	const reached: { [any]: number } = {}
+	const again: { [any]: boolean } = {}
+	const self = {}
+
+	const function grace(): number
+		return math.clamp(delay * 1.3 + 0.1, LEAST_GRACE, MOST_GRACE)
+	end
+
+	--- The player stood on it
+	function self.Reached(id: any, now: number)
+		reached[id] = now
+	end
+
+	--- The server says it is active
+	function self.Touched(id: any, now: number)
+		const at = reached[id]
+		if at then
+			delay = delay * 0.8 + math.clamp(now - at, 0, MOST_GRACE) * 0.2
+		end
+		if not again[id] then
+			sure = sure * 0.85 + 0.15
+		end
+		reached[id], again[id] = nil, nil
+	end
+
+	--- Whether to leave a target alone: it was reached a moment ago and the answer can still come
+	function self.Waiting(id: any, now: number): boolean
+		const at = reached[id]
+		if not at then
+			return false
+		elseif now - at < grace() then
+			return true
+		end
+		if not again[id] then
+			again[id] = true
+			sure *= 0.85
+		end
+		reached[id] = nil
+		return false
+	end
+
+	function self.Forget(id: any)
+		reached[id], again[id] = nil, nil
+	end
+
+	--- Seconds to stay on a target that is not confirmed yet
+	function self.Stay(): number
+		return if sure >= SURE then 0 else STAY
+	end
+
+	function self.Sure(): number
+		return sure
+	end
+
+	return self
+end
+
 const PRECISION_SECONDS = 60
 const MAX_COMBO = 10
 const DEFAULT_GAP = 10
@@ -196,6 +265,7 @@ const function BestSpot(
 end
 
 return {
+	NewConfirm = NewConfirm,
 	Route = Route,
 	NeedsPrecision = NeedsPrecision,
 	CanSpareForMark = CanSpareForMark,

@@ -1,5 +1,15 @@
 return {
 	{
+		Version = "v1.3.0-plus.14",
+		Changes = {
+			"Precise targets: a target counts only when the server confirms it. A missed one is walked to again, which happens a lot on phones",
+			"Stays on a target for a moment when your connection needs it, and measures that by itself",
+			"Uses how long targets really stay, instead of a fixed 2.5 seconds",
+			"The token that brings Precise targets goes first until Precision is at x10",
+			"The journal and the report tell how many targets were hit at the first try",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.13",
 		Changes = {
 			"Config > Ready-Made: Red 21, a config for red hives with bees around level 21. Your own config stays as it is",

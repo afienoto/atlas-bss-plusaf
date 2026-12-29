@@ -5,7 +5,7 @@ const StateConfig = require("@s/core/config").State
 const GetBuffInfo = require("@s/remotes").GetBuffInfo
 
 const Items = require("@s/listeners/state").Items
-const Collected = Items.PreciseCollected
+const Confirm = Items.PreciseConfirm
 const Group = Items.PreciseGroup
 const Bucket = Items.Precise
 
@@ -72,7 +72,7 @@ Manager.Add("preciseavoid", function(context)
 	local nearest, nearestd
 
 	for i, instance in Bucket do
-		if instance.Touched or instance.Field ~= field or Collected[i] then
+		if instance.Touched or instance.Field ~= field or Confirm.Waiting(i, os.clock()) then
 			continue
 		end
 

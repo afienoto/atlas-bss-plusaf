@@ -193,6 +193,7 @@ const function FarmParticle<K, V>(
 
 	local last, walking = root.Position, nil
 	local stuck, stuck_frames = 0, 0
+	local reached_at: number?
 
 	while true do
 		if Context.Cancelled or Context.Cancelled2 or bucket and id and not bucket[id] then
@@ -225,7 +226,17 @@ const function FarmParticle<K, V>(
 				end
 			else
 				if collect and id then
-					Items.PreciseCollected[id] = true
+					if particle and not particle.Touched then
+						--the server may not have seen it yet: stay on it for a moment when that happens often
+						const now = os.clock()
+						reached_at = reached_at or now
+						if now - reached_at < Items.PreciseConfirm.Stay() then
+							humanoid:Move(if distance > 0.25 then Vector3.new(dx, 0, dz).Unit else Vector3.zero, false)
+							RunService.PreRender:Wait()
+							continue
+						end
+						Items.PreciseConfirm.Reached(id, now)
+					end
 				elseif remove and bucket and id then
 					bucket[id] = nil
 				end

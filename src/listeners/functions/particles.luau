@@ -2,7 +2,9 @@ const Handler = require("@s/remotes/handler")
 const Types = require("@s/types")
 const Manager = require("@s/core/manager")
 const StateConfig = require("@s/core/config").State
-const Player = require("@s/services").LocalPlayer
+const Services = require("@s/services")
+const Player = Services.LocalPlayer
+const ReplicatedStorage = Services.ReplicatedStorage
 
 const State = require("@s/state")
 const Context = State.Context
@@ -31,6 +33,18 @@ const Coconuts = Items.Coconut
 const Precise = Items.Precise
 const PreciseGroup = Items.PreciseGroup
 const PreciseGap = require("@s/features/red_core").Gap
+
+--- How long Precise targets stay is a setting of the game. The bee shoots a moment before the end, after that
+--- they can't be activated any more.
+const DEFAULT_TARGET_SECONDS = 2.5
+const SHOT_SECONDS = 0.2
+const TARGET_SECONDS = (function(): number
+	const config = ReplicatedStorage:FindFirstChild("Config")
+	const setting = if config then config:FindFirstChild("TargetPracticeBeamDur") else nil
+	const value = if setting and setting:IsA("ValueBase") then (setting :: any).Value else nil
+	return if type(value) == "number" and value >= 1 and value <= 15 then value else DEFAULT_TARGET_SECONDS
+end)()
+Items.PreciseSeconds = TARGET_SECONDS
 local last_group: number?
 local last_group_at = 0
 
@@ -94,11 +108,7 @@ const function is_hidden(name: string): boolean
 end
 
 const function on_event(name: string, t: unknown): ...unknown
-	if
-		name == "FallingStar"
-		or name == "BeesmasLightsFallingStar"
-		or name == "MythicMeteor"
-	then
+	if name == "FallingStar" or name == "BeesmasLightsFallingStar" or name == "MythicMeteor" then
 		const data = t :: Types.ShowerEventData
 
 		if (data.Target == nil or data.Target == Player) and StateConfig.showers then
@@ -274,7 +284,7 @@ const function on_event(name: string, t: unknown): ...unknown
 					Precise[id] = {
 						Field = field,
 						Position = pos,
-						End = clock() + 2.5,
+						End = clock() + TARGET_SECONDS - SHOT_SECONDS,
 						Mark = data.Mark,
 					}
 
@@ -297,8 +307,9 @@ const function on_event(name: string, t: unknown): ...unknown
 			end
 		elseif action == "Touch" then
 			const target = Precise[data.ID]
-			if target then
+			if target and not target.Touched then
 				target.Touched = true
+				Items.PreciseConfirm.Touched(data.ID, clock())
 			end
 
 			if is_hidden("Precise Targets") then

@@ -7,7 +7,7 @@ const Hit = require("@s/utils/hit")
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Precise
-const Collected = Items.PreciseCollected
+const Confirm = Items.PreciseConfirm
 
 const GetMesh = require("@s/movement/pathfinding/mesh_cache")
 const GetPath = require("@s/movement/pathfinding").GetPath
@@ -53,7 +53,7 @@ Manager.Add("precise", function(context)
 			const console = assert(State.Console)
 			console.Warn("No path to precise found")
 
-			Collected[id] = true
+			Confirm.Reached(id, os.clock())
 			return false
 		else
 			for _, point in ipairs(waypoints) do
@@ -65,7 +65,7 @@ Manager.Add("precise", function(context)
 			convert = StateConfig.convert_precise_stand
 				and Pollen.Value / Capacity.Value * 100 >= StateConfig.convert_precise_stand_at
 
-			Collected[id] = true
+			Confirm.Reached(id, os.clock())
 
 			if convert or StateConfig.convert_precise_stand and not GetBuffInfo("Scorching Star Aura") then
 				context.Priority = Manager.Priorities.preciseavoid
@@ -102,7 +102,7 @@ Manager.Add("precise", function(context)
 				if
 					not instance.Touched
 					and instance.Field == field
-					and not Collected[i]
+					and not Confirm.Waiting(i, os.clock())
 					and not (context.Avoid and Hit(context.Avoid, root.Position, instance.Position))
 				then
 					const dx = instance.Position.X - root.Position.X
