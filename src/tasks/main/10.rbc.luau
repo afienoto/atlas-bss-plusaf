@@ -25,6 +25,9 @@ const ShareWith = require("@s/features/beesmas/combos").ShareWith
 const BeeId = require("@s/utils/constants/bees").Id
 const UpgradeId = require("@s/utils/constants/rbc_upgrades").Id
 const StateRBC = RBC.State
+--- Challenges started today
+const Daily = require("@s/features/daily")("rbc")
+local had_challenge, told_limit = false, false
 
 require("@s/listeners/events/rbc")
 
@@ -35,6 +38,7 @@ const START_TIMEOUT = 15
 const MAX_START_ATTEMPTS = 4
 const GOLD_COG_TIME = 120
 const UNKNOWN_MENU_TIME = 5
+const UNKNOWN_MENU_LIMIT = 45
 --rounds are 5 minutes
 const CONVERT_LATE_TIME = 210
 const HONEY_LATE_TIME = 150
@@ -615,6 +619,10 @@ Manager.Add("rbc", function(context)
 	const active = RBC.Active(data)
 	--a lost one can stay in the data
 	const challenge = if active and active.RoundState ~= "Lost" then active else nil
+	if challenge and not had_challenge and challenge.Round <= 1 then
+		Daily.Record()
+	end
+	had_challenge = challenge ~= nil
 	const now = os.clock()
 
 	--a new menu or round means the last answer arrived, only the stats still need a moment
@@ -671,7 +679,8 @@ Manager.Add("rbc", function(context)
 			if now - since > wait then
 				notify("Pick this one yourself, Auto RBC continues from the next menu")
 			end
-			return false
+			--nobody may be there to pick, and a window that never closes must not stop everything else
+			return now - since > UNKNOWN_MENU_LIMIT
 		end
 		unknown_since = nil
 
@@ -711,6 +720,20 @@ Manager.Add("rbc", function(context)
 			then false
 			else talk_to_robo_bear(`RBC round {challenge.Round} is over, starting the next one`)
 	end
+
+	const most = StateConfig.rbc_daily
+	if most > 0 and Daily.Count() >= most then
+		const console = assert(State.Console)
+		if not told_limit then
+			told_limit = true
+			console.Log(`Auto RBC did {Daily.Count()} today, the next one is tomorrow`)
+		end
+		return true
+	elseif context.Stay then
+		--it takes an hour, so it can wait for the end of the farming
+		return true
+	end
+	told_limit = false
 
 	if amulet_waiting() then
 		notify("Keep or replace your amulet first, then Auto RBC starts the next challenge")

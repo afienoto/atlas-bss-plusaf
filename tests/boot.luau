@@ -449,6 +449,9 @@ env = {
 		return type(value)
 	end,
 	_G = {},
+	tick = function()
+		return clock
+	end,
 	warn = nothing,
 	getconnections = function()
 		return { { Function = nothing, Disable = nothing, Enable = nothing } }
@@ -1311,7 +1314,7 @@ if MODE == "leftovers" then
 	local looks = import("@s/utils/constants/session_options")
 	local spending = [[materials convert_instant convert_enzymes convert_snowflake convert_coconut_use
 		convert_cool_breeze stingers starsaw crab_oil stacker stacker_discard condenser dapper windshrine vials_donate
-		quest_rj quest_feed_bees quest_treats quest_craft quest_items sprouts_plant rbc_buy_pass rbc_buy_drives ant
+		quest_rj quest_feed_bees quest_treats quest_craft quest_items sprouts_plant rbc_buy_pass rbc_buy_drives rbc_materials
 		ant_buy_pass catalog_buy combo_auto rbc_stacker printer hide_flowers hide_textures antilag_keep]]
 	local red
 	run("preset", function()
@@ -1341,6 +1344,129 @@ if MODE == "leftovers" then
 	run("preset file", function()
 		assert(preset.Create())
 	end, 60)
+	-- only toys that cost nothing are turned on, whatever the game asks for them
+	do
+		local prices = { ["Wealth Clock"] = 0, ["Treat Dispenser"] = 0, ["Memory Match"] = 1 }
+		for name, price in prices do
+			rawset(world.Toys[name].CostAmount, "Value", price)
+		end
+		local options
+		run("preset toys", function()
+			options = preset.Options()
+		end, 60)
+		if not options.wealth_clock or not options.dispenser_treat or options.memorymatch_basic or options.dispenser_glue then
+			report("preset toys", "it does not look at the price")
+		end
+		if not options.toys_enabled or not options.rbc_enabled or options.rbc_daily ~= 1 or not options.ant then
+			report("preset toys", "toys, RBC or the Ant Challenge are off")
+		end
+		for name in prices do
+			rawset(world.Toys[name].CostAmount, "Value", 60)
+		end
+	end
+
+	-- limits: one Ant Challenge for every trip, and Robo Bear Challenges per day
+	do
+		local Errands = import("@s/features/errands")
+		local Daily = import("@s/features/daily")
+		local ants, rbc = find_task("ants"), find_task("rbc")
+		local presses, moved_to = 0, {}
+		local remotes, movement = import("@s/remotes"), import("@s/movement")
+		local button_was, quests_was = remotes.Button, cache.Quests.Completed
+		remotes.Button = function(_, text)
+			presses += if text then 0 else 1
+			return nil
+		end
+		local console_status = State.Console.Status
+		State.Console.Status = function(_, ...)
+			table.insert(moved_to, table.concat({ ... }, " "))
+		end
+		local state_was = table.clone(Config.State)
+		Config.State.ant, Config.State.errands_stay, Config.State.errands_quests = true, 15, 5
+		cache.Eggs.AntPass, cache.Eggs.RoboPass = 5, 5
+		State.Bees = 45
+		local function visit(task, seconds, stay)
+			clock += seconds
+			table.clear(moved_to)
+			table.clear(State.Context)
+			State.Context.Stay = stay
+			State.Task1 = task
+			local ended, result = run(task.Name, function()
+				return task.FN(State.Context)
+			end, 3000)
+			return ended and result, #moved_to > 0
+		end
+		Errands.Go()
+		local _, first = visit(ants, 1000)
+		local _, second = visit(ants, 1000)
+		Errands.Passed()
+		Errands.Home()
+		local _, home = visit(ants, 1000)
+		Errands.Go()
+		local _, next_trip = visit(ants, 1000)
+		if not first or second or home or not next_trip then
+			report("ant limit", `first {first}, again {second}, at home {home}, next trip {next_trip}`)
+		end
+
+		cache.Quests.Completed = { "Robo1" }
+		local rbc_api = import("@s/features/rbc")
+		rbc_api.Reset()
+		local prompt_gui = import("@s/services").LocalPlayer.PlayerGui.ScreenGui
+		rawset(prompt_gui:FindFirstChild("RoboBearPrompt"), "Visible", false)
+		rawset(prompt_gui:FindFirstChild("RewardsPopUp"), "Visible", false)
+		Config.State.rbc_enabled, Config.State.rbc_buy_pass = true, false
+		local count = 0
+		Config.State.rbc_daily = 1
+		local _, waits = visit(rbc, 1000, true)
+		local _, starts = visit(rbc, 1000)
+		if waits or not starts then
+			report("rbc limit", `while staying {waits}, on a trip {starts}`)
+		end
+		-- a challenge that began counts, the next one of the day is not started
+		local active_was, running_was = rbc_api.Active, rbc_api.Running
+		rbc_api.Reset()
+		rbc_api.Active = constant({ Round = 1, RoundState = "Complete" })
+		rbc_api.Running = constant(false)
+		visit(rbc, 1000)
+		visit(rbc, 1000)
+		rbc_api.Active = constant(nil)
+		rbc_api.Reset()
+		local _, again = visit(rbc, 1000)
+		Config.State.rbc_daily = 2
+		local _, more = visit(rbc, 1000)
+		if again or not more then
+			report("rbc limit", `after one of one {again}, after one of two {more}`)
+		end
+		-- a menu nobody answers stops the farming for a moment, not for good
+		rawset(prompt_gui:FindFirstChild("RoboBearPrompt"), "Visible", true)
+		local at_first = visit(rbc, 1)
+		local later = visit(rbc, 60)
+		if at_first ~= false or later ~= true then
+			report("rbc menu", `at first {at_first}, a minute later {later}`)
+		end
+		rawset(prompt_gui:FindFirstChild("RoboBearPrompt"), "Visible", false)
+		rbc_api.Active, rbc_api.Running = active_was, running_was
+		rbc_api.Reset()
+
+		local counter = Daily("test")
+		counter.Record()
+		counter.Record()
+		count = counter.Count()
+		local now_was = clock
+		clock += 86400
+		if count ~= 2 or counter.Count() ~= 0 then
+			report("daily", `{count} today, {counter.Count()} tomorrow`)
+		end
+		clock = now_was
+		table.clear(Config.State)
+		for id, value in state_was do
+			Config.State[id] = value
+		end
+		remotes.Button, cache.Quests.Completed = button_was, quests_was
+		State.Console.Status = console_status
+		cache.Eggs.AntPass, cache.Eggs.RoboPass = nil, nil
+		table.clear(State.Context)
+	end
 
 	-- Boost Mode: a whole boost against a made up server that uses items up and starts their buffs
 	local Mode, BoostCore = import("@s/features/boost_mode"), import("@s/features/boost_core")

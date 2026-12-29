@@ -453,6 +453,7 @@ export type StateConfig = {
 	condenser_nectars: { [string]: boolean? },
 	condenser_hours: number,
 	rbc_enabled: boolean,
+	rbc_daily: number,
 	rbc_preset: "Blue" | "Red" | "White",
 	rbc_buy_drives: { [string]: boolean? },
 	rbc_quit_at_round: boolean,

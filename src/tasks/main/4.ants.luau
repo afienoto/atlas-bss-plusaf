@@ -11,6 +11,7 @@ const Boosts = require("@s/features/boosts")
 const Quests = require("@s/features/quests")
 const Reach = require("@s/features/reach")
 const Toys = require("@s/features/toys")
+const Errands = require("@s/features/errands")
 const FarmParticle = require("@s/movement").FarmParticle
 const Materials = require("@s/features/materials").Run
 const FlowersToggle = require("@s/listeners/events/flowers")
@@ -33,6 +34,7 @@ const FIRE_RADIUS = 5
 local next_check = 0
 local next_buy = 0
 local started_at = -math.huge
+local last_trip: number?
 
 --- The challenge takes 5 minutes. The buff is the sure sign, being in its field right after the start another.
 const function playing(): boolean
@@ -154,6 +156,12 @@ Manager.Add("ants", function(context)
 	end
 	next_check = os.clock() + CHECK_SECONDS
 
+	--one for every trip: with ten passes it would be nearly an hour without farming
+	const trip = Errands.Trip()
+	if not trip or trip > 0 and trip == last_trip then
+		return true
+	end
+
 	const data = Remotes.Cache()
 	if
 		State.Bees < MIN_BEES
@@ -172,6 +180,7 @@ Manager.Add("ants", function(context)
 		end
 		return true
 	end
+	last_trip = trip
 	return start()
 end)
 

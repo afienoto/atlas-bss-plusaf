@@ -4,7 +4,7 @@
 
 --- `Trip`: toys, mobs, planters and so on. `Quests`: farming the fields quests ask for. `Home`: the own field.
 export type ErrandPhase = "Trip" | "Quests" | "Home"
-export type ErrandState = { Phase: ErrandPhase, Since: number }
+export type ErrandState = { Phase: ErrandPhase, Since: number, Trips: number }
 
 --- A trip that never ends, because something fails again and again, is over after this
 const LONGEST_TRIP = 600
@@ -15,12 +15,15 @@ const LONGEST_HOLD = 120
 
 --- Begins in the own field: somebody who presses Start wants to see farming
 const function New(): ErrandState
-	return { Phase = "Home", Since = 0 }
+	return { Phase = "Home", Since = 0, Trips = 0 }
 end
 
 const function change(state: ErrandState, phase: ErrandPhase, now: number)
 	state.Phase = phase
 	state.Since = now
+	if phase == "Trip" then
+		state.Trips += 1
+	end
 end
 
 --- Everything may be done at once, like when the player just turned something on
@@ -49,8 +52,9 @@ const function Look(
 	const passed = now - state.Since
 	if state.Phase == "Trip" then
 		if passed >= LONGEST_TRIP then
-			change(state, "Home", now)
-			return false, "Home"
+			--quests come last, and still get their time
+			change(state, "Quests", now)
+			return false, nil
 		end
 		return true, nil
 	elseif state.Phase == "Quests" then

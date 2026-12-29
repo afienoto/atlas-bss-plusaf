@@ -26,7 +26,9 @@ return UI.Tab("Config", "rbxassetid://10747372167", {
 		UI.Label("For red hives with bees around level 21."),
 		UI.Label("Pepper Patch, Precise, Scorching Star, X-Flame,"),
 		UI.Label("red nectars with your planters, smart balloon."),
-		UI.Label("Spends no items. Your own config stays as it is."),
+		UI.Label("Every 20 minutes a trip: free toys, Memory Match,"),
+		UI.Label("an Ant Challenge, and one RBC a day."),
+		UI.Label("Buys nothing. Your own config stays as it is."),
 		UI.Button("Load Red 21", "preset_red_load"),
 		UI.Button("Start With Red 21 Every Time", "preset_red_start"),
 		UI.Button("Make Red 21 New Again", "preset_red_new", {

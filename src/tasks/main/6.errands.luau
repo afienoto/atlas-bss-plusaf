@@ -14,7 +14,12 @@ local ready = false
 const used: { [string]: boolean? } = {}
 
 const function booster_ready(): boolean
-	if not StateConfig.toys_enabled or not StateConfig.boosters_enabled then
+	if
+		not StateConfig.toys_enabled
+		or not StateConfig.boosters_enabled
+		--it picks a field by luck, so without going there it is hardly ever the own one
+		or not StateConfig.boosters_farm
+	then
 		return false
 	elseif os.clock() < next_check then
 		return ready
@@ -51,7 +56,7 @@ Manager.EnabledTasks.errands = true
 
 Config.OnChange("errands_go", Errands.Go)
 --somebody who turns something on wants to see it work, but a config that is loaded is not that
-for _, id in { "toys_enabled", "quest_enabled", "planters_enabled" } do
+for _, id in { "toys_enabled", "quest_enabled", "planters_enabled", "rbc_enabled", "ant" } do
 	Config.Subscribe(id, function(value, silent)
 		if value == true and not silent then
 			Errands.Go()

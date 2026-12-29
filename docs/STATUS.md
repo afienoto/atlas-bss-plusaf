@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.26`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.27`.
 
 ## Ce este verificat
 
@@ -38,10 +38,11 @@ Cauze găsite și reparate în plus.5:
 
 De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Report For Help*.
 
-După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode, plus.25 *Stay In The Field* (după primul jurnal lung din joc).
+După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode, plus.25 *Stay In The Field* (după primul jurnal lung din joc), plus.27 presetul Red 21 cu jucării, furnici și RBC (cerut).
 
 De încercat, în ordinea asta:
 
+0. *Config > Make Red 21 New Again*: ce jucării folosește într-o tură, dacă Memory Match se joacă singur, dacă RBC pornește o singură dată pe zi.
 0. *Farming > Stay In The Field*: 15 minute în câmp, apoi o tură. De comparat mierea pe 10 minute cu cele 1,6B din jurnalul din 29 decembrie. *Start A Trip Now* pornește tura imediat.
 0. Dacă apare iar `"runes" keeps failing`, rândul de sub el spune acum de ce.
 0. *Home > Boost*: nivelul *Easy*, apoi *Start Boost* de două ori. De urmărit în consolă (filtrul *Boost*): golirea sacului, boosterul, „The field is ready”, ce folosește și raportul de la final. Abia apoi *Medium* și *Max*.
@@ -146,6 +147,9 @@ De încercat, în ordinea asta:
 - *Stay In The Field* (plus.25), 6 jocuri × 60 de minute, 0 față de 15 minute: timp în Pepper Patch 4% → 47%, plecări pe oră 6 → 2, questuri 39 → 20, mobi 60 → 37, jucării la fel. 20 de minute dau 51%, dar și mai puține questuri. Toate câmpurile dau la fel de mult polen în simulare, deci mierea de acolo nu arată câștigul.
 - Fazele sunt în `errands_core.luau`: *Home* → *Trip* → *Quests* → *Home*. Sarcinile care așteaptă au condiția `"Stay"` și trebuie să fie înaintea lui `guiding` în coadă; `tests/errands.luau` verifică asta.
 - Eroarea din `runes` nu e reparată: jurnalul nu spunea ce s-a stricat, iar din codul jocului nu reiese. De la plus.25 mesajul apare în consolă.
+- Red 21, versiunea 2 (plus.27): pornește jucăriile fără preț (`CostAmount` lipsă sau 0, citit din joc), Memory Match, Ant Challenge doar cu permise gratis, un RBC pe zi, tură la 20 de minute. Regula „nu consumă obiecte” rămâne, cu o excepție: Glue Dispenser cere un Gumdrop la intrare. Când presetul primește setări noi, crește `VERSION` din `preset_config.luau`; jucătorul e anunțat, fișierul lui nu se schimbă singur.
+- În simulare, 4 jocuri × 60 de minute: 81–82% din timp în câmp cu toate jucăriile, față de circa 92% fără ele. O tură durează între 40 de secunde și 4 minute. Pozițiile jucăriilor sunt aproximative.
+- Boosterul de câmp nu mai grăbește o tură când *Farm Boosted Field* e oprit: își alege câmpul la noroc, deci rar nimerește Pepper Patch.
 
 ## Ce urmează
 

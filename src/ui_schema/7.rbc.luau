@@ -12,6 +12,7 @@ return UI.Tab("RBC", "rbxassetid://113324128574355", {
 
 	UI.Folder("Robo Bear Challenge", {
 		UI.Switch("Auto RBC", "rbc_enabled", false),
+		UI.Slider("Most A Day (0 = all passes)", "rbc_daily", 0, 10, 0),
 		UI.Dropdown("Preset", "rbc_preset", {
 			"Blue",
 			"Red",

@@ -44,6 +44,12 @@ const function Passed()
 	Core.Passed(errands, os.clock(), stay())
 end
 
+--- The number of the trip that is going on, nil while the own field or a quest is farmed. For things that are done
+--- once per trip. 0 when nothing waits for trips.
+const function Trip(): number?
+	return if stay() <= 0 then 0 elseif errands.Phase == "Trip" then errands.Trips else nil
+end
+
 --- Whether quests may farm other fields than the own one
 const function QuestFields(): boolean
 	return errands.Phase ~= "Home" or stay() <= 0
@@ -78,6 +84,7 @@ end
 return {
 	Allowed = Allowed,
 	Passed = Passed,
+	Trip = Trip,
 	QuestFields = QuestFields,
 	Home = Home,
 	Go = Go,

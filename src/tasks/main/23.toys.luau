@@ -57,46 +57,7 @@ type Route = {
 	Waypoints: Types.Path?,
 }
 
-const toy_configs: { [string]: string } = {
-	["Wealth Clock"] = "wealth_clock",
-	Honeystorm = "honeystorm",
-	["Sprout Summoner"] = "sprout_summoner",
-	["Mythic Meteor Shower"] = "meteor",
-
-	["Beesmas Feast"] = "beesmas_feast",
-	["Honeyday Candles"] = "candles",
-	["Gingerbread House"] = "gingerbread_house",
-	["Onett's Lid Art"] = "onett_lid_art",
-	Samovar = "samovar",
-	Stockings = "stockings",
-	["Snow Machine"] = "snow_machine",
-
-	["Blueberry Dispenser"] = "dispenser_blueberry",
-	["Honey Dispenser"] = "dispenser_honey",
-	["Strawberry Dispenser"] = "dispenser_strawberry",
-	["Treat Dispenser"] = "dispenser_treat",
-	["Coconut Dispenser"] = "dispenser_coconut",
-	["Free Ant Pass Dispenser"] = "dispenser_antpass",
-	["Free Robo Pass Dispenser"] = "dispenser_robopass",
-	["Free Royal Jelly Dispenser"] = "dispenser_royaljelly",
-	["Glue Dispenser"] = "dispenser_glue",
-
-	["Memory Match"] = "memorymatch_basic",
-	["Mega Memory Match"] = "memorymatch_mega",
-	["Night Memory Match"] = "memorymatch_night",
-	["Extreme Memory Match"] = "memorymatch_extreme",
-	["Winter Memory Match"] = "memorymatch_winter",
-	["Sticker Printer"] = "printer",
-	["Wind Shrine"] = "windshrine",
-
-	["Field Booster"] = "boosters_enabled",
-	["Blue Field Booster"] = "boosters_enabled",
-	["Red Field Booster"] = "boosters_enabled",
-
-	--["Gummy Beacon"] = "gummy_beacon_activate",
-	--["Sticker Stack"] = "stacker",
-	--["Dapper Shop"] = "dapper",
-}
+const toy_configs = require("@s/utils/constants/toys")
 
 const wealth_config = {
 	["Wealth Clock"] = toy_configs["Wealth Clock"],
@@ -197,34 +158,61 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 	return ready, cooldown
 end
 
+--- Finding a way takes a moment, and doing it for every toy at once freezes a phone. The best one is nearly always
+--- among the few that are nearest in a straight line.
+const CANDIDATES = 4
+
+type ToyChoice = { Name: string, Target: Vector3, Distance: number, Glue: boolean }
+
 const function get_next(ready: { [string]: Types.Toy }): Route?
 	const start_pos = State.Root.Position
-	local best: Route?
-	local best_cost = math.huge
+	const list: { ToyChoice } = {}
 
 	for name, toy in ready do
 		const glue = name == "Glue Dispenser"
-		const glue_claimer = glue and (start_pos - toy.Position).Magnitude > 500
+		local target = toy.Position
 
-		if glue_claimer and not gummy_platform then
-			const claimer = workspace.Toys:FindFirstChild("Gummy Bee Claimer")
-			const platform = if claimer then claimer:FindFirstChild("Platform") else nil
-
-			if platform and platform:IsA("BasePart") then
-				gummy_platform = platform
-			else
+		--it is in a cave that is entered at another place
+		if glue and (start_pos - toy.Position).Magnitude > 500 then
+			if not gummy_platform then
+				const claimer = workspace.Toys:FindFirstChild("Gummy Bee Claimer")
+				const platform = if claimer then claimer:FindFirstChild("Platform") else nil
+				gummy_platform = if platform and platform:IsA("BasePart") then platform else nil
+			end
+			const entrance = gummy_platform
+			if not entrance then
 				continue
 			end
+			target = entrance.Position
 		end
+		table.insert(list, { Name = name, Target = target, Distance = (start_pos - target).Magnitude, Glue = glue })
+	end
 
-		const target = if glue_claimer and gummy_platform then assert(gummy_platform).Position else toy.Position
-		const distance = (start_pos - target).Magnitude
+	--that one is only open at night
+	table.sort(list, function(a: ToyChoice, b: ToyChoice): boolean
+		const night_a, night_b = a.Name == "Night Memory Match", b.Name == "Night Memory Match"
+		if night_a ~= night_b then
+			return night_a
+		end
+		return if a.Distance ~= b.Distance then a.Distance < b.Distance else a.Name < b.Name
+	end)
 
+	local best: Route?
+	local best_cost = math.huge
+	local looked = 0
+
+	for _, entry in list do
+		if looked >= CANDIDATES and best then
+			break
+		end
+		looked += 1
+
+		const name = entry.Name
 		local path: Types.Path?
-		local cost = distance
+		local cost = entry.Distance
 
-		if distance > 9 and not (glue and target == toy.Position) then
-			path = GetPath(start_pos, target, StateConfig.cannon, StateConfig.jump_shortcuts)
+		if entry.Distance > 9 and not (entry.Glue and entry.Target == ready[name].Position) then
+			path = GetPath(start_pos, entry.Target, StateConfig.cannon, StateConfig.jump_shortcuts)
 
 			if not path then
 				toy_failed(name)
@@ -251,7 +239,7 @@ const function get_next(ready: { [string]: Types.Toy }): Route?
 		if cost < best_cost then
 			const route: Route = {
 				Name = name,
-				Waypoints = if glue then nil else path,
+				Waypoints = if entry.Glue then nil else path,
 			}
 
 			best_cost = cost

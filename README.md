@@ -35,6 +35,7 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Auto Avoid Mobs**: stays out of reach of the mobs in the field while the bees fight them (did nothing in Atlas).
 - **Journal**: the console tells what happened, with filters. *Show All Options* off gives a shorter list of options.
 - **Tested in a small made up game**: the whole script walks on the real map, fills and converts bags, hits targets, runs boosts and dies now and then (`tests/world.luau`), so things that get stuck or walk for nothing show up before a release.
+- **Red 21**: a ready-made config for red hives, with every free toy, Memory Match, ants and one Robo Bear Challenge a day.
 - **Stay In The Field**: farms your field for a while, then does toys, mobs, planters and quests in one trip.
 - **Honey Graph**: the last hour in bars on Home, and in Discord if you want.
 - **Robo Bear Challenge**: upgrades by what they are worth for your color, a priority for every upgrade and bee, and its own materials with Drives.

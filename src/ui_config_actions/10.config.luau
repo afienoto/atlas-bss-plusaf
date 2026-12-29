@@ -128,7 +128,8 @@ end, {
 
 const Preset = require("@s/features/preset_config")
 const function loaded_text(): string
-	return `{Preset.Name} is on. Farming {Preset.FieldText()}`
+	const more = if Preset.IsOld() then ". There are new settings: Make Red 21 New Again" else ""
+	return `{Preset.Name} is on. Farming {Preset.FieldText()}{more}`
 end
 
 register_action("preset_red_load", "Red 21", function()

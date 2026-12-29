@@ -195,7 +195,7 @@ return function(game)
 	end
 	-- no window is open
 	local screen_gui = game.player.PlayerGui.ScreenGui
-	for _, name in { "NPC", "MinigameLayer", "RewardsPopUp", "RoboPartyInfo" } do
+	for _, name in { "NPC", "MinigameLayer", "RewardsPopUp", "RoboPartyInfo", "RoboBearPrompt" } do
 		rawset(screen_gui[name], "Visible", false)
 	end
 	rawset(screen_gui.ChallengeInfo.SBChallengeInfo, "Visible", false)
@@ -301,9 +301,46 @@ return function(game)
 	end
 	local on_effect, on_token = hook_of("functions/particles"), hook_of("functions/tokens")
 
+	-- toys, about where they are: { x, y, z, hours between two uses }
+	for name, place in
+		{
+			["Blueberry Dispenser"] = { 304, 4, 137, 4 },
+			["Strawberry Dispenser"] = { -320, 46, 272, 4 },
+			["Treat Dispenser"] = { 193, 68, -123, 1 },
+			["Honey Dispenser"] = { 45, 4, 322, 1 },
+			["Coconut Dispenser"] = { -170, 71, 530, 4 },
+			["Wealth Clock"] = { 330, 47, 184, 1 },
+			["Red Field Booster"] = { -311, 18, 257, 0.75 },
+			["Free Royal Jelly Dispenser"] = { -295, 53, 68, 22 },
+			["Free Ant Pass Dispenser"] = { 125, 33, 490, 2 },
+			["Free Robo Pass Dispenser"] = { -440, 42, 98, 22 },
+			["Memory Match"] = { 135, 69, -95, 2 },
+			["Mega Memory Match"] = { -433, 69, -52, 4 },
+			["Extreme Memory Match"] = { -404, 110, 546, 8 },
+			["Beesmas Feast"] = { -30, 4, 280, 1.5 },
+			Samovar = { 160, 69, -145, 6 },
+			Stockings = { 215, 35, 225, 1 },
+			["Onett's Lid Art"] = { 20, 233, -140, 8 },
+		}
+	do
+		local toy = game.world.Toys[name]
+		rawset(toy, "Name", name)
+		rawset(toy, "CostAmount", valued("CostAmount", 0))
+		rawset(toy.Cooldown, "Value", place[4] * 3600)
+		rawset(toy.Platform, "Position", vector3(place[1], height_at(place[1], place[2], place[3]), place[3]))
+	end
+	-- these need things this world does not have
+	for _, name in { "Glue Dispenser", "Night Memory Match", "Winter Memory Match" } do
+		rawset(game.world.Toys[name], "Name", name)
+		cache.ToyTimes[name] = game.now()
+		rawset(game.world.Toys[name].Cooldown, "Value", 1e6)
+	end
+
 	-- the options of the ready-made config, like a player has them
 	for id, value in import("@s/features/preset_config").Options() do
-		Config.Set(id, value)
+		if Config.Set(id, value, true) then
+			Config.RunLoadedAction(id, value)
+		end
 	end
 	cache.Collectors, cache.EquippedSprinkler = { "Dark Scythe" }, "The Supreme Saturator"
 	for _, item in
@@ -399,23 +436,6 @@ return function(game)
 		end
 		Remotes.IsMobReady = function(name)
 			return mob_times[name] ~= nil and (mob_time[name] or -1e9) + mob_times[name] < game.now()
-		end
-		for name, place in
-			{
-				["Blueberry Dispenser"] = { 304, 4, 137 },
-				["Strawberry Dispenser"] = { -320, 46, 272 },
-				["Treat Dispenser"] = { 193, 68, -123 },
-				["Honey Dispenser"] = { 45, 4, 322 },
-				["Coconut Dispenser"] = { -170, 71, 530 },
-				["Wealth Clock"] = { 330, 47, 184 },
-				["Red Field Booster"] = { -311, 18, 257 },
-				["Free Royal Jelly Dispenser"] = { -295, 53, 68 },
-			}
-		do
-			local toy = game.world.Toys[name]
-			rawset(toy, "Name", name)
-			rawset(toy.Cooldown, "Value", if name:find("Booster") then 2700 else 3600)
-			rawset(toy.Platform, "Position", vector3(place[1], height_at(place[1], place[2], place[3]), place[3]))
 		end
 		for _, id in
 			{
@@ -1048,7 +1068,7 @@ return function(game)
 		expect(longest_still < 60, `it stood still for {math.floor(longest_still)} s in {still_task}`)
 	elseif not game.everything then
 		expect(
-			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.8 else 0.6),
+			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
 			`only {math.floor(share.field / total * 100)}% of the time in the field`
 		)
 		expect(empty_trips <= 1, `{empty_trips} trips to the hive with an empty bag`)

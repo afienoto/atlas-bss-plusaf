@@ -7,6 +7,7 @@ const Hive = require("@s/features/hive")
 const Core = require("@s/features/preset_core")
 const NectarPresets = require("@s/utils/constants/planters/nectar_presets")
 const SessionOptions = require("@s/utils/constants/session_options")
+const ToyOptions = require("@s/utils/constants/toys")
 const Utils = require("@s/utils/config")
 const Autoload = require("@s/utils/autoload")
 
@@ -27,6 +28,65 @@ const function reusable_planters(): { [string]: boolean? }
 		end
 	end
 	return allowed
+end
+
+--- Toys worth a stop on a trip: materials, tickets from Memory Match, passes, and up to 5% more honey from the
+--- Wealth Clock. The ones that make tokens rain somewhere else are left out, that is half a minute away each time.
+const TOYS = {
+	"Wealth Clock",
+	"Blueberry Dispenser",
+	"Strawberry Dispenser",
+	"Honey Dispenser",
+	"Treat Dispenser",
+	"Coconut Dispenser",
+	"Glue Dispenser",
+	"Free Ant Pass Dispenser",
+	"Free Robo Pass Dispenser",
+	"Memory Match",
+	"Mega Memory Match",
+	"Night Memory Match",
+	"Extreme Memory Match",
+}
+const EVENT_TOYS = { "Winter Memory Match", "Beesmas Feast", "Samovar", "Stockings", "Onett's Lid Art" }
+
+--- Whether the game takes nothing for it
+const function is_free(name: string): boolean
+	const toy = workspace.Toys:FindFirstChild(name)
+	const cost = if toy then toy:FindFirstChild("CostAmount") else nil
+	return toy ~= nil and not (cost and (cost:IsA("IntValue") or cost:IsA("NumberValue")) and cost.Value > 0)
+end
+
+--- Toys, the Ant Challenge and one Robo Bear Challenge a day. Only what is free, passes are never bought.
+const function add_errands(options: Core.Values)
+	options.toys_enabled = true
+	for _, name in TOYS do
+		options[ToyOptions[name]] = is_free(name)
+	end
+	if Remotes.IsBeesmas then
+		for _, name in EVENT_TOYS do
+			options[ToyOptions[name]] = is_free(name)
+		end
+		options.gift_boxes = true
+	end
+	options.dispenser_royaljelly = Config.Values.cannon == true and is_free("Free Royal Jelly Dispenser")
+
+	options.boosters_enabled = true
+	options.boosters_allowed = { ["Red Field Booster"] = true }
+
+	options.ant = true
+	options.ant_buy_pass = false
+	options.amulet_ant = true
+
+	options.rbc_enabled = true
+	options.rbc_daily = 1
+	options.rbc_buy_pass = false
+	--Cogs are gone when the challenge ends, so all of them are for upgrades
+	options.rbc_upgrades = true
+	options.rbc_cog_upgrades = true
+	options.amulet_cog = true
+
+	options.errands_stay = 20
+	options.errands_quests = 5
 end
 
 const function Options(): Core.Values
@@ -56,14 +116,34 @@ const function Options(): Core.Values
 	const field = options.field
 	if type(field) == "string" then
 		options.quest_best_red_field = field
+		options.rbc_best_red_field = field
 	end
+	add_errands(options)
 	return options
+end
+
+--- Counts up when the preset gets new settings. The file of a player only changes when they ask for it.
+const VERSION = 2
+const VERSION_PATH = `atlas/_preset_{string.gsub(string.lower(NAME), " ", "_")}.txt`
+
+--- Whether the file was made by an older version
+const function IsOld(): boolean
+	if not isfile(`atlas/{NAME}.json`) then
+		return false
+	end
+	const ok, text = pcall(function(): string?
+		return if isfile(VERSION_PATH) then readfile(VERSION_PATH) else nil
+	end)
+	return (if ok and text then tonumber(text) or 1 else 1) < VERSION
 end
 
 --- Writes the file. Returns the options in it.
 const function Create(): (Core.Values?, string?)
 	const values = Core.Merge(Config.Values :: any, Config.Defaults :: any, Options(), SessionOptions)
 	const ok, err = Config.WriteConfig(NAME, HttpService:JSONEncode(values))
+	if ok then
+		pcall(writefile, VERSION_PATH, tostring(VERSION))
+	end
 	return if ok then values else nil, err
 end
 
@@ -108,6 +188,7 @@ return {
 	Name = NAME,
 	Options = Options,
 	Create = Create,
+	IsOld = IsOld,
 	Load = Load,
 	StartWith = StartWith,
 	FieldText = FieldText,

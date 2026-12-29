@@ -1,5 +1,17 @@
 return {
 	{
+		Version = "v1.3.0-plus.27",
+		Changes = {
+			"Red 21 has new settings: every free toy, Memory Match for tickets, the Ant Challenge with free passes, one Robo Bear Challenge a day, 20 minutes in the field between two trips. Press Config > Make Red 21 New Again",
+			"It looks at the price of every toy in the game, and only turns on those that cost nothing",
+			"RBC > Most A Day: with ten passes it would play for ten hours without farming",
+			"One Ant Challenge for every trip, not one after the other",
+			"A window of the Robo Bear Challenge that nobody answers does not stop the farming any more",
+			"Choosing the next toy no longer freezes the phone for a moment",
+			"Quests get their time even after a very long trip",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.26",
 		Changes = { "Loading a config while farming does not start a trip" },
 	},

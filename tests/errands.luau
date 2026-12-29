@@ -12,7 +12,8 @@ end
 
 -- it starts in the field, and a trip ends with quests
 assert(look(100) == false and Core.Left(state, 100, STAY) == STAY and look(999) == false)
-assert(select(2, look(1000)) == "Trip" and Core.Left(state, 1000, STAY) == nil)
+assert(state.Trips == 0 and select(2, look(1000)) == "Trip" and Core.Left(state, 1000, STAY) == nil)
+assert(state.Trips == 1)
 assert(look(1200) == true, "a trip goes on until everything is done")
 assert(Core.Passed(state, 1200, STAY) and state.Phase == "Quests")
 assert(not Core.Passed(state, 1201, STAY), "that happens once")
@@ -39,14 +40,15 @@ assert(allowed == true and began == "Trip")
 -- something fails again and again
 assert(look(3421 + 599) == true)
 allowed, began = look(3421 + 600)
-assert(allowed == false and began == "Home")
+assert(allowed == false and began == nil and state.Phase == "Quests", "quests still get their time")
+assert(select(2, look(4021 + QUESTS)) == "Home")
 -- a star that never seems to end holds it for two minutes at most
-assert(look(4021 + STAY + 119, false, true) == false and look(4021 + STAY + 120, false, true) == true)
+assert(look(4321 + STAY + 119, false, true) == false and look(4321 + STAY + 120, false, true) == true)
 
 -- the player wants it now, or does not want to wait at all
-Core.Home(state, 5100, STAY)
-Core.Go(state, 5200)
-assert(look(5200) == true and state.Phase == "Trip")
+Core.Home(state, 5400, STAY)
+Core.Go(state, 5500)
+assert(look(5500) == true and state.Phase == "Trip")
 state = Core.New()
 state.Phase = "Home"
 assert(Core.Look(state, 10, 0, QUESTS, false, true) == true and not Core.Passed(state, 11, 0))
