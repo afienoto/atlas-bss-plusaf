@@ -1,5 +1,9 @@
 return {
 	{
+		Version = "v1.3.0-plus.26",
+		Changes = { "Loading a config while farming does not start a trip" },
+	},
+	{
 		Version = "v1.3.0-plus.25",
 		Changes = {
 			"Farming > Stay In The Field: farms your field for 15 minutes, then does toys, mobs, planters and claims in one trip, then quests in other fields for 5 minutes. 0 minutes is like before",

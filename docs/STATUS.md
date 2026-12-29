@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.25`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.26`.
 
 ## Ce este verificat
 

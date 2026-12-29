@@ -52,8 +52,8 @@ Manager.EnabledTasks.errands = true
 Config.OnChange("errands_go", Errands.Go)
 --somebody who turns something on wants to see it work, but a config that is loaded is not that
 for _, id in { "toys_enabled", "quest_enabled", "planters_enabled" } do
-	Config.Subscribe(id, function(value, _old, loaded)
-		if value == true and not loaded then
+	Config.Subscribe(id, function(value, silent)
+		if value == true and not silent then
 			Errands.Go()
 		end
 	end)

@@ -8,7 +8,7 @@ export type ActionCallback = (new: ConfigValue?, old: ConfigValue?, loaded: bool
 
 export type ConfigEvents = {
 	Update: ((value: ConfigValue) -> ())?,
-	Listeners: { (value: ConfigValue) -> ()? },
+	Listeners: { (value: ConfigValue, silent: boolean?) -> ()? },
 	DropdownClose: (() -> ())?,
 }
 
@@ -223,7 +223,7 @@ const function Set(id: string, value: ConfigValue, silent: boolean?): boolean
 		-- stylua: ignore end
 
 		for _, listener in events_map.Listeners do
-			listener(value)
+			listener(value, silent)
 		end
 	end
 
@@ -266,7 +266,8 @@ const function OnChange(id: string, fn: ActionCallback)
 	Actions[id] = fn
 end
 
-const function Subscribe(id: string, fn: (value: ConfigValue) -> ())
+--- `silent` is true when a config was loaded, and not when the player changed the option
+const function Subscribe(id: string, fn: (value: ConfigValue, silent: boolean?) -> ())
 	const listeners = GetEvents(id).Listeners
 	table.insert(listeners, fn)
 

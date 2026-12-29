@@ -475,7 +475,7 @@ NewBreaker = l,
 Short = f,
 }
 end a.d=function()local c=a.cache.d if not c then c={c=b()}a.cache.d=c end return c.c end end do local function b()
-return "Atlas BSS Plus v1.3.0-plus.25"
+return "Atlas BSS Plus v1.3.0-plus.26"
 end a.e=function()local c=a.cache.e if not c then c={c=b()}a.cache.e=c end return c.c end end do local function b()
 local c = a.d()
 local d = a.e()
@@ -775,7 +775,7 @@ if D then
 local E = D.Update
 if E then E(A) end
 for F, G in D.Listeners do
-G(A)
+G(A, B)
 end
 end
 if not B then
@@ -13017,6 +13017,10 @@ Bar = k.Bar,
 end
 end a.bK=function()local ab=a.cache.bK if not ab then ab={c=aa()}a.cache.bK=ab end return ab.c end end do local function aa()
 return {
+{
+Version = "v1.3.0-plus.26",
+Changes = { "Loading a config while farming does not start a trip" },
+},
 {
 Version = "v1.3.0-plus.25",
 Changes = {
@@ -26653,8 +26657,8 @@ end)
 ab.EnabledTasks.errands = true
 ac.OnChange("errands_go", af.Go)
 for c, d in { "toys_enabled", "quest_enabled", "planters_enabled" } do
-ac.Subscribe(d, function(e, f, g)
-if e == true and not g then
+ac.Subscribe(d, function(e, f)
+if e == true and not f then
 af.Go()
 end
 end)

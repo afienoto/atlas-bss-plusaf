@@ -1897,6 +1897,25 @@ if MODE == "leftovers" then
 		table.clear(State.Context)
 	end
 
+	-- turning something on starts a trip, loading a config where it is on does not
+	do
+		local Errands = import("@s/features/errands")
+		local before = Config.State.toys_enabled
+		Config.State.errands_stay, Config.State.errands_quests = 15, 5
+		for _, silent in { true, false } do
+			Errands.Go()
+			Errands.Passed()
+			Errands.Home()
+			Config.State.toys_enabled = false
+			Config.Set("toys_enabled", true, silent)
+			local home = Errands.Describe():find("Next trip in", 1, true) ~= nil
+			if home ~= silent then
+				report("errands", `silent {silent}: "{Errands.Describe()}"`)
+			end
+		end
+		Config.State.toys_enabled = before
+	end
+
 	-- a dispenser the game does not accept: told once, and left alone for a while
 	do
 		local toys_api, remotes = import("@s/features/toys"), import("@s/remotes")
