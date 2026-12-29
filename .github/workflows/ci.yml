@@ -42,9 +42,10 @@ jobs:
 
       - name: Test utilities
         run: |
-          lune run tests/webhook_transport.luau
-          lune run tests/webhook_payload.luau
-          lune run tests/autoload_store.luau
+          for test in tests/*.luau; do
+            # this one reads the build
+            [ "$test" = tests/build_syntax.luau ] || lune run "$test"
+          done
 
       - name: Build
         id: build
@@ -55,7 +56,7 @@ jobs:
           id=${SHA:0:7}
           echo "artifact=${PR_NUM:+pr-$PR_NUM-}$id" >> "$GITHUB_OUTPUT"
 
-          printf 'return "Atlas #%s"' "$id" > src/build_title.luau
+          printf 'return "Atlas BSS Plus #%s"' "$id" > src/build_title.luau
           lune run .vscode/build.luau
           test -s dist/dev.luau && test -s dist/script.luau
           lune run tests/build_syntax.luau

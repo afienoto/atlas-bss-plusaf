@@ -1,57 +1,31 @@
-<div align="center">
-  <h1>
-    <a href="https://gumtune.net"><img src=".github/assets/windy.png" alt="Atlas BSS" width="64" valign="middle" /></a> Atlas BSS
-  </h1>
+# Atlas BSS Plus
 
-  <p>
-    <a href="https://github.com/Chris12089/atlasbss"><img src="https://img.shields.io/github/stars/Chris12089/atlasbss?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="GitHub stars" /></a>
-     <a href="https://github.com/Chris12089/atlasbss/releases"><img src="https://img.shields.io/github/downloads/Chris12089/atlasbss/total" alt="GitHub total downloads" /></a>
-    <a href="https://github.com/Chris12089/atlasbss/LICENSE"> <img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg" alt="License: AGPL-3.0-only" /></a>
-    <a href="https://discord.gg/KevBAZ3SE9"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Join the Discord" /></a>
-  </p>
+A fork of [Atlas BSS](https://github.com/Chris12089/atlasbss) by Chris12089, based on its development version 1.3 (`src/`, commit `bad4e80`, December 2026).
+It adds the open community pull requests, support for the Beesmas 2026 update, fixes and tests. It is not made or supported by the author of Atlas.
 
-```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Chris12089/atlasbss/main/script.lua"))()
+> Automation is against the rules of Roblox and can get an account banned. Use it at your own risk, not on an account you cannot lose.
+
+## What is new compared with Atlas 1.3
+
+- **Beesmas tab**: Rune timers and notifications, automatic Rune activation, anomaly farming, Hive Combo planner, gift boxes, Bee Bear's Catalog with amounts to keep.
+- **Blooms**: Bloom Shaker in Auto Materials.
+- **Quests**: *Use Tools*, *Use Toys* and *Do Memory Match* work.
+- **UI**: options that do nothing yet are hidden. *Settings > Show Unfinished Options* shows them.
+- **Performance**: route searches with the cannon on take about a third of the time (`tests/pathfinding.luau` measures it).
+- **23 community pull requests**: listed with their authors in [docs/CREDITS.md](docs/CREDITS.md).
+
+Everything is off by default, except notifications about Runes. What was and was not tested is in [docs/STATUS.md](docs/STATUS.md) (Romanian).
+
+## Build
+
+Needs [Lune](https://github.com/lune-org/lune) and [darklua](https://github.com/seaofvoices/darklua).
+
+```sh
+lune run .vscode/build.luau     # writes dist/dev.luau and dist/script.luau
+for t in tests/*.luau; do lune run "$t"; done
 ```
-
-</div>
-
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%">
-      <p align="center"><strong>Autofarm</strong></p>
-      <img src=".github/assets/thumbnail.png" alt="Autofarm" />
-    </td>
-    <td width="50%">
-      <p align="center"><strong>Natro Macro Graphs</strong></p>
-      <img src=".github/assets/graph.png" alt="Natro Macro Graphs" />
-    </td>
-  </tr>
-</table>
-
-<details>
-  <summary><strong>More Screenshots</strong></summary>
-  <br>
-  <table>
-    <tr>
-      <td width="50%" valign="top">
-        <p align="center"><strong>Auto RBC</strong></p>
-        <img src=".github/assets/auto_rbc.png" alt="Auto RBC" />
-      </td>
-      <td width="50%" valign="top">
-        <p align="center"><strong>Remote Control</strong></p>
-        <img src=".github/assets/dashboard.png" alt="Remote Control" />
-      </td>
-    </tr>
-  </table>
-</details>
-
-## Contributing
-
-Fully AI-generated PRs are allowed. See the [contribution guidelines](CONTRIBUTING.md) for how I give credit.
 
 ## License
 
-Atlas is free and open source under the [AGPL-3.0-only License](LICENSE).
+[AGPL-3.0-only](LICENSE), like Atlas. Whoever gets the script must be able to get this source code.
+Copyright of the original code stays with Chris12089 and its contributors.
