@@ -90,8 +90,21 @@ return UI.Tab("Planters", "rbxassetid://10747362748", {
 
 	UI.Folder("Planter Timers", {
 		UI.Label("Planter 1: 0?", "planter_timer1"),
+		UI.Label("", "planter_info1", { Indent = true }),
 		UI.Label("Planter 2: 0?", "planter_timer2"),
+		UI.Label("", "planter_info2", { Indent = true }),
 		UI.Label("Planter 3: 0?", "planter_timer3"),
+		UI.Label("", "planter_info3", { Indent = true }),
+		UI.Label("", "planter_next"),
+		UI.Switch("Tell When A Planter Is Ready", "planters_notify", false),
+	}, { Right = true, Enabled = true }),
+
+	UI.Folder("Nectar Timers", {
+		UI.Label("Comforting: 0?", "nectar_comforting"),
+		UI.Label("Motivating: 0?", "nectar_motivating"),
+		UI.Label("Satisfying: 0?", "nectar_satisfying"),
+		UI.Label("Refreshing: 0?", "nectar_refreshing"),
+		UI.Label("Invigorating: 0?", "nectar_invigorating"),
 	}, { Right = true, Enabled_D = true }),
 
 	UI.Folder(

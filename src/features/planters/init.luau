@@ -17,10 +17,13 @@ export type PlantersState = {
 	Cycle: number?,
 	CycleStarted: number?,
 	LastFields: { [string]: string? },
+	--- Unix time of the last harvest in a field
+	UsedAt: { [string]: number? },
 }
 
 const PlantersState: PlantersState = {
 	LastFields = {},
+	UsedAt = {},
 }
 
 const RetryAt: { [string | number]: number? } = {}
@@ -39,6 +42,15 @@ if isfile(SAVE_PATH) then
 		if type(cycle) == "number" and type(started) == "number" then
 			PlantersState.Cycle = cycle
 			PlantersState.CycleStarted = started
+		end
+
+		const used_at = content.UsedAt
+		if type(used_at) == "table" then
+			for field, at in used_at do
+				if type(field) == "string" and type(at) == "number" then
+					PlantersState.UsedAt[field] = at
+				end
+			end
 		end
 
 		if type(last_fields) == "table" then
@@ -82,7 +94,7 @@ const function GetNectarHours(nectar: string): number
 	return math.max(remaining, 0) / 3600
 end
 
-const function get_growth_multiplier(data: Types.PlanterType, field: string): number
+const function GrowthMultiplier(data: Types.PlanterType, field: string): number
 	const multipliers = data.GrowthMultipliers
 	const zone_multi = multipliers.Zones[field]
 
@@ -141,7 +153,7 @@ const function FindBest(
 		end
 
 		for name, data in available do
-			local score = get_growth_multiplier(data, field)
+			local score = GrowthMultiplier(data, field)
 			if nectar then
 				score *= data.NectarMultipliers[nectar] or 1
 			end
@@ -162,12 +174,24 @@ const function FindSpecific(name: string, field: string): (Types.PlanterTypeName
 	return FindBest(GetAvailable({ [name] = true }), { field })
 end
 
+--- Nothing planted there and this planter not in use, since a plan was made
+const function IsFree(planter: Types.PlanterTypeName, field: string): boolean
+	for _, planted in Remotes.GetPlanters() do
+		if planted.Type == planter then
+			return false
+		end
+	end
+	return is_free(field)
+end
+
 return {
+	IsFree = IsFree,
 	State = PlantersState,
 	SaveState = SaveState,
 
 	GetNectar = GetNectar,
 	GetNectarHours = GetNectarHours,
+	GrowthMultiplier = GrowthMultiplier,
 
 	RetryAt = RetryAt,
 	GetAvailable = GetAvailable,

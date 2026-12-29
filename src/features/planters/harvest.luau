@@ -148,6 +148,7 @@ const function Harvest(planter: Types.Planter): boolean
 	end
 
 	PlantersState.LastFields[name] = field
+	PlantersState.UsedAt[field] = os.time()
 	const nectar = Planters.GetNectar(field)
 
 	if nectar then

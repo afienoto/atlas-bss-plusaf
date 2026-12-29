@@ -1,5 +1,7 @@
 const Types = require("@s/types")
 const Values = require("@s/core/config").Values
+const State = require("@s/state")
+const Field = require("@s/movement/field")
 
 const Planters = require("@s/features/planters")
 const PlantersState = Planters.State
@@ -32,19 +34,18 @@ const function Check(): string?
 end
 
 const function Harvest(planters: { Types.Planter }): boolean
-	for planter_index = 1, 3 do
-		const prefix = `planters_manual_planter{planter_index}_`
-		if not Values[prefix .. "harvest"] then
-			continue
-		end
+	for _, planter in planters do
+		const name = Harvesting.GetName(planter)
 
-		const name = Values[prefix .. "planter"]
-		const config = Harvesting.GetConfig(prefix)
+		for planter_index = 1, 3 do
+			const prefix = `planters_manual_planter{planter_index}_`
+			if not Values[prefix .. "harvest"] or Values[prefix .. "planter"] ~= name then
+				continue
+			end
 
-		for _, planter in planters do
+			const config = Harvesting.GetConfig(prefix)
 			if
-				Harvesting.GetName(planter) == name
-				and Harvesting.CanHarvest(planter, config)
+				Harvesting.CanHarvest(planter, config)
 				and Harvesting.IsGrown(planter, config)
 				and Harvesting.Harvest(planter)
 			then
@@ -57,11 +58,9 @@ const function Harvest(planters: { Types.Planter }): boolean
 end
 
 const function Plant(): boolean
-	for planter_index = 1, 3 do
-		if not Planting.CanPlant() then
-			break
-		end
+	const plans: { { Type: Types.PlanterTypeName, Field: string } } = {}
 
+	for planter_index = 1, 3 do
 		const prefix = `planters_manual_planter{planter_index}_`
 		const name = Values[prefix .. "planter"]
 
@@ -86,7 +85,24 @@ const function Plant(): boolean
 		-- stylua: ignore end
 
 		const best_type, best_field = Planters.FindSpecific(name, next_field)
-		if best_type and best_field and not Planting.Plant(best_type, best_field) then
+		if best_type and best_field then
+			table.insert(plans, { Type = best_type, Field = best_field })
+		end
+	end
+
+	--the field we are in first, so nothing is walked twice
+	const here = Field.Find(State.Root.Position)
+	for i, plan in plans do
+		if plan.Field == here then
+			table.insert(plans, 1, assert(table.remove(plans, i)))
+			break
+		end
+	end
+
+	for _, plan in plans do
+		if not Planting.CanPlant() then
+			break
+		elseif Planters.IsFree(plan.Type, plan.Field) and not Planting.Plant(plan.Type, plan.Field) then
 			return false
 		end
 	end

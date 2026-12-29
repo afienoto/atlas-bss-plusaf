@@ -216,6 +216,7 @@ export type StateConfig = {
 	quest_rj_bee_bl: { [string]: boolean? },
 	planters_enabled: boolean,
 	planters_method: "Manual" | "Nectar" | "Cycles",
+	planters_notify: boolean,
 	planters_nectar_farm_field: boolean,
 	planters_nectar_ignore_smoking: boolean,
 	planters_nectar_ignore_field_degradation: boolean,

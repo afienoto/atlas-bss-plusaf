@@ -12,6 +12,8 @@ const PlantersState = Planters.State
 const Harvesting = require("@s/features/planters/harvest")
 const Planting = require("@s/features/planters/plant")
 
+const Core = require("@s/features/planters/tracker_core")
+const PlanterTypes = require("@s/remotes").PlanterTypes
 const NectarFields = require("@s/utils/constants/planters/nectar_fields")
 const Nectars = require("@s/utils/constants/planters/nectars")
 
@@ -55,15 +57,38 @@ const function Harvest(planters: { Types.Planter }): boolean
 	return false
 end
 
-type WantedNectar = {
-	Name: string,
-	Hours: number,
-	Low: boolean,
-	Priority: number,
-}
+--- Growth at which a planter gets harvested here
+const function harvest_growth(data: Types.PlanterType): number
+	local growth = 1
+	if StateConfig.planters_nectar_harvest_at_percentage then
+		growth = math.min(growth, StateConfig.planters_nectar_harvest_at / 100)
+	end
+	if StateConfig.planters_nectar_harvest_after_time then
+		growth = math.min(growth, StateConfig.planters_nectar_time_to_harvest * 3600 / data.MaxGrowth)
+	end
+	return growth
+end
+
+--- Hours of every nectar the growing planters will bring, and how many planters that are
+const function Coming(): ({ [string]: number }, { [string]: number })
+	const hours, count = {}, {}
+	for _, planter in GetPlanters() do
+		const field = Field.Find(planter.Pos)
+		const nectar = if field then Planters.GetNectar(field) else nil
+		const data = PlanterTypes[planter.Type]
+		if nectar and data then
+			const growth = math.max(planter.GrowthPercent, harvest_growth(data))
+			const multi = data.NectarMultipliers[nectar] or 1
+			hours[nectar] = (hours[nectar] or 0) + data.MaxGrowth * growth * multi / 3600
+			count[nectar] = (count[nectar] or 0) + 1
+		end
+	end
+	return hours, count
+end
 
 const function find_best(): (Types.PlanterTypeName?, string?, string?)
-	const wanted: { WantedNectar } = {}
+	const states: { Core.NectarState } = {}
+	const coming, count = Coming()
 
 	for _, nectar in Nectars do
 		-- stylua: ignore start
@@ -71,45 +96,23 @@ const function find_best(): (Types.PlanterTypeName?, string?, string?)
 		if not Values[key] then continue end
 		-- stylua: ignore end
 
-		local growing = 0
-		for _, planter in GetPlanters() do
-			const field = Field.Find(planter.Pos)
-
-			if field and Planters.GetNectar(field) == nectar then
-				growing += 1
-			end
-		end
-
-		const hours = Planters.GetNectarHours(nectar)
-		const low = hours < (Values[key .. "_min"] :: number)
-
-		if growing == 0 or growing == 1 and low then
-			table.insert(wanted, {
-				Name = nectar,
-				Hours = hours,
-				Low = low,
-				Priority = Values[key .. "_p"] :: number,
-			})
-		end
+		table.insert(states, {
+			Name = nectar,
+			Hours = Planters.GetNectarHours(nectar),
+			Coming = coming[nectar] or 0,
+			Growing = count[nectar] or 0,
+			Minimum = Values[key .. "_min"] :: number,
+			Priority = Values[key .. "_p"] :: number,
+		})
 	end
-
-	table.sort(wanted, function(a: WantedNectar, b: WantedNectar)
-		if a.Low ~= b.Low then
-			return a.Low
-		elseif a.Low and a.Priority ~= b.Priority then
-			return a.Priority < b.Priority
-		end
-
-		return a.Hours < b.Hours
-	end)
 
 	const available = Planters.GetAvailable(StateConfig.planters_nectar_allowed_planters)
 
-	for _, nectar in wanted do
-		const name = nectar.Name
+	for _, name in Core.Wanted(states) do
 		const fields = {}
 
-		for _, field in NectarFields[name] or {} do
+		--fields of the same quality take turns
+		for _, field in Core.Rested(NectarFields[name] or {}, PlantersState.UsedAt) do
 			if
 				not StateConfig.planters_nectar_fields_bl[field]
 				and (StateConfig.planters_nectar_ignore_field_degradation or PlantersState.LastFields[name] ~= field)
@@ -125,6 +128,13 @@ const function find_best(): (Types.PlanterTypeName?, string?, string?)
 	end
 
 	return nil, nil, nil
+end
+
+--- What would be planted next, as text
+const function Next(): (string?, string?, string?)
+	const planter, field, nectar = find_best()
+	const data = if planter then PlanterTypes[planter] else nil
+	return if data then data.DisplayName else nil, field, nectar
 end
 
 const function Plant(): boolean
@@ -143,6 +153,9 @@ const function Plant(): boolean
 end
 
 return {
+	Coming = Coming,
+	Next = Next,
+
 	Check = Check,
 	Harvest = Harvest,
 	Plant = Plant,

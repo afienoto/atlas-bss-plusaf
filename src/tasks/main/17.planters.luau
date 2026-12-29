@@ -77,6 +77,12 @@ Manager.Add("planters", function()
 			end
 		end
 
+		--the nearest first
+		const from = State.Root.Position
+		table.sort(own, function(a: Types.Planter, b: Types.Planter): boolean
+			return (a.Pos - from).Magnitude < (b.Pos - from).Magnitude
+		end)
+
 		if method.Harvest(own) then
 			return false
 		end
