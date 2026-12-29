@@ -57,6 +57,7 @@ return function(title_text: string): Types.UI
 	main.ClipsDescendants = true
 	AddCorner(main, 5)
 	main.Parent = screen
+	State.Window = main
 
 	const tabs_frame = Instance.new("Frame")
 	tabs_frame.BackgroundColor3 = Utils.TabsBackColor
@@ -188,6 +189,7 @@ return function(title_text: string): Types.UI
 		read Tabs: { Types.Tab? },
 		read SetTitle: (string?) -> (),
 		read SetMobileToggle: (boolean) -> (),
+		read SetScale: (number) -> (),
 		read Load: (self: UI, schema: Types.Schema) -> (),
 	}
 
@@ -208,6 +210,7 @@ return function(title_text: string): Types.UI
 
 		SetTitle = SetTitle,
 		SetMobileToggle = SetMobileToggle,
+		SetScale = window.SetScale,
 		Load = Load,
 	}
 end

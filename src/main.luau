@@ -1,51 +1,31 @@
 -- Copyright (C) 2026 Chris12089
 -- SPDX-License-Identifier: AGPL-3.0-only
 
-while not game:IsLoaded() do
-	task.wait()
-end
-
-const Services = require("@s/services")
-const Player = Services.LocalPlayer
-
-Services.WaitWhile(function()
-	const gui = Player.PlayerGui:FindFirstChild("LoadingScreenGui")
-	const message = if gui then gui:FindFirstChild("LoadingMessage") else nil
-	return not message or message:IsA("GuiObject") and message.Visible
-end, 10)
-
 -- stylua: ignore
 if _G.loading then return end
 _G.loading = true
 
-if not require("@s/checks/executor_support")() then
-	--let another try run in the same session
-	_G.loading = nil
-	return
-end
+const ok, err = xpcall(function()
+	return require("@s/boot")
+end, function(message)
+	return debug.traceback(tostring(message), 2)
+end)
 
---this also loads other config actions
-const LibraryConfigActions = require("@s/ui_config_actions")
-require("@s/movement/field").Load()
-
-const ConfigSchema = require("@s/ui_schema")
-const Config = require("@s/core/config")
-Config.GenerateDefaults(ConfigSchema)
-Config.GenerateDefaults(require("@s/ui_modals").Schemas)
-require("@s/utils/autoload").LoadPlayerConfig(require("@s/utils/config").LoadConfig)
-
-const Title = require("@s/build_title")
-const Library = require("@s/library")(Title)
-Library:Load(ConfigSchema)
-LibraryConfigActions(Library)
-require("@s/tasks/tabs/3.combat")
+--let another try run in the same session
 _G.loading = nil
 
-const ClaimHive = require("@s/checks/hive")
-ClaimHive()
-
-require("@s/listeners/hooks")
-require("@s/tasks/setup")
-const TaskLoop = require("@s/tasks")
-TaskLoop.Start()
-require("@s/core/stall").Start(TaskLoop.Start)
+if not ok then
+	warn("Atlas BSS Plus could not start:", err)
+	pcall(function()
+		const Errors = require("@s/core/errors")
+		Errors.Record("start", tostring(err))
+		Errors.Save()
+	end)
+	pcall(function()
+		game:GetService("StarterGui"):SetCore("SendNotification", {
+			Title = "Atlas BSS Plus could not start",
+			Text = "The error is in the file atlas/_errors.txt of your executor",
+			Duration = 20,
+		})
+	end)
+end

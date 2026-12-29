@@ -2,6 +2,7 @@ const Types = require("@s/types")
 const Tasks = require("@s/core/tasks")
 const Config = require("@s/core/config")
 const Remotes = require("@s/remotes")
+const TabOpen = require("@s/library/tab_open")
 const RBC = require("@s/features/rbc")
 const FormatTime = require("@s/utils/format").FormatTime
 
@@ -43,6 +44,11 @@ const function update()
 		finished += 1
 		best_round = math.max(best_round, round)
 		set_label("rbc_session", `This session: {finished} rounds done, best round {best_round}`)
+	end
+
+	--the rounds above are counted with the tab closed as well
+	if not TabOpen("RBC") then
+		return
 	end
 
 	const running = RBC.Running(challenge)

@@ -24,6 +24,13 @@ return function(library: Types.UI)
 		library.Main.Visible = false
 	end
 
+	const function update_scale(value: Config.ConfigValue?)
+		library.SetScale(if type(value) == "number" then math.clamp(value, 50, 200) / 100 else 1)
+	end
+
+	OnChange("window_scale", update_scale)
+	update_scale(StateConfig.window_scale)
+
 	OnChange("duped_tokens_open", function()
 		Modals.DupedTokens(library)
 	end)

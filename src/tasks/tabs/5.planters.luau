@@ -1,4 +1,5 @@
 const Tasks = require("@s/core/tasks")
+const TabOpen = require("@s/library/tab_open")
 const GetUpdateEvent = require("@s/core/config").GetUpdateEvent
 
 const GetPlanters = require("@s/remotes").GetPlanters
@@ -12,6 +13,10 @@ const updates = {
 
 Tasks.Add("planter_timers", function()
 	while true do
+		if not TabOpen("Planters") then
+			task.wait(0.5)
+			continue
+		end
 		const planters = GetPlanters()
 
 		for index, update in updates do

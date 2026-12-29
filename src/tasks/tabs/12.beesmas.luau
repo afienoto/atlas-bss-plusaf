@@ -1,6 +1,7 @@
 const Types = require("@s/types")
 const Tasks = require("@s/core/tasks")
 const Config = require("@s/core/config")
+const TabOpen = require("@s/library/tab_open")
 const StateConfig = Config.State
 const GetUpdateEvent = Config.GetUpdateEvent
 
@@ -135,7 +136,12 @@ end
 Tasks.Add("beesmas_labels", function()
 	while true do
 		--one broken part of the game must not stop the others
+		const open = TabOpen("Beesmas")
 		for _, update in { update_runes, update_gifts, update_catalog } do
+			--runes also send notifications
+			if not open and update ~= update_runes then
+				continue
+			end
 			const ok, err = pcall(update :: () -> ...unknown)
 			if not ok and _G.dev then
 				warn("Beesmas labels:", err)
@@ -172,7 +178,9 @@ end
 
 Tasks.Add("beesmas_combos", function()
 	while true do
-		update_combos()
+		if TabOpen("Beesmas") or not summary then
+			update_combos()
+		end
 		task.wait(COMBO_INTERVAL)
 	end
 end)

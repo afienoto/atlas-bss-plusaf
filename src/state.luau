@@ -117,6 +117,7 @@ export type State = {
 
 	Console: Types.Console?,
 	Notify: Types.Notify?,
+	Window: GuiObject?,
 }
 
 const character = Player.Character or Player.CharacterAdded:Wait() :: Model

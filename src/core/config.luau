@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const State = require("@s/state")
+const Errors = require("@s/core/errors")
 const HttpService = require("@s/services").HttpService
 
 export type ConfigValue = boolean | number | string | { [string]: boolean? }
@@ -185,6 +186,7 @@ const function run_action(id: string, value: ConfigValue?, old: ConfigValue?, lo
 	const ok, err = pcall(action, value, old, loaded)
 
 	if not ok then
+		Errors.Record(`option {id}`, tostring(err))
 		const notify = State.Notify
 		if notify then
 			notify(`Action Failed: {id}`, tostring(err), { Type = "error" })

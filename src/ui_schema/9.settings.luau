@@ -1,5 +1,8 @@
 const UI = require("@s/ui_schema/builder")
 const Utils = require("@s/library/utils")
+const Input = require("@s/services").UserInputService
+
+const IS_PHONE = Input.TouchEnabled and not Input.KeyboardEnabled
 
 return UI.Tab("Settings", Utils.SettingsIcon, {
 	UI.Folder("Movement", {
@@ -23,21 +26,30 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Button("Open Changelogs", "changelogs_open"),
 	}, { Enabled_D = true }),
 
+	UI.Folder("Problems", {
+		UI.Label("No errors", "errors_count"),
+		UI.Button("Copy Errors", "errors_copy"),
+		UI.Button("Run Self Check", "self_check"),
+	}, { Enabled = true }),
+
 	UI.Folder("User Interface", {
 		UI.Switch("Show Unfinished Options", "show_unfinished", false, {
 			Tooltip = "Shows options that are planned but do nothing yet",
 		}),
 		UI.Switch("Slider Text Boxes", "slider_text_boxes", false),
-		UI.Switch("Mobile Toggle Button", "mobile_toggle", false),
+		UI.Switch("Mobile Toggle Button", "mobile_toggle", IS_PHONE),
 		UI.Switch("Start Minimized", "start_minimized", false, { Indent = true, ShowIf = { Id = "mobile_toggle" } }),
 
 		UI.TextBox("Window Title", "window_title", ""),
 		UI.TextBox("Window Background", "window_background", ""),
-		UI.TextBox("Window Scale", "window_scale", nil, { Number = true }),
+		UI.Slider("Window Scale (%)", "window_scale", 50, 200, 100),
 		UI.ColorPicker("Configure Color", "color", `#{Utils.OriginalColor:ToHex()}`),
 	}, { Enabled_D = true }),
 
 	UI.Folder("Anti Lag", {
+		UI.Button("Phone Mode", "phone_mode", {
+			Confirm = "Turn on the options below that make the game faster? Destroyed flowers and lighting come back after a rejoin",
+		}),
 		UI.Switch("Hide Tokens", "hide_tokens", false),
 		UI.Switch("Only Hide Honey Tokens", "hide_honey_tokens", false, { Indent = true }),
 

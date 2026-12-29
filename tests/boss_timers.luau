@@ -19,6 +19,7 @@ labels.TunnelBear.Visible = false
 local loop
 local notices, times = {}, { ["Rhino Bush"] = 0, ["Rhino Cave 1"] = 95, PineappleBeetle = 30, ["Spider Cave"] = 0 }
 local modules = {
+	["@s/library/tab_open"] = function() return true end,
 	["@s/core/tasks"] = { Add = function(_, callback) loop = coroutine.create(callback) end },
 	["@s/state"] = { Notify = function(_, text) table.insert(notices, text) end },
 	["@s/features/mobs_core"] = luau.load(fs.readFile("src/features/mobs_core.luau"))(),

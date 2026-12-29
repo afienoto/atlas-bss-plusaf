@@ -76,7 +76,6 @@ return {
 	anonymous = true,
 	auto_rejoin = true,
 	window_background = true,
-	window_scale = true,
 	-- Toys
 	boosters_dice_time = true,
 	boosters_required = true,

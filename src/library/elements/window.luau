@@ -37,6 +37,9 @@ return function(
 	const on_size_changed = if options then options.OnSizeChanged else nil
 	window.Size = window_size()
 
+	const ui_scale = Instance.new("UIScale")
+	ui_scale.Parent = window
+
 	const resize = Instance.new("Frame")
 	resize.AnchorPoint = Vector2.new(1, 1)
 	resize.BackgroundTransparency = 1
@@ -74,11 +77,11 @@ return function(
 
 	drag.DragStart:Connect(function(position: Vector2)
 		drag_start = position
-		size_start = window.AbsoluteSize
+		size_start = window.AbsoluteSize / ui_scale.Scale
 	end)
 
 	drag.DragContinue:Connect(function(position: Vector2)
-		const size = size_start + (position - drag_start)
+		const size = size_start + (position - drag_start) / ui_scale.Scale
 		SetSize(size.X, size.Y)
 	end)
 
@@ -86,8 +89,13 @@ return function(
 		return expanded_size
 	end
 
+	const function SetScale(scale: number)
+		ui_scale.Scale = scale
+	end
+
 	return {
 		Bar = Bar,
+		SetScale = SetScale,
 		SetCollapsed = SetCollapsed,
 
 		SetSize = SetSize,

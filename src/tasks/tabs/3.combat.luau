@@ -1,5 +1,6 @@
 const Config = require("@s/core/config")
 const Tasks = require("@s/core/tasks")
+const TabOpen = require("@s/library/tab_open")
 const State = require("@s/state")
 const Timers = require("@s/features/mobs_core").Timers
 const MobTimeLeft = require("@s/remotes").MobTimeLeft
@@ -85,9 +86,14 @@ end
 
 Tasks.Add("boss_timers", function()
 	while true do
-		update_bosses()
-		--the game data may not be loaded yet
-		pcall(update_mobs)
+		const open = TabOpen("Combat")
+		if open or Config.State.boss_notify then
+			update_bosses()
+		end
+		if open then
+			--the game data may not be loaded yet
+			pcall(update_mobs)
+		end
 		task.wait(1)
 	end
 end)

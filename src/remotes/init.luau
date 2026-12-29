@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const Services = require("@s/services")
+const Errors = require("@s/core/errors")
 const SecureCall = require("@s/remotes/secure_call")
 
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +23,16 @@ const LocalFlyingEntity = require(ReplicatedStorage.LocalFlyingEntity).new
 
 const Quests = require(ReplicatedStorage.Quests)
 const NPCs = require(ReplicatedStorage.NPCs)
+
+--- A part of the game only some features need. When it is gone the rest still has to start.
+const function optional(name: string, get: () -> any, fallback: any?): any
+	const ok, result = pcall(get)
+	if ok and result ~= nil then
+		return result
+	end
+	Errors.Record(`game {name}`, if ok then "it is empty" else tostring(result))
+	return fallback
+end
 
 const activatables_fns = {
 	Hives = require(Activatables.Hives),
@@ -108,14 +119,28 @@ const function SetCache(path: string | { string }, value: unknown)
 	SecureCall((ClientStatCache :: any).Set, ReplicatedStorage.ClientStatTools, ClientStatCache, path, value)
 end
 
---- Seconds until a spawner is ready, 0 when it is, nil for one that is not in this map
-const function MobTimeLeft(mob: string): number?
-	const cooldown = SecureCall(
+--- The cooldown of a spawner only depends on the badges and upgrades of the player, so ask rarely
+const spawner_cooldowns: { [string]: { Seconds: number?, At: number } } = {}
+const COOLDOWN_AGE = 300
+
+const function spawner_cooldown(mob: string): number?
+	const known = spawner_cooldowns[mob]
+	if known and os.clock() - known.At < COOLDOWN_AGE then
+		return known.Seconds
+	end
+
+	const seconds = SecureCall(
 		ClientMonsterTools.GetSpawnerCooldown,
 		ReplicatedStorage.ClientScripts.Listeners.MonsterListener,
 		mob
 	)
+	spawner_cooldowns[mob] = { Seconds = seconds, At = os.clock() }
+	return seconds
+end
 
+--- Seconds until a spawner is ready, 0 when it is, nil for one that is not in this map
+const function MobTimeLeft(mob: string): number?
+	const cooldown = spawner_cooldown(mob)
 	if not cooldown then
 		return nil
 	end
@@ -203,14 +228,22 @@ return {
 	BeeTypes = require(ReplicatedStorage.BeeTypes) :: {
 		read Get: (self: any, name: string) -> { read ColorType: string? }?,
 	},
-	RBCUpgrades = require(ReplicatedStorage.RBCUpgrades) :: {
+	RBCUpgrades = optional("RBCUpgrades", function()
+		return require(ReplicatedStorage.RBCUpgrades)
+	end, {
+		GetUpgrades = function()
+			return {}
+		end,
+	}) :: {
 		read GetUpgrades: () -> { [string]: Types.RBCUpgrade? },
 	},
 
 	--for rbc mobs
 	LocalAnimation = LocalAnimation,
 	CreateLocalFlyingEntity = CreateLocalFlyingEntity,
-	FlyingEntitiesByID = debug.getupvalue(require(ReplicatedStorage.LocalFlyingEntity).new, 1),
+	FlyingEntitiesByID = optional("FlyingEntities", function()
+		return debug.getupvalue(require(ReplicatedStorage.LocalFlyingEntity).new, 1)
+	end, {}),
 
 	--for planters
 	GetPlanters = GetPlanters,
@@ -224,17 +257,27 @@ return {
 	CameraTools = require(ReplicatedStorage.CameraTools),
 
 	--for getting scene upvalue
-	CameraCutScenes = require(ReplicatedStorage.CameraTools.CameraCutScenes).ZoomDisplay,
+	CameraCutScenes = optional("CameraCutScenes", function()
+		return require(ReplicatedStorage.CameraTools.CameraCutScenes).ZoomDisplay
+	end, nil),
 
 	--for getting game upvalue
-	MemoryMatchManager = require(ReplicatedStorage.MemoryMatchManager).SetActiveGame,
-	MemoryMatchGameTypes = require(ReplicatedStorage.MemoryMatchGameTypes),
+	MemoryMatchManager = optional("MemoryMatchManager", function()
+		return require(ReplicatedStorage.MemoryMatchManager).SetActiveGame
+	end, nil),
+	MemoryMatchGameTypes = optional("MemoryMatchGameTypes", function()
+		return require(ReplicatedStorage.MemoryMatchGameTypes)
+	end, {}),
 
 	--for stickers
-	StickerTypes = debug.getupvalue(require(ReplicatedStorage.Stickers.StickerTypes).GetTypes, 1) :: Types.Stickers,
+	StickerTypes = optional("StickerTypes", function()
+		return debug.getupvalue(require(ReplicatedStorage.Stickers.StickerTypes).GetTypes, 1)
+	end, {}) :: Types.Stickers,
 
 	--for IsAnimating upvalue
-	StickerPrinterAnimator = require(ReplicatedStorage.Stickers.StickerPrinters.StickerPrinterAnimator),
+	StickerPrinterAnimator = optional("StickerPrinterAnimator", function()
+		return require(ReplicatedStorage.Stickers.StickerPrinters.StickerPrinterAnimator)
+	end, nil),
 
 	--for making types
 	--StatReqs = debug.getupvalue(require(ReplicatedStorage.StatReqs).Get, 1) :: Types.StatReqs,
@@ -252,9 +295,15 @@ return {
 	QuestProgress = QuestProgress,
 
 	--for showing the real potential
-	SetBeequipFile = (require(ReplicatedStorage.Gui.BeequipMenus.BeequipInspector) :: any).SetBeequipFile,
+	SetBeequipFile = optional("BeequipInspector", function()
+		return (require(ReplicatedStorage.Gui.BeequipMenus.BeequipInspector) :: any).SetBeequipFile
+	end, function() end),
 
 	--for antilag
-	LocalBees = (require(LocalAnimation.LocalBees) :: any).UpdateAppearance,
-	UpdateFieldBoostParticles = require(ReplicatedStorage.LocalFlowerTools).UpdateFieldBoostParticles,
+	LocalBees = optional("LocalBees", function()
+		return (require(LocalAnimation.LocalBees) :: any).UpdateAppearance
+	end, function() end),
+	UpdateFieldBoostParticles = optional("LocalFlowerTools", function()
+		return require(ReplicatedStorage.LocalFlowerTools).UpdateFieldBoostParticles
+	end, function() end),
 }

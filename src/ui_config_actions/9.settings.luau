@@ -1,5 +1,9 @@
 const Utils = require("@s/library/utils")
-const OnChange = require("@s/core/config").OnChange
+const Config = require("@s/core/config")
+const OnChange = Config.OnChange
+const State = require("@s/state")
+const Errors = require("@s/core/errors")
+const SelfCheck = require("@s/checks/self_check")
 const Listeners = require("@s/core/listeners")
 const Hooks = require("@s/listeners/state").List
 
@@ -14,6 +18,65 @@ const Websocket = require("@s/integrations/websocket")
 const RBCMobsToggle = require("@s/listeners/functions/rbc_mobs")
 
 OnChange("enable_websocket", Websocket.Connect)
+
+OnChange("errors_copy", function()
+	const notify = assert(State.Notify)
+	if Errors.Count() == 0 then
+		notify("Errors", "Nothing went wrong so far", { Type = "success" })
+		return
+	end
+	Errors.Save()
+	const ok = pcall(setclipboard, Errors.Text())
+	notify(
+		"Errors",
+		if ok
+			then "Copied, paste them where you ask for help"
+			else `Your executor can't copy. They are in {Errors.Path}`,
+		{ Type = if ok then "success" else "warning", Duration = 8 }
+	)
+end)
+
+OnChange("self_check", function()
+	const lines, failed = SelfCheck()
+	const console = assert(State.Console)
+	for _, line in lines do
+		if line.OK then
+			console.Log("OK", line.Name)
+		else
+			console.Warn("MISSING", `{line.Name}: {line.Feature}`)
+			Errors.Record(`check {line.Name}`, `{line.Error or "missing"}. Needed for: {line.Feature}`)
+		end
+	end
+
+	const notify = assert(State.Notify)
+	notify(
+		"Self Check",
+		if failed == 0
+			then `All {#lines} checks passed`
+			else `{failed} of {#lines} checks failed, see the console or Copy Errors`,
+		{ Type = if failed == 0 then "success" else "warning", Duration = 10 }
+	)
+end)
+
+--what helps most on a phone and leaves farming alone
+const PHONE_OPTIONS = {
+	"hide_particles",
+	"hide_duped_tokens",
+	"hide_blooms",
+	"hide_marks",
+	"hide_bees",
+	"hide_flowers",
+	"hide_textures",
+	"hide_main",
+}
+
+OnChange("phone_mode", function()
+	for _, id in PHONE_OPTIONS do
+		Config.Set(id, true)
+	end
+	const notify = assert(State.Notify)
+	notify("Phone Mode", "On. Turn single options off again below", { Type = "success" })
+end)
 
 OnChange("color", function(value)
 	if type(value) == "string" then
