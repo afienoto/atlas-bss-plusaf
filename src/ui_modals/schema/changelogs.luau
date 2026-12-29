@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "v1.3.0-plus.15",
+		Changes = {
+			"New: Boost Mode with Easy (Red Extract), Medium (Purple Potion) and Max (Super Smoothie). Start it on Home",
+			"It empties the bag, uses the field booster, waits for Precision x10, then Glitter, dice and the drink in the best order",
+			"Mobs, planters, toys and quests wait while it runs. Stop Boost ends it at once, and it reports honey and items at the end",
+			"Before the start it shows what it can use at most. Toys > Boost Mode has a limit to keep for every item",
+			"Glitter in Allowed Boosters works now, it did nothing before",
+			"Long questions stay on the screen long enough to read them",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.14",
 		Changes = {
 			"Precise targets: a target counts only when the server confirms it. A missed one is walked to again, which happens a lot on phones",

@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.14`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.15`.
 
 ## Ce este verificat
 
@@ -11,6 +11,8 @@ Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.14`.
 | `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile pornite, toate taskurile și butoanele rulate | nicio eroare |
 | Ruta prin țintele Precise, comparată cu toate ordinile posibile | mereu cea mai bună; 194 de grupuri complete din 500, față de 132 mergând la cea mai apropiată cu aceeași marjă de timp și 62 cu marja veche |
 | Ținte Precise cu lag de telefon, simulat | grupuri complete 31–47% → 55–91%, Precision în medie x4–8 → x7–9, polen +0,3–2,8% |
+| Boost Mode, un boost întreg cu un server simulat | ordinea, limitele *Keep*, băutura lipsă sau refuzată (3 încercări), Stop și raportul merg |
+| Ordinea în boost, simulată | Glitter, zaruri, băutură: la 15 min egală cu altele, la 30 min cu până la 20% mai bună decât Glitter la final |
 | Alegerea tokenurilor, într-un câmp simulat | cu circa 2% mai multă valoare decât „cel mai apropiat” |
 | Locul din flăcări, comparat cu vechea grilă | niciodată mai slab |
 | Rute blocate, pe harta reală de puncte | alt drum la 134 din 136 |
@@ -23,7 +25,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 **plus.9 a mers în jocul real, în Delta pe telefon (29 decembrie 2026):** pornește, farmează Rose Field cu circa 450B miere pe oră, iar meniul, caseta de status și consola se deschid. Restul funcțiilor nu sunt confirmate încă. Utilizatorul are stup roșu, nivel 21, și vrea Pepper Patch.
 
-Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (Easy / Medium / Max), plus.16 Stick Bug, plus.17 combouri, apoi 5 runde libere.
+Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (gata: Easy / Medium / Max), plus.16 Stick Bug, plus.17 combouri, apoi 5 runde libere.
 
 Cauze găsite și reparate în plus.5:
 
@@ -37,6 +39,7 @@ De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Report Fo
 
 De încercat, în ordinea asta:
 
+0. *Home > Boost*: nivelul *Easy*, apoi *Start Boost* de două ori. De urmărit în consolă (filtrul *Boost*): golirea sacului, boosterul, „The field is ready”, ce folosește și raportul de la final. Abia apoi *Medium* și *Max*.
 1. *Settings > Run Self Check*, apoi *Copy Errors*.
 2. Tabul *Hive*: datele se potrivesc cu stupul. Apoi *Set Up For A Red Hive* și *Undo Setup*.
 3. Farm pe un câmp roșu cu *Farm Precise*: ordinea țintelor.
@@ -97,6 +100,11 @@ De încercat, în ordinea asta:
 - Orice token cu eticheta „Boost” (Red, Blue, White, Pollen) numără pentru Scorching Star: 30 pornesc steaua.
 - Mersul pe câmp (plus.14), decis după simulări cu cifrele din joc (`tests/field.luau`): traseul fără întoarceri bruște și valorile diferite pe token **nu** au adus nimic măsurabil (sub 1%), deci nu au fost puse. Au rămas confirmarea țintelor, oprirea scurtă adaptivă, durata reală (`Config.TargetPracticeBeamDur`) și prioritatea tokenului *Target Practice* până la x10.
 - De ce: când toate cele 3 ținte sunt atinse, jocul adună singur toate tokenurile, deci ordinea lor contează puțin.
+- Boost Mode (plus.15), din codul jocului: orice treaptă nouă pe câmp reia cele 15 minute pentru toate (`StatModifiers`, `Stack = "Combo"`). Glitter se poate folosi la 905 s, boostul ține 900 s: dacă un zar nimerește după Glitter, următorul Glitter păstrează treptele. De aceea ordinea e Glitter, zaruri, băutură.
+- Ceasul boostului pornește după zaruri, ca norocul să nu consume din timp. Băutura poate aștepta un număr minim de trepte (*Drink Only From Field Boost*).
+- Red Field Booster nimerește Pepper Patch 1 din 6 dăți (Mushroom 3, Strawberry 1, Rose 1, Pepper 1). Zarurile sunt pe 17 câmpuri, deci un Smooth Dice nimerește câmpul ales în circa 12% din cazuri, dacă toate au șanse egale (codul serverului nu se vede).
+- Glitter din *Allowed Boosters* nu făcea nimic în Atlas; acum e folosit de Auto Boosters.
+- `tests/boot.luau` citea fișierele în timpul pornirii simulate și pica rar pe un calculator aglomerat. Acum le citește înainte.
 
 ## Ce urmează
 

@@ -223,6 +223,11 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 		elseif instantconvert == "continue" then return end
 	end ]]
 
+	--Boost Mode starts with an empty bag, and empties it when it is over
+	if instant and not converting and State.ConvertNow and bag_percentage > 5 then
+		return "honey"
+	end
+
 	if instant and not converting and not blocked and Boosts.DelayConvert() then
 		return nil
 	end
@@ -322,7 +327,10 @@ Manager.Add("convert", function(context, rbc: boolean?)
 		hive = Player.Honeycomb.Value
 	end
 
-	if not hive or (not rbc and not StateConfig.convert_honey and not StateConfig.convert_balloon) then
+	if
+		not hive
+		or not rbc and not StateConfig.convert_honey and not StateConfig.convert_balloon and not State.ConvertNow
+	then
 		return true
 	end
 

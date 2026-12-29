@@ -92,7 +92,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Slider("Minimum Field Boost To Farm", "boosters_min", 1, 4, 1),
 			UI.Slider("Wanted Field Boost", "boosters_wanted", 1, 4, 1),
 			UI.Slider("Min Time Left To Roll Dice", "boosters_dice_time", 0, 120, 90),
-			UI.Slider("Keep Dice Of Each Kind", "boosters_dice_keep", 0, 100, 0),
+			UI.Slider("Keep Of Each Kind", "boosters_dice_keep", 0, 100, 0),
 			UI.Label("Rolls the allowed dice, 12 in 15 minutes at most."),
 		}, { Enabled = true }),
 
@@ -110,6 +110,67 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.TextBox("Amount", "windshrine_amount", 1, { Width = 200, Number = true }),
 			UI.Button("Check Favour", "windshrine_check_favour"),
 		}, { Right = true, Enabled_D = true }),
+	}),
+	UI.NavBar("Boost Mode", {
+		UI.Folder("The Boost", {
+			UI.Label("Only runs when you press Start Boost on Home."),
+			UI.Label("Easy: Red Extract, Glue, Enzymes, Oil"),
+			UI.Label("Medium: Purple Potion, Glitter, dice to x2"),
+			UI.Label("Max: Super Smoothie, Glitter, dice to x4"),
+			UI.Slider("Length (minutes)", "boost_length", 5, 60, 15, {
+				Tooltip = "The time starts when the field is ready. Glitter can be used again after 15 minutes",
+			}),
+			UI.Slider("Wait For Precision (seconds)", "boost_prepare", 0, 300, 90),
+			UI.Switch("Start With Precision x10", "boost_precision", true, {
+				Tooltip = "Only while Farm Precise is on",
+			}),
+			UI.Switch("Use The Field Booster First", "boost_booster", true, {
+				Tooltip = "It is free, but picks its field by luck: Pepper Patch 1 in 6 times",
+			}),
+			UI.Switch("Easy: Follow The Booster", "boost_follow", false, {
+				Tooltip = "An Easy boost farms the field the booster picked, instead of the field you chose",
+			}),
+		}, { Enabled = true }),
+
+		UI.Folder("Dice And Drink", {
+			UI.Dropdown("Allowed Dice", "boost_dice", { "Field Dice", "Smooth Dice", "Loaded Dice" }, {
+				["Field Dice"] = true,
+				["Smooth Dice"] = true,
+				["Loaded Dice"] = true,
+			}, { Multiple = true }),
+			UI.Slider("Most Dice Per Boost", "boost_dice_most", 0, 50, 10),
+			UI.Slider("Drink Only From Field Boost", "boost_drink_from", 0, 4, 0, {
+				Tooltip = "Keeps the Purple Potion or Super Smoothie when the dice had no luck. 0 always drinks",
+			}),
+		}, { Enabled = true }),
+
+		UI.Folder("Extras", {
+			UI.Switch("Stingers For The Star Saw", "boost_stingers", true, {
+				Tooltip = "Only on Max, during a star, and only when you wear the Star Saw item",
+			}),
+			UI.Slider("Most Stingers Per Boost", "boost_stingers_most", 0, 200, 30),
+			UI.Switch("Jelly Beans During Stars", "boost_beans", false),
+			UI.Switch("Marshmallow Bee", "boost_marshmallow", false),
+		}, { Enabled = true }),
+
+		UI.Folder("Always Keep", {
+			UI.Label("Boost Mode never goes below these."),
+			UI.Slider("Red Extract", "boost_keep_redextract", 0, 200, 0),
+			UI.Slider("Blue Extract", "boost_keep_blueextract", 0, 200, 0),
+			UI.Slider("Purple Potion", "boost_keep_purplepotion", 0, 100, 0),
+			UI.Slider("Super Smoothie", "boost_keep_supersmoothie", 0, 100, 0),
+			UI.Slider("Glue", "boost_keep_glue", 0, 200, 5),
+			UI.Slider("Enzymes", "boost_keep_enzymes", 0, 200, 5),
+			UI.Slider("Oil", "boost_keep_oil", 0, 200, 5),
+			UI.Slider("Tropical Drink", "boost_keep_tropicaldrink", 0, 200, 5),
+			UI.Slider("Glitter", "boost_keep_glitter", 0, 100, 0),
+			UI.Slider("Field Dice", "boost_keep_fielddice", 0, 200, 5),
+			UI.Slider("Smooth Dice", "boost_keep_smoothdice", 0, 200, 5),
+			UI.Slider("Loaded Dice", "boost_keep_loadeddice", 0, 100, 1),
+			UI.Slider("Stinger", "boost_keep_stinger", 0, 500, 50),
+			UI.Slider("Jelly Beans", "boost_keep_jellybeans", 0, 200, 10),
+			UI.Slider("Marshmallow Bee", "boost_keep_marshmallowbee", 0, 50, 1),
+		}, { Right = true, Enabled = true }),
 	}),
 	UI.NavBar("Items", {
 		UI.Folder("Stickers", {

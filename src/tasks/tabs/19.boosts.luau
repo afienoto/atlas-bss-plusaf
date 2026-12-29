@@ -11,10 +11,15 @@ const Field = require("@s/movement/field")
 const ROLL_SECONDS = 4
 const MOST_ROLLS = 12
 
+--- The stats of the game can be behind, so one Glitter is not followed by a second one at once
+const GLITTER_RETRY = 60
+
 const may_roll = Dice.Limit(MOST_ROLLS)
+local glitter_at = -math.huge
 
 const function roll()
-	if not StateConfig.boosters_enabled or not StateConfig.autofarm then
+	--Boost Mode has its own dice and limits
+	if not StateConfig.boosters_enabled or not StateConfig.autofarm or State.Boosting then
 		return
 	end
 	const data = Remotes.Cache()
@@ -22,20 +27,37 @@ const function roll()
 		return
 	end
 
-	const item = Dice.Choose(
-		Boosts.Running(),
-		function(field)
-			return Field.FieldNames[field] == true and not StateConfig.boosters_fields_bl[field]
-		end,
-		StateConfig.boosters_allowed,
-		data.Eggs,
-		{
-			Wanted = StateConfig.boosters_wanted,
-			Time = StateConfig.boosters_dice_time,
-			Keep = StateConfig.boosters_dice_keep,
-			Required = StateConfig.boosters_required,
-		}
-	)
+	const running = Boosts.Running()
+	const options = {
+		Wanted = StateConfig.boosters_wanted,
+		Time = StateConfig.boosters_dice_time,
+		Keep = StateConfig.boosters_dice_keep,
+		Required = StateConfig.boosters_required,
+	}
+	const field = State.FarmingFieldName
+	const last = data.PlayerActiveTimes.Glitter
+	if
+		StateConfig.boosters_allowed.Glitter
+		and field
+		and not StateConfig.boosters_fields_bl[field]
+		and Field.Find(State.Root.Position) == field
+		and Dice.WantsGlitter(
+			running[field],
+			data.Eggs.Glitter or 0,
+			if last then workspace:GetServerTimeNow() - last else nil,
+			options
+		)
+		and os.clock() - glitter_at > GLITTER_RETRY
+	then
+		glitter_at = os.clock()
+		assert(State.Console).Log("Using Glitter")
+		Remotes.Event.PlayerActivesCommand({ Name = "Glitter" })
+		return
+	end
+
+	const item = Dice.Choose(running, function(field)
+		return Field.FieldNames[field] == true and not StateConfig.boosters_fields_bl[field]
+	end, StateConfig.boosters_allowed, data.Eggs, options)
 	if not item or not may_roll(os.clock()) then
 		return
 	end

@@ -323,6 +323,20 @@ local background = {}
 local env
 local loaded = { ["remotes/secure_call"] = { secure_call }, ["utils/leopard-syn"] = { { Serialize = constant("") } } }
 
+--- Read before anything starts: reading waits for the disk, and on a busy computer that used up the steps the
+--- script has for starting
+local sources: { [string]: string } = {}
+local function read_sources(folder)
+	for _, entry in fs.readDir(folder) do
+		if fs.isDir(folder .. entry) then
+			read_sources(`{folder}{entry}/`)
+		elseif entry:match("%.luau$") then
+			sources[folder .. entry] = fs.readFile(folder .. entry)
+		end
+	end
+end
+read_sources(ROOT)
+
 local function import(name)
 	if type(name) ~= "string" then
 		return name
@@ -332,10 +346,10 @@ local function import(name)
 		return {}
 	elseif not loaded[path] then
 		local file = `{ROOT}{path}.luau`
-		if not fs.isFile(file) then
+		if not sources[file] then
 			file = `{ROOT}{path}/init.luau`
 		end
-		local module = luau.load(fs.readFile(file), { debugName = path, environment = env, injectGlobals = true })
+		local module = luau.load(sources[file], { debugName = path, environment = env, injectGlobals = true })
 		loaded[path] = { module() }
 	end
 	return loaded[path][1]
@@ -1242,6 +1256,199 @@ if MODE == "leftovers" then
 	run("preset file", function()
 		assert(preset.Create())
 	end, 60)
+
+	-- Boost Mode: a whole boost against a made up server that uses items up and starts their buffs
+	local Mode, BoostCore = import("@s/features/boost_mode"), import("@s/features/boost_core")
+	local Field = import("@s/movement/field")
+	local pepper
+	for _, zone in Field.FieldSearch do
+		pepper = if zone.name == "Pepper Patch" then zone else pepper
+	end
+	local all_zones = table.clone(Field.FieldSearch)
+	table.clear(Field.FieldSearch)
+	table.insert(Field.FieldSearch, pepper)
+	local tiles_before, event_before = table.clone(buff_tiles), import("@s/remotes").Event
+	local order, broken, refused, notes, lucky = {}, nil, 0, {}, 3
+	local notify_before = State.Notify
+	State.Notify = function(title, text)
+		table.insert(notes, `{title}: {text}`)
+	end
+	local function boost_tile(name, seconds, stacks)
+		buff_tiles[name] = { TimerStart = clock, TimerDur = seconds, Combo = stacks, Obj = make("tile") }
+	end
+	import("@s/remotes").Event = setmetatable({}, {
+		__index = function(_, name)
+			return function(data)
+				if name == "PlayerActivesCommand" and data.Name == broken then
+					refused += 1
+					return
+				elseif name ~= "PlayerActivesCommand" then
+					return
+				end
+				local item = data.Name
+				local egg = Mode.Items[item]
+				if not egg then
+					return
+				end
+				table.insert(order, item)
+				cache.Eggs[egg] -= 1
+				cache.PlayerActiveTimes[item] = clock
+				local tile = buff_tiles["Pepper Patch Boost"]
+				local stacks = if tile and tile.TimerStart + 900 > clock then tile.Combo else 0
+				if item == "Glitter" then
+					boost_tile("Pepper Patch Boost", 900, math.min(stacks + 1, 4))
+				elseif BoostCore.Dice[item] then
+					lucky -= 1
+					if lucky == 0 then
+						boost_tile("Pepper Patch Boost", 900, math.min(stacks + BoostCore.Dice[item].Stacks, 4))
+					end
+				elseif BoostCore.Seconds[item] then
+					boost_tile(item, BoostCore.Seconds[item])
+				end
+			end
+		end,
+	})
+	local function boost(level, count, dice_until_hit)
+		table.clear(order)
+		table.clear(notes)
+		table.clear(buff_tiles)
+		table.clear(cache.PlayerActiveTimes)
+		boost_tile("Precision", 1e6, 10)
+		lucky = dice_until_hit
+		for _, egg in Mode.Items do
+			cache.Eggs[egg] = count
+		end
+		Config.State.field, Config.State.autofarm, Config.State.boost_length = "Pepper Patch", true, 15
+		Config.State.boost_dice_most = 5
+		Config.State.boost_dice = { ["Field Dice"] = true, ["Smooth Dice"] = true, ["Loaded Dice"] = true }
+		Field.Set("Pepper Patch", true, true)
+		State.SprinklersField = "Pepper Patch"
+		clock += 5000
+		local ok, text = Mode.Start(level)
+		return ok, text
+	end
+	local function boost_to_the_end()
+		for _ = 1, 4000 do
+			if not Mode.Current() then
+				return
+			end
+			clock += 0.5
+			-- the last items work until the end, so nothing may expire on its own here
+			for name, tile in table.clone(buff_tiles) do
+				if tile.TimerStart + tile.TimerDur < clock then
+					buff_tiles[name] = nil
+				end
+			end
+			local seconds = clock % 110
+			if seconds >= 65 and not buff_tiles["Scorching Star Aura"] then
+				boost_tile("Scorching Star Aura", 45, 50)
+			end
+			run("boost_mode step", Mode.Step, 5)
+			run("boost_mode lines", function()
+				for _, line in Mode.Lines("Max") do
+					assert(type(line) == "string")
+				end
+			end, 5)
+			if clock % 40 < 0.6 then
+				State.Task1 = find_task("boost_mode")
+				run("boost_mode", function()
+					local result = find_task("boost_mode").FN(State.Context)
+					assert(result == "farm" or result == false or not Mode.Current(), "the boost lets other tasks run")
+				end, 6000)
+			end
+		end
+		report("boost_mode", "the boost never ends")
+	end
+	local function counts()
+		local result = {}
+		for _, item in order do
+			result[item] = (result[item] or 0) + 1
+		end
+		return result
+	end
+
+	local before_boost = table.clone(Config.State)
+	cache.Abilities["Star Saw"] = {}
+	run("boost question", function()
+		assert(#Mode.Question("Max") > 20)
+	end, 5)
+	local ok, text = boost("Max", 60, 3)
+	if not ok or not State.Boosting or not State.ConvertNow then
+		report("boost_mode", `did not start: {text}`)
+	end
+	boost_to_the_end()
+	local used = counts()
+	if order[1] ~= "Glitter" or order[2] ~= "Loaded Dice" or order[5] ~= "Super Smoothie" then
+		report("boost_mode", `wrong order: {table.concat(order, ", ", 1, math.min(#order, 8))}`)
+	end
+	if used["Super Smoothie"] ~= 1 or used["Loaded Dice"] ~= 3 or used.Glitter ~= 1 or used["Purple Potion"] or used.Oil then
+		report("boost_mode", `used {used["Super Smoothie"]} drinks and {used["Loaded Dice"]} dice`)
+	end
+	--60 are there and 50 are kept
+	if used.Stinger ~= 10 then
+		report("boost_mode", `used {used.Stinger} stingers although 50 of 60 are kept`)
+	end
+	if State.Boosting or State.ConvertNow or Manager.EnabledTasks.boost_mode then
+		report("boost_mode", "something is left on after the boost")
+	end
+	if not (notes[#notes] or ""):find("Max boost is over", 1, true) then
+		report("boost_mode", `no report at the end: {table.concat(notes, " | ")}`)
+	end
+	for id in import("@s/utils/constants/session_options") do
+		if Config.State[id] ~= before_boost[id] then
+			report("boost_mode", `the boost changed {id}`)
+		end
+	end
+
+	-- no luck with the dice: it stops at the limit and drinks anyway
+	boost("Medium", 60, 1000)
+	boost_to_the_end()
+	used = counts()
+	if (used["Smooth Dice"] or 0) + (used["Field Dice"] or 0) ~= 5 or used["Purple Potion"] ~= 1 or used.Glue then
+		report("boost_mode", `Medium without luck: {table.concat(order, ", ")}`)
+	end
+
+	-- a drink the game refuses is tried three times
+	broken = "Red Extract"
+	boost("Easy", 60, 1)
+	boost_to_the_end()
+	if counts()["Red Extract"] or counts().Glitter or not (notes[#notes] or ""):find("Easy boost is over", 1, true) then
+		report("boost_mode", `Easy with a drink that does not work: {table.concat(notes, " | ")}`)
+	end
+	if refused ~= 3 then
+		report("boost_mode", `a drink that does not work was tried {refused} times`)
+	end
+	broken = nil
+
+	-- the drink is missing, or all of it is kept
+	cache.Eggs.SuperSmoothie, cache.Eggs.PurplePotion = 2, 1
+	Config.Values.boost_keep_supersmoothie = 2
+	ok, text = Mode.Start("Max")
+	if ok or not text:find("Medium works", 1, true) then
+		report("boost_mode", `Max without a drink says {text}`)
+	end
+	Config.Values.boost_keep_supersmoothie = 0
+
+	-- stop works at once
+	boost("Max", 60, 1)
+	run("boost_mode step", Mode.Step, 5)
+	Mode.Stop()
+	if Mode.Current() or State.Boosting or State.ConvertNow then
+		report("boost_mode", "Stop did not stop it")
+	end
+	if find_task("boost_mode").FN(State.Context) ~= true then
+		report("boost_mode", "the task holds the field without a boost")
+	end
+	State.Notify = notify_before
+	import("@s/remotes").Event = event_before
+	table.clear(buff_tiles)
+	for name, tile in tiles_before do
+		buff_tiles[name] = tile
+	end
+	table.clear(Field.FieldSearch)
+	table.move(all_zones, 1, #all_zones, 1, Field.FieldSearch)
+	Field.Set("Rose Field", true, true)
+	table.clear(sent)
 
 	-- codes: each one once
 	Config.State.promo_codes = "abc  38217,abc"

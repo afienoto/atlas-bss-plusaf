@@ -50,6 +50,20 @@ const function Choose(
 	return nil
 end
 
+const GLITTER_COOLDOWN = 905
+--- One more stack starts the time of all stacks again, so a boost close to its end is worth a Glitter as well
+const ENDING_SECONDS = 30
+
+--- Whether to use Glitter in the field the player stands in. `since` is nil when it was never used.
+const function WantsGlitter(boost: FieldBoost?, count: number, since: number?, options: DiceOptions): boolean
+	if count <= options.Keep or since and since < GLITTER_COOLDOWN then
+		return false
+	elseif not boost then
+		return not options.Required
+	end
+	return boost.Stacks < options.Wanted or boost.Left < ENDING_SECONDS
+end
+
 const WINDOW = 900
 
 --- Fields are random, so there has to be an end: at most `most` rolls in 15 minutes
@@ -67,4 +81,4 @@ const function Limit(most: number)
 	end
 end
 
-return { Choose = Choose, Limit = Limit }
+return { Choose = Choose, WantsGlitter = WantsGlitter, Limit = Limit }

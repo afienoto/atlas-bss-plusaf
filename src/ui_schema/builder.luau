@@ -116,7 +116,7 @@ const function label(text: string, id: string?, options: Types.LabelOptions?): T
 	}
 end
 
---- `options`: `Confirm` (`string | (() -> string)`, requires a second click within 4 seconds),
+--- `options`: `Confirm` (`string | (() -> string)`, requires a second click within 4 seconds, longer for long texts),
 --- `Big` (full width and easy to hit), `Color`, `ShowIf` (when to show).
 const function button(title: string, id: string?, options: Types.ButtonOptions?): Types.SchemaButton
 	return {

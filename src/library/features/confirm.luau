@@ -20,9 +20,11 @@ return function(title: string, message: Types.Confirm, mode: ConfirmMode): (bool
 			return true
 		end
 
-		expires_at = now + 4
+		--a long question needs time to be read
+		const seconds = math.max(4, #text / 14)
+		expires_at = now + seconds
 		const notify = assert(State.Notify)
-		notify(title, text, { Type = "warning" })
+		notify(title, text, { Type = "warning", Duration = seconds })
 		return false
 	end
 end

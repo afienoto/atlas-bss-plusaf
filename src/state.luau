@@ -113,6 +113,10 @@ export type State = {
 	SprinklersField: string?,
 
 	StopDig: boolean?,
+	--- The level of the boost that runs now, see boost_mode
+	Boosting: string?,
+	--- Empty the bag now, however full it is
+	ConvertNow: boolean?,
 	Gyro: BodyGyro?,
 
 	Console: Types.Console?,

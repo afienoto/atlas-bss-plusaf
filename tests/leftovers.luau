@@ -115,6 +115,15 @@ do
 	)
 	local wrong = { ["Dandelion Field"] = { Stacks = 4, Left = 400 } }
 	assert(core.Choose(wrong, allowed, dice, eggs, options) == "FieldDice", "a boost in a blocked field is no use")
+
+	local glitter = { Wanted = 2, Time = 90, Keep = 1, Required = false }
+	assert(core.WantsGlitter(nil, 2, nil, glitter), "Glitter gives the first stack")
+	assert(not core.WantsGlitter(nil, 1, nil, glitter), "the last one is kept")
+	assert(not core.WantsGlitter(nil, 2, 904, glitter) and core.WantsGlitter(nil, 2, 905, glitter))
+	assert(not core.WantsGlitter({ Stacks = 2, Left = 500 }, 9, nil, glitter), "enough stacks")
+	assert(core.WantsGlitter({ Stacks = 4, Left = 20 }, 9, nil, glitter), "one more stack saves a boost that ends")
+	glitter.Required = true
+	assert(not core.WantsGlitter(nil, 9, nil, glitter), "only on top of a boost")
 	options.Required = true
 	assert(core.Choose({}, allowed, dice, eggs, options) == nil and core.Choose(wrong, allowed, dice, eggs, options))
 	assert(core.Choose(wrong, allowed, {}, eggs, options) == nil)

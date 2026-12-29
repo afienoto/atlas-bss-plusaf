@@ -34,6 +34,7 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Honey Per Day** on Home, kept between sessions.
 - **Auto Avoid Mobs**: stays out of reach of the mobs in the field while the bees fight them (did nothing in Atlas).
 - **Journal**: the console tells what happened, with filters. *Show All Options* off gives a shorter list of options.
+- **Boost Mode**: one button on Home for a whole boost, in three levels (Red Extract, Purple Potion, Super Smoothie). It never uses an item that a stronger drink already covers, never goes below the amounts you keep, and tells what it earned and used.
 - **Precise targets on phones**: targets are only done when the server confirms them, missed ones are walked to again. In a simulation with the delay of a phone, complete groups go from 31-47% to 55-91% (`tests/field.luau`).
 - **Red 21**: a ready-made config for red hives around level 21 (Config tab). Spends no items and leaves your own config alone.
 - **Hive balloon**: converts it before the blessing ends or when it gives more stacks, or by time or size. Learns how fast your hive converts and what your balloons give.

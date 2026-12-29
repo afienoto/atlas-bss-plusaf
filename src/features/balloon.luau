@@ -68,6 +68,9 @@ const function Blessing(): (number, number)
 end
 
 const function busy(): boolean
+	if State.Boosting then
+		return true
+	end
 	for _, star in STARS do
 		if Remotes.GetBuffInfo(star) then
 			return true

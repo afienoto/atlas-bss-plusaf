@@ -1,6 +1,9 @@
 const UI = require("@s/ui_schema/builder")
 
+const Config = require("@s/core/config")
+
 const GREEN = Color3.fromRGB(46, 140, 80)
+const ORANGE = Color3.fromRGB(196, 98, 16)
 
 return UI.Tab("Home", "rbxassetid://10723415903", {
 	UI.Folder("Farm", {
@@ -12,6 +15,23 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		UI.Button("Stop Farming", "quick_stop", { Big = true, ShowIf = { Id = "autofarm" } }),
 		UI.Label("Now: nothing", "home_status"),
 		UI.Slider("Stop After (hours, 0 = never)", "stop_after", 0, 24, 0),
+	}, { Enabled = true }),
+
+	UI.Folder("Boost", {
+		UI.Dropdown("Level", "boost_level", { "Easy", "Medium", "Max" }, "Easy", { Width = 200 }),
+		UI.Button("Start Boost", "boost_start", {
+			Big = true,
+			Color = ORANGE,
+			Confirm = function()
+				return require("@s/features/boost_mode").Question(Config.State.boost_level)
+			end,
+		}),
+		UI.Button("Stop Boost", "boost_stop"),
+		UI.Label("Reading your items...", "boost_line1"),
+		UI.Label("", "boost_line2"),
+		UI.Label("", "boost_line3"),
+		UI.Label("", "boost_line4"),
+		UI.Label("Settings and limits: Toys > Boost Mode"),
 	}, { Enabled = true }),
 
 	UI.Folder("Session", {
