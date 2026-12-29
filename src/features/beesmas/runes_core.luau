@@ -12,6 +12,8 @@ export type RuneEntry = {
 	Closed: boolean?,
 	Sunk: boolean?,
 	Busy: boolean?,
+	--- Since when nobody here had a combo for it. After two hours its shape can be changed for free.
+	SilentSince: number?,
 }
 
 --- `Ready`: a press starts the anomaly. `NoCombo`: awake, but no active Hive Combo has its shape.
@@ -41,6 +43,28 @@ const function GetStatus(entry: RuneEntry, has_combo: boolean, now: number): (Ru
 		return "NoCombo", 0
 	end
 	return "Ready", 0
+end
+
+--- What to do at a Rune: "Press" starts the anomaly, "Change" gives it another shape. That only makes sense for
+--- somebody who has a combo running, the new shape may be the one of it.
+const function Action(status: RuneStatus, change_left: number?, change: boolean, combos: number): ("Press" | "Change")?
+	if status == "Ready" then
+		return "Press"
+	elseif status == "NoCombo" and change and change_left and change_left <= 0 and combos > 0 then
+		return "Change"
+	end
+	return nil
+end
+
+--- Spots to stand on, from the nearest to the wall on. The button works up to 14 studs away, and walking may end a
+--- few studs before the spot. `out` is the unit vector out of the wall.
+const function Stands(x: number, z: number, out_x: number, out_z: number): { { X: number, Z: number } }
+	const spots = {}
+	for _, spot in { { 5, 0 }, { 8, 0 }, { 5, 5 }, { 5, -5 }, { 10, 0 } } do
+		const out, side = spot[1], spot[2]
+		table.insert(spots, { X = x + out_x * out - out_z * side, Z = z + out_z * out + out_x * side })
+	end
+	return spots
 end
 
 --- The name whose centre is nearest on the ground, or nil when all are farther than `range`.
@@ -79,6 +103,8 @@ end
 return {
 	CooldownLeft = CooldownLeft,
 	GetStatus = GetStatus,
+	Action = Action,
+	Stands = Stands,
 	NearestField = NearestField,
 	WakeWatch = WakeWatch,
 }

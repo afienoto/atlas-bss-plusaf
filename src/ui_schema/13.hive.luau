@@ -13,7 +13,10 @@ end
 const function build_question(): string
 	const name = Config.Values.combo_pick
 	const picked = if type(name) == "string" and name ~= BEST then name else "the best suggestion"
-	return `Spend Slot Swappers for {picked}? The picture shows every swap`
+	const guide = if type(name) == "string" and Combos.IsGuide(name)
+		then ". Its bees are from player guides, the game shows them only after the discovery"
+		else ""
+	return `Spend Slot Swappers for {picked}? The picture shows every swap{guide}`
 end
 
 return UI.Tab("Hive", "rbxassetid://1472135114", {
@@ -67,6 +70,11 @@ return UI.Tab("Hive", "rbxassetid://1472135114", {
 			UI.Label("", "combo_tip3"),
 			UI.Label("", "combo_tip4"),
 			UI.Label("", "combo_tip5"),
+			UI.Label("", "combo_tip6"),
+			UI.Label("", "combo_tip7"),
+			UI.Label("", "combo_tip8"),
+			UI.Label("", "combo_tip9"),
+			UI.Label("", "combo_tip10"),
 			UI.Button("Read The Recipes", "combo_tips_read"),
 		}, { Enabled = true }),
 
@@ -79,6 +87,7 @@ return UI.Tab("Hive", "rbxassetid://1472135114", {
 			UI.Label("", "combo_gives3"),
 			UI.HiveMap("combo_map"),
 			UI.Label("Yellow: the combo. White: where a bee left."),
+			UI.Label("(new): from player guides, not discovered yet."),
 			UI.Button("List The Swaps", "combo_show"),
 			UI.Button("Build This Combo", "combo_build", { Confirm = build_question }),
 		}, { Right = true, Enabled = true }),
@@ -91,6 +100,10 @@ return UI.Tab("Hive", "rbxassetid://1472135114", {
 			}),
 			UI.Switch("Only Combos That Help My Hive", "combo_good_only", true, {
 				Tooltip = "Skips combos for other colors. Combos for an awake Rune are built anyway",
+			}),
+			UI.Switch("Also New Combos From Guides", "combo_guides", false, {
+				Tooltip = "Combos you have not discovered, built like player guides show them. Their form is compared "
+					.. "with the game first",
 			}),
 			UI.Dropdown("Only These Combos", "combo_allowed", nil, nil, {
 				Multiple = true,

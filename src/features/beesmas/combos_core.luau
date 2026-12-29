@@ -30,6 +30,48 @@ const function height(x: number, y: number): number
 	return if x % 2 == 0 then y * 2 + 1 else y * 2
 end
 
+--- The form of a combo, wherever it is in the hive. Turned or mirrored ones are different, like for the game.
+const function ShapeKey(slots: { read [number]: { read X: number, read Y: number } }): string
+	type Cell = { X: number, Height: number }
+	const cells: { Cell } = {}
+	for _, slot in slots do
+		table.insert(cells, { X = slot.X, Height = height(slot.X, slot.Y) })
+	end
+	table.sort(cells, function(a: Cell, b: Cell)
+		return if a.X == b.X then a.Height < b.Height else a.X < b.X
+	end)
+	const parts = {}
+	for i, cell in cells do
+		parts[i] = `{cell.X - cells[1].X}:{cell.Height - cells[1].Height}`
+	end
+	return table.concat(parts, " ")
+end
+
+--- A combo from a guide in the form of the ones the game tells about, or nil when its places are not known. The
+--- level its bees need is not known either.
+const function FromGuide(tip: {
+	read Name: string,
+	read Bees: { string },
+	read Gifted: boolean?,
+	read Mutation: string?,
+	read Slots: { { number } }?,
+}): KnownCombo?
+	const places = tip.Slots
+	if not places or #places ~= #tip.Bees then
+		return nil
+	end
+	const slots: { ComboSlot } = {}
+	for i, bee in tip.Bees do
+		const column, up = 1 + places[i][1], 10 + places[i][2]
+		const row = (if column % 2 == 0 then up - 1 else up) / 2
+		if row % 1 ~= 0 then
+			return nil
+		end
+		slots[i] = { X = column, Y = row, Type = bee, Gifted = tip.Gifted }
+	end
+	return { Name = tip.Name, Level = 1, Mutation = tip.Mutation, Slots = slots }
+end
+
 const function describe(combo: KnownCombo, slot: ComboSlot): string
 	const parts = {}
 	if slot.Gifted then
@@ -319,6 +361,8 @@ end
 
 return {
 	Key = Key,
+	ShapeKey = ShapeKey,
+	FromGuide = FromGuide,
 	Place = Place,
 	PlanCombo = PlanCombo,
 	PlanAll = PlanAll,

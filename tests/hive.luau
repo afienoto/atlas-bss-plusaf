@@ -214,6 +214,10 @@ assert(Hive.Undo() == nil, "a setup is only undone once")
 
 -- a setup never turns on something that is not an option, or that spends items
 local schema = ""
+for _, lob in load("src/utils/constants/lobs.luau") do
+	local key = load("src/features/lobs_core.luau").Key(lob.Name)
+	schema ..= `"{key}" "{key}_prio"`
+end
 for _, name in fs.readDir("src/ui_schema") do
 	schema ..= fs.readFile(`src/ui_schema/{name}`)
 end

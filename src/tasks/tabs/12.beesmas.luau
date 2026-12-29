@@ -12,6 +12,7 @@ const Format = require("@s/utils/format")
 const Runes = require("@s/features/beesmas/runes")
 const WakeWatch = require("@s/features/beesmas/runes_core").WakeWatch
 const Anomalies = require("@s/features/beesmas/anomalies")
+const Shards = require("@s/features/beesmas/rune_shards")
 const GiftBoxes = require("@s/features/beesmas/gift_boxes")
 const Catalog = require("@s/features/beesmas/catalog")
 
@@ -35,7 +36,8 @@ const function rune_text(rune: Types.Rune): string
 	const anomaly = if rune.Field then Anomalies.LeftIn(rune.Field) else nil
 
 	if anomaly then
-		return `{name}: anomaly, {Format.FormatTime(anomaly)} left`
+		const level = Anomalies.Level(rune.Field :: string)
+		return `{name}: anomaly{if level then ` level {level}` else ""}, {Format.FormatTime(anomaly)} left`
 	elseif rune.Status == "Ready" then
 		return `{name}: ready to activate`
 	elseif rune.Status == "Cooldown" then
@@ -44,11 +46,17 @@ const function rune_text(rune: Types.Rune): string
 		return `{name}: busy`
 	end
 
-	const known = if #rune.Combos > 0 then table.concat(rune.Combos, " or ") else nil
-	if known then
-		return `{name}: awake, needs {known}`
+	const change = rune.ChangeLeft
+	const later = if not change
+		then ""
+		elseif change <= 0 then ". Its shape can be changed"
+		else `. New shape in {Format.FormatTime(change)}`
+	const names = table.clone(rune.Combos)
+	table.move(rune.Guides, 1, #rune.Guides, #names + 1, names)
+	if #names > 0 then
+		return `{name}: awake, needs {table.concat(names, " or ")}{later}`
 	end
-	return `{name}: awake, needs a new combo ({rune.Unknown} fit)`
+	return `{name}: awake, needs a new combo ({rune.Unknown} fit){later}`
 end
 
 const woke = WakeWatch()
@@ -74,6 +82,11 @@ const function update_runes()
 	if #runes == 0 then
 		set_label("rune_line1", "No Runes on this server")
 	end
+end
+
+const function update_shards()
+	const amount = Shards.Amount()
+	set_label("shards_label", `Rune Shards: {amount}`)
 end
 
 const function update_gifts()
@@ -133,7 +146,7 @@ Tasks.Add("beesmas_labels", function()
 	while true do
 		--one broken part of the game must not stop the others
 		const open = TabOpen("Beesmas")
-		for _, update in { update_runes, update_gifts, update_catalog } do
+		for _, update in { update_runes, update_shards, update_gifts, update_catalog } do
 			--runes also send notifications
 			if not open and update ~= update_runes then
 				continue

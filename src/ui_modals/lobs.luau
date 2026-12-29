@@ -26,12 +26,25 @@ return function(library: Types.UI)
 	end
 
 	const modal = CreateModal(library.Screen, library.Main, "Lob Priorities")
-	modal_instance = modal.Instance
+	const instance = modal.Instance
+	modal_instance = instance
+	instance.Destroying:Once(function()
+		if modal_instance == instance then
+			modal_instance = nil
+		end
+	end)
 
 	const box = modal.Box
 	box.TextBox:Destroy()
 
 	for i, folder in Folders do
+		--a few in every frame, a phone would freeze for a moment
+		if i % 8 == 0 then
+			task.wait()
+			if modal_instance ~= instance then
+				return
+			end
+		end
 		const children = folder.Children
 
 		if not children or #children == 0 then
@@ -55,17 +68,17 @@ return function(library: Types.UI)
 			if kind == "switch" or kind == "slider" then
 				const id = item.ID
 				const saved = Config.Values[id]
-				local instance: GuiObject
+				local control: GuiObject
 
 				if kind == "switch" then
-					instance = CreateSwitch(group, item.Title, id, saved == true, set_value, item.Options)
+					control = CreateSwitch(group, item.Title, id, saved == true, set_value, item.Options)
 				elseif kind == "slider" then
 					-- stylua: ignore start
 					const initial = if type(saved) == "number" then saved else item.Default or item.Min
-					instance = CreateSlider(group, item.Title, id, item.Min, item.Max, initial, set_value, item.Options)
+					control = CreateSlider(group, item.Title, id, item.Min, item.Max, initial, set_value, item.Options)
 				end
 
-				instance.Size = UDim2.new(1, 0, 0, 20)
+				control.Size = UDim2.new(1, 0, 0, 20)
 			end
 		end
 
@@ -89,8 +102,4 @@ return function(library: Types.UI)
 
 		apply_pending = ShowIf.Track(group, refresh_group).ApplyPending
 	end
-
-	modal.Instance.Destroying:Once(function()
-		modal_instance = nil
-	end)
 end

@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.28`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.29`.
 
 ## Ce este verificat
 
@@ -18,6 +18,9 @@ Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.28`.
 | Locul din flăcări, comparat cu vechea grilă | niciodată mai slab |
 | Rute blocate, pe harta reală de puncte | alt drum la 134 din 136 |
 | King Beetle simulat în peștera reală | în medie 22 s până la prima lovitură, față de 5 s fugind drept |
+| Cele 7 combouri din ghiduri, construite pe stupi aleatori și verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 |
+| Lob-uri, față de versiunea veche, în 8 jocuri simulate | 58% prinse față de 56%, cu 3% mai multe tokenuri |
+| O anomalie Bramble simulată, cu și fără *Farm In The Right Place* | 25–27 de Bramble terminate față de 11–13 |
 | Auto Combo pe 400 de stupi aleatori, cu regulile reale de mutare | 0 mutări refuzate, niciun combo stricat |
 
 Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câștigi în joc.
@@ -38,10 +41,13 @@ Cauze găsite și reparate în plus.5:
 
 De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Report For Help*.
 
-După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode, plus.25 *Stay In The Field* (după primul jurnal lung din joc), plus.27 presetul Red 21 cu jucării, furnici și RBC (cerut), plus.28 Red 21 nu consumă obiecte decât în Boost Mode (cerut).
+După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode, plus.25 *Stay In The Field* (după primul jurnal lung din joc), plus.27 presetul Red 21 cu jucării, furnici și RBC (cerut), plus.28 Red 21 nu consumă obiecte decât în Boost Mode (cerut), plus.29 șapte combouri roșii în Combo Maker, lob-urile, anomaliile, runele și Rune Shards (cerute).
 
 De încercat, în ordinea asta:
 
+0. *Farming > Farm Lobs*: dacă fuge spre lob-uri și le prinde. *Lob Priorities* are 38 de feluri; *Other Lobs* sunt cele fără nume.
+0. *Beesmas > Runes*: rândurile cu runele, apoi *Farm Anomalies* în Rose Field: dacă stă lângă Bramble și ce nivel scrie la final. *Use One Now* consumă un Rune Shard; de văzut dacă fereastra cu întrebarea primește singură răspunsul.
+0. *Hive > Combo Maker*: combourile cu *(new)*. Dacă unul construit nu devine activ, scriptul spune asta și nu îl mai oferă.
 0. *Config > Make Red 21 New Again*: ce jucării folosește într-o tură, dacă Memory Match se joacă singur, dacă RBC pornește o singură dată pe zi.
 0. *Farming > Stay In The Field*: 15 minute în câmp, apoi o tură. De comparat mierea pe 10 minute cu cele 1,6B din jurnalul din 29 decembrie. *Start A Trip Now* pornește tura imediat.
 0. Dacă apare iar `"runes" keeps failing`, rândul de sub el spune acum de ce.
@@ -153,9 +159,17 @@ De încercat, în ordinea asta:
 - Red 21, versiunea 3 (plus.28), cerință a utilizatorului: **nu consumă obiecte la farm, doar la boost și la convertit în boost**. Tot ce consumă e în `src/utils/constants/spending.luau`; o opțiune nouă care consumă ceva trebuie adăugată acolo. Presetul le scrie pe toate ca oprite, pentru că altfel rămâneau din configul folosit înainte. Lumea simulată pică dacă se folosește ceva fără boost.
 - Excepții: Glue Dispenser cere un Gumdrop la intrare, iar Ant Challenge și RBC folosesc permisele, toate cerute explicit.
 
+- Combourile din ghiduri (plus.29): albinele vin din 6 capturi ale utilizatorului și din rezultate de căutare, locurile din capturi. Ghidurile scriu albinele coloană cu coloană, de jos în sus, iar ordinea asta se potrivește cu toate cele 7 poze. Nivelul cerut nu apare nicăieri, deci scriptul nu îl poate verifica înainte. Jocul trimite forma fiecărui combo nedescoperit fără albine, iar scriptul construiește doar o formă care există acolo. Asta nu dovedește albinele.
+- *Red Team Go!*, *Fervent Wish* și *Hot Shot* rămân doar sfaturi: nu există o poză a formei.
+- Lob-urile (plus.29): evenimentul `Lob` nu are nume, doar poza și culoarea. Bombele au toate aceeași poză, culoarea le deosebește. Traiectoria se calculează cu modulul `LobPath` al jocului. După 5 lob-uri la rând care au căzut lângă jucător fără să fie prinse, le lasă 60 de secunde, pentru cazul în care ale altora nu se pot prinde.
+- Anomaliile (plus.29): starea lor e în `workspace.Happenings`, în atribute (`Need`, `Meter`, `State`, `Good`, `Pos`, `Radius`). Ce arie numără serverul la un Bramble nu se vede în client; scriptul stă la cel mult 10–20 de studs de mijloc, după mărimea lui.
+- Rune Shards (plus.29): jocul întreabă cu `QuestionBox`. Scriptul răspunde „da” o singură dată, doar cât așteaptă anomalia și doar la o întrebare despre rune sau anomalii.
+- Runele (plus.29): dacă `debug.getupvalues` nu merge, lista vine din evenimentul `RuneOwnEvent`. O rună care nu se poate citi nu le mai ascunde pe celelalte.
+- Red 21, versiunea 4 (plus.29): runele și anomalia din Rose Field sunt pornite, pentru că nu costă nimic. Pleacă din Pepper Patch circa 3 minute la fiecare anomalie de acolo, și la cele pornite de alții.
+
 ## Ce urmează
 
 1. Eroarea din `runes`: trebuie rândul de sub `keeps failing` sau *Copy Errors*. Apoi restul din *Copy Errors*.
 2. Restul din `src/utils/constants/unfinished.luau`: panoul web (cere un server), *Auto Delete Beequips* (șterge definitiv, deci abia după confirmare), *Stop Farming Degraded Loot* (codul clientului nu arată când scade prada).
 3. De confirmat în joc cumpărarea de Treats: scriptul merge la Treat Shop, dar nu se vede în cod ce verifică serverul.
-4. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.
+4. Anomalia Bamboo cere sărituri pe lăstari pentru tokenul de sus; acum scriptul doar îi crește. Valurile Bramble, care opresc jucătorul o clipă, nu sunt ocolite.

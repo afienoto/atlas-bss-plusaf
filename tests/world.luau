@@ -9,7 +9,8 @@ local luau = require("@lune/luau")
 local process = require("@lune/process")
 local task = require("@lune/task")
 
--- other phones and hives: WORLD_FPS=10, WORLD_SPEED=60, WORLD_STAR=0 for a hive without stars
+-- other phones and hives: WORLD_FPS=10, WORLD_SPEED=60, WORLD_STAR=0 for a hive without stars, WORLD_LOBS=0 for
+-- no lobs, or how many are thrown in a minute
 local function setting(name, default)
 	return tonumber(process.env[name]) or default
 end
@@ -51,6 +52,7 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"20 7 chaos",
 		"25 8 slow",
 		"40 9 busy",
+		"16 3 anomaly",
 	}
 	local results, playing = {}, 0
 	for index, how in worlds do
@@ -148,6 +150,8 @@ return function(game)
 		rawset(zones[name], "ColorGroup", valued("ColorGroup", "White"))
 	end
 	Field.Load()
+	--it was chosen when all fields were still at the same place
+	State.FieldName, State.FarmingFieldName = nil, nil
 
 	-- the player
 	local humanoid, root, character = State.Humanoid, State.Root, State.Character
@@ -513,6 +517,45 @@ return function(game)
 		end
 		table.sort(change_ids)
 	end
+	-- anomalies in the Rose Field: Brambles come up and are gone after some pollen from right next to them
+	local anomaly: any = { Next = 60, With = 0, Near = 0, Done = 0, Runs = 0 }
+	Config.Set("anomaly_spot", setting("WORLD_SPOT", 1) == 1)
+	do
+		local happenings = game.make("Happenings")
+		anomaly.Folder = game.make("BrambleAnomaly")
+		anomaly.Models = {}
+		rawset(happenings, "FindFirstChild", function(_, name)
+			return if name == "BrambleAnomaly" and anomaly.Ends then anomaly.Folder else nil
+		end)
+		rawset(anomaly.Folder, "GetAttribute", function(_, name)
+			return if name == "RosebudLevel" then 1 + anomaly.Done // 5 else nil
+		end)
+		rawset(anomaly.Folder, "GetChildren", function()
+			return anomaly.Models
+		end)
+		rawset(game.world, "Happenings", happenings)
+	end
+	local function new_bramble()
+		ids += 1
+		local model, top = game.make("Bramble"), game.make("Top")
+		local place = PLACES["Rose Field"]
+		local values = { State = "Up", Need = 100, Meter = 0, BrambleID = ids }
+		rawset(top, "Position", vector3(place[1] + roll(-26, 26), place[2], place[3] + roll(-20, 20)))
+		rawset(top, "IsA", game.constant(true))
+		rawset(model, "Name", `Bramble{ids}`)
+		rawset(model, "Top", top)
+		rawset(model, "Values", values)
+		rawset(model, "IsA", game.constant(true))
+		rawset(model, "GetExtentsSize", game.constant(vector3(26, 8, 26)))
+		rawset(model, "GetAttribute", function(_, name)
+			return values[name]
+		end)
+		return model
+	end
+
+	-- lobs fly to the edge of a circle around the player
+	local LobPath, lobs, next_lob = game.lob_path, {}, 3
+	local lob_rate, lobs_thrown, lobs_caught, lob_bounces = setting("WORLD_LOBS", 12), 0, 0, 0
 	-- milliseconds of this computer, a phone is five to ten times slower
 	local busy, slowest, slowest_at, hitches = 0, 0, "", 0
 	local stick_bug = import("@s/features/stick_bug")
@@ -718,6 +761,104 @@ return function(game)
 			end
 		end
 
+		if game.anomaly then
+			if not anomaly.Ends and time >= anomaly.Next then
+				anomaly.Ends, anomaly.Next = time + 180, time + 420
+				anomaly.Runs += 1
+				for i = 1, 3 do
+					anomaly.Models[i] = new_bramble()
+				end
+				log("ANOMALY")
+			elseif anomaly.Ends and time >= anomaly.Ends then
+				anomaly.Ends = nil
+			end
+			if anomaly.Ends and field == "Rose Field" and body.Dead <= 0 then
+				anomaly.With += TICK
+				for i, model in anomaly.Models do
+					local top = model.Top.Position
+					if (top.X - body.X) ^ 2 + (top.Z - body.Z) ^ 2 < 14 ^ 2 then
+						anomaly.Near += TICK
+						model.Values.Meter += 100 / 12 * TICK
+						if model.Values.Meter >= 100 then
+							anomaly.Done += 1
+							anomaly.Models[i] = new_bramble()
+							log("BRAMBLE defeated")
+						end
+						break
+					end
+				end
+			end
+		end
+
+		-- lobs: caught where the server saw the player, when the ball is close to the ground
+		if lob_rate > 0 and time >= next_lob and field then
+			next_lob = time + 60 / lob_rate * roll(0.3, 1.7)
+			ids += 1
+			local turn, far, place = roll(0, 2 * math.pi), roll(24, 32), PLACES[field]
+			local walls = {
+				MinX = place[1] - 36,
+				MaxX = place[1] + 36,
+				MinZ = place[3] - 29,
+				MaxZ = place[3] + 29,
+			}
+			local start = vector3(body.X, body.Y + 3, body.Z)
+			local goal = vector3(
+				math.clamp(body.X + math.cos(turn) * far, walls.MinX, walls.MaxX),
+				body.Y - 3,
+				math.clamp(body.Z + math.sin(turn) * far, walls.MinZ, walls.MaxZ)
+			)
+			local ground = if roll(0, 1) < 0.3 then 2 else 0
+			local ball = {
+				Flight = LobPath.Make(start, goal, body.Y - 3, nil, nil, 2),
+				Start = now,
+				Ground = ground,
+				Walls = walls,
+			}
+			lobs[ids] = ball
+			lobs_thrown += 1
+			on_effect("Lob", {
+				ID = ids,
+				Start = start,
+				Goal = goal,
+				FloorY = body.Y - 3,
+				FlightTime = 2,
+				StartTime = now,
+				GroundBounces = ground,
+				Walls = walls,
+				Icon = "rbxassetid://1442700745",
+			})
+		end
+		if tick % SERVER_EVERY == 0 then
+			local old = past[(tick - SERVER_LAG) % 40] or past[tick % 40]
+			for id, ball in lobs do
+				local kind, age = LobPath.NextTurn(ball.Flight, 2, ball.Walls, ball.Ground > 0)
+				if kind and now >= ball.Start + age then
+					local pos, velocity
+					if kind == "Land" then
+						local _, at, up = LobPath.Rebound(ball.Flight)
+						pos, velocity = at, up
+						ball.Ground -= 1
+						lob_bounces += 1
+					else
+						pos, velocity = LobPath.Reflect(ball.Flight, age, ball.Walls, 2)
+					end
+					ball.Start += age
+					ball.Flight = LobPath.MakeFrom(pos, velocity, ball.Flight.Gravity, ball.Flight.FloorY)
+				end
+				local at = LobPath.PositionAt(ball.Flight, now - ball.Start)
+				local falls = ball.Flight.Velocity.Y < ball.Flight.Gravity * (now - ball.Start)
+				local distance = (at.X - old[1]) ^ 2 + (at.Z - old[2]) ^ 2 + (at.Y - body.Y) ^ 2
+				if body.Dead <= 0 and falls and distance < 81 then
+					lobs[id] = nil
+					lobs_caught += 1
+					on_effect("Lob", { Caught = id, By = game.player.UserId })
+				elseif now - ball.Start > ball.Flight.TimeFloor and ball.Ground <= 0 then
+					log(`LOB {id} lost, {math.floor(math.sqrt((at.X - body.X) ^ 2 + (at.Z - body.Z) ^ 2))} studs away`)
+					lobs[id] = nil
+				end
+			end
+		end
+
 		-- flames and the star
 		if time >= next_flame and field then
 			next_flame = time + roll(0.5, 2)
@@ -901,7 +1042,14 @@ return function(game)
 		end
 
 		-- the player starts a boost after six minutes
-		if not game.stick and not game.chaos and not game.busy and not boost_started and time > 360 then
+		if
+			not game.stick
+			and not game.chaos
+			and not game.busy
+			and not game.anomaly
+			and not boost_started
+			and time > 360
+		then
 			boost_started = true
 			Config.State.boost_length = 5
 			local ok, text = import("@s/features/boost_mode").Start(game.level)
@@ -976,6 +1124,7 @@ return function(game)
 		end
 	end
 
+	local expect_later: any
 	local spent = {}
 	for name, seconds in tasks do
 		table.insert(spent, { name, seconds })
@@ -1010,6 +1159,7 @@ return function(game)
 			turns / game.minutes
 		)
 	)
+	print(string.format("lobs: %d of %d caught, %d bounced", lobs_caught, lobs_thrown, lob_bounces))
 	if game.busy then
 		print(
 			string.format(
@@ -1022,6 +1172,21 @@ return function(game)
 				precision_sum / math.max(share.field, 1)
 			)
 		)
+	end
+	if game.anomaly then
+		print(
+			string.format(
+				"anomalies: %d, %d%% of their time in the field, %d%% of that near a Bramble, %d Brambles",
+				anomaly.Runs,
+				anomaly.With / (anomaly.Runs * 180) * 100,
+				anomaly.Near / math.max(anomaly.With, 1) * 100,
+				anomaly.Done
+			)
+		)
+		expect_later = function(expect)
+			expect(anomaly.With / (anomaly.Runs * 180) > 0.6, "it was not in the field of the anomaly")
+			expect(anomaly.Near / anomaly.With > 0.6, "it did not stay near the Brambles")
+		end
 	end
 	if game.stick then
 		print(
@@ -1061,6 +1226,9 @@ return function(game)
 		end
 	end
 	expect(share.field > 0 and collected > 0, "nothing was farmed")
+	if expect_later then
+		expect_later(expect)
+	end
 	if game.stick then
 		expect(stick.With > 200, `only {math.floor(stick.With)} s with Stick Bug`)
 		expect(
@@ -1078,7 +1246,7 @@ return function(game)
 		print(`after the menu was left alone: {math.floor(calm_field / calm_seconds * 100)}% in Pepper Patch`)
 		expect(calm_field / calm_seconds > 0.7, "it does not farm like before after options were changed")
 		expect(longest_still < 60, `it stood still for {math.floor(longest_still)} s in {still_task}`)
-	elseif not game.everything then
+	elseif not game.everything and not game.anomaly then
 		expect(
 			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
 			`only {math.floor(share.field / total * 100)}% of the time in the field`

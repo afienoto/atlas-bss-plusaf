@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "v1.3.0-plus.29",
+		Changes = {
+			"Combo Maker: 7 red combos from guides can be built before you discovered them: Getting Revenge, Red Faction, Walk On The Wild Side, Mythic Trio, Flames of Fury, The Kindlers and Pentamarks. They are marked (new). Their form is compared with the game first, and Auto Combo leaves them out until you allow it",
+			"Lobs: all of them are caught, also Red, Blue and + Bombs and kinds that are new in the game. 38 kinds with their own switch and priority. It knows where a lob lands after it bounced, and collects tokens until it is time to go",
+			"Anomalies: goes there at once, stays near a Bramble, in the good light or near a Bamboo Shoot, and tells the level it reached. Works for one that already runs when the script starts",
+			"Runes: an awake Rune that fits none of your combos gets another shape for free when the game allows it. More than one spot to press it from, and another way to read the Runes when the first one fails",
+			"New: Beesmas > Rune Shards starts anomalies in the field you choose, with a time between two and an amount to keep. Off by default, Red 21 never uses them",
+			"Red 21 has new settings: Runes, the anomaly of the Rose Field and priorities for lobs. Press Config > Make Red 21 New Again",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.28",
 		Changes = {
 			"Red 21 uses no items while farming: Gumdrops for quests and goo, materials, stingers, dice, beans, donations and everything else that spends is turned off, whatever was on before. Press Config > Make Red 21 New Again",

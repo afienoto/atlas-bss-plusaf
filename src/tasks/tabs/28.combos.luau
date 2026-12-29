@@ -8,7 +8,7 @@ const Combos = require("@s/features/beesmas/combos")
 const Core = require("@s/features/beesmas/combos_core")
 const Value = require("@s/features/beesmas/combo_value")
 
-const PLAN_LINES, TIP_LINES, GIVE_LINES = 5, 5, 3
+const PLAN_LINES, TIP_LINES, GIVE_LINES = 5, 10, 3
 const INTERVAL = 30
 const BEST = "Best Suggestion"
 
@@ -46,10 +46,14 @@ const function grade(name: string): string
 	return Value.GradeText[Value.Grade(Combos.Score(name))]
 end
 
+const function describe(plan: Types.ComboPlan): string
+	return Core.Describe(plan) .. (if Combos.IsGuide(plan.Name) then " (new)" else "")
+end
+
 const function show_maker()
 	const plan, reason = picked()
 	const lines = if plan then Combos.Gives(plan.Name) else {}
-	set_label("combo_pick_name", if plan then Core.Describe(plan) else reason or "")
+	set_label("combo_pick_name", if plan then describe(plan) else reason or "")
 	set_label("combo_pick_grade", if plan then `{plan.Name}: {grade(plan.Name)}` else "")
 	for i = 1, GIVE_LINES do
 		set_label(`combo_gives{i}`, lines[i] or "")
@@ -79,7 +83,7 @@ const function update()
 		set_label(
 			`combo_plan{i}`,
 			if plan
-				then `{i}. {Core.Describe(plan)}, {grade(plan.Name)}`
+				then `{i}. {describe(plan)}, {grade(plan.Name)}`
 				elseif i == 1 then "Nothing to suggest, discover a combo first"
 				else ""
 		)
@@ -141,7 +145,7 @@ Config.OnChange("combo_explain", function()
 	for i = 1, PLAN_LINES do
 		const plan = if current then current.Suggested[i] else nil
 		if plan then
-			table.insert(lines, `{i}. {Core.Describe(plan)}, {grade(plan.Name)}`)
+			table.insert(lines, `{i}. {describe(plan)}, {grade(plan.Name)}`)
 			for _, text in Combos.Gives(plan.Name) do
 				table.insert(lines, `    {text}`)
 			end
@@ -182,6 +186,7 @@ Config.OnChange("combo_tips_read", function()
 				.. (if tip.Gifted then ", all gifted" else "")
 				.. (if tip.Mutation then `, with {tip.Mutation} mutations` else "")
 				.. (if tip.Shape then `. {tip.Shape}` else "")
+				.. (if Combos.IsGuide(tip.Name) then ". The Combo Maker can build it" else "")
 				.. (
 					if #entry.Missing > 0
 						then `. You need {table.concat(entry.Missing, ", ")}`

@@ -601,6 +601,23 @@ end
 if MODE == "world" then
 	--read once at the start, like all settings of the game
 	rawset(game.ReplicatedStorage.Config.TargetPracticeBeamDur, "Value", 4)
+	local lob_path = luau.load(fs.readFile("tests/lobs.luau"), { debugName = "lob_path" })()
+	lob_path.IsA = constant(true)
+	rawset(game.ReplicatedStorage, "LobPath", lob_path)
+	--things that happen later, or are called off before
+	env.task.delay = function(seconds, fn)
+		local thread = coroutine.create(function()
+			coroutine.yield(seconds)
+			fn()
+		end)
+		table.insert(background, thread)
+		return thread
+	end
+	env.task.cancel = function(thread)
+		if type(thread) == "thread" and coroutine.status(thread) == "suspended" then
+			coroutine.close(thread)
+		end
+	end
 end
 local Errors = import("@s/core/errors")
 assert(
@@ -624,6 +641,7 @@ if MODE == "world" then
 		valued = valued,
 		constant = constant,
 		roblox = roblox,
+		lob_path = game.ReplicatedStorage.LobPath,
 		world = world,
 		player = player,
 		stats = stats,
@@ -638,6 +656,7 @@ if MODE == "world" then
 		everything = process.args[4] == "all",
 		stick = process.args[4] == "stick",
 		chaos = process.args[4] == "chaos",
+		anomaly = process.args[4] == "anomaly",
 		busy = process.args[4] == "busy",
 		stay = tonumber(process.args[5]),
 		follow = process.args[6] == "follow",
@@ -2247,6 +2266,194 @@ if MODE == "leftovers" then
 	end
 	State.Notify = notify_before
 	stand(stood)
+
+	-- Runes: activates what is ready, changes the shape of one that stays silent, leaves alone what it can't reach
+	do
+		local Runes = import("@s/features/beesmas/runes")
+		local Anomalies = import("@s/features/beesmas/anomalies")
+		local runes_before, left_before = table.clone(Runes), Anomalies.LeftIn
+		local presses, near = {}, true
+		local rune
+		local function put_rune(status, change_left)
+			rune = {
+				ID = 1,
+				Field = "Rose Field",
+				Position = vector3(0, 0, 0),
+				Status = status,
+				Left = 0,
+				Shape = "old",
+				ChangeLeft = change_left,
+				Combos = {},
+				Unknown = 0,
+			}
+			table.clear(presses)
+		end
+		Runes.List = function()
+			return { table.clone(rune) }
+		end
+		Runes.InReach = function()
+			return near
+		end
+		Runes.StandAt = constant({})
+		Runes.RunningCombos = constant(1)
+		Runes.Press = function(pressed)
+			table.insert(presses, pressed.Status)
+			if rune.Status == "Ready" then
+				rune.Status = "Busy"
+			else
+				rune.Status, rune.Shape, rune.ChangeLeft = "Ready", "new", nil
+			end
+		end
+		Config.State.rune_auto, Config.State.rune_change, Config.State.rune_fields_bl = true, true, {}
+		Config.State.anomaly_farm = false
+		local function look(what, wanted)
+			run_task("runes")
+			local got = table.concat(presses, " ")
+			if got ~= wanted then
+				report("runes", `{what}: pressed "{got}", not "{wanted}"`)
+			end
+		end
+		put_rune("Ready")
+		look("a ready one", "Ready")
+		put_rune("NoCombo", 100)
+		look("one without a combo", "")
+		put_rune("NoCombo", 0)
+		look("one that was silent for two hours", "NoCombo")
+		look("its new shape fits", "NoCombo Ready")
+		put_rune("NoCombo", 0)
+		Config.State.rune_change = false
+		look("changing is off", "")
+		put_rune("Ready")
+		Config.State.rune_fields_bl = { ["Rose Field"] = true }
+		look("a field that is not allowed", "")
+		Config.State.rune_fields_bl = {}
+		near = false
+		look("one that can't be reached", "")
+		near = true
+		clock -= 4900
+		look("not again right after that", "")
+		clock += 4900
+		for name, fn in runes_before do
+			Runes[name] = fn
+		end
+
+		-- an anomaly: starts and ends with the news of the game, or with its folder
+		local happenings, folder = make("Happenings"), make("BrambleAnomaly")
+		local attributes = { RosebudLevel = 4 }
+		rawset(folder, "GetAttribute", function(_, name)
+			return attributes[name]
+		end)
+		local function bramble(name, pos, values)
+			local model, top = make(name), make("Top")
+			rawset(top, "Position", pos)
+			rawset(top, "IsA", constant(true))
+			rawset(model, "Name", name)
+			rawset(model, "FindFirstChild", constant(top))
+			rawset(model, "GetExtentsSize", constant(vector3(30, 8, 26)))
+			rawset(model, "IsA", constant(true))
+			rawset(model, "GetAttribute", function(_, attribute)
+				return values[attribute]
+			end)
+			return model
+		end
+		local up = { State = "Up", Need = 100, Meter = 90, Level = 1 }
+		local middle = State.FieldPosition
+		local brambles = {
+			bramble("Bramble1", middle + vector3(8, 0, 0), { State = "Defeated", Need = 100, Meter = 100 }),
+			bramble("Bramble2", middle + vector3(30, 0, 0), up),
+			bramble("Bramble3", middle + vector3(-6, 0, 0), { State = "Up", Need = 100, Meter = 0 }),
+		}
+		rawset(folder, "GetChildren", constant(brambles))
+		rawset(happenings, "FindFirstChild", function(_, name)
+			return if name == "BrambleAnomaly" then rawget(happenings, "here") else nil
+		end)
+		rawset(world, "Happenings", happenings)
+		Config.State.anomaly_farm, Config.State.anomaly_fields_bl = true, {}
+		Manager.EnabledTasks.anomaly = true
+		if run_task("anomaly") ~= true or Anomalies.Current() then
+			report("anomaly", "it farms one that is not there")
+		end
+		rawset(happenings, "here", folder)
+		FieldApi.Set("Rose Field", true, true)
+		if run_task("anomaly") ~= "farm" or State.FarmingFieldName ~= "Rose Field" then
+			report("anomaly", `it does not farm the one that runs, but {State.FarmingFieldName}`)
+		end
+		if Anomalies.Level("Rose Field") ~= 4 then
+			report("anomaly", "its level is not known")
+		end
+		stand(middle)
+		local spot = Anomalies.Spot("Rose Field")
+		if not spot or math.abs(spot.X - middle.X - 30) > 0.1 or spot.Range ~= 15 then
+			report("anomaly", `it stays at {if spot then `{spot.X}, range {spot.Range}` else "nothing"}`)
+		end
+		for _, entry in Manager.Fallback do
+			if entry.Name == "anomaly_spot" then
+				table.clear(State.Context)
+				run("anomaly_spot", function()
+					return entry.FN(State.Context)
+				end, 300)
+			end
+		end
+		if State.Context.Range ~= 15 or math.abs(State.Context.Origin.X - middle.X - 30) > 0.1 then
+			report("anomaly", "everything else is not kept near the Bramble")
+		end
+		up.State = "Defeated"
+		spot = Anomalies.Spot("Rose Field")
+		if not spot or math.abs(spot.X - middle.X + 6) > 0.1 then
+			report("anomaly", "it does not go on with the next Bramble")
+		end
+		Config.State.anomaly_fields_bl = { ["Rose Field"] = true }
+		if Anomalies.Current() then
+			report("anomaly", "a field that is not allowed is farmed")
+		end
+		--one that was paid for is farmed anyway
+		Anomalies.Claim("Rose Field")
+		if Anomalies.Current() ~= "Rose Field" then
+			report("anomaly", "the one of the Rune Shards is not farmed")
+		end
+		Config.State.anomaly_farm = false
+		rawset(happenings, "here", nil)
+		clock += 60
+		if run_task("anomaly") ~= true or Anomalies.Current() then
+			report("anomaly", "it goes on after the end")
+		end
+
+		-- Rune Shards: only with the switch or the button, and never below what is kept
+		local Shards = import("@s/features/beesmas/rune_shards")
+		local use_before, used_at = Shards.Use, {}
+		Shards.Use = function(where)
+			table.insert(used_at, where)
+			cache.Eggs.RuneShards -= 1
+			cache.PlayerActiveTimes["Rune Shards"] = clock
+			return true
+		end
+		FieldApi.FieldNames["Rose Field"] = true
+		local find_before = FieldApi.Find
+		FieldApi.Find = constant("Rose Field")
+		cache.Eggs.RuneShards = 4
+		Config.State.shards_use, Config.State.shards_field = true, "Rose Field"
+		Config.State.shards_keep, Config.State.shards_every = 2, 30
+		for _ = 1, 4 do
+			run_task("rune_shards")
+		end
+		if #used_at ~= 2 or cache.Eggs.RuneShards ~= 2 then
+			report("rune_shards", `{#used_at} were used, {cache.Eggs.RuneShards} are left of 4 with 2 to keep`)
+		end
+		Config.State.shards_use = false
+		Config.RunAction("shards_now")
+		run_task("rune_shards")
+		if #used_at ~= 3 or Manager.EnabledTasks.rune_shards then
+			report("rune_shards", `the button used {#used_at - 2}`)
+		end
+		run_task("rune_shards")
+		if #used_at ~= 3 then
+			report("rune_shards", "one press of the button uses more than one")
+		end
+		Shards.Use, FieldApi.Find = use_before, find_before
+		Anomalies.LeftIn = left_before
+		rawset(world, "Happenings", nil)
+		stand(stood)
+	end
 
 	-- codes: each one once
 	Config.State.promo_codes = "abc  38217,abc"

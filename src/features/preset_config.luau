@@ -103,6 +103,13 @@ const function add_errands(options: Core.Values)
 			options[ToyOptions[name]] = is_free(name)
 		end
 		options.gift_boxes = true
+		--a Rune takes nothing, only a running Hive Combo. The Brambles of the Rose Field give Stingers and Red
+		--Extracts, the other two anomalies are not for a red hive
+		options.rune_auto = true
+		options.rune_change = true
+		options.anomaly_farm = true
+		options.anomaly_spot = true
+		options.anomaly_fields_bl = { ["Sunflower Field"] = true, ["Bamboo Field"] = true }
 	end
 	options.dispenser_royaljelly = Config.Values.cannon == true and is_free("Free Royal Jelly Dispenser")
 
@@ -158,7 +165,7 @@ const function Options(): Core.Values
 end
 
 --- Counts up when the preset gets new settings. The file of a player only changes when they ask for it.
-const VERSION = 3
+const VERSION = 4
 const VERSION_PATH = `atlas/_preset_{string.gsub(string.lower(NAME), " ", "_")}.txt`
 
 --- Whether the file was made by an older version

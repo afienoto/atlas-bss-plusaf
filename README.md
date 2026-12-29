@@ -19,7 +19,7 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 
 ## What is new compared with Atlas 1.3
 
-- **Beesmas tab**: Rune timers and notifications, automatic Rune activation, anomaly farming, Hive Combo planner, gift boxes, Bee Bear's Catalog with amounts to keep.
+- **Beesmas tab**: Rune timers and notifications, automatic Rune activation, free shape changes for Runes that fit none of your combos, anomaly farming near Brambles, in the good light and near Bamboo Shoots, Rune Shards with an amount to keep, Hive Combo planner, gift boxes, Bee Bear's Catalog with amounts to keep.
 - **Blooms**: Bloom Shaker in Auto Materials.
 - **Starts on mobile executors**: the built script avoids syntax that older Luau versions refuse, and missing executor functions are replaced (`.vscode/prelude.luau`).
 - **Quick Start** on Home: one button picks field and options for your hive and farms.
@@ -41,7 +41,8 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Robo Bear Challenge**: upgrades by what they are worth for your color, a priority for every upgrade and bee, and its own materials with Drives.
 - **Farming Check**: measures your farming on Home and names what costs the most (trips to the hive, a full bag, missed targets, few stars, low FPS), with the option or bee that helps.
 - **Instant Convert** really works with Micro-Converters and the ticket machines, with an amount of both to keep. **Farm Winds** and **Prepare To Kill Mondo Chick** work as well.
-- **Combo Suggestions and Combo Maker**: puts discovered Hive Combos in order by what they do for the color of your hive, shows the swaps on a picture of the hive and builds the one you pick, inside your limits for Slot Swappers. Lists red combos worth discovering.
+- **Combo Suggestions and Combo Maker**: puts discovered Hive Combos in order by what they do for the color of your hive, shows the swaps on a picture of the hive and builds the one you pick, inside your limits for Slot Swappers. Lists red combos worth discovering. Seven red combos from player guides can be built before they are discovered, after their form was compared with the game.
+- **Lobs**: catches everything bees throw, also kinds that are new in the game. Knows where a lob lands after it bounced, picks the way that catches the most by your priorities, and collects tokens until it is time to go.
 - **Stick Bug Challenge**: joins the ten minutes whoever started them, follows him from field to field, keeps its distance, breaks Defense Totems when that pays, and starts the free entry when it can get up his mushroom.
 - **Boost Mode**: one button on Home for a whole boost, in three levels (Red Extract, Purple Potion, Super Smoothie). It never uses an item that a stronger drink already covers, never goes below the amounts you keep, and tells what it earned and used.
 - **Precise targets on phones**: targets are only done when the server confirms them, missed ones are walked to again. In a simulation with the delay of a phone, complete groups go from 31-47% to 55-91% (`tests/field.luau`).

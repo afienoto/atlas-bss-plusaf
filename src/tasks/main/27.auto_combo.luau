@@ -42,8 +42,10 @@ const function rune_combos(): { [string]: boolean? }
 	if StateConfig.combo_runes and Runes.Available then
 		for _, rune in Runes.List() do
 			if rune.Status == "NoCombo" then
-				for _, name in rune.Combos do
-					wanted[name] = true
+				for _, names in { rune.Combos, rune.Guides } do
+					for _, name in names do
+						wanted[name] = true
+					end
 				end
 			end
 		end
@@ -97,6 +99,9 @@ const function get_plan(name: string?): (Types.ComboPlan?, string?)
 	end
 	const runes = rune_combos()
 	const plan = Choose(summary.Suggested, available, StateConfig.combo_allowed, runes, function(entry)
+		if Combos.IsGuide(entry.Name) and not (StateConfig.combo_guides or StateConfig.combo_allowed[entry.Name]) then
+			return false
+		end
 		if StateConfig.combo_good_only and not runes[entry.Name] and Grade(Combos.Score(entry.Name)) == "bad" then
 			return false
 		end
@@ -170,11 +175,22 @@ Manager.Add("auto_combo", function(context)
 		task.wait(SWAP_DELAY)
 	end
 
+	--the bees of a new one are sent after it was discovered
+	const guide = Combos.IsGuide(plan.Name)
 	const active = WaitWhile(function()
 		return not is_active(plan.Name)
-	end, 5)
+	end, if guide then 10 else 5)
 	if active then
-		console.Log("Built Hive Combo", plan.Name)
+		console.Log(if guide then "Discovered Hive Combo" else "Built Hive Combo", plan.Name)
+	elseif guide and not context.Cancelled then
+		Combos.GuideFailed(plan.Name)
+		next_check = os.clock() + RETRY_COOLDOWN
+		const text = `{plan.Name} is in place but does not run. The guide is wrong or a bee needs a higher level`
+		console.Warn(text)
+		const notify = State.Notify
+		if notify then
+			notify("Hive Combos", text, { Type = "warning", Persistent = true })
+		end
 	else
 		next_check = os.clock() + RETRY_COOLDOWN
 		console.Warn(plan.Name, "did not become active after the swaps")
@@ -189,7 +205,15 @@ const function refresh()
 end
 
 for _, id in
-	{ "combo_auto", "combo_allowed", "combo_keep_swappers", "combo_max_swaps", "combo_runes", "combo_good_only" }
+	{
+		"combo_auto",
+		"combo_allowed",
+		"combo_keep_swappers",
+		"combo_max_swaps",
+		"combo_runes",
+		"combo_good_only",
+		"combo_guides",
+	}
 do
 	Config.OnChange(id, refresh)
 end

@@ -43,6 +43,7 @@ const options: { [string]: SpendingValue } = {
 	--Beesmas and hive
 	catalog_buy = false,
 	combo_auto = false,
+	shards_use = false,
 }
 
 return options

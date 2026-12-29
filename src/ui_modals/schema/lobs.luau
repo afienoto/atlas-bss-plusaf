@@ -2,22 +2,22 @@ const Types = require("@s/types")
 const UI = require("@s/ui_schema/builder")
 
 const Lobs = require("@s/utils/constants/lobs")
-const Total = #Lobs
+const Key = require("@s/features/lobs_core").Key
+const MOST = 20
 
 const folders: { Types.SchemaFolder } = {}
-const prefix = "lobs_"
 
 for _, lob in Lobs do
 	const name = lob.Name
-	const key = name:gsub(" ", "_"):lower()
+	const key = Key(name)
 
 	const controls: { Types.SchemaItem? } = {
-		UI.Switch(name, prefix .. key, true),
+		UI.Switch(name, key, true),
 
-		UI.Slider("Priority", prefix .. key .. "_prio", 1, Total, 1, {
+		UI.Slider("Priority", `{key}_prio`, 1, MOST, 1, {
 			Scale = true,
 			Indent = true,
-			ShowIf = { Id = prefix .. key },
+			ShowIf = { Id = key },
 		}),
 	}
 

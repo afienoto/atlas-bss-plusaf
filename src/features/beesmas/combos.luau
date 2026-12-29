@@ -153,6 +153,73 @@ const function find_def(name: string): any
 	return nil
 end
 
+--- Combos from guides that did not come out like the guide says, for this session
+const GUIDE_SECONDS = 5
+const wrong: { [string]: boolean? } = {}
+
+type Guide = { Tip: Types.ComboTip, Combo: Types.KnownCombo, Color: string }
+local guide_list: { [string]: Guide } = {}
+local guides_until = -math.huge
+
+--- Combos of the guides that are not discovered yet and whose places are known. The game keeps the form of every
+--- undiscovered combo without its bees, so one with a form that none of them has is an old or a wrong one.
+const function guides(): { [string]: Guide }
+	if not HiveCombos or os.clock() < guides_until then
+		return guide_list
+	end
+	guides_until = os.clock() + GUIDE_SECONDS
+	const found: { [string]: Guide } = {}
+	const known: { [string]: boolean? }, hidden: { [string]: boolean? } = {}, {}
+	for _, combo in HiveCombos.GetAll() do
+		if combo.Hidden then
+			hidden[Core.ShapeKey((to_core(combo) :: any).Slots)] = true
+		else
+			known[combo.PlainName or combo.Name] = true
+		end
+	end
+	for color, tips in Tips :: { [string]: { Types.ComboTip } } do
+		for _, tip in tips do
+			const combo = if known[tip.Name] or wrong[tip.Name] then nil else Core.FromGuide(tip :: any)
+			if combo and hidden[Core.ShapeKey(combo.Slots :: any)] then
+				found[tip.Name] = { Tip = tip, Combo = combo, Color = color }
+			end
+		end
+	end
+	guide_list = found
+	return found
+end
+
+--- Whether a combo is only known from guides
+const function IsGuide(name: string): boolean
+	return guides()[name] ~= nil
+end
+
+--- It was built like in the guide, but nothing happened
+const function GuideFailed(name: string)
+	wrong[name] = true
+	guides_until = -math.huge
+end
+
+--- The combos of guides with the form of a Rune
+const function GuidesOfShape(key: string): { string }
+	const names = {}
+	const GameRunes = GameModule(ReplicatedStorage:FindFirstChild("Runes"))
+	if GameRunes then
+		for name, guide in guides() do
+			const slots = {}
+			for i, slot in guide.Combo.Slots do
+				slots[i] = { slot.X, slot.Y }
+			end
+			const shape = GameRunes.ShapeFromSlots(slots)
+			if shape and shape.Key == key then
+				table.insert(names, name)
+			end
+		end
+		table.sort(names)
+	end
+	return names
+end
+
 --- The color of the hive is asked for once in a while only, it needs every bee
 local hive_color, hive_bees, color_at = "Mixed", 25, -math.huge
 const function read_color()
@@ -169,10 +236,11 @@ end
 --- About how much a discovered combo helps this hive
 const function Score(name: string): number
 	const def = find_def(name)
-	if not def then
-		return 0
-	end
 	read_color()
+	if not def then
+		const guide = guides()[name]
+		return if guide and guide.Color == hive_color then guide.Tip.Worth else 0
+	end
 	return Value.Score(def, {
 		Color = hive_color,
 		Field = StateConfig.field,
@@ -182,10 +250,13 @@ const function Score(name: string): number
 	})
 end
 
---- What a discovered combo gives, in the words of the game
+--- What a combo gives, in the words of the game when it is discovered
 const function Gives(name: string): { string }
 	const def = find_def(name)
-	if not def or not HiveComboText then
+	const guide = if def then nil else guides()[name]
+	if guide then
+		return { guide.Tip.Gives, "Not discovered yet, this is from player guides" }
+	elseif not def or not HiveComboText then
 		return {}
 	end
 	const ok, lines = pcall(HiveComboText.GetLines, def, false)
@@ -229,10 +300,15 @@ const function Summarize(): ComboSummary?
 		end
 	end
 
+	const discovered = #known
+	for _, guide in guides() do
+		table.insert(known, guide.Combo)
+	end
+
 	const plans = Core.PlanAll(read_hive(honeycomb), known, busy, active)
 	return {
 		Total = #all,
-		Known = #known,
+		Known = discovered,
 		Active = active_names,
 		Plans = plans,
 		Suggested = Value.Order(plans, Score),
@@ -250,6 +326,9 @@ const function Names(): { string }
 		if not combo.Hidden then
 			table.insert(names, combo.PlainName or combo.Name)
 		end
+	end
+	for name in guides() do
+		table.insert(names, name)
 	end
 	table.sort(names)
 	return names
@@ -392,6 +471,9 @@ return {
 	Summarize = Summarize,
 	Swappers = Swappers,
 	Names = Names,
+	IsGuide = IsGuide,
+	GuideFailed = GuideFailed,
+	GuidesOfShape = GuidesOfShape,
 	Score = Score,
 	Gives = Gives,
 	Picture = Picture,

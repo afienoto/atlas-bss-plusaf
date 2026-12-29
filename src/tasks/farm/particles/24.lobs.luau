@@ -2,7 +2,8 @@ const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
 const Bucket = require("@s/listeners/state").Items.Lob
-const Lobs = require("@s/utils/constants/lobs")
+const Lobs = require("@s/features/lobs")
+const Core = require("@s/features/lobs_core")
 
 const WaitWhile = require("@s/services").WaitWhile
 const FarmParticle = require("@s/movement").FarmParticle
@@ -12,10 +13,10 @@ const GetField = require("@s/tasks/farm/get_field")
 const CheckRange = require("@s/tasks/farm/check_range")
 const Hit = require("@s/utils/hit")
 
-const id_to_name: { [string]: string? } = {}
-for _, lob in Lobs do
-	id_to_name[lob.Icon] = lob.Name:gsub(" ", "_"):lower()
-end
+--- With less than this left over it is time to go and wait there
+const GO_NOW = 1.2
+--- After the ball was in the ground the news that it was caught takes a moment
+const LAST_LOOK = 0.3
 
 Manager.Add("lobs", function(context)
 	if not next(Bucket) then
@@ -28,58 +29,63 @@ Manager.Add("lobs", function(context)
 	if not field then return false end
 	-- stylua: ignore end
 
-	const root = State.Root
-	const start_pos = root.Position
+	if Lobs.Luck.Paused(os.clock()) then
+		return true
+	end
 
-	local id
-	local nearest, nearestd
-	local best_prio = -1
+	const start_pos = State.Root.Position
+	const targets = {}
 
 	for i, data in Bucket do
-		const name = if data.Icon then id_to_name[data.Icon] else nil
-		if not name or not StateConfig[`lobs_{name}`] then
+		const key = Core.Key(data.Name)
+		if not StateConfig[key] then
 			Bucket[i] = nil
 			continue
 		end
-
-		const pos = data.Pos
-
-		if GetField(pos, data, Bucket, i) ~= field then
+		if GetField(data.Pos, data, Bucket, i) ~= field then
 			continue
 		end
 
-		const raw_prio = StateConfig[`lobs_{name}_prio`]
-		const prio = if type(raw_prio) == "number" then raw_prio else 0
-
-		const dx = pos.X - start_pos.X
-		const dz = pos.Z - start_pos.Z
-		const distance = dx * dx + dz * dz
-
-		if
-			prio < best_prio
-			or (prio == best_prio and nearestd and distance >= nearestd)
-			or not CheckRange(pos, context.Origin, context.Range)
-			or context.Avoid and Hit(context.Avoid, start_pos, pos)
-		then
-			continue
+		const landings = {}
+		for _, landing in data.Landings do
+			const pos = Vector3.new(landing.X, start_pos.Y, landing.Z)
+			if
+				CheckRange(pos, context.Origin, context.Range)
+				and not (context.Avoid and Hit(context.Avoid, start_pos, pos))
+			then
+				table.insert(landings, landing)
+			end
 		end
 
-		id = i
-		nearest = pos
-		best_prio = prio
-		nearestd = distance
+		const prio = StateConfig[`{key}_prio`]
+		table.insert(targets, {
+			ID = i,
+			Landings = landings,
+			Priority = if type(prio) == "number" then prio else 1,
+		})
 	end
 
-	if nearest and id then
-		if not FarmParticle(nearest, 4, Bucket, id) then
-			return false
-		end
-
-		WaitWhile(function()
-			return not context.Cancelled and not context.Cancelled2 and id ~= nil and Bucket[id] ~= nil
-		end, 4)
+	const pick = Lobs.Pick(targets)
+	if not pick then
+		return true
+	end
+	if pick.Slack > GO_NOW then
+		--there is time for tokens and flowers
+		Lobs.WakeIn(Core.Spare(pick.Slack), pick.ID)
+		return true
 	end
 
+	const id = pick.ID
+	if not FarmParticle(Vector3.new(pick.X, start_pos.Y, pick.Z), Lobs.REACH, Bucket, id) then
+		return false
+	end
+	WaitWhile(function()
+		return not context.Cancelled and not context.Cancelled2 and Bucket[id] ~= nil
+	end, math.max(pick.At + LAST_LOOK - os.clock(), 0.05))
+
+	if Bucket[id] and os.clock() > pick.At then
+		Lobs.Luck.Missed(os.clock())
+	end
 	return not context.Cancelled and not context.Cancelled2
 end, true, { "Loot" })
 return nil

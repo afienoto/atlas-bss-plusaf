@@ -270,6 +270,9 @@ export type ComboTip = {
 	read Mutation: string?,
 	read Gives: string,
 	read Shape: string?,
+	--- The column and the height in half slots of every bee, when a picture of it is known
+	read Slots: { { number } }?,
+	read Worth: number,
 }
 
 --- What is still missing for a combo from the guides. `count` is how many of a bee there are, gifted ones if needed.
