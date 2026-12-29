@@ -5,21 +5,8 @@ const State = require("@s/state")
 const Context = State.Context
 
 const Remotes = require("@s/remotes")
-const Shops = require("@s/movement/shops")
+const ShopMap = require("@s/features/tool_shops").ShopMap
 const Move = require("@s/movement").Move
-
-const ShopMap = {
-	["Gummy Mask"] = Shops.GummyBearShop,
-	["Gummyballer"] = Shops.GummyBearShop,
-	["Bubble Mask"] = Shops.BlueHQ,
-	["Tide Popper"] = Shops.BlueHQ,
-	["Fire Mask"] = Shops.RedHQ,
-	["Dark Scythe"] = Shops.RedHQ,
-	["Diamond Mask"] = Shops.DiamondMaskShop,
-	["Demon Mask"] = Shops.LavaShop,
-	["Honey Mask"] = Shops.MasterRoomShop,
-	["Petal Wand"] = Shops["Petal Shop"],
-}
 
 local failed_end_time: number?
 --- Returns false if context is cancelled. Retries are already handled
@@ -60,7 +47,7 @@ const function Equip(item: string, silent: boolean?): boolean
 	end
 
 	for i = 1, 4 do
-		if Move(ShopMap[item], item) then
+		if Move(shop, item) then
 			task.wait(0.25)
 			break
 		end

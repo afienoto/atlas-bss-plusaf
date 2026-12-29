@@ -8,6 +8,7 @@ const ReplicatedStorage = require("@s/services").ReplicatedStorage
 
 const Remotes = require("@s/remotes")
 const Cache = Remotes.Cache
+const CanSwitchTo = require("@s/features/tool_shops").CanSwitchTo
 
 export type QuestData = {
 	Title: string,
@@ -247,16 +248,16 @@ const function Refresh()
 					}
 
 					if quest_type == "Farm" or quest_type == "Goo" then
-						if StateConfig.quest_tools and task_info.Tag then
-							const collector = Remotes.Collectors[task_info.Tag]
-							if not collector or collector.Restricted then
+						--pollen only counts here when it is collected with this tool
+						const collector = if task_info.Tag then Remotes.Collectors[task_info.Tag] else nil
+						if collector and not collector.Restricted then
+							const tool = task_info.Tag
+							if
+								tool ~= data.EquippedCollector and not (StateConfig.quest_tools and CanSwitchTo(tool))
+							then
 								continue
 							end
-
-							quest.Type = "Tool"
-							quest.Tool = task_info.Tag
-							table.insert(priority, quest)
-							continue
+							quest.Tool = tool
 						end
 
 						const is_zone = task_info.Zone and FieldNames[task_info.Zone] ~= nil

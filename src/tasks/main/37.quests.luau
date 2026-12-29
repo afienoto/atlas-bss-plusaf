@@ -13,7 +13,11 @@ const Field = require("@s/movement/field")
 const FieldNames = Field.FieldNames
 
 const Items = require("@s/listeners/state").Items
-const IsMobReady = require("@s/remotes").IsMobReady
+const Remotes = require("@s/remotes")
+const IsMobReady = Remotes.IsMobReady
+const Cache = Remotes.Cache
+const Equip = require("@s/features/equipment").Equip
+const CanSwitchTo = require("@s/features/tool_shops").CanSwitchTo
 const PetalFields = require("@s/utils/constants/petal_fields")
 
 const field_fallbacks: { [string]: { string }? } = {
@@ -94,6 +98,48 @@ const function get_target(quest: Types.QuestData): string
 	return if quest.Color then `{string.lower(quest.Color)} {name}` else name
 end
 
+const TOOL_RETRY_SECONDS = 300
+--- The tool to go back to when no quest needs another one
+local own_tool: string?
+local tool_retry_at = 0
+
+--- Returns false when the tool is not in hand, so the quest would not progress
+const function use_tool(tool: string): boolean
+	const equipped = Cache().EquippedCollector
+	if equipped == tool then
+		return true
+	elseif os.clock() < tool_retry_at or not equipped or not CanSwitchTo(equipped) then
+		return false
+	end
+
+	Equip(tool)
+	if Cache().EquippedCollector == tool then
+		own_tool = own_tool or equipped
+		return true
+	end
+
+	if not State.Context.Cancelled then
+		tool_retry_at = os.clock() + TOOL_RETRY_SECONDS
+	end
+	return false
+end
+
+const function restore_tool()
+	const tool = own_tool
+	if not tool or os.clock() < tool_retry_at then
+		return
+	end
+
+	if Cache().EquippedCollector ~= tool then
+		Equip(tool)
+	end
+	if Cache().EquippedCollector == tool then
+		own_tool = nil
+	else
+		tool_retry_at = os.clock() + TOOL_RETRY_SECONDS
+	end
+end
+
 Manager.Add("quests", function(context)
 	Quests.Refresh()
 	table.clear(QuestTasks)
@@ -102,6 +148,20 @@ Manager.Add("quests", function(context)
 		const field = get_quest_field(quest)
 		if not field then
 			continue
+		end
+
+		if quest.Tool then
+			if not use_tool(quest.Tool) then
+				if context.Cancelled then
+					return false
+				end
+				continue
+			end
+		else
+			restore_tool()
+			if context.Cancelled then
+				return false
+			end
 		end
 
 		if field ~= State.FieldName then
@@ -125,7 +185,8 @@ Manager.Add("quests", function(context)
 	end
 
 	StateQuests.Current = nil
-	return true
+	restore_tool()
+	return not context.Cancelled
 end)
 
 const FlowersToggle = require("@s/listeners/events/flowers")
@@ -148,6 +209,7 @@ for _, name in
 		"quest_best_red_field",
 		"quest_best_white_field",
 		"quest_goo_method",
+		"quest_tools",
 		"quest_xmas",
 		"quest_xmas_prio",
 		"quest_pollen",

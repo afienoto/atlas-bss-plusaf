@@ -13,6 +13,7 @@ const Remotes = require("@s/remotes")
 const Toys = require("@s/features/toys")
 const WindShrine = require("@s/features/wind_shrine")
 const Boosts = require("@s/features/boosts")
+const Quests = require("@s/features/quests")
 const Player = require("@s/services").LocalPlayer
 
 local next_wake, next_wealth_wake = 0, 0
@@ -101,15 +102,44 @@ const wealth_config = {
 	["Wealth Clock"] = toy_configs["Wealth Clock"],
 }
 
+const memory_matches = { "Memory Match", "Mega Memory Match", "Extreme Memory Match", "Winter Memory Match" }
+
+const function quests_use_toys(): boolean
+	return StateConfig.quest_enabled and (StateConfig.quest_toys or StateConfig.quest_memory_match)
+end
+
+--- Toys an active quest asks for, as far as they are toys this task can use
+const function get_quest_toys(): { [string]: boolean? }
+	const wanted: { [string]: boolean? } = {}
+	if not quests_use_toys() then
+		return wanted
+	end
+
+	Quests.Refresh()
+	for _, quest in Quests.State.Priority do
+		if quest.Type == "Toy" and quest.Toy then
+			wanted[quest.Toy] = true
+		elseif quest.Type == "Match" then
+			for _, name in memory_matches do
+				wanted[name] = true
+			end
+		end
+	end
+	return wanted
+end
+
 const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({ [string]: Types.Toy }, number)
 	const ready = {}
 	local cooldown = 300
 	const configs = if wealth_only then wealth_config else toy_configs
 
+	const quest_toys = if wealth_only then {} else get_quest_toys()
+
 	for name, config_key in configs do
-		if not Config.Values[config_key] then
+		const chosen = Config.Values[config_key] and (wealth_only or StateConfig.toys_enabled)
+		if not chosen and not quest_toys[name] then
 			continue
-		elseif config_key == "boosters_enabled" and not StateConfig.boosters_allowed[name] then
+		elseif chosen and config_key == "boosters_enabled" and not StateConfig.boosters_allowed[name] then
 			continue
 		end
 
@@ -264,7 +294,7 @@ const function refresh(value: Types.ConfigValue?, _old: Types.ConfigValue?, load
 
 	reset_failures()
 	next_wake, next_wealth_wake = 0, 0
-	Manager.Cancel("toys", StateConfig.toys_enabled, State.Task1, "Cancelled", true)
+	Manager.Cancel("toys", StateConfig.toys_enabled or quests_use_toys(), State.Task1, "Cancelled", true)
 end
 
 refresh()
@@ -276,7 +306,11 @@ end
 
 const function recheck()
 	next_wake, next_wealth_wake = 0, 0
-	Manager.Cancel("toys", StateConfig.toys_enabled, State.Task1, "Cancelled", true)
+	Manager.Cancel("toys", StateConfig.toys_enabled or quests_use_toys(), State.Task1, "Cancelled", true)
+end
+
+for _, id in { "quest_enabled", "quest_toys", "quest_memory_match" } do
+	Config.Subscribe(id, recheck)
 end
 
 Config.OnChange("printer_eggs", recheck)
