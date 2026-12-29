@@ -10,6 +10,15 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		UI.Button("Reset stats", "reset_stats"),
 	}, { Enabled = true }),
 
+	UI.Folder("Next Up", {
+		UI.Label("Reading the timers...", "next_ready"),
+		UI.Label("", "next_up1"),
+		UI.Label("", "next_up2"),
+		UI.Label("", "next_up3"),
+		UI.Label("", "next_up4"),
+		UI.Label("", "next_up5"),
+	}, { Right = true, Enabled = true }),
+
 	UI.Folder("Credits", {
 		UI.Label("Script by chris12089"),
 		UI.Label("Dashboard by rosegoldisntgay"),

@@ -38,6 +38,9 @@ end)
 Load("tabs/15.field_report", function()
 	return require("@s/tasks/tabs/15.field_report")
 end)
+Load("tabs/16.next_up", function()
+	return require("@s/tasks/tabs/16.next_up")
+end)
 
 -- main
 Load("main/2.menus", function()

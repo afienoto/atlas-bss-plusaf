@@ -9,6 +9,10 @@ const CanUseJumpLinks = require("@s/movement/pathfinding/access_core").CanUseJum
 const RunCustomPath = require("@s/movement/pathfinding/paths")
 const GetGliderRoute = require("@s/movement/pathfinding/glide").GetRoute
 
+const DetoursModule = require("@s/movement/pathfinding/detours")
+const Detours = DetoursModule.New()
+const TurnRadius = DetoursModule.TurnRadius
+
 const FindNodesModule = require("@s/movement/pathfinding/find_nodes")
 const FindNodes = FindNodesModule.Find
 const HasObstacle = FindNodesModule.HasObstacle
@@ -54,6 +58,35 @@ const function apply_links(links: Connections, enabled: boolean)
 	end
 end
 
+local blocked_cache: Types.Blocked?
+local blocked_access: unknown
+local blocked_key = ""
+
+--- Everything a route must not use now. Only put together again when a part of it changed.
+const function get_blocked(): Types.Blocked
+	const access = Access()
+	const key = `{Detours.Version(os.clock())}|{State.Bees}|{StateConfig.hide_decorations}`
+	const cached = blocked_cache
+	if cached and access == blocked_access and key == blocked_key then
+		return cached
+	end
+
+	const rules = Blocked(EdgeRules, NodeRules)
+	const edges: { [number]: { [number]: boolean? } } = table.clone(access)
+	for from, row in (if rules then rules.Edges else nil) or {} do
+		const both = table.clone(row)
+		for to in edges[from] or {} do
+			both[to] = true
+		end
+		edges[from] = both
+	end
+	Detours.AddTo(edges)
+
+	const blocked: Types.Blocked = { Edges = edges, Nodes = if rules then rules.Nodes else nil }
+	blocked_cache, blocked_access, blocked_key = blocked, access, key
+	return blocked
+end
+
 const function GetPath(
 	start: Vector3,
 	destination: Vector3,
@@ -80,20 +113,7 @@ const function GetPath(
 
 	const waypoints = custom_waypoints or Waypoints
 	const connections = custom_connections or Connections
-	const rules = if not custom_connections then Blocked(EdgeRules, NodeRules) else nil
-	local blocked = rules
-
-	if not custom_connections then
-		const edges = table.clone(Access())
-		for from, row in (if rules then rules.Edges else nil) or {} do
-			const both = table.clone(row)
-			for to in edges[from] or {} do
-				both[to] = true
-			end
-			edges[from] = both
-		end
-		blocked = { Edges = edges, Nodes = if rules then rules.Nodes else nil }
-	end
+	const blocked = if not custom_connections then get_blocked() else nil
 
 	-- stylua: ignore start
 	const from, to = FindNodes(start, destination, waypoints, blocked and blocked.Nodes)
@@ -110,45 +130,17 @@ const function GetPath(
 	return Search(waypoints, connections, from, to, start, destination, cannon_links, blocked, start_blocked)
 end
 
-const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boolean
+const MAX_ATTEMPTS = 4
+
+--- Walks a route. Returns whether it got there, and otherwise the step it got stuck at (nil when it was cancelled).
+const function follow(path: Path): (boolean, number?)
 	const character = State.Character
 	const humanoid = State.Humanoid
 	const root = State.Root
 
-	-- stylua: ignore start
-	Walk.WaitUntilLanded(character, humanoid)
-	if Stopped(humanoid) then return false end
-	-- stylua: ignore end
-
-	const walk_path = waypoints or GetPath(root.Position, waypoint, StateConfig.cannon, StateConfig.jump_shortcuts)
-	if not walk_path then
-		const notify = assert(State.Notify)
-		notify("No path found", name or "<no name>", { Type = "error" })
-
-		if DistanceSq(root.Position, Player.SpawnPos.Value.Position) > 81 then
-			humanoid.Health = 0
-			Player.CharacterAdded:Wait()
-
-			--dying cancels the current task but this task failed and not cancelled
-			State.Context.Cancelled = nil
-		end
-
-		task.wait(1)
-		return false
-	end
-
-	const draw_route = if _G.dev and StateConfig.dev_draw_paths
-		then require("@s/movement/pathfinding/draw_route")
-		else nil
-
-	const path = if StateConfig.glider then GetGliderRoute(root.Position, walk_path) else walk_path
-	const overlay = if draw_route then draw_route.Draw(root.Position, path) else nil
-	local success = true
-
 	for i, point in path do
 		if Stopped(humanoid) then
-			success = false
-			break
+			return false, nil
 		end
 
 		const label = point.Label
@@ -156,49 +148,127 @@ const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boo
 
 		if label ~= "" and not should_jump then
 			if RunCustomPath(label, point.Position) == false then
-				success = false
-				break
+				return false, if Stopped(humanoid) then nil else i
 			end
-		else
-			const target = point.Position
-			const start_y = root.Position.Y
+			continue
+		end
 
-			if should_jump then
-				if label == "Jump1" and humanoid.WalkSpeed > 55 then
-					task.wait(0.1)
-				end
+		const target = point.Position
+		const start_pos = root.Position
+		const start_y = start_pos.Y
 
-				local distance: number
-
-				WaitWhile(function()
-					distance = DistanceSq(root.Position, target)
-					return distance > 16 and not Stopped(humanoid) and InAir(character, humanoid)
-				end, 4)
-
-				if Stopped(humanoid) then
-					success = false
-					break
-				end
-
-				if distance > 16 or math.abs(start_y - target.Y) > 2 then
-					Jump()
-				end
+		if should_jump then
+			if label == "Jump1" and humanoid.WalkSpeed > 55 then
+				task.wait(0.1)
 			end
 
-			const next_point = path[i + 1]
-			if not WalkRoute(humanoid, root, target, next_point and next_point.Position, start_y) then
-				success = false
-				break
+			local distance: number
+
+			WaitWhile(function()
+				distance = DistanceSq(root.Position, target)
+				return distance > 16 and not Stopped(humanoid) and InAir(character, humanoid)
+			end, 4)
+
+			if Stopped(humanoid) then
+				return false, nil
+			end
+
+			if distance > 16 or math.abs(start_y - target.Y) > 2 then
+				Jump()
 			end
 		end
-	end
 
-	humanoid:Move(Vector3.zero, false)
+		const next_point = path[i + 1]
+		local radius = 4
+		if next_point and next_point.Label == "" and not should_jump and math.abs(target.Y - start_y) < 5 then
+			const following = next_point.Position
+			radius = TurnRadius(
+				humanoid.WalkSpeed,
+				target.X - start_pos.X,
+				target.Z - start_pos.Z,
+				following.X - target.X,
+				following.Z - target.Z,
+				following.Y - target.Y
+			)
+		end
 
-	if draw_route then
-		draw_route.Clear(overlay)
+		if not WalkRoute(humanoid, root, target, next_point and next_point.Position, start_y, radius) then
+			return false, if Stopped(humanoid) then nil else i
+		end
 	end
-	return success
+	return true, nil
+end
+
+const function Pathfind(waypoint: Vector3, name: string?, waypoints: Path?): boolean
+	const character = State.Character
+	const humanoid = State.Humanoid
+	const root = State.Root
+
+	for attempt = 1, MAX_ATTEMPTS do
+		-- stylua: ignore start
+		Walk.WaitUntilLanded(character, humanoid)
+		if Stopped(humanoid) then return false end
+		-- stylua: ignore end
+
+		const start = root.Position
+		const function find(): Path?
+			return GetPath(start, waypoint, StateConfig.cannon, StateConfig.jump_shortcuts)
+		end
+		local walk_path = if attempt == 1 and waypoints then waypoints else find()
+		--there may be no way around, then the edge that failed is still better than nothing
+		if not walk_path and Detours.Clear() then
+			walk_path = find()
+		end
+
+		if not walk_path then
+			const notify = assert(State.Notify)
+			notify("No path found", name or "<no name>", { Type = "error" })
+
+			if DistanceSq(root.Position, Player.SpawnPos.Value.Position) > 81 then
+				humanoid.Health = 0
+				Player.CharacterAdded:Wait()
+
+				--dying cancels the current task but this task failed and not cancelled
+				State.Context.Cancelled = nil
+			end
+
+			task.wait(1)
+			return false
+		end
+
+		const draw_route = if _G.dev and StateConfig.dev_draw_paths
+			then require("@s/movement/pathfinding/draw_route")
+			else nil
+
+		const path = if StateConfig.glider then GetGliderRoute(root.Position, walk_path) else walk_path
+		const overlay = if draw_route then draw_route.Draw(root.Position, path) else nil
+		const arrived, stuck_at = follow(path)
+		humanoid:Move(Vector3.zero, false)
+
+		if draw_route then
+			draw_route.Clear(overlay)
+		end
+		if arrived then
+			return true
+		elseif not stuck_at or Stopped(humanoid) then
+			return false
+		end
+
+		--stuck: leave this step out for a while and look for another way from here
+		const to = path[stuck_at].Id
+		local from = if stuck_at > 1 then path[stuck_at - 1].Id else nil
+		if not from and to then
+			from = (FindNodes(start, nil, Waypoints))
+		end
+		if from and to and from ~= to then
+			Detours.Block(from, to, os.clock())
+		end
+		if attempt < MAX_ATTEMPTS then
+			Jump()
+			task.wait(0.3)
+		end
+	end
+	return false
 end
 
 return {
