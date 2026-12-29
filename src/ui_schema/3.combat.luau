@@ -64,13 +64,10 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 	}, { Right = true, Enabled_D = true }),
 
 	UI.Folder("Bosses", {
-		UI.Switch("Wait For Baby Love", "baby_love", false),
-		UI.Switch("Farm Baby Love", "baby_love_farm", false, { Indent = true }),
 		UI.Switch("Auto Kill Tunnel Bear", "tunnel_bear", false),
 		UI.Switch("Auto Kill King Beetle", "king_beetle", false),
 		UI.Switch("Auto King Beetle Amulet", "amulet_kb", false),
 		UI.Switch("Auto Keep Old", "amulet_kb_old", false),
-		UI.Button("Configure Amulet", "amulet_kb_open"),
 	}),
 
 	UI.Folder("Monsters", {
@@ -86,7 +83,12 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 
 	UI.Folder("Vicious Bee", {
 		UI.Switch("Auto Kill Vicious Bee", "vicious", false),
-		UI.Switch("Daily Reward Only", "vicious_daily", false, { Indent = true, Tooltip = "Uses kills recorded by Atlas on this device since midnight UTC" }),
+		UI.Switch(
+			"Daily Reward Only",
+			"vicious_daily",
+			false,
+			{ Indent = true, Tooltip = "Uses kills recorded by Atlas on this device since midnight UTC" }
+		),
 		UI.Switch("Gifted Vicious Only", "vicious_gifted", false, { Indent = true }),
 		UI.Switch("Ignore Daily If Gifted", "vicious_ignore", false, { Indent = true }),
 		UI.Slider("Min Level", "vicious_min", 1, 12, 1),
@@ -116,6 +118,23 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		--todo alt whitelist
 	}), ]]
 
+	UI.Folder("Amulets", {
+		UI.Label("For every amulet that is chosen automatically."),
+		UI.Dropdown("If Mixed, Decide By", "amulet_prefer", {
+			"Red Pollen",
+			"Blue Pollen",
+			"White Pollen",
+			"Pollen",
+			"Capacity",
+			"Bee Attack",
+			"Convert",
+			"Critical",
+			"Honey",
+			"Movespeed",
+		}, nil, { Multiple = true }),
+		UI.Label("A lost passive is always up to you."),
+	}),
+
 	UI.Folder("Mondo Chick", {
 		UI.Switch("Auto Kill Mondo Chick", "mondo", false),
 		UI.Switch("Collect Mondo Chick Loot", "mondo_loot", false),
@@ -128,7 +147,6 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Switch("Train Stump Snail", "snail", false),
 		UI.Switch("Auto Shell Amulet", "amulet_snail", false),
 		UI.Switch("Auto Keep Old", "amulet_snail_old", false),
-		UI.Button("Configure Amulet", "amulet_snail_open"),
 	}, { Right = true }),
 
 	UI.Folder("Ant Challenge", {
@@ -136,7 +154,6 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Switch("Auto Buy Ant Pass", "ant_buy_pass", false),
 		UI.Switch("Auto Ant Amulet", "amulet_ant", false),
 		UI.Switch("Auto Keep Old", "amulet_ant_old", false),
-		UI.Button("Configure Amulet", "amulet_ant_open"),
 	}, { Right = true }),
 
 	UI.Folder("Beesmas", {

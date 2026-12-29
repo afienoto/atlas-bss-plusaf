@@ -74,7 +74,16 @@ const function Answer()
 		return
 	end
 
-	const choice = if auto then Core.Compare(offer.Type, offer.New, offer.OldType, offer.Old) else "old"
+	const prefer: any = Values.amulet_prefer
+	const choice = if auto
+		then Core.Compare(
+			offer.Type,
+			offer.New,
+			offer.OldType,
+			offer.Old,
+			if type(prefer) == "table" then prefer else nil
+		)
+		else "old"
 	const console = assert(State.Console)
 	if choice == "new" then
 		Remotes.Event.ClientAcceptAmulet(offer.Group, offer.Type, offer.New)

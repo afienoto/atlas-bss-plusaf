@@ -1,5 +1,17 @@
 return {
 	{
+		Version = "v1.3.0-plus.7",
+		Changes = {
+			"Dapper Bear's shop: shows what is for sale and buys the beequips you chose",
+			"Collect Hidden Stickers around the map",
+			"Auto Discard Stickers works and keeps as many of each as you want",
+			"Amulets that are better in some lines and worse in others: you choose which lines decide",
+			"Redeem Codes on Home",
+			"Copy Report For Help in Settings: errors, missing parts, options and console in one text",
+			"Webhook: drives, stickers, beequips, Dapper Bear's shop and console",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.6",
 		Changes = {
 			"Status Overlay: a small box with what is being done, honey per hour and Start/Stop, on by default on phones",

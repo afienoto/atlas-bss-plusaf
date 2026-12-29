@@ -22,9 +22,47 @@ const function parse(text: string): { [string]: number }
 	return stats
 end
 
+--- Looks only at the lines with one of the preferred words in them. Losing a passive is never decided here.
+const function by_preference(
+	new_stats: { [string]: number },
+	old_stats: { [string]: number },
+	prefer: { [string]: boolean? }
+): AmuletChoice
+	for label in old_stats do
+		if string.find(label, "Passive", 1, true) and not new_stats[label] then
+			return "ask"
+		end
+	end
+
+	local better, worse = false, false
+	const function look(label: string)
+		for word, on in prefer do
+			if on and string.find(label, word, 1, true) then
+				const new, old = new_stats[label] or 0, old_stats[label] or 0
+				better = better or new > old
+				worse = worse or new < old
+			end
+		end
+	end
+	for label in new_stats do
+		look(label)
+	end
+	for label in old_stats do
+		look(label)
+	end
+	return if better and not worse then "new" elseif worse and not better then "old" else "ask"
+end
+
 --- "new" only when it cannot be worse: a higher tier of the same amulet, or every line at least as good.
---- "old" when the same is true the other way round. Everything else is up to the player.
-const function Compare(new_name: string, new_text: string, old_name: string?, old_text: string): AmuletChoice
+--- "old" when the same is true the other way round. When it is mixed, the lines the player prefers decide,
+--- and without those the player does.
+const function Compare(
+	new_name: string,
+	new_text: string,
+	old_name: string?,
+	old_text: string,
+	prefer: { [string]: boolean? }?
+): AmuletChoice
 	const old_stats = parse(old_text)
 	if not old_name or not next(old_stats) or string.find(old_text, "^%s*None%s*$") then
 		return "new"
@@ -51,7 +89,7 @@ const function Compare(new_name: string, new_text: string, old_name: string?, ol
 	if new_tier ~= old_tier and new_tier > 0 and old_tier > 0 then
 		return if new_tier > old_tier then "new" else "old"
 	end
-	return "ask"
+	return by_preference(new_stats, old_stats, prefer or {})
 end
 
 return { Compare = Compare }

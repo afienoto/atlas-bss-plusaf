@@ -60,4 +60,5 @@ return {
 	Save = Save,
 	Text = Text,
 	Count = log.Count,
+	Clean = log.Clean,
 }

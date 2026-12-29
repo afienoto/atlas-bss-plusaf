@@ -24,6 +24,10 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Status Overlay**: a small box with what is being done, honey per hour and a Start/Stop button. On by default on phones.
 - **Battery Saver, FPS Limit, Stop After**: for a phone that farms alone.
 - **Gummy Beacon**: activates it when it is ready and fights the invasion in the fields you allow.
+- **Dapper Bear's shop**: shows what is for sale and buys the beequips you chose, with a limit on tickets.
+- **Stickers**: collects hidden ones around the map, discards the ones you have too many of.
+- **Amulets**: choose the lines that decide when a new amulet is better in some and worse in others.
+- **Codes and report**: redeems a list of codes; *Copy Report For Help* puts all that is needed to find a problem in one text.
 - **Errors**: a part that breaks is paused and the rest goes on. *Settings > Copy Errors* copies what went wrong, *Run Self Check* names what the executor or the game is missing.
 - **Phone**: the button to open the window is on by default, *Window Scale* and *Phone Mode*.
 - **Hive tab**: colors, levels, gifted bees and combos, what to improve first, and one button that sets farming up for a red, blue or white hive. Another one puts your settings back.

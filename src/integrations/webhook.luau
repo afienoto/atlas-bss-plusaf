@@ -12,6 +12,7 @@ const Format = require("@s/utils/format")
 
 const request_fn = request or http_request
 const Snapshot = require("@s/features/session_stats")
+const Dapper = require("@s/features/dapper")
 const Remotes = require("@s/remotes")
 const Tracker = require("@s/features/planters/tracker")
 const PlanterText = require("@s/features/planters/timer")
@@ -133,6 +134,45 @@ const function extras(quests: string?)
 			return result
 		end)
 		add("Items", if ok then Payload.Lines(lines) else nil, true)
+	end
+	if StateConfig.webhook_drives then
+		const ok, lines = pcall(function()
+			const eggs = Remotes.Cache().Eggs
+			const result: { string } = {}
+			for _, color in { "Red", "Blue", "White", "Glitched" } do
+				const amount = eggs[`{color}Drive`] or 0
+				if amount > 0 then
+					table.insert(result, `{color}: {amount}`)
+				end
+			end
+			return result
+		end)
+		add("Drives", if ok then Payload.Lines(lines) else nil)
+	end
+	if StateConfig.webhook_stickers then
+		const ok, text = pcall(function()
+			const stickers = (Remotes.Cache() :: any).Stickers
+			return `{#stickers.Book} in the book, {#stickers.Inbox} in the inbox`
+		end)
+		add("Stickers", if ok then text else nil)
+	end
+	if StateConfig.webhook_beequips then
+		const ok, text = pcall(function()
+			const beequips = (Remotes.Cache() :: any).Beequips
+			return `{#beequips.Case} in the case, {#beequips.Storage} in storage`
+		end)
+		add("Beequips", if ok then text else nil)
+	end
+	if StateConfig.webhook_dappershop then
+		const lines: { string } = {}
+		for i, offer in Dapper.Offers() do
+			lines[i] = offer.Beequip
+		end
+		add("Dapper Bear Sells", Payload.Lines(lines), true)
+	end
+	if StateConfig.webhook_console then
+		const log = State.Log
+		add("Console", Payload.Lines(table.move(log, math.max(#log - 9, 1), #log, 1, {})), true)
 	end
 	add("Quests Completed", quests, true)
 	return fields

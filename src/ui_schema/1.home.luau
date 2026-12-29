@@ -17,6 +17,12 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		UI.Slider("Stop After (hours, 0 = never)", "stop_after", 0, 24, 0),
 	}, { Enabled = true }),
 
+	UI.Folder("Codes", {
+		UI.TextBox("Codes", "promo_codes", "38217 BeesBuzz123 FOURtunate 15MMembers", { Width = 200 }),
+		UI.Button("Redeem Codes", "codes_redeem"),
+		UI.Label("Some only work for members of the game's club."),
+	}, { Enabled_D = true }),
+
 	UI.Folder("Next Up", {
 		UI.Label("Reading the timers...", "next_ready"),
 		UI.Label("", "next_up1"),

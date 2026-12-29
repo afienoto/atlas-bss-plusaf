@@ -7,5 +7,6 @@ OnChange("bq_wax_predictor", WaxPredictorToggle)
 const WindShrine = require("@s/features/wind_shrine")
 
 OnChange("windshrine_check_favour", WindShrine.CheckFavour)
+OnChange("dapper_show", require("@s/features/dapper").Show)
 
 return true

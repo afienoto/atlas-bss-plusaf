@@ -140,4 +140,64 @@ do
 	end
 end
 
+-- Amulets that are better in some lines and worse in others
+do
+	local compare = load("amulets_core").Compare
+	local gold = "Gold Ant Amulet"
+	local red, blue = "\n+9% Red Pollen\n+1% Capacity", "\n+5% Red Pollen\n+3% Capacity"
+	assert(compare(gold, red, gold, blue) == "ask", "nothing is preferred")
+	assert(compare(gold, red, gold, blue, { ["Red Pollen"] = true }) == "new")
+	assert(compare(gold, blue, gold, red, { ["Red Pollen"] = true }) == "old")
+	assert(compare(gold, red, gold, blue, { ["Red Pollen"] = true, Capacity = true }) == "ask")
+	assert(compare(gold, red, gold, blue, { ["Blue Pollen"] = true }) == "ask")
+	local passive = blue .. "\n+Passive: Something"
+	assert(compare(gold, red, gold, passive, { ["Red Pollen"] = true }) == "ask", "a passive is never given away")
+end
+
+-- Dapper Bear's shop
+do
+	local core = load("dapper_core")
+	local function ticket(amount)
+		return { { Category = "Eggs", Type = "Ticket", Amount = amount } }
+	end
+	local function beequip(name, amount, count)
+		local file = { Category = "Beequip", File = { T = name } }
+		return { Packs = { file }, Cost = ticket(amount), CycleCount = count or 0, CycleLimit = 1 }
+	end
+	local cache = {
+		["Dapper Bundle 1"] = beequip("Thimble", 100, 1),
+		["Dapper Bundle 2"] = beequip("Paperclip", 200),
+		["Dapper Bundle 3"] = { Packs = { { Category = "Eggs", Type = "SoftWax" } }, Cost = ticket(5) },
+		["Dapper Bundle 5"] = {
+			Packs = { { Category = "Beequip", Type = "Candy Ring" } },
+			Cost = { { Category = "Robux" } },
+		},
+	}
+	local offers = core.Offers(cache)
+	assert(#offers == 2 and offers[1].Beequip == "Paperclip" and offers[2].Beequip == "Candy Ring")
+	local wanted = { Paperclip = true, Thimble = true, ["Candy Ring"] = true }
+	local eggs = { Ticket = 650 }
+	assert(core.Pick(offers, wanted, {}, 0, eggs, 450).Bundle == "Dapper Bundle 2")
+	assert(core.Pick(offers, wanted, {}, 0, eggs, 451) == nil, "the tickets to keep are kept, and Robux is never spent")
+	assert(core.Pick(offers, {}, {}, 0, eggs, 0) == nil, "nothing was chosen")
+	assert(core.Pick(offers, wanted, { [offers[1].Key] = true }, 0, eggs, 0) == nil, "refused once")
+	assert(not core.CanPay({}, 1e9, eggs, 0), "no price is no reason to buy")
+end
+
+-- Stickers that are too many
+do
+	local extra = load("stickers_core").Extra
+	local function sticker(key, name, kind, placed)
+		return { Key = key, Name = name, Kind = kind or "Sticker", Placed = placed == true }
+	end
+	local book = { sticker("a", "Dot"), sticker("b", "Dot", nil, true), sticker("c", "Dot"), sticker("d", "Bee") }
+	assert(table.concat(extra(book, { Dot = true }, 1)) == "ac", "the placed one is the one to keep")
+	assert(table.concat(extra(book, { Dot = true }, 2)) == "a")
+	assert(#extra(book, { Dot = true }, 3) == 0 and #extra(book, {}, 0) == 0)
+	assert(table.concat(extra(book, { Dot = true, Bee = true }, 0)) == "acd", "never a placed one")
+	assert(
+		#extra({ sticker("a", "Cub", "Skin"), sticker("b", "Pass", "Voucher") }, { Cub = true, Pass = true }, 0) == 0
+	)
+end
+
 print("Leftover tests passed")

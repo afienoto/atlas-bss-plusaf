@@ -5,6 +5,7 @@ const Serializer = require("@s/utils/leopard-syn")
 const Prefabs = require("@s/library/features/console/prefabs")
 
 const MAX_LOG_ROWS = 30
+const KEPT_LINES = 60
 const INFO_COLOR = Color3.new(1, 1, 1)
 const WARN_COLOR = Color3.fromRGB(255, 230, 30)
 const ERROR_COLOR = Color3.fromRGB(255, 0, 0)
@@ -139,6 +140,13 @@ return function(box: ScrollingFrame, layout: UIListLayout)
 		const timestamp = `[{os.date("%X")}] [{message_type}] `
 		const lines = format_values(...):split("\n")
 		lines[1] = timestamp .. lines[1]
+		const log = State.Log
+		for _, line in lines do
+			table.insert(log, line)
+		end
+		while #log > KEPT_LINES do
+			table.remove(log, 1)
+		end
 		append_lines(lines, color)
 	end
 

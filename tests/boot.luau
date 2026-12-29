@@ -864,6 +864,125 @@ if MODE == "leftovers" then
 	rawset(spawn, "Value", spawn_was)
 	rawset(State.Root, "Position", root_was)
 
+	-- Dapper Bear: bought once, not again after the answer
+	local shops = import("@s/movement/shops")
+	local dapper = import("@s/features/dapper")
+	local real_offers = dapper.Offers
+	dapper.Offers = function()
+		local cost = { { Category = "Eggs", Type = "Ticket", Amount = 10 } }
+		return { { Bundle = "Dapper Bundle 1", Beequip = "Thimble", Cost = cost, Key = "one" } }
+	end
+	local root_before = State.Root.Position
+	rawset(State.Root, "Position", shops.DapperBeequipShop)
+	cache.Eggs.Ticket = 100
+	Config.State.dapper, Config.State.dapper_keep_tickets = true, 95
+	Config.State.dapper_beequips = { Thimble = true }
+	table.clear(sent)
+	run_task("dapper")
+	if #sent > 0 then
+		report("dapper", "spent tickets that should be kept")
+	end
+	Config.State.dapper_keep_tickets = 0
+	run_task("dapper")
+	was_sent("ItemPackageEvent Purchase")
+	run_task("dapper")
+	if #sent > 0 then
+		report("dapper", "bought the same offer twice")
+	end
+	dapper.Offers = real_offers
+	rawset(State.Root, "Position", root_before)
+
+	-- a hidden sticker next to the player is clicked, one that stays is left alone
+	local sticker = make("HiddenStickerPart")
+	rawset(sticker, "Position", root_before)
+	rawset(sticker, "Parent", world)
+	local detector = make("ClickDetector")
+	rawset(detector, "MaxActivationDistance", 50)
+	rawset(sticker, "FindFirstChildOfClass", function()
+		return detector
+	end)
+	local folder = make("HiddenStickers")
+	rawset(folder, "GetChildren", function()
+		return { sticker }
+	end)
+	local find_was = rawget(world, "FindFirstChild")
+	rawset(world, "FindFirstChild", function(_, name)
+		return if name == "HiddenStickers" then folder else make(name)
+	end)
+	rawset(world, "HiddenStickers", folder)
+	Config.State.hidden_stickers = true
+	result = run_task("hidden_stickers")
+	if result ~= false then
+		report("hidden_stickers", `a sticker is right here but the task returned {result}`)
+	end
+	run("hidden_stickers", function()
+		result = find_task("hidden_stickers").FN(State.Context)
+	end, 300)
+	if result ~= true then
+		report("hidden_stickers", "a sticker that can't be collected is tried again at once")
+	end
+	rawset(world, "FindFirstChild", find_was)
+
+	-- stickers: the chosen ones, one stays, a placed one and a skin are never touched
+	local function file(id, name, kind, placed)
+		local self = { CreatorID = 1, CreationID = id, RandomID = 1 }
+		function self:GetTypeDef()
+			return { Name = name }
+		end
+		function self:GetCosmeticType()
+			return kind
+		end
+		function self:GetDisplayName()
+			return `{name} {id}`
+		end
+		function self:IsPlaced()
+			return placed
+		end
+		return self
+	end
+	local book_was = cache.Stickers
+	cache.Stickers = {
+		Book = {
+			file(1, "Dot", "Sticker", false),
+			file(2, "Dot", "Sticker", false),
+			file(3, "Dot", "Sticker", true),
+			file(4, "Cub", "Skin", false),
+		},
+		Inbox = {},
+	}
+	Config.Values.discard_stickers = { Dot = true, Cub = true }
+	Config.Values.stacker_stickers = {}
+	Config.State.discard_keep = 2
+	table.clear(sent)
+	run("discard", function()
+		local once = import("@s/features/sticker_discard").Once
+		assert(once() and not once(), "exactly one is too many")
+	end, 60)
+	was_sent("StickerDiscard ")
+	cache.Stickers = book_was
+
+	-- codes: each one once
+	Config.State.promo_codes = "abc  38217,abc"
+	table.clear(sent)
+	local before = #background
+	run("codes", import("@s/features/codes").Redeem, 60)
+	for i = before + 1, #background do
+		run("codes", function()
+			while coroutine.status(background[i]) == "suspended" do
+				assert(coroutine.resume(background[i]))
+				coroutine.yield()
+			end
+		end, 60)
+	end
+	if not table.find(sent, "PromoCodeEvent abc") or not table.find(sent, "PromoCodeEvent 38217") or #sent ~= 2 then
+		report("codes", `sent {table.concat(sent, ", ")}`)
+	end
+	run("report", function()
+		local text = import("@s/features/report").Text()
+		assert(text:find("== Missing", 1, true) and text:find("== Changed options", 1, true), text)
+		assert(not text:find("discord.com/api", 1, true), "the webhook is in the report")
+	end, 60)
+
 	for _, id in { 1, 2 } do
 		Items.FestiveGift[id] = vector3(8, 3, 8)
 		Items.TokensIdMap[id] = { End = clock + 50, Bucket1 = { [id] = vector3(8, 3, 8) } }

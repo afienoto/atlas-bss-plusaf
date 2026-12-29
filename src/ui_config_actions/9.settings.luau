@@ -36,6 +36,9 @@ OnChange("errors_copy", function()
 	)
 end)
 
+OnChange("report_copy", require("@s/features/report").Copy)
+OnChange("codes_redeem", require("@s/features/codes").Redeem)
+
 OnChange("self_check", function()
 	const lines, failed = SelfCheck()
 	const console = assert(State.Console)

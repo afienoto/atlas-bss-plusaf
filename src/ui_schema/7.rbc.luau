@@ -146,6 +146,5 @@ return UI.Tab("RBC", "rbxassetid://113324128574355", {
 	UI.Folder("Amulet Settings", {
 		UI.Switch("Auto Cog Amulet", "amulet_cog", false),
 		UI.Switch("Auto Keep Old", "amulet_cog_old", false),
-		UI.Button("Configure Amulet (Cog)", "amulet_cog_open"),
 	}, { Right = true }),
 })

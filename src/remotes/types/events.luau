@@ -39,6 +39,8 @@ export type Events = {
 	GetBondToLevel: (x: number, y: number, item: string) -> (number?, number?),
 	--- "Tickets" or the file of a sticker, which is gone after it
 	StickerStackActivate: (what: unknown) -> (),
+	StickerDiscard: (file: unknown, voucher: boolean) -> (),
+	PromoCodeEvent: (code: string) -> (),
 	NectarCondenser: (nectar: string) -> (),
 	BadgeEvent: (action: "Collect", badge: string) -> (),
 

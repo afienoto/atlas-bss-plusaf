@@ -1,4 +1,5 @@
 const UI = require("@s/ui_schema/builder")
+const Dapper = require("@s/features/dapper")
 const Field = require("@s/movement/field")
 const Nectars = require("@s/utils/constants/planters/nectars")
 const IsBeesmas = require("@s/remotes").IsBeesmas
@@ -128,7 +129,12 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Switch("Auto Discard Stickers", "stacker_discard", false, {
 				Confirm = "Permanently discard unplaced stickers selected in Configure Stickers (Discard)?",
 			}),
+			UI.Slider("Keep Of Each", "discard_keep", 0, 20, 1),
 			UI.Button("Configure Stickers (Discard)", "sticker_discard_open"),
+
+			UI.Switch("Collect Hidden Stickers", "hidden_stickers", false, {
+				Tooltip = "Walks to stickers that are hidden around the map and clicks them",
+			}),
 
 			UI.Switch("Auto Sticker Printer", "printer", false),
 			UI.Dropdown("Egg Types", "printer_eggs", {
@@ -146,9 +152,13 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 		}, { Enabled = true }),
 
 		UI.Folder("Dapper Bear Shop", {
-			UI.Switch("Auto Buy Beequips", "dapper", false),
-			UI.Slider("Allowed Slots", "dapper_slots", 1, 5, 5),
-			UI.Button("Beequips To Buy", "bqs_buy_open"),
+			UI.Switch("Auto Buy Beequips", "dapper", false, {
+				Confirm = "Buy the beequips you chose whenever Dapper Bear sells them?",
+				ConfirmOn = "Enable",
+			}),
+			UI.Dropdown("Beequips To Buy", "dapper_beequips", nil, {}, { Multiple = true, Values = Dapper.Names }),
+			UI.Slider("Keep Tickets", "dapper_keep_tickets", 0, 5000, 500),
+			UI.Button("Show What Is For Sale", "dapper_show"),
 
 			UI.Switch("Auto Delete Beequips", "bq_del", false),
 			UI.Button("Configure Delete", "bqs_del_open"),

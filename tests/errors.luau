@@ -56,4 +56,7 @@ luau.load(setup, {
 	},
 })()
 assert(loaded["@s/tasks/main/37.quests"] and loaded["@s/tasks/farm/avoid/35.flower"])
+local long = string.rep("x", 5000) .. "Some.Name"
+assert(log.Clean(long) == string.rep("x", 5000) .. "<player>", "a long report keeps its length and loses the name")
+
 print("Error tests passed")

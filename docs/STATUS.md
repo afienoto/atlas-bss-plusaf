@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.6`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.7`.
 
 ## Ce este verificat
 
@@ -20,7 +20,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**Nimic din plus.3 până la plus.6 nu a fost rulat în joc.** Utilizatorul folosește **Delta, pe telefon**, și a spus că plus.4 nu pornește deloc.
+**Nimic din plus.3 până la plus.7 nu a fost rulat în joc.** Utilizatorul folosește **Delta, pe telefon**, și a spus că plus.4 nu pornește deloc.
 
 Cauze găsite și reparate în plus.5:
 
@@ -30,7 +30,7 @@ Cauze găsite și reparate în plus.5:
 - Pe telefon nu se vedea nicio eroare. `src/startup.luau` arată pașii și eroarea pe ecran.
 - Repo-ul e privat, deci loadstring-ul primește 404.
 
-De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Errors*.
+De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Report For Help*.
 
 De încercat, în ordinea asta:
 
@@ -51,7 +51,11 @@ De încercat, în ordinea asta:
 15. *Status Overlay*, *Battery Saver* (ecranul jocului rămâne gol, farmul continuă), *FPS Limit*, *Stop After*.
 16. *Gummy Beacon*: numele mobilor (`Slime`, `Goo Ghost`) sunt din codul jocului, dar lupta nu a fost văzută.
 17. *Purchase Treats To Level Up*: cel mult 5% din miere la o cumpărare.
-18. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
+18. *Collect Hidden Stickers*: dacă `fireclickdetector` ajunge la server și dacă ruta duce destul de aproape.
+19. *Show What Is For Sale*, apoi *Auto Buy Beequips* cu un singur beequip ales. Magazinul cere pălărie și cizme bune.
+20. *Auto Discard Stickers* cu un sticker ieftin și *Keep Of Each* pe 1. Ștergerea e definitivă.
+21. *Redeem Codes*, *Copy Report For Help*, câmpurile noi din webhook.
+22. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
 
 ## Decizii
 
@@ -68,13 +72,16 @@ De încercat, în ordinea asta:
 - Auto Combo cere confirmare și simulează toate mutările înainte de prima.
 - Nu se lucrează la ascunderea de anti-cheat.
 - PR-uri neintegrate: #46 (foarte mare), #53 (se suprapune cu questurile), #58 (încarcă cod de la distanță), #61 (înlocuit de altele), #87 (setări de la distanță).
+- *Prepare To Kill Mondo Chick* rămâne ascuns: codul jocului pe care îl avem nu spune când apare Mondo, iar o oră ghicită ar opri farmul degeaba.
+- Taskul `ants` e printre primele din coadă, pentru că plecarea din câmp ar opri provocarea. Nu începe în timpul unui boost puternic.
+- Rămân ascunse, pentru că datele lor sunt doar pe server: câmpurile cu vânt, recompensele lunare la plantere, *Stop Farming Degraded Loot*.
+- *Auto Delete Beequips* nu se face: beequip-urile au calitate și ceruri diferite, iar ștergerea e definitivă.
+- *Wait For Baby Love* a fost scos: tokenul e luat deja în lupta din câmp (e în lista de tokenuri cu efect), iar până la peșteri efectul de 30 s expiră.
+- Ferestrele *Configure Amulet* au fost înlocuite de o singură listă, *Amulets > If Mixed, Decide By*. Un pasiv pierdut rămâne mereu la alegerea jucătorului.
 
 ## Ce urmează
 
 1. Reparat ce apare în *Copy Errors* din joc.
-2. Restul din `src/utils/constants/unfinished.luau`: Dapper Bear, câmpuri cu vânt, ștergerea de stickere, recompensele lunare la plantere, Baby Love la boși.
+2. Restul din `src/utils/constants/unfinished.luau`: graficul și panoul web, *Anonymous Mode*, fundalul ferestrei, materialele și Sticker Stack în RBC.
 3. De confirmat în joc cumpărarea de Treats: scriptul merge la Treat Shop, dar nu se vede în cod ce verifică serverul.
-4. Ferestrele *Configure Amulet*.
-5. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.
-- *Prepare To Kill Mondo Chick* rămâne ascuns: codul jocului pe care îl avem nu spune când apare Mondo, iar o oră ghicită ar opri farmul degeaba.
-- Taskul `ants` e printre primele din coadă, pentru că plecarea din câmp ar opri provocarea. Nu începe în timpul unui boost puternic.
+4. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.

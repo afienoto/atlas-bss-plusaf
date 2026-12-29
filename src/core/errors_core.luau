@@ -16,14 +16,19 @@ const function NewLog(hide: { string }?)
 	const entries: { ErrorEntry } = {}
 	const self = {}
 
-	const function clean(text: string): string
+	--- Takes out the words to hide, whatever the length
+	function self.Clean(text: string): string
 		for _, word in hide or {} do
 			if #word > 2 then
 				const pattern = string.gsub(word, "%W", "%%%0")
 				text = string.gsub(text, pattern, "<player>")
 			end
 		end
-		return string.sub(text, 1, MESSAGE_LIMIT)
+		return text
+	end
+
+	const function clean(text: string): string
+		return string.sub(self.Clean(text), 1, MESSAGE_LIMIT)
 	end
 
 	--- True when this error was not in the log yet
