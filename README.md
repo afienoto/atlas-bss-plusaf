@@ -20,7 +20,7 @@ This only works while the repository is public. Otherwise run the contents of [s
 - **Auto Combo**: swaps bees with Slot Swappers until a Hive Combo is active. Checks every swap with the game's rules first, never breaks a running combo, and keeps as many Slot Swappers as you want.
 - **Mobs**: timers for every kind of mob, a notification when a boss is ready, and routes with the most kills for the time.
 - **Robo Bear Challenge**: live status, a field that helps several tasks at once, quests with less walking, bees that complete a Hive Combo, boosters, and no fixed waits.
-- **Quests**: do and claim them from everyone, farm where the most quests progress at once. *Use Tools*, *Use Toys*, *Do Memory Match*, *Use Items*, *Feed Bees*, *Share Jelly Beans*, *Farm Rage Tokens* and *Donate to Wind Shrine* work.
+- **Quests**: do and claim them from everyone, farm where the most quests progress at once. *Use Tools*, *Use Toys*, *Do Memory Match*, *Use Items*, *Feed Bees*, *Share Jelly Beans*, *Farm Rage Tokens* and *Do Wind Shrine* work.
 - **UI**: options that do nothing yet are hidden. *Settings > Show Unfinished Options* shows them.
 - **Performance**: route searches with the cannon on take about a third of the time (`tests/pathfinding.luau` measures it).
 - **23 community pull requests**: listed with their authors in [docs/CREDITS.md](docs/CREDITS.md).
