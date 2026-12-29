@@ -13,7 +13,9 @@ local MODE = process.args[1]
 if not MODE then
 	-- every part starts from a fresh game
 	local failed = false
-	for _, mode in { "tasks", "farm", "options", "background", "bosses", "leftovers", "bundle", "weak" } do
+	for _, mode in
+		{ "tasks", "farm", "options", "background", "bosses", "leftovers", "bundle", "weak" }
+	do
 		local result = process.exec("lune", { "run", "tests/boot.luau", mode })
 		for line in result.stdout:gmatch("[^\n]+") do
 			print(line)
@@ -26,6 +28,8 @@ if not MODE then
 end
 
 local clock = 100
+--- Set once the made up world runs: then waiting takes real time of that world, see tests/world.luau
+local world_runs = false
 local function load_text()
 	return function() end
 end
@@ -43,11 +47,14 @@ do
 	SIGNALS[name] = true
 end
 
-local function signal()
+local function signal(name)
 	return setmetatable({}, {
 		__index = function(_, key)
 			return function()
 				if key == "Wait" then
+					if world_runs then
+						return coroutine.yield(if name == "CharacterAdded" then "respawn" else "frame")
+					end
 					clock += 0.05
 					if coroutine.isyieldable() then
 						coroutine.yield()
@@ -126,7 +133,7 @@ function meta:__index(key)
 		if key:sub(1, 2) == "__" then
 			return nil
 		elseif SIGNALS[key] then
-			rawset(self, key, signal())
+			rawset(self, key, signal(key))
 			return rawget(self, key)
 		elseif VALUES[key] ~= nil then
 			return VALUES[key]
@@ -320,6 +327,7 @@ end
 
 -- The executor
 local background = {}
+local hooks = {}
 local env
 local loaded = { ["remotes/secure_call"] = { secure_call }, ["utils/leopard-syn"] = { { Serialize = constant("") } } }
 
@@ -400,6 +408,9 @@ env = {
 			return fn
 		end,
 		wait = function(seconds)
+			if world_runs then
+				return coroutine.yield(seconds or 0)
+			end
 			clock += seconds or 0.03
 			coroutine.yield()
 			return seconds or 0.03
@@ -412,7 +423,7 @@ env = {
 	},
 	os = {
 		clock = function()
-			clock += 0.001
+			clock += if world_runs then 1e-7 else 0.001
 			return clock
 		end,
 		time = function()
@@ -442,7 +453,10 @@ env = {
 	getconnections = function()
 		return { { Function = nothing, Disable = nothing, Enable = nothing } }
 	end,
-	hookfunction = constant(nothing),
+	hookfunction = function(_, hook)
+		table.insert(hooks, hook)
+		return nothing
+	end,
 	newcclosure = function(fn)
 		return fn
 	end,
@@ -581,6 +595,10 @@ do
 	end
 end
 
+if MODE == "world" then
+	--read once at the start, like all settings of the game
+	rawset(game.ReplicatedStorage.Config.TargetPracticeBeamDur, "Value", 4)
+end
 local Errors = import("@s/core/errors")
 assert(
 	run("start", function()
@@ -594,7 +612,40 @@ assert(#Manager.Queue > 20, "the script did not start")
 local Items = import("@s/listeners/state").Items
 import("@s/movement/field").Set("Rose Field", true, true)
 
-if MODE == "tasks" then
+if MODE == "world" then
+	-- an hour of farming on the real map, see there
+	local play = luau.load(fs.readFile("tests/world.luau"), { debugName = "world" })()
+	local fine = play({
+		import = import,
+		make = make,
+		valued = valued,
+		constant = constant,
+		roblox = roblox,
+		world = world,
+		player = player,
+		stats = stats,
+		cache = cache,
+		tiles = buff_tiles,
+		background = background,
+		hooks = hooks,
+		env = env,
+		report = report,
+		minutes = tonumber(process.args[2]) or 20,
+		seed = tonumber(process.args[3]) or 1,
+		everything = process.args[4] == "all",
+		micros = tonumber(process.args[5]) or 0,
+		start = function()
+			world_runs = true
+		end,
+		now = function()
+			return clock
+		end,
+		pass = function(seconds)
+			clock += seconds
+		end,
+	})
+	process.exit(if fine and not next(problems) then 0 else 1)
+elseif MODE == "tasks" then
 	for id, from in callbacks do
 		local modules = {}
 		for name in from do

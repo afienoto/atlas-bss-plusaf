@@ -397,6 +397,11 @@ const function Step()
 	elseif following ~= current.Phase then
 		current.Phase, current.PhaseAt = following, now
 		State.ConvertNow = if following == "Finish" then true else nil
+		--the way it is on belongs to the last phase
+		const task1 = State.Task1
+		if task1 and task1.Name == "boost_mode" and following ~= "Boost" and following ~= "Dice" then
+			State.Context.Cancelled = true
+		end
 		if following == "Boost" then
 			say(`The field is ready with x{view.Stacks}, the boost starts now`)
 		end

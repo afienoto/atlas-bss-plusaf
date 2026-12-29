@@ -34,6 +34,7 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Honey Per Day** on Home, kept between sessions.
 - **Auto Avoid Mobs**: stays out of reach of the mobs in the field while the bees fight them (did nothing in Atlas).
 - **Journal**: the console tells what happened, with filters. *Show All Options* off gives a shorter list of options.
+- **Tested in a small made up game**: the whole script walks on the real map, fills and converts bags, hits targets, runs boosts and dies now and then (`tests/world.luau`), so things that get stuck or walk for nothing show up before a release.
 - **Farming Check**: measures your farming on Home and names what costs the most (trips to the hive, a full bag, missed targets, few stars, low FPS), with the option or bee that helps.
 - **Instant Convert** really works with Micro-Converters and the ticket machines, with an amount of both to keep. **Farm Winds** and **Prepare To Kill Mondo Chick** work as well.
 - **Combo Suggestions and Combo Maker**: puts discovered Hive Combos in order by what they do for the color of your hive, shows the swaps on a picture of the hive and builds the one you pick, inside your limits for Slot Swappers. Lists red combos worth discovering.

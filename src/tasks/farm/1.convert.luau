@@ -151,6 +151,9 @@ const BROKEN_SECONDS = 600
 const broken_until: { [string]: number? } = {}
 --- The bag when a Micro-Converter was used, until it is clear whether that worked
 local micro: { Pollen: number, At: number }?
+const STAR_SECONDS = 45
+--- With less of the star left the bag empties itself soon enough
+const MICRO_WORTH = 8
 const MICRO_SECONDS = 6
 local converter: { Name: string, Toy: Toys.Toy }?
 
@@ -193,7 +196,8 @@ end
 const function convert_instantly(
 	cache: Types.ClientStatCache,
 	times: Types.CacheNumberMap,
-	now: number
+	now: number,
+	only_micro: boolean?
 ): ("used" | "converter")?
 	if not StateConfig.convert_instant then
 		return nil
@@ -201,7 +205,7 @@ const function convert_instantly(
 	const allowed = StateConfig.convert_allowed_instants
 	const pollen = Player.CoreStats.Pollen.Value
 	local list: { any }, toys: { [string]: Toys.Toy } = {}, {}
-	if allowed["Ticket Converters"] then
+	if allowed["Ticket Converters"] and not only_micro then
 		list, toys = ticket_converters(cache)
 	end
 	const last = times[MICRO]
@@ -282,11 +286,21 @@ const function should_convert(
 	end
 
 	const stats = Player.CoreStats
-	--a bag that takes no more pollen: neither a star nor a field boost earns anything now
+	--a bag that takes no more pollen: a field boost earns nothing now
 	--only in a field, because the capacity shown elsewhere is many times smaller
-	const blocked = StateConfig.convert_after_boost
-		and FindField(root.Position) ~= nil
-		and bag_blocked(stats.Pollen.Value, stats.Capacity.Value, os.clock())
+	const full = FindField(root.Position) ~= nil and bag_blocked(stats.Pollen.Value, stats.Capacity.Value, os.clock())
+	const blocked = StateConfig.convert_after_boost and full
+
+	--The end of a Scorching Star converts the whole bag, and that is sooner than any way to the hive and back.
+	--A Micro-Converter makes room for the x2 to x5 pollen of the star.
+	const star = if instant then Remotes.GetBuffTile("Scorching Star Aura") else nil
+	if star then
+		const left = (star.TimerStart or now) + (star.TimerDur or STAR_SECONDS) - now
+		if full and left > MICRO_WORTH and cache and times and not Remotes.GetBuffInfo("Festive Blessing") then
+			convert_instantly(cache, times, now, true)
+		end
+		return nil
+	end
 
 	if
 		instant
@@ -295,9 +309,7 @@ const function should_convert(
 			or not blocked
 				and (StateConfig.pop_star and (Remotes.GetBuffInfo("Pop Star Aura") or Remotes.GetBuffInfo(
 					"Tidal Surge"
-				)) or StateConfig.scorching and Remotes.GetBuffInfo("Scorching Star Aura") or StateConfig.gummy_star and Remotes.GetBuffInfo(
-					"Gummy Star Aura"
-				))
+				)) or StateConfig.gummy_star and Remotes.GetBuffInfo("Gummy Star Aura"))
 		)
 	then
 		return nil

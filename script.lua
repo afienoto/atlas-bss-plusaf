@@ -463,7 +463,7 @@ NewLog = i,
 NewBreaker = j,
 }
 end a.d=function()local c=a.cache.d if not c then c={c=b()}a.cache.d=c end return c.c end end do local function b()
-return "Atlas BSS Plus v1.3.0-plus.19"
+return "Atlas BSS Plus v1.3.0-plus.20"
 end a.e=function()local c=a.cache.e if not c then c={c=b()}a.cache.e=c end return c.c end end do local function b()
 local c = a.d()
 local d = a.e()
@@ -3171,6 +3171,10 @@ return
 elseif Z ~= U.Phase then
 U.Phase, U.PhaseAt = Z, T
 c.ConvertNow = if Z == "Finish" then true else nil
+local _ = c.Task1
+if _ and _.Name == "boost_mode" and Z ~= "Boost" and Z ~= "Dice" then
+c.Context.Cancelled = true
+end
 if Z == "Boost" then
 G(`The field is ready with x{V.Stacks}, the boost starts now`)
 end
@@ -3773,7 +3777,10 @@ q(
 v,
 `The bag was full for {k(v)} of the farming`
 .. (
-if n.AfterBoost
+if not n.Micro
+then ". It waits for the end of a star or boost. Instant Convert with Micro Converter empties it at once"
+elseif
+n.AfterBoost
 then ". Convert After Field Boost makes it wait, turn it off if you rarely boost"
 else ". Convert Honey At can be lower"
 )
@@ -12666,6 +12673,15 @@ Bar = l.Bar,
 end
 end a.bH=function()local ab=a.cache.bH if not ab then ab={c=aa()}a.cache.bH=ab end return ab.c end end do local function aa()
 return {
+{
+Version = "v1.3.0-plus.20",
+Changes = {
+"Stays in the field with a full bag while a Scorching Star shines: its end converts the whole bag. Before, it walked to the hive and often arrived with an empty bag",
+"With Instant Convert, a Micro-Converter makes room in a full bag during a Scorching Star",
+"Boost Mode goes from the hive straight to the field booster, not to the field first",
+"Farming Check explains better what helps against a full bag",
+},
+},
 {
 Version = "v1.3.0-plus.19",
 Changes = {
@@ -31404,192 +31420,200 @@ local e = { "Instant Converter", "Instant Converter B", "Instant Converter C" }
 local f = 600
 local g= {}
 local h
-local i = 6
-local j
-local function k()
-local l = h
-if not l then
+local i = 45
+local j = 8
+local k = 6
+local l
+local function m()
+local n = h
+if not n then
 return
-elseif az.CoreStats.Pollen.Value <= l.Pollen * 0.5 then
+elseif az.CoreStats.Pollen.Value <= n.Pollen * 0.5 then
 h = nil
-elseif os.clock() - l.At > i then
+elseif os.clock() - n.At > k then
 h = nil
 g[d] = os.clock() + f
 assert(au.Console).Warn"The Micro-Converter did not empty the bag, converting at the hive"
 end
 end
-local function l(m)
-local n, o = {}, {}
-local p = au.Root.Position
-for q, r in e do
-local s = workspace.Toys:FindFirstChild(r)
-local t = if s then s:FindFirstChild"Platform"else nil
-local u = if s then s:FindFirstChild"CostAmount"else nil
-if not s or not t or not t:IsA"BasePart"or not u or not u:IsA"ValueBase"then
+local function n(o)
+local p, q = {}, {}
+local r = au.Root.Position
+for s, t in e do
+local u = workspace.Toys:FindFirstChild(t)
+local v = if u then u:FindFirstChild"Platform"else nil
+local w = if u then u:FindFirstChild"CostAmount"else nil
+if not u or not v or not v:IsA"BasePart"or not w or not w:IsA"ValueBase"then
 continue
 end
-o[r] = { Instance = s, Position = t.Position }
-table.insert(n, {
-Name = r,
-Distance = (t.Position - p).Magnitude,
-Cost = tonumber((u ).Value) or 1,
-Ready = os.clock() >= (g[r] or 0) and as.GetCooldown(r, s, m) <= 0,
+q[t] = { Instance = u, Position = v.Position }
+table.insert(p, {
+Name = t,
+Distance = (v.Position - r).Magnitude,
+Cost = tonumber((w ).Value) or 1,
+Ready = os.clock() >= (g[t] or 0) and as.GetCooldown(t, u, o) <= 0,
 })
 end
-return n, o
+return p, q
 end
-local function m(
-n,
-o,
-p
+local function o(
+p,
+q,
+r,
+s
 )
 if not ad.convert_instant then
 return nil
 end
-local q = ad.convert_allowed_instants
-local r = az.CoreStats.Pollen.Value
-local s, t= {}, {}
-if q["Ticket Converters"] then
-s, t = l(n)
+local t = ad.convert_allowed_instants
+local u = az.CoreStats.Pollen.Value
+local v, w= {}, {}
+if t["Ticket Converters"] and not s then
+v, w = n(p)
 end
-local u = o[d]
-local v, w = at(
-q,
-if os.clock() >= (g[d] or 0) then n.Eggs[d] or 0 else 0,
+local x = q[d]
+local y, z = at(
+t,
+if os.clock() >= (g[d] or 0) then p.Eggs[d] or 0 else 0,
 ad.convert_micro_keep,
-if u then p - u else math.huge,
-s,
-n.Eggs.Ticket or 0,
+if x then r - x else math.huge,
+v,
+p.Eggs.Ticket or 0,
 ad.convert_ticket_keep,
 (az.SpawnPos.Value.Position - au.Root.Position).Magnitude
 )
-if v == "micro" then
-h = { Pollen = r, At = os.clock() }
-o[d] = p
+if y == "micro" then
+h = { Pollen = u, At = os.clock() }
+q[d] = r
 assert(au.Console).Log"Using a Micro-Converter"
 ae.Event.PlayerActivesCommand{ Name = d }
 return "used"
-elseif v == "ticket" and w then
-j = { Name = w.Name, Toy = t[w.Name] }
+elseif y == "ticket" and z then
+l = { Name = z.Name, Toy = w[z.Name] }
 return "converter"
 end
 return nil
 end
-local function n(o, p, q)
+local function p(q, r, s)
 if
-o
+q
 and ad.convert_honey_mask
-and not p:FindFirstChild"Honey Mask"
+and not r:FindFirstChild"Honey Mask"
 and not aj"Honey Mask"
 then
 return "restart"
 end
-if o and ad.convert_reset then
+if q and ad.convert_reset then
 aD()
-elseif o and ad.convert_instant and ad.convert_allowed_instants.Whirligig then
-aE(q or af().PlayerActiveTimes)
+elseif q and ad.convert_instant and ad.convert_allowed_instants.Whirligig then
+aE(s or af().PlayerActiveTimes)
 end
 return "balloon"
 end
-local o
-local p = 1500
-local function q(
-r,
-s
+local q
+local r = 1500
+local function s(
+t,
+u
 )
 if av.Cancelled or av.Cancelled2 then
 return nil
 end
-local t = aC()
-k()
-local u = if r then af() else nil
-local v = if u then u.PlayerActiveTimes else nil
-local w = workspace:GetServerTimeNow()
-if v then
-local x = v["Micro-Converter"]
-local y = v.Coconut
-if x and w - x < 5 or y and w - y < 10 then
+local v = aC()
+m()
+local w = if t then af() else nil
+local x = if w then w.PlayerActiveTimes else nil
+local y = workspace:GetServerTimeNow()
+if x then
+local z = x["Micro-Converter"]
+local A = x.Coconut
+if z and y - z < 5 or A and y - A < 10 then
 return nil
 end
 end
-local x = au.Character
-local y = au.Root
-if u and v and c(u, v, t, w, y) then
+local z = au.Character
+local A = au.Root
+if w and x and c(w, x, v, y, A) then
 return nil
 end
-local z = az.CoreStats
-local A = ad.convert_after_boost
-and ai(y.Position) ~= nil
-and aA(z.Pollen.Value, z.Capacity.Value, os.clock())
+local B = az.CoreStats
+local C = ai(A.Position) ~= nil and aA(B.Pollen.Value, B.Capacity.Value, os.clock())
+local D = ad.convert_after_boost and C
+local E = if t then ae.GetBuffTile"Scorching Star Aura"else nil
+if E then
+local G = (E.TimerStart or y) + (E.TimerDur or i) - y
+if C and G > j and w and x and not ae.GetBuffInfo"Festive Blessing"then
+o(w, x, y, true)
+end
+return nil
+end
 if
-r
+t
 and (
 ae.GetBuffInfo"Festive Blessing"
-or not A
+or not D
 and (ad.pop_star and (ae.GetBuffInfo"Pop Star Aura"or ae.GetBuffInfo
 "Tidal Surge"
-) or ad.scorching and ae.GetBuffInfo"Scorching Star Aura"or ad.gummy_star and ae.GetBuffInfo
-"Gummy Star Aura"
-)
+) or ad.gummy_star and ae.GetBuffInfo"Gummy Star Aura")
 )
 then
 return nil
 end
-if r and not s and au.ConvertNow and t > 5 then
-local B = if u and v then m(u, v, w) else nil
-if B == "used" then
+if t and not u and au.ConvertNow and v > 5 then
+local G = if w and x then o(w, x, y) else nil
+if G == "used" then
 return nil
 end
-return B or "honey"
+return G or "honey"
 end
-if r and not s and not A and ak.DelayConvert() then
+if t and not u and not D and ak.DelayConvert() then
 return nil
 end
-if s and t > 0 then
+if u and v > 0 then
 return "honey"
 end
-local B = if ad.convert_balloon then af().HiveBalloon else nil
-if not B or o and os.clock() - o > p then
-o = nil
+local G = if ad.convert_balloon then af().HiveBalloon else nil
+if not G or q and os.clock() - q > r then
+q = nil
 end
-if s and o then
+if u and q then
 return "balloon"
 end
-if s and ak.DelayConvert() then
+if u and ak.DelayConvert() then
 return nil
 end
-if s and B and b() then
+if u and G and b() then
 return "balloon"
 end
-if B and (o or al.Wanted()) then
-o = o or os.clock()
-return n(r, x, v)
+if G and (q or al.Wanted()) then
+q = q or os.clock()
+return p(t, z, x)
 end
 if ad.convert_wait and (not aB or os.clock() - aB < ad.convert_wait_time) then
 return nil
 end
 if
-(B or ad.convert_honey)
-and t >= ad.convert_honey_at
+(G or ad.convert_honey)
+and v >= ad.convert_honey_at
 and (
 not ad.convert_field
 or aB == 0
-or au.FieldName and ai(y.Position) == au.FieldName
-or (y.Position - ag.MasterRoomShop).Magnitude < 20
+or au.FieldName and ai(A.Position) == au.FieldName
+or (A.Position - ag.MasterRoomShop).Magnitude < 20
 )
 then
-if B and b() then
-return n(r, x, v)
+if G and b() then
+return p(t, z, x)
 end
 if ad.convert_honey and not ae.GetBuffInfo"Festive Blessing"then
-if r and ar() then
+if t and ar() then
 return "wreath"
 end
-local C = if u and v then m(u, v, w) else nil
-if C == "used" then
+local H = if w and x then o(w, x, y) else nil
+if H == "used" then
 return nil
-elseif C then
-return C
+elseif H then
+return H
 end
 if ad.convert_reset then
 aD()
@@ -31599,93 +31623,93 @@ end
 end
 return nil
 end
-local r = 70
-local function s()
-local t = au.Root.Position
-for u, v in aq.FestiveGift do
-local w = aq.TokensIdMap[u]
-local x = (v - t).Magnitude
-if not w or w.End < os.clock() then
-aq.FestiveGift[u] = nil
+local t = 70
+local function u()
+local v = au.Root.Position
+for w, x in aq.FestiveGift do
+local y = aq.TokensIdMap[w]
+local z = (x - v).Magnitude
+if not y or y.End < os.clock() then
+aq.FestiveGift[w] = nil
 continue
-elseif x > r or w.End - os.clock() < x / au.Humanoid.WalkSpeed + 0.5 then
+elseif z > t or y.End - os.clock() < z / au.Humanoid.WalkSpeed + 0.5 then
 continue
-elseif math.abs(v.Y - t.Y) > 8 or ap(t, v) then
+elseif math.abs(x.Y - v.Y) > 8 or ap(v, x) then
 continue
 end
-local y = au.Console
-y.Status(true, "Collecting a Festive Gift")
-ao(v, 3, w.Bucket1, u, true)
-aq.FestiveGift[u] = nil
+local A = au.Console
+A.Status(true, "Collecting a Festive Gift")
+ao(x, 3, y.Bucket1, w, true)
+aq.FestiveGift[w] = nil
 return not av.Cancelled and not av.Cancelled2
 end
 return true
 end
-local t
-ac.Add("convert", function(u, v)
-if not t then
-t = az.Honeycomb.Value
+local v
+ac.Add("convert", function(w, x)
+if not v then
+v = az.Honeycomb.Value
 end
 if
-not t
-or not v and not ad.convert_honey and not ad.convert_balloon and not au.ConvertNow
+not v
+or not x and not ad.convert_honey and not ad.convert_balloon and not au.ConvertNow
 then
 return true
 end
-local w = t.Phase
-local x = t.Platform.Value
-local y = q(true, w.Value ~= "Idle")
-if not y and not v then
+local y = v.Phase
+local z = v.Platform.Value
+local A = s(true, y.Value ~= "Idle")
+if not A and not x then
 return true
-elseif y == "restart" then
+elseif A == "restart" then
 return false
-elseif y == "wreath" and not v then
+elseif A == "wreath" and not x then
 ac.EnabledTasks.wreath = true
 return false
 end
-local z = j
-if y == "converter" and z then
-j = nil
-local A = az.CoreStats.Pollen.Value
-as.DoToy(z.Name, z.Toy)
-if not u.Cancelled then
+local B = l
+if A == "converter" and B then
+l = nil
+local C = az.CoreStats.Pollen.Value
+as.DoToy(B.Name, B.Toy)
+if not w.Cancelled then
 ax(function()
-return az.CoreStats.Pollen.Value > A * 0.5 and not av.Cancelled
+return az.CoreStats.Pollen.Value > C * 0.5 and not av.Cancelled
 end, 3)
-if az.CoreStats.Pollen.Value > A * 0.5 then
-g[z.Name] = os.clock() + f
+if az.CoreStats.Pollen.Value > C * 0.5 then
+g[B.Name] = os.clock() + f
 end
 end
 return false
 end
-local A = au.Console
-A.Status(true, "Converting", if v then "honey for rbc" else y)
-while q(nil, true) and ay.Heartbeat:Wait() do
+local C = au.Console
+C.Status(true, "Converting", if x then "honey for rbc" else A)
+while s(nil, true) and ay.Heartbeat:Wait() do
 if not an(az.SpawnPos.Value.Position, "Hive") then
 return false
 end
 if ad.convert_balloon and ad.convert_enzymes and af().HiveBalloon then
-ah(u, { Skip = true, Enzymes = true })
+ah(w, { Skip = true, Enzymes = true })
 end
 if ad.convert_cool_breeze and not ae.GetBuffInfo"Cool Breeze"then
-local B = af()
-local C = B.PlayerActiveTimes
-local D = workspace:GetServerTimeNow()
-if (B.Eggs.Snowflake or 0) > 0 and (not C.Snowflake or D - C.Snowflake> 3) then
+local D = af()
+local E = D.PlayerActiveTimes
+local G = workspace:GetServerTimeNow()
+if (D.Eggs.Snowflake or 0) > 0 and (not E.Snowflake or G - E.Snowflake> 3) then
 ae.Event.PlayerActivesCommand{ Name = "Snowflake" }
-C.Snowflake= D
+E.Snowflake= G
 end
 end
-if x and w.Value == "Idle" then
-ae.Button("Hives", nil, az, x)
+if z and y.Value == "Idle" then
+ae.Button("Hives", nil, az, z)
 ax(function()
-return w.Value == "Idle"
+return y.Value == "Idle"
 end, 2)
-if w.Value == "Idle" then
-A.Error"Failed to press convert button"
+if y.Value == "Idle" then
+C.Error"Failed to press convert button"
 end
 end
-if ad.convert_festive_gift and not s() then
+if ad.convert_festive_gift and not u() then
 return false
 end
 ax(function()

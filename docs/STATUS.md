@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.19`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.20`.
 
 ## Ce este verificat
 
@@ -11,6 +11,7 @@ Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.19`.
 | `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile pornite, toate taskurile și butoanele rulate | nicio eroare |
 | Ruta prin țintele Precise, comparată cu toate ordinile posibile | mereu cea mai bună; 194 de grupuri complete din 500, față de 132 mergând la cea mai apropiată cu aceeași marjă de timp și 62 cu marja veche |
 | Ținte Precise cu lag de telefon, simulat | grupuri complete 31–47% → 55–91%, Precision în medie x4–8 → x7–9, polen +0,3–2,8% |
+| Tot scriptul într-un joc simulat, pe harta reală (`tests/world.luau`) | configul Red 21: 90–93% din timp în câmp, cel mult 1 drum degeaba în 25 de minute, nicio resetare, nicio eroare |
 | Boost Mode, un boost întreg cu un server simulat | ordinea, limitele *Keep*, băutura lipsă sau refuzată (3 încercări), Stop și raportul merg |
 | Ordinea în boost, simulată | Glitter, zaruri, băutură: la 15 min egală cu altele, la 30 min cu până la 20% mai bună decât Glitter la final |
 | Alegerea tokenurilor, într-un câmp simulat | cu circa 2% mai multă valoare decât „cel mai apropiat” |
@@ -25,7 +26,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 **plus.9 a mers în jocul real, în Delta pe telefon (29 decembrie 2026):** pornește, farmează Rose Field cu circa 450B miere pe oră, iar meniul, caseta de status și consola se deschid. Restul funcțiilor nu sunt confirmate încă. Utilizatorul are stup roșu, nivel 21, și vrea Pepper Patch.
 
-Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (gata: Easy / Medium / Max), plus.16 Stick Bug (gata), plus.17 combouri (gata), apoi 5 runde libere (2 din 5 făcute: plus.18 opțiuni moarte, plus.19 Farming Check).
+Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (gata: Easy / Medium / Max), plus.16 Stick Bug (gata), plus.17 combouri (gata), apoi 5 runde libere (3 din 5 făcute: plus.18 opțiuni moarte, plus.19 Farming Check, plus.20 lumea simulată și drumurile degeaba).
 
 Cauze găsite și reparate în plus.5:
 
@@ -122,6 +123,9 @@ De încercat, în ordinea asta:
 - Performanță (plus.19), măsurat: ruta prin ținte, alegerea tokenurilor și locul din flăcări durează sub 0,4 ms în medie pe calculator, deci nu ele scad FPS-ul. Mersul mai încet pe ultimul cadru ajută doar sub circa 12 FPS (8 FPS, viteza 75: 0,59 s → 0,47 s până la țintă).
 - Drumuri măsurate pe harta reală, la viteza 32: stup → Pepper Patch 19 s, înapoi 15 s, tunul nu ajută. Stup → Rose Field 27 s pe jos, 7 s cu tunul.
 - Farming Check doar sfătuiește. Pragurile (20% din timp la convertit, 8% sac plin, sub 2 stele la 10 minute) sunt alese de mine și se pot schimba după date reale.
+- Lumea simulată (plus.20): `lune run tests/boot.luau world 25 1` joacă 25 de minute în circa 2 secunde; `WORLD_LOG=1` scrie fiecare pas. Cifrele de polen și miere sunt inventate, deci arată blocaje și drumuri inutile, nu câștigul real. Nu are ferestrele Robo Bear Challenge.
+- Scorching Star la final convertește tot sacul (descrierea din joc), deci în timpul ei nu se mai pleacă la stup. În simulare: drumuri degeaba 9 → 0 la 30 de minute, timp în câmp 72% → 89%, tokenuri +25%, miere +1–3%. Cu Micro-Converter în stea: încă circa 12% miere.
+- Încercat și respins: mai puține schimbări de direcție între flăcări și ținte în timpul stelei. Cinci variante, 40 de minute × 8 jocuri: diferențe de 1–2%, adică zgomot.
 
 ## Ce urmează
 

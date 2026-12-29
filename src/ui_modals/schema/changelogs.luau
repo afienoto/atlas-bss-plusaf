@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "v1.3.0-plus.20",
+		Changes = {
+			"Stays in the field with a full bag while a Scorching Star shines: its end converts the whole bag. Before, it walked to the hive and often arrived with an empty bag",
+			"With Instant Convert, a Micro-Converter makes room in a full bag during a Scorching Star",
+			"Boost Mode goes from the hive straight to the field booster, not to the field first",
+			"Farming Check explains better what helps against a full bag",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.19",
 		Changes = {
 			"New on Home: Farming Check. It measures your farming and tells what costs the most and which option helps, the worst first",

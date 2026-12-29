@@ -150,7 +150,10 @@ const function Advice(m: FarmMeasure, setup: FarmSetup): { FarmAdvice }?
 			full,
 			`The bag was full for {percent(full)} of the farming`
 				.. (
-					if setup.AfterBoost
+					if not setup.Micro
+						then ". It waits for the end of a star or boost. Instant Convert with Micro Converter empties it at once"
+						elseif
+							setup.AfterBoost
 						then ". Convert After Field Boost makes it wait, turn it off if you rarely boost"
 						else ". Convert Honey At can be lower"
 				)
