@@ -114,10 +114,10 @@ const function IsMobReady(mob: string): boolean
 end
 
 const function QuestProgress(
-	tasks: index<Types.Quest, "Tasks">,
+	tasks: index<Types.Quest, "Tasks"> | { Types.RBCQuestTask },
 	data: Types.ClientStatCache,
-	start_values: { number },
-	name: string
+	start_values: { number }?,
+	name: string?
 ): { [number]: { number } }
 	return SecureCall(
 		Quests.GetProgression,
@@ -140,6 +140,15 @@ end
 
 const function GetPlanters(): { Types.Planter }
 	return debug.getupvalue(LocalPlanters, 1)
+end
+
+--- What the claim button does after the remote
+const function CloseRBCPrompt()
+	const gui = ReplicatedStorage.Gui.RoboBearGui
+	SecureCall(require(gui).ClosePromptBox, gui)
+
+	const music = ReplicatedStorage.MusicPlayer
+	SecureCall(require(music).SetClientOverrideSong, music, nil)
 end
 
 const function CreateLocalFlyingEntity(
@@ -168,6 +177,15 @@ return {
 	IsGateOpen = IsGateOpen,
 	MeetsRequirements = MeetsRequirements,
 	IsMobReady = IsMobReady,
+
+	--for rbc
+	CloseRBCPrompt = CloseRBCPrompt,
+	BeeTypes = require(ReplicatedStorage.BeeTypes) :: {
+		read Get: (self: any, name: string) -> { read ColorType: string? }?,
+	},
+	RBCUpgrades = require(ReplicatedStorage.RBCUpgrades) :: {
+		read GetUpgrades: () -> { [string]: Types.RBCUpgrade? },
+	},
 
 	--for rbc mobs
 	LocalAnimation = LocalAnimation,

@@ -17,6 +17,11 @@ export type EggTypes = {
 	},
 }
 
+export type PurchaseData = {
+	Type: string,
+	Category: "Bundle",
+}
+
 export type Events = {
 	-- RemoteEvents
 	PlayerActivesCommand: (data: ItemData) -> (),
@@ -25,7 +30,15 @@ export type Events = {
 	PlanterModelCollect: (actor_id: number) -> (),
 	WindShrineTrigger: () -> (),
 
+	RoboBearQuestSelect: (option: number) -> (),
+	RoboBearBeeSelect: (option: number) -> (),
+	RoboBearUpgradeSelect: (option: number) -> (),
+	RoboBearReroll: () -> (),
+	RoboBearRoundStart: () -> (),
+	RoboBearRoundEnd: (quit: boolean) -> (),
+	RoboBearClaimRewards: () -> (),
+
 	-- RemoteFunctions
 	WindShrineDonation: (item: string, amount: number) -> { unknown }?,
-	ItemPackageEvent: (action: string, data: EquipData) -> boolean,
+	ItemPackageEvent: (action: string, data: EquipData | PurchaseData) -> boolean,
 }
