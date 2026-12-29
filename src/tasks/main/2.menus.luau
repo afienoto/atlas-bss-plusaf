@@ -26,7 +26,7 @@ const STALL_COOLDOWN = 15
 const MAX_STALL_BACKOFF = 120
 
 local next_dialog, next_match = 0, 0
-local dialog_failures = 0
+local dialog_failures, match_failures = 0, 0
 
 const function attempt_cancel()
 	for _, v in Options:GetChildren() do
@@ -212,9 +212,13 @@ Manager.Add("menus", function(context)
 							const ok = MemoryMatch()
 
 							if not ok and not Context.Cancelled then
-								next_match = os.clock() + STALL_COOLDOWN
+								match_failures += 1
+								next_match = os.clock()
+									+ math.min(STALL_COOLDOWN * match_failures, MAX_STALL_BACKOFF)
 								break
 							end
+
+							match_failures = 0
 
 							--in case there are other menus after like quests
 							return false
@@ -226,7 +230,11 @@ Manager.Add("menus", function(context)
 
 		if not has_match then
 			next_match = 0
+			match_failures = 0
 		end
+	else
+		next_match = 0
+		match_failures = 0
 	end
 
 	return true
