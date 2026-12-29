@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "v1.3.0-plus.11",
+		Changes = {
+			"New Home: one big Start/Stop button, what is being done, honey per hour and today, advice for your hive",
+			"Simple view on phones: only the options most players need. Settings > Show All Options brings back the rest",
+			"The console is a journal: conversions, stars, Precision, boosts, deaths and a summary every 10 minutes, with colors and filters",
+			"Anti lag options are off after every start until you turn them on, or choose to keep them",
+			"Phone Mode only hides things, it no longer destroys flowers, bees and textures",
+			"Start Farming sets options for your hive only the first time, so it no longer undoes your changes",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.10",
 		Changes = {
 			"First version made after screenshots of the real game",

@@ -30,7 +30,12 @@ return function(parent: Instance, title: string, id: string?, options: Types.But
 	end
 
 	const instance = button_instance:Clone()
-	Utils.BindMainColor(instance)
+	const color = if options then options.Color else nil
+	if color then
+		instance.BackgroundColor3 = color
+	else
+		Utils.BindMainColor(instance)
+	end
 	instance.Text = title
 
 	const confirm_msg = if options then options.Confirm else nil
@@ -38,6 +43,10 @@ return function(parent: Instance, title: string, id: string?, options: Types.But
 
 	const label_width = TextService:GetTextSize(title, 13, Enum.Font.GothamBold, Vector2.new(300, 0)).X + 20
 	instance.Size = UDim2.fromOffset(label_width, 20)
+	if options and options.Big then
+		instance.Size = UDim2.new(1, -12, 0, 34)
+		instance.TextSize = 15
+	end
 
 	instance.Activated:Connect(function()
 		const circle = Instance.new("ImageLabel")

@@ -62,6 +62,12 @@ end)
 Load("tabs/23.honey_days", function()
 	return require("@s/tasks/tabs/23.honey_days")
 end)
+Load("tabs/24.journal", function()
+	return require("@s/tasks/tabs/24.journal")
+end)
+Load("tabs/25.home", function()
+	return require("@s/tasks/tabs/25.home")
+end)
 
 -- main
 Load("main/2.menus", function()

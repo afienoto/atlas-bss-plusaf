@@ -66,16 +66,12 @@ OnChange("self_check", function()
 	)
 end)
 
---what helps most on a phone and leaves farming alone
+--what helps on a phone and can be turned off again. Destroyed things only come back after a rejoin
 const PHONE_OPTIONS = {
 	"hide_particles",
 	"hide_duped_tokens",
 	"hide_blooms",
 	"hide_marks",
-	"hide_bees",
-	"hide_flowers",
-	"hide_textures",
-	"hide_main",
 }
 
 OnChange("phone_mode", function()
@@ -83,7 +79,7 @@ OnChange("phone_mode", function()
 		Config.Set(id, true)
 	end
 	const notify = assert(State.Notify)
-	notify("Phone Mode", "On. Turn single options off again below", { Type = "success" })
+	notify("Phone Mode", "On until you leave the game. Nothing was destroyed", { Type = "success" })
 end)
 
 OnChange("color", function(value)

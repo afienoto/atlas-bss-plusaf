@@ -1,105 +1,153 @@
 const State = require("@s/state")
 const RunService = require("@s/services").RunService
+const Core = require("@s/features/journal_core")
 
 const Serializer = require("@s/utils/leopard-syn")
 const Prefabs = require("@s/library/features/console/prefabs")
 
-const MAX_LOG_ROWS = 30
+--- Labels at once, a phone feels more than that
+const MOST_ROWS = 80
 const KEPT_LINES = 60
-const INFO_COLOR = Color3.new(1, 1, 1)
-const WARN_COLOR = Color3.fromRGB(255, 230, 30)
-const ERROR_COLOR = Color3.fromRGB(255, 0, 0)
-const TABLE_COLOR = Color3.fromRGB(200, 200, 255)
+const TABLE_LINES = 30
+
+const COLORS: { [string]: Color3 } = {
+	Info = Color3.fromRGB(225, 225, 225),
+	Farm = Color3.fromRGB(140, 215, 140),
+	Boost = Color3.fromRGB(255, 200, 90),
+	Fight = Color3.fromRGB(255, 150, 130),
+	Warn = Color3.fromRGB(255, 230, 30),
+	Error = Color3.fromRGB(255, 80, 80),
+}
 
 const function format_values(...: unknown): string
-	-- stylua: ignore start
 	const count = select("#", ...)
-	if count == 1 then return tostring((...)) end
-	-- stylua: ignore end
-
 	const values = table.create(count)
-
 	for index = 1, count do
-		values[index] = tostring(select(index, ...))
+		values[index] = tostring((select(index, ...)))
 	end
-
 	return table.concat(values, " ")
 end
 
-return function(box: ScrollingFrame, layout: UIListLayout)
-	const label_pool: { TextLabel } = {}
-	const log_queue: { TextLabel } = {}
+type Row = { Entry: Core.Entry, Label: TextLabel }
 
-	local status_label: TextLabel?
+return function(main: Frame, box: ScrollingFrame, layout: UIListLayout, status_label: TextLabel)
+	const entries: { Core.Entry } = {}
+	const rows: { Row } = {}
+	const pool: { TextLabel } = {}
+	local filter: Core.Filter = "All"
 	local status_text: string?
-	local status_print = false
-
-	const function create_label(): TextLabel
-		return table.remove(label_pool) or Prefabs.CloneLogLabel()
-	end
+	local order = 0
 
 	local pinned = true
 	local scroll_pending = false
 
-	const function is_scrolled_to_bottom(): boolean
-		return box.CanvasPosition.Y >= box.AbsoluteCanvasSize.Y - box.AbsoluteWindowSize.Y - 1
-	end
-
 	box:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
-		pinned = is_scrolled_to_bottom()
+		pinned = box.CanvasPosition.Y >= box.AbsoluteCanvasSize.Y - box.AbsoluteWindowSize.Y - 4
 	end)
 
 	const function scroll_to_bottom()
 		if scroll_pending then
 			return
 		end
-
 		scroll_pending = true
 		RunService.Heartbeat:Once(function()
 			scroll_pending = false
 			const bottom = math.max(0, layout.AbsoluteContentSize.Y - box.AbsoluteWindowSize.Y)
-			box.CanvasPosition = Vector2.new(box.CanvasPosition.X, bottom)
+			box.CanvasPosition = Vector2.new(0, bottom)
 			pinned = true
 		end)
 	end
 
-	const function should_follow(): boolean
-		return pinned or is_scrolled_to_bottom()
+	const function drop(row: Row)
+		row.Label.Parent = nil
+		table.insert(pool, row.Label)
 	end
 
-	const function clear()
-		for _, label in log_queue do
-			label.Parent = nil
-			table.insert(label_pool, label)
-		end
-		table.clear(log_queue)
-
-		if status_label then
-			status_label.Parent = nil
-			table.insert(label_pool, status_label)
-			status_label = nil
-
-			status_text = nil
-			status_print = false
+	const function show(entry: Core.Entry)
+		const label = table.remove(pool) or Prefabs.CloneLogLabel()
+		order += 1
+		label.LayoutOrder = order
+		label.TextColor3 = COLORS[entry.Kind]
+		label.Text = Core.Line(entry)
+		label.Parent = box
+		table.insert(rows, { Entry = entry, Label = label })
+		if #rows > MOST_ROWS then
+			drop(table.remove(rows, 1) :: Row)
 		end
 	end
 
-	const function copy()
+	--- Writes everything again. Nothing is drawn while the console is closed, so opening it needs this.
+	const function Refresh()
+		for _, row in rows do
+			drop(row)
+		end
+		table.clear(rows)
+
+		const shown = {}
+		for i = #entries, 1, -1 do
+			if Core.Shown(entries[i], filter) then
+				table.insert(shown, entries[i])
+				if #shown == MOST_ROWS then
+					break
+				end
+			end
+		end
+		for i = #shown, 1, -1 do
+			show(shown[i])
+		end
+		status_label.Text = `Now: {status_text or "nothing"}`
+		scroll_to_bottom()
+	end
+
+	const function write(kind: Core.Kind, text: string)
+		const entry, new = Core.Add(entries, kind, os.date("%X") :: string, text)
+		const log = State.Log
+		if new then
+			table.insert(log, Core.Line(entry))
+			while #log > KEPT_LINES do
+				table.remove(log, 1)
+			end
+		else
+			log[math.max(#log, 1)] = Core.Line(entry)
+		end
+
+		if not main.Visible or not Core.Shown(entry, filter) then
+			return
+		end
+		const last = rows[#rows]
+		if not new and last and last.Entry == entry then
+			last.Label.Text = Core.Line(entry)
+			return
+		end
+		const follow = pinned
+		show(entry)
+		if follow then
+			scroll_to_bottom()
+		end
+	end
+
+	const function task_kind(): Core.Kind
+		const task = State.Task1
+		return Core.KindOf(if task then task.Name else nil)
+	end
+
+	const function Clear()
+		table.clear(entries)
+		Refresh()
+	end
+
+	const function Copy()
 		const notify = assert(State.Notify)
-		const lines = table.create(#log_queue)
-
-		for i, label in log_queue do
-			local text = string.gsub(label.Text, '<font color="#00ff00">', "")
-			text = string.gsub(text, '<font color="#ffff00">', "")
-			text = string.gsub(text, "</font>", "")
-			lines[i] = text
+		const lines = {}
+		for _, entry in entries do
+			if Core.Shown(entry, filter) then
+				table.insert(lines, Core.Line(entry))
+			end
 		end
-
 		if #lines == 0 then
 			notify("Console", "There is nothing to copy", { Type = "warning" })
 			return
 		end
-
 		const ok, err = pcall(setclipboard, table.concat(lines, "\n"))
 		if ok then
 			notify("Console", "Console output copied", { Type = "success" })
@@ -108,125 +156,52 @@ return function(box: ScrollingFrame, layout: UIListLayout)
 		end
 	end
 
-	const function append_lines(lines: { string }, color: Color3)
-		const should_scroll = should_follow()
-		local next_order = if #log_queue == 0 then 1 else log_queue[#log_queue].LayoutOrder + 1
-
-		for _, line in lines do
-			const old = if #log_queue == MAX_LOG_ROWS then table.remove(log_queue, 1) else nil
-			const label = old or create_label()
-
-			label.LayoutOrder = next_order
-			next_order += 1
-
-			label.TextColor3 = color
-			label.Text = line
-
-			-- stylua: ignore
-			if not old then label.Parent = box end
-			table.insert(log_queue, label)
-		end
-
-		if status_label then
-			status_label.LayoutOrder = next_order
-		end
-
-		if should_scroll then
-			scroll_to_bottom()
-		end
+	const function SetFilter(value: Core.Filter)
+		filter = value
+		Refresh()
 	end
 
-	const function print(message_type: string, color: Color3, ...: unknown)
-		const timestamp = `[{os.date("%X")}] [{message_type}] `
-		const lines = format_values(...):split("\n")
-		lines[1] = timestamp .. lines[1]
-		const log = State.Log
-		for _, line in lines do
-			table.insert(log, line)
-		end
-		while #log > KEPT_LINES do
-			table.remove(log, 1)
-		end
-		append_lines(lines, color)
-	end
-
-	const function table_print(...: unknown)
-		-- stylua: ignore start
-		const count = select("#", ...)
-		if count == 0 then return end
-		-- stylua: ignore end
-
-		const timestamp = `[{os.date("%X")}] [Table] `
-		const lines: { string } = {}
-
-		for index = 1, count do
+	const function Table(...: unknown)
+		for index = 1, select("#", ...) do
 			const value = select(index, ...)
-			const serialized = tostring(if type(value) == "table" then Serializer.Serialize(value) else value)
-			const chunk = serialized:split("\n")
-			chunk[1] = timestamp .. chunk[1]
-
-			if #chunk >= MAX_LOG_ROWS then
-				-- Keep only the last MAX_LOG_ROWS lines
-				table.move(chunk, #chunk - MAX_LOG_ROWS + 1, #chunk, 1, lines)
-			else
-				const drop = math.max(0, #lines + #chunk - MAX_LOG_ROWS)
-				const keep = #lines - drop
-
-				if drop > 0 then
-					-- Shift the old lines to keep to the front
-					table.move(lines, drop + 1, #lines, 1)
-				end
-
-				-- Add the new chunk to the end
-				table.move(chunk, 1, #chunk, keep + 1, lines)
-			end
+			const text = tostring(if type(value) == "table" then Serializer.Serialize(value) else value)
+			const lines = string.gsub(text, "</?font[^>]*>", ""):split("\n")
+			write("Info", table.concat(lines, "\n", math.max(#lines - TABLE_LINES + 1, 1)))
 		end
-
-		append_lines(lines, TABLE_COLOR)
 	end
 
-	--- `ignore = true` means the label will be replaced and will not be in history.
-	const function status(ignore: boolean?, ...: unknown)
-		const output = format_values(...)
-		State.StatusText = output
-		if status_label and status_text == output then
-			status_print = not ignore
+	--- What is being done now. `ignore = true` keeps it out of the history.
+	const function Status(ignore: boolean?, ...: unknown)
+		const text = format_values(...)
+		if status_text == text then
 			return
 		end
-
-		if status_print and status_text then
-			print("Info", INFO_COLOR, status_text)
+		status_text = text
+		State.StatusText = text
+		if main.Visible then
+			status_label.Text = `Now: {text}`
 		end
-
-		const label = status_label or create_label()
-		if not status_label then
-			label.LayoutOrder = if #log_queue == 0 then 1 else log_queue[#log_queue].LayoutOrder + 1
-			label.TextColor3 = INFO_COLOR
-			status_label = label
-		end
-
-		label.Text = output
-		status_print = not ignore
-		status_text = output
-
-		if not label.Parent then
-			const should_scroll = should_follow()
-			label.Parent = box
-
-			if should_scroll then
-				scroll_to_bottom()
-			end
+		if not ignore then
+			write(task_kind(), text)
 		end
 	end
 
-	-- stylua: ignore
 	return {
-		Clear = clear,
-		Copy = copy,
-		Log = function(...) print("Info", INFO_COLOR, ...) end,
-		Warn = function(...) print("Warn", WARN_COLOR, ...) end,
-		Error = function(...) print("Error", ERROR_COLOR, ...) end,
-		Table = table_print,
-		Status = status,
+		Clear = Clear,
+		Copy = Copy,
+		Refresh = Refresh,
+		SetFilter = SetFilter,
+		Log = function(...: unknown)
+			write(task_kind(), format_values(...))
+		end,
+		Warn = function(...: unknown)
+			write("Warn", format_values(...))
+		end,
+		Error = function(...: unknown)
+			write("Error", format_values(...))
+		end,
+		Event = write,
+		Table = Table,
+		Status = Status,
 	}
 end

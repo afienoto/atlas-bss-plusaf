@@ -1138,6 +1138,26 @@ if MODE == "leftovers" then
 	load_text = real_load
 	rawset(game, "HttpGet", nil)
 
+	-- a config never turns the anti lag options on by itself
+	local import_config = import("@s/utils/config").ImportJSON
+	local decoded = {}
+	local http = import("@s/services").HttpService
+	rawset(http, "JSONDecode", function()
+		return decoded
+	end)
+	for _, keep in { false, true } do
+		Config.State.hide_flowers, Config.State.hide_textures, Config.State.stop_after = false, false, 0
+		decoded = { hide_flowers = true, hide_textures = true, stop_after = 5, antilag_keep = keep }
+		run("import", function()
+			assert(import_config("{}", "default"))
+		end, 60)
+		if Config.State.hide_flowers ~= keep or Config.State.hide_textures ~= keep or Config.State.stop_after ~= 5 then
+			report("import", `with antilag_keep = {keep} flowers are {Config.State.hide_flowers}`)
+		end
+	end
+	Config.State.hide_flowers, Config.State.hide_textures, Config.State.antilag_keep = false, false, false
+	rawset(http, "JSONDecode", nil)
+
 	-- codes: each one once
 	Config.State.promo_codes = "abc  38217,abc"
 	table.clear(sent)

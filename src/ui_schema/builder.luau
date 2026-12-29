@@ -1,46 +1,65 @@
 const Types = require("@s/types")
 const Unfinished = require("@s/utils/constants/unfinished")
 
+const Advanced = require("@s/utils/constants/advanced")
+
 const SHOW_UNFINISHED = "show_unfinished"
+const SHOW_ALL = "show_all"
 
---- Hides an option that does nothing yet, unless the user wants to see those
-const function hide_unfinished(options: any, id: string?): any
-	if not id or not Unfinished[id] then
-		return options
-	end
-
+--- Adds a switch that has to be on for the option to show
+const function needs(options: any, switch_id: string): any
 	const new = if options then table.clone(options) else {}
 	const condition: Types.ShowIf? = new.ShowIf
-	new.ShowIf = if condition
-		then { Id = condition.Id, Value = condition.Value, Also = SHOW_UNFINISHED }
-		else { Id = SHOW_UNFINISHED }
+	if not condition then
+		new.ShowIf = { Id = switch_id }
+		return new
+	end
+	const also = condition.Also
+	local list: { string } = {}
+	if type(also) == "string" then
+		list = { also }
+	elseif also then
+		list = table.clone(also)
+	end
+	table.insert(list, switch_id)
+	new.ShowIf = {
+		Id = condition.Id,
+		Value = condition.Value,
+		Also = if #list == 1 then list[1] else list,
+	}
 	return new
+end
+
+--- Hides an option that does nothing yet, and rare ones in the simple view
+const function hide_unfinished(options: any, id: string?): any
+	if not id then
+		return options
+	elseif Unfinished[id] then
+		return needs(options, SHOW_UNFINISHED)
+	end
+	return if Advanced.Is(id) then needs(options, SHOW_ALL) else options
 end
 
 const function title_of(title: string, id: string?): string
 	return if id and Unfinished[id] then `{title} (soon)` else title
 end
 
---- Whether a folder has options and all of them do nothing yet
-const function all_unfinished(children: { Types.SchemaItem? }): boolean
-	local found = false
+--- The switch a folder waits for, when none of its options would show without it
+const function folder_switch(children: { Types.SchemaItem? }): string?
+	local unfinished, advanced = false, false
 	for _, child: any in children do
 		if child.Kind ~= "space" and child.Kind ~= "label" then
-			if not child.ID or not Unfinished[child.ID] then
-				return false
+			const id = child.ID
+			if id and Unfinished[id] then
+				unfinished = true
+			elseif id and Advanced.Is(id) then
+				advanced = true
+			else
+				return nil
 			end
-			found = true
 		end
 	end
-	return found
-end
-
-const function hide_folder(options: any): any
-	const new = if options then table.clone(options) else {}
-	if not new.ShowIf then
-		new.ShowIf = { Id = SHOW_UNFINISHED }
-	end
-	return new
+	return if advanced then SHOW_ALL elseif unfinished then SHOW_UNFINISHED else nil
 end
 
 const function tab(
@@ -71,11 +90,12 @@ const function folder(
 	children: { Types.SchemaItem? }?,
 	options: Types.FolderOptions?
 ): Types.SchemaFolder
+	const switch_id = if children then folder_switch(children) else nil
 	return {
 		Kind = "folder",
 		Title = title,
 		Children = children,
-		Options = if children and all_unfinished(children) then hide_folder(options) else options,
+		Options = if switch_id then needs(options, switch_id) else options,
 	}
 end
 
@@ -97,7 +117,7 @@ const function label(text: string, id: string?, options: Types.LabelOptions?): T
 end
 
 --- `options`: `Confirm` (`string | (() -> string)`, requires a second click within 4 seconds),
---- `ShowIf` (when to show).
+--- `Big` (full width and easy to hit), `Color`, `ShowIf` (when to show).
 const function button(title: string, id: string?, options: Types.ButtonOptions?): Types.SchemaButton
 	return {
 		Kind = "button",

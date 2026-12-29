@@ -102,7 +102,16 @@ end
 local builder = luau.load(fs.readFile("src/ui_schema/builder.luau"), {
 	environment = {
 		require = function(name)
-			return if name == "@s/utils/constants/unfinished" then { dead = true } else {}
+			if name == "@s/utils/constants/unfinished" then
+				return { dead = true }
+			elseif name == "@s/utils/constants/advanced" then
+				return {
+					Is = function(id)
+						return id == "rare"
+					end,
+				}
+			end
+			return {}
 		end,
 	},
 })()
@@ -118,6 +127,27 @@ assert(live.Title == "Live" and live.Options == nil)
 assert(builder.Folder("A", { builder.Label("text"), plain }).Options.ShowIf.Id == "show_unfinished")
 assert(builder.Folder("B", { plain, live }).Options == nil)
 assert(builder.Folder("C", { builder.Label("text") }).Options == nil)
+
+-- the simple view: rare options wait for "Show All Options", with their own conditions kept
+local rare = builder.Slider("Rare", "rare", 1, 2, 1, { ShowIf = { Id = "parent", Value = "x" } })
+assert(rare.Title == "Rare" and rare.Options.ShowIf.Id == "parent" and rare.Options.ShowIf.Value == "x")
+assert(rare.Options.ShowIf.Also == "show_all")
+assert(builder.Folder("D", { rare, plain }).Options.ShowIf.Id == "show_all")
+assert(builder.Folder("E", { rare, live }).Options == nil)
+local beesmas = builder.Folder("F", { rare }, { ShowIf = { Id = true, Also = "x" } })
+assert(#beesmas.Options.ShowIf.Also == 2 and beesmas.Options.ShowIf.Also[2] == "show_all")
+local advanced = luau.load(fs.readFile("src/utils/constants/advanced.luau"))()
+for id in advanced.IDs do
+	if not schema[id] then
+		problems[`{id} is in advanced.luau but not an option`] = true
+	end
+end
+local session = luau.load(fs.readFile("src/utils/constants/session_options.luau"))()
+for id in session do
+	if not schema[id] then
+		problems[`{id} is in session_options.luau but not an option`] = true
+	end
+end
 
 for problem in problems do
 	print(problem)

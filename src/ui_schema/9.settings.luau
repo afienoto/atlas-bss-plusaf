@@ -41,6 +41,9 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 	}, { Enabled = true }),
 
 	UI.Folder("User Interface", {
+		UI.Switch("Show All Options", "show_all", not IS_PHONE, {
+			Tooltip = "Off: only the options most players need. Hidden ones keep working",
+		}),
 		UI.Switch("Show Unfinished Options", "show_unfinished", false, {
 			Tooltip = "Shows options that are planned but do nothing yet",
 		}),
@@ -58,8 +61,10 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 	}, { Enabled_D = true }),
 
 	UI.Folder("Anti Lag", {
+		UI.Label("All off after every start, until you turn them on."),
+		UI.Switch("Keep These After A Restart", "antilag_keep", false),
 		UI.Button("Phone Mode", "phone_mode", {
-			Confirm = "Turn on the options below that make the game faster? Destroyed flowers and lighting come back after a rejoin",
+			Confirm = "Hide particles, blooms, marks and duped tokens? Nothing is destroyed",
 		}),
 		UI.Switch("Battery Saver", "battery_saver", false, {
 			Tooltip = "The 3D world is not drawn any more, everything goes on. The Status Overlay shows what happens",

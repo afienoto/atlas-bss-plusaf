@@ -36,6 +36,10 @@ end
 
 const function show()
 	const list = Core.Latest(days, LINES)
+	const today = Config.GetUpdateEvent("home_today")
+	if today then
+		today(`Today: {Format.FormatNum(days[os.date("%Y-%m-%d") :: string] or 0)}`)
+	end
 	for i = 1, LINES do
 		const set = Config.GetUpdateEvent(`honey_day{i}`)
 		const line = list[i]

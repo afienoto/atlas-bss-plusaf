@@ -2,8 +2,8 @@ export type Schema = { read SchemaTab? }
 export type ShowIf = {
 	read Id: string | boolean,
 	read Value: (string | boolean)?,
-	--- Id of a switch that must be on as well
-	read Also: string?,
+	--- Switches that must be on as well
+	read Also: (string | { string })?,
 }
 
 export type SchemaItem =
@@ -64,6 +64,8 @@ export type Confirm = string | (() -> string)
 
 export type ButtonOptions = {
 	read Confirm: Confirm?,
+	read Big: boolean?,
+	read Color: Color3?,
 	read ShowIf: ShowIf?,
 }
 

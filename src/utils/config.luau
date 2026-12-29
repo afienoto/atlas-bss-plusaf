@@ -11,6 +11,7 @@ const Sliders = Config.Sliders
 
 const WriteConfig = Config.WriteConfig
 const DEFAULT = "default"
+const SessionOptions = require("@s/utils/constants/session_options")
 
 const function ListConfigs(): { string }
 	if not isfolder("atlas") then
@@ -184,6 +185,10 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 		end
 
 		const old = StateConfig[id]
+		--these are turned on by hand after every start, unless the player wants to keep them
+		if SessionOptions[id] and content.antilag_keep ~= true then
+			continue
+		end
 		const import: unknown = content[id]
 		local new = default
 
