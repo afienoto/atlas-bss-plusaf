@@ -129,20 +129,31 @@ const function boost_of(field: string): (number, number)
 	return boost.Stacks, boost.Left
 end
 
---- The field of the boost. With "Follow The Booster" an Easy boost goes to the field the booster picked, because
---- it has nothing else to boost a field with.
+--- Another field has to be this many stacks better to be worth the way
+const BETTER_STACKS = 2
+
+--- The field of the boost. With "Follow The Boost" it can be another one of the same color: on Easy the one the
+--- booster picked, with dice the one they hit when that is clearly better than the chosen one.
 const function field_of(current: Run): string
-	if current.Level == "Easy" and StateConfig.boost_follow and current.Phase ~= "Convert" then
-		const _, _, fields = Core.BoosterOf(current.Field)
-		const unlocked = {}
-		for _, name in fields do
-			if Field.FieldNames[name] then
-				table.insert(unlocked, name)
-			end
-		end
-		return Boosts.Strongest(unlocked) or current.Field
+	const easy = current.Level == "Easy"
+	const early = if easy then current.Phase == "Convert" else current.Phase ~= "Boost" and current.Phase ~= "Finish"
+	if not StateConfig.boost_follow or early then
+		return current.Field
 	end
-	return current.Field
+	const _, _, fields = Core.BoosterOf(current.Field)
+	const unlocked = {}
+	for _, name in fields do
+		if Field.FieldNames[name] then
+			table.insert(unlocked, name)
+		end
+	end
+	const best = Boosts.Strongest(unlocked)
+	if not best or best == current.Field then
+		return current.Field
+	elseif easy then
+		return best
+	end
+	return if boost_of(best) >= boost_of(current.Field) + BETTER_STACKS then best else current.Field
 end
 
 const function look(current: Run, now: number): Core.BoostLook

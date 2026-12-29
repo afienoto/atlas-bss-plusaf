@@ -10,6 +10,7 @@ const Field = require("@s/movement/field")
 const Reach = require("@s/features/reach")
 const Loot = require("@s/features/loot")
 const Escape = require("@s/features/bee_escape")
+const KeepAway = require("@s/features/keep_away")
 const Materials = require("@s/features/materials").Run
 const StickBug = require("@s/features/stick_bug")
 const Core = require("@s/features/stick_core")
@@ -27,6 +28,7 @@ const RETRY, NO_WAY_RETRY = 600, 7200
 const TOTEM_SECONDS = 40
 const TOTEM_STAY = 22
 const CLIMB_TRIES = 3
+const BOSS_KEEP = 26
 
 local next_check, next_look, next_totem_look = 0, 0, 0
 --- Times he was talked to without a challenge after it
@@ -263,6 +265,10 @@ Manager.Add("stick_bug", function(context)
 				say(`Defense Totem in {field} ({totem.Name})`)
 			end
 			context.Origin, context.Range = totem.Position, TOTEM_STAY
+		end
+		--goes away for a few steps when he is near, with an eye on where he walks. The rest is for his nymphs
+		if boss and not KeepAway(boss, BOSS_KEEP) then
+			return false
 		end
 		const direction = if next(avoid) then Escape(State.Root.Position, field, avoid) else nil
 		if direction then

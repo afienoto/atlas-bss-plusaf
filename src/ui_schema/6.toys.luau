@@ -129,8 +129,8 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Switch("Use The Field Booster First", "boost_booster", true, {
 				Tooltip = "It is free, but picks its field by luck: Pepper Patch 1 in 6 times",
 			}),
-			UI.Switch("Easy: Follow The Booster", "boost_follow", false, {
-				Tooltip = "An Easy boost farms the field the booster picked, instead of the field you chose",
+			UI.Switch("Follow The Boost", "boost_follow", false, {
+				Tooltip = "Easy farms the field the booster picked. Medium and Max go to another field of its color when the dice gave it 2 more stacks than yours",
 			}),
 		}, { Enabled = true }),
 

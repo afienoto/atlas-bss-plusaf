@@ -4,6 +4,9 @@ const State = require("@s/state")
 const Movement = require("@s/movement")
 const Pathfind = require("@s/movement/pathfinding").Pathfind
 const Field = require("@s/movement/field")
+const Escape = require("@s/features/keep_away_core").Escape
+
+const ENTRY_RANGE, ENTRY_EXTRA = 28, 8
 
 Manager.Add("movetofield", function(context)
 	const root = State.Root
@@ -26,6 +29,18 @@ Manager.Add("movetofield", function(context)
 
 	if field == "Coconut Field" then
 		pos += Vector3.new(0, 0, -10)
+	end
+
+	--not to the middle when a boss is waiting there, but to a place out of its reach
+	const mob, size = context.AvoidMob, State.FieldSize
+	if mob and mob.Parent and size and Field.Find(mob.Position) == field then
+		const reach = (context.AvoidMobRange or ENTRY_RANGE) + ENTRY_EXTRA
+		const point = Escape(player_pos, mob.Position, pos, size, reach)
+		const entry = Vector3.new(point.X, pos.Y, point.Z)
+		--right at the edge another field may begin, and then it would never arrive
+		if Field.Find(entry) == field then
+			pos = entry
+		end
 	end
 
 	if not Pathfind(pos, field) then

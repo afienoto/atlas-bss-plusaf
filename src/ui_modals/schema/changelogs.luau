@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "v1.3.0-plus.21",
+		Changes = {
+			"Stick Bug: enters his field at the edge away from him, not in the middle where he stands, and goes away from him earlier",
+			"Keeps away from Stick Bug as well when somebody else started the challenge and he comes to your field",
+			"Follow The Boost works for Medium and Max too: goes to another field of that color when the dice gave it 2 more stacks than yours (off as before)",
+			"Whole challenges and Max boosts are played in the made up game before every release now",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.20",
 		Changes = {
 			"Stays in the field with a full bag while a Scorching Star shines: its end converts the whole bag. Before, it walked to the hive and often arrived with an empty bag",

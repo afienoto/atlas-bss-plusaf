@@ -633,6 +633,9 @@ if MODE == "world" then
 		minutes = tonumber(process.args[2]) or 20,
 		seed = tonumber(process.args[3]) or 1,
 		everything = process.args[4] == "all",
+		stick = process.args[4] == "stick",
+		follow = process.args[6] == "follow",
+		level = if process.args[4] == "max" then "Max" elseif process.args[4] == "medium" then "Medium" else "Easy",
 		micros = tonumber(process.args[5]) or 0,
 		start = function()
 			world_runs = true

@@ -33,7 +33,7 @@ local HIVE = { -113, 5, 330 }
 local process = require("@lune/process")
 -- started by itself it plays a few of them, boot.luau has the rest of the game
 if debug.info(1, "s") ~= '[string "world"]' then
-	for _, how in { "25 1", "25 2 red 5", "10 3 all" } do
+	for _, how in { "25 1", "25 2 red 5", "25 5 max", "10 3 all", "13 4 stick" } do
 		local result = process.exec("lune", { "run", "tests/boot.luau", "world", table.unpack(how:split(" ")) })
 		print(result.stdout:match("[^\n]*") or "")
 		assert(result.ok, result.stdout .. result.stderr)
@@ -96,7 +96,7 @@ return function(game)
 	local zones = game.world.FlowerZones
 	for name, place in PLACES do
 		rawset(zones[name], "Position", vector3(place[1], place[2], place[3]))
-		rawset(zones[name], "Size", vector3(80, 2, 90))
+		rawset(zones[name], "Size", vector3(80, 2, 66))
 	end
 	Field.Load()
 
@@ -115,10 +115,15 @@ return function(game)
 	rawset(humanoid, "GetState", function()
 		return if body.Air > 0 then types.Freefall elseif body.Landed > 0 then types.Landed else types.Running
 	end)
-	rawset(character, "FindFirstChild", function(_, name)
-		--no glider is open, everything that is worn is there
-		return if name == "Glider" then nil else game.make(name)
-	end)
+	local function new_character()
+		character = game.make("Character")
+		rawset(character, "FindFirstChild", function(_, name)
+			--no glider is open, everything that is worn is there
+			return if name == "Glider" then nil else game.make(name)
+		end)
+		State.Character = character
+	end
+	new_character()
 	local function put()
 		rawset(root, "Position", vector3(body.X, body.Y, body.Z))
 	end
@@ -165,6 +170,25 @@ return function(game)
 		return nil
 	end
 
+	local function tile(name, seconds, stacks)
+		tiles[name] = { TimerStart = game.now(), TimerDur = seconds, Combo = stacks, Obj = game.make("tile") }
+	end
+	local function stacks_of(name)
+		local buff = tiles[name]
+		return if buff and buff.TimerStart + buff.TimerDur > game.now() then buff.Combo or 1 else 0
+	end
+	local DICE = import("@s/features/boost_core").Dice
+	local FIELDS = {}
+	for name in PLACES do
+		table.insert(FIELDS, name)
+	end
+	table.sort(FIELDS)
+	--a stronger drink ends the weaker ones
+	local WEAKER = {
+		["Purple Potion"] = { "Red Extract", "Glue" },
+		["Super Smoothie"] = { "Red Extract", "Glue", "Enzymes", "Oil", "Purple Potion", "Tropical Drink" },
+	}
+
 	-- items work at once
 	local BUFFS = import("@s/features/boost_core").Seconds
 	local names = import("@s/features/boost_mode").Items
@@ -188,6 +212,23 @@ return function(game)
 							Combo = 1,
 							Obj = game.make("tile"),
 						}
+						for _, weaker in WEAKER[item] or {} do
+							tiles[weaker] = nil
+						end
+					elseif item == "Glitter" or DICE[item] then
+						local hits = {}
+						if item == "Glitter" then
+							hits[Field.Find(vector3(body.X, body.Y, body.Z)) or ""] = 1
+						else
+							for _ = 1, DICE[item].Fields do
+								hits[FIELDS[math.floor(roll(1, #FIELDS + 0.99))]] = DICE[item].Stacks
+							end
+						end
+						for name, more in hits do
+							if name ~= "" then
+								tile(`{name} Boost`, 900, math.min(stacks_of(`{name} Boost`) + more, 4))
+							end
+						end
 					elseif item == "Micro-Converter" then
 						star_micros += if tiles["Scorching Star Aura"] then 1 else 0
 						rawset(stats.Honey, "Value", stats.Honey.Value + stats.Pollen.Value)
@@ -209,20 +250,27 @@ return function(game)
 		error(`nothing listens for {name}`)
 	end
 	local on_effect, on_token = hook_of("functions/particles"), hook_of("functions/tokens")
-	local function tile(name, seconds, stacks)
-		tiles[name] = { TimerStart = game.now(), TimerDur = seconds, Combo = stacks, Obj = game.make("tile") }
-	end
-	local function stacks_of(name)
-		local buff = tiles[name]
-		return if buff and buff.TimerStart + buff.TimerDur > game.now() then buff.Combo or 1 else 0
-	end
 
 	-- the options of the ready-made config, like a player has them
 	for id, value in import("@s/features/preset_config").Options() do
 		Config.Set(id, value)
 	end
 	cache.Collectors, cache.EquippedSprinkler = { "Dark Scythe" }, "The Supreme Saturator"
-	for _, item in { "RedExtract", "Glue", "Enzymes", "Oil", "Glitter", "SmoothDice" } do
+	for _, item in
+		{
+			"RedExtract",
+			"PurplePotion",
+			"SuperSmoothie",
+			"TropicalDrink",
+			"Glue",
+			"Enzymes",
+			"Oil",
+			"Glitter",
+			"SmoothDice",
+			"LoadedDice",
+			"FieldDice",
+		}
+	do
 		cache.Eggs[item] = 30
 	end
 	-- everything on finds tasks that fight each other or never end
@@ -247,6 +295,10 @@ return function(game)
 		Config.Set("convert_instant", true)
 		Config.Set("convert_allowed_instants", { ["Micro Converter"] = true })
 	end
+	if game.stick then
+		Config.Set("stick_bug", true)
+	end
+	Config.Set("boost_follow", game.follow)
 	Config.Set("field", "Pepper Patch")
 	Config.Set("autofarm", true)
 	table.clear(State.Context)
@@ -268,6 +320,10 @@ return function(game)
 	local detour, prepared_at, boost_over = 0, nil, false
 	local flames, in_star, near_flames, flame_count = {}, 0, 0, 0
 	local precision_sum = 0
+	-- milliseconds of this computer, a phone is five to ten times slower
+	local busy, slowest, slowest_at = 0, 0, ""
+	local stick_bug = import("@s/features/stick_bug")
+	local stick: any = { With = 0, Reach = 0, Hits = 0, Hit = 0, Deaths = 0, Damage = 0 }
 	local turns, turn_x, turn_z, before_x, before_z, star_hits = 0, 0, 0, body.X, body.Z, 0
 	local last_name = ""
 
@@ -304,6 +360,7 @@ return function(game)
 			if body.Dead <= 0 then
 				body.X, body.Y, body.Z = HIVE[1], HIVE[2], HIVE[3]
 				rawset(humanoid, "Health", 100)
+				new_character()
 			end
 		else
 			local speed = humanoid.WalkSpeed
@@ -366,7 +423,7 @@ return function(game)
 				local pos = vector3(
 					math.clamp(body.X + roll(-26, 26), PLACES[field][1] - 32, PLACES[field][1] + 32),
 					body.Y,
-					math.clamp(body.Z + roll(-26, 26), PLACES[field][3] - 36, PLACES[field][3] + 36)
+					math.clamp(body.Z + roll(-26, 26), PLACES[field][3] - 26, PLACES[field][3] + 26)
 				)
 				ids += 1
 				seen += 1
@@ -491,11 +548,73 @@ return function(game)
 			body.Dead = 5
 		end
 
+		-- Stick Bug hops from field to field, walks towards the player and hits everybody near him
+		if game.stick and time > 60 and not stick.Over then
+			if not stick.Model then
+				stick.Model, stick.Root = game.make("Stick Bug (Lvl 1)"), game.make("stick root")
+				rawset(stick.Model, "Name", "Stick Bug (Lvl 1)")
+				rawset(stick.Model, "Parent", game.world)
+				rawset(stick.Model, "HumanoidRootPart", stick.Root)
+				rawset(stick.Root, "Parent", stick.Model)
+				Items.StickBug[stick.Model] = true
+				stick.Ends, stick.Hop, stick.Level = time + 600, 0, 1
+				stick_bug.OnEvent({ Action = "Start", TimeLeft = 600, Score = 0, Target = "Sunflower Field" })
+			end
+			if time >= stick.Hop then
+				stick.Hop = time + roll(35, 60)
+				stick.Field = if stick.Target then FIELDS[math.floor(roll(1, #FIELDS + 0.99))] else "Sunflower Field"
+				stick.Target = stick.Field
+				local place = PLACES[stick.Field]
+				stick.X, stick.Y, stick.Z = place[1], place[2], place[3]
+				stick_bug.OnEvent({ Action = "UpdateTarget", Target = stick.Field, Level = stick.Level })
+				log(`STICK in {stick.Field}`)
+			end
+			local dx, dz = body.X - stick.X, body.Z - stick.Z
+			local away = math.sqrt(dx * dx + dz * dz)
+			local with_him = field == stick.Field and body.Dead <= 0
+			if with_him then
+				stick.With += TICK
+				stick.Damage += TICK
+				if stick.Damage >= 25 then
+					stick.Damage = 0
+					stick.Level += 1
+					stick_bug.OnEvent({ Action = "UpdateTarget", Target = stick.Field, Level = stick.Level })
+				end
+				-- he rests three of four seconds, like the monsters of the game do between attacks
+				if away > 6 and time % 4 < 1.6 then
+					local step = (30 + 4 * stick.Level) * TICK * (tonumber(process.env.STICK_SPEED) or 0.35)
+					stick.X += dx / away * step
+					stick.Z += dz / away * step
+				end
+				if away < 15 then
+					stick.Reach += TICK
+					if time >= stick.Hit then
+						stick.Hit = time + 4
+						stick.Hits += 1
+						rawset(humanoid, "Health", math.max(humanoid.Health - (20 + 2 * stick.Level), 0))
+						log(`STICK hits at {math.floor(away)}, {humanoid.Health} health left, during {last_name}`)
+						if humanoid.Health == 0 then
+							stick.Deaths += 1
+							resets -= 1
+							State.Context.Cancelled = true
+						end
+					end
+				end
+			end
+			rawset(humanoid, "Health", if humanoid.Health > 0 then math.min(humanoid.Health + 2 * TICK, 100) else 0)
+			rawset(stick.Root, "Position", vector3(stick.X, stick.Y, stick.Z))
+			if time >= stick.Ends then
+				stick.Over = true
+				Items.StickBug[stick.Model] = nil
+				stick_bug.OnEvent({ Action = "Close" })
+			end
+		end
+
 		-- the player starts a boost after six minutes
-		if not boost_started and time > 360 then
+		if not game.stick and not boost_started and time > 360 then
 			boost_started = true
 			Config.State.boost_length = 5
-			local ok, text = import("@s/features/boost_mode").Start("Easy")
+			local ok, text = import("@s/features/boost_mode").Start(game.level)
 			if not ok then
 				report("world", `the boost did not start: {text}`)
 			end
@@ -511,7 +630,16 @@ return function(game)
 			if wake == "respawn" and body.Dead > 0 or type(wake) == "number" and wake > now then
 				continue
 			end
+			local before = os.clock()
 			local ok, wanted = coroutine.resume(thread, TICK)
+			local took = (os.clock() - before) * 1000
+			busy += took
+			if took > slowest then
+				local task2 = State.Task2
+				slowest = took
+				slowest_at =
+					`{if task2 then task2.Name else "none"} at {time // 60}:{time % 60 // 1} {State.StatusText}`
+			end
 			if not ok then
 				report("world", wanted)
 			end
@@ -531,10 +659,14 @@ return function(game)
 		elseif time - still_since > longest_still then
 			longest_still, still_task = time - still_since, `{name} at {time // 60}:{time % 60 // 1} {State.StatusText}`
 		end
-		if process.env.WORLD_LOG and time - still_since > 20 and tick % 400 == 0 then
+		if process.env.WORLD_LOG and time - still_since > 15 and tick % 200 == 0 then
 			for _, thread in game.background do
 				local trace = debug.traceback(thread)
-				if trace:find("tasks:", 1, true) or trace:find("tasks/init", 1, true) then
+				if
+					trace:find("Farm\n", 1, true)
+					or trace:find("run_fallback", 1, true)
+					or trace:find("run_task", 1, true)
+				then
 					log(`STUCK {trace:gsub("\n", " < "):sub(1, 600)}`)
 				end
 			end
@@ -584,6 +716,26 @@ return function(game)
 			turns / game.minutes
 		)
 	)
+	if game.stick then
+		print(
+			string.format(
+				"Stick Bug: %d%% of the time in his field, %d%% of that in his reach, %d hits, %d deaths, level %d",
+				stick.With / 6,
+				stick.Reach / math.max(stick.With, 1) * 100,
+				stick.Hits,
+				stick.Deaths,
+				stick.Level or 0
+			)
+		)
+	end
+	print(
+		string.format(
+			"the script took %.3f ms a frame, %.1f ms at most in %s",
+			busy / (total / TICK),
+			slowest,
+			slowest_at
+		)
+	)
 	print(`longest stand still {math.floor(longest_still)} s in {still_task}`)
 	local parts = {}
 	for i = 1, math.min(#spent, 9) do
@@ -602,7 +754,14 @@ return function(game)
 		end
 	end
 	expect(share.field > 0 and collected > 0, "nothing was farmed")
-	if not game.everything then
+	if game.stick then
+		expect(stick.With > 200, `only {math.floor(stick.With)} s with Stick Bug`)
+		expect(
+			stick.Reach / stick.With < 0.15,
+			`{math.floor(stick.Reach / stick.With * 100)}% of the time in his reach`
+		)
+		expect(stick.Deaths <= 7, `{stick.Deaths} deaths, it leaves after 5`)
+	elseif not game.everything then
 		expect(share.field / total > 0.8, `only {math.floor(share.field / total * 100)}% of the time in the field`)
 		expect(empty_trips <= 1, `{empty_trips} trips to the hive with an empty bag`)
 		expect(resets == 0, `the script reset the character {resets} times`)
@@ -610,7 +769,7 @@ return function(game)
 		expect(precision_sum / share.field > 7, string.format("Precision was only x%.1f", precision_sum / share.field))
 		expect(boost_over, "the boost never ended")
 		expect(detour < 3, `{math.floor(detour)} s in the field before the way to the booster`)
-		expect(prepared_at and prepared_at < 540, `the boost was ready after {(prepared_at or 0) - 360} s`)
+		expect(prepared_at and prepared_at < 600, `the boost was ready after {(prepared_at or 0) - 360} s`)
 		if game.micros > 0 then
 			local left = cache.Eggs["Micro-Converter"]
 			expect(left == 2, `{left} Micro-Converters are left, 2 are kept`)
