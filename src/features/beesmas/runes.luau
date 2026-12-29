@@ -42,7 +42,7 @@ export type Rune = {
 	Guides: { string },
 }
 
-const LocalRunes = GameModule(ReplicatedStorage:FindFirstChild("LocalRunes"))
+const LocalRunes, raw_module = GameModule(ReplicatedStorage:FindFirstChild("LocalRunes"))
 const GameRunes = GameModule(ReplicatedStorage:FindFirstChild("Runes"))
 const HiveCombos = GameModule(ReplicatedStorage:FindFirstChild("HiveCombos"))
 
@@ -83,7 +83,7 @@ end
 
 --- The game keeps its Runes in an upvalue. It is found by content, because an update can move it.
 const function look_inside(): { [number]: RawRune }?
-	for _, value: any in debug.getupvalues(LocalRunes.FindRune) do
+	for _, value: any in debug.getupvalues(raw_module.FindRune) do
 		if type(value) ~= "table" then
 			continue
 		end

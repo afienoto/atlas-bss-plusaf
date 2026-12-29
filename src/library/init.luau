@@ -1,4 +1,5 @@
 const Types = require("@s/types")
+const Own = require("@s/core/identity").Own
 const State = require("@s/state")
 
 const Services = require("@s/services")
@@ -147,7 +148,7 @@ return function(title_text: string): Types.UI
 	const SetMobileToggle = CreateMobileToggle(screen, main)
 	const SetStatusOverlay = CreateStatusOverlay(screen, main)
 
-	State.Notify = CreateNotification(screen)
+	State.Notify = Own(CreateNotification(screen))
 	local search: Types.Search?
 
 	const console = CreateConsole(screen, main)

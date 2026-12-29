@@ -32,4 +32,12 @@ assert(Core.ShareText({ Farm = 450, Convert = 90, Way = 60 }) == "75% in the fie
 assert(Core.ShareText({ Farm = 0, Convert = 0, Way = 0 }) == "no time measured")
 assert(Core.PrecisionText({ a = true, b = false, c = true }, 7.44) == "Precision x7.4 on average, 2 of 3 targets hit")
 assert(Core.PrecisionText({}, 0) == nil)
+assert(Core.GroupText({}) == nil)
+local function seen(group, hit)
+	return { Group = group, Away = 20, Speed = 40, Hit = hit }
+end
+assert(
+	Core.GroupText({ seen(1, true), seen(1, true), seen(1, true), seen(2, true), seen(2, false), seen(2, true) })
+		== "Precise: all 3 targets 1 of 2 times, 20 studs away on average, walking speed 40"
+)
 print("Journal tests passed")

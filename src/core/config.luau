@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const State = require("@s/state")
+const Own = require("@s/core/identity").Own
 const Errors = require("@s/core/errors")
 const HttpService = require("@s/services").HttpService
 
@@ -255,7 +256,7 @@ end
 
 const function BindUpdate(instance: Instance, id: string, update: (ConfigValue) -> ())
 	const events = GetEvents(id)
-	events.Update = update
+	events.Update = Own(update)
 
 	instance.Destroying:Once(function()
 		events.Update = nil

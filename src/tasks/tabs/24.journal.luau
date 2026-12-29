@@ -19,6 +19,16 @@ const PRECISION_STACKS = 10
 --- The star grows near flames, from x2 to x5 red pollen
 const STAR_STACKS = 250
 const FULL_BOOST = 1
+--- Why it leaves the field, by task
+const REASONS: { [string]: string? } = {
+	puffshrooms = " for a Puffshroom",
+	sprouts = " for a Sprout",
+	guiding = " for a Guiding Star",
+	anomaly = " for an anomaly",
+	boostfirst = " because it is boosted",
+	planter_field = " for a planter",
+	follow = " to follow a player",
+}
 
 const FormatNum, FormatTime = Format.FormatNum, Format.FormatTime
 
@@ -40,9 +50,11 @@ const boosted: { [string]: number? } = {}
 
 local summary_at = os.clock() + SUMMARY_SECONDS
 local summary_honey = stats.Honey.Value
+local stopped_honey: number? = summary_honey
 local seconds: Core.Shares = { Farm = 0, Convert = 0, Way = 0 }
 --- Precise targets of the last minutes, true for the ones that were stepped on
 local targets: { [any]: boolean } = {}
+const groups: { [any]: Core.TargetSeen } = {}
 local precision_sum, precision_seconds = 0, 0
 --- Targets that are there now, true when they were stepped on
 const live: { [any]: boolean } = {}
@@ -96,6 +108,11 @@ end
 const function look(passed: number)
 	if StateConfig.autofarm ~= farming then
 		farming = StateConfig.autofarm
+		--what came in while nothing was farmed does not count
+		if farming and stopped_honey then
+			summary_honey += stats.Honey.Value - stopped_honey
+		end
+		stopped_honey = if farming then nil else stats.Honey.Value
 		write("Info", if farming then "Started farming" else "Stopped farming")
 	end
 
@@ -123,6 +140,7 @@ const function look(passed: number)
 
 	look_at_buffs()
 	if not farming then
+		summary_at += passed
 		Check.Skip()
 		return
 	end
@@ -132,7 +150,8 @@ const function look(passed: number)
 		field = target
 		if target then
 			const task1, quest = State.Task1, Quests.State.Current
-			const why = if quest and task1 and task1.Name == "quests" then ` for "{quest.Title}"` else ""
+			const name = if task1 then task1.Name else ""
+			const why = if quest and name == "quests" then ` for "{quest.Title}"` else REASONS[name] or ""
 			write("Farm", `Going to {target}{why}`)
 		end
 	end
@@ -157,6 +176,19 @@ const function look(passed: number)
 		if data.Field == State.FieldName then
 			targets[id] = targets[id] or data.Touched == true
 			live[id] = targets[id]
+			const seen = groups[id]
+			if seen then
+				seen.Hit = targets[id]
+			else
+				const at = State.Root.Position
+				const dx, dz = data.Position.X - at.X, data.Position.Z - at.Z
+				groups[id] = {
+					Group = Items.PreciseGroup[id] or 0,
+					Away = math.sqrt(dx * dx + dz * dz),
+					Speed = State.Humanoid.WalkSpeed,
+					Hit = targets[id],
+				}
+			end
 		end
 	end
 	for id, hit in live do
@@ -174,9 +206,14 @@ const function look(passed: number)
 		if text then
 			write("Farm", `{text}, {math.floor(Items.PreciseConfirm.Sure() * 100 + 0.5)}% at the first try`)
 		end
+		const group_text = Core.GroupText(groups)
+		if group_text then
+			write("Farm", group_text)
+		end
 		const fps, freezes = Check.Smoothness()
 		write("Farm", `{math.floor(fps + 0.5)} FPS, froze {freezes} times`)
 		table.clear(targets)
+		table.clear(groups)
 		precision_sum, precision_seconds = 0, 0
 		summary_at = now + SUMMARY_SECONDS
 		summary_honey = honey

@@ -101,7 +101,41 @@ const function PrecisionText(targets: { [any]: boolean }, average: number): stri
 	return string.format("Precision x%.1f on average, %d of %d targets hit", average, hit, seen)
 end
 
+export type TargetSeen = { Group: number, Away: number, Speed: number, Hit: boolean }
+
+--- Why Precision is low: how many times all targets of a bee were stepped on, how far away they appeared and how fast
+--- the player walked. nil without any.
+const function GroupText(seen: { [any]: TargetSeen }): string?
+	const groups: { [number]: { Count: number, Hit: number } } = {}
+	local count, away, speed = 0, 0, 0
+	for _, target in seen do
+		const group = groups[target.Group] or { Count = 0, Hit = 0 }
+		groups[target.Group] = group
+		group.Count += 1
+		group.Hit += if target.Hit then 1 else 0
+		count += 1
+		away += target.Away
+		speed += target.Speed
+	end
+	if count == 0 then
+		return nil
+	end
+	local total, complete = 0, 0
+	for _, group in groups do
+		total += 1
+		complete += if group.Hit >= 3 then 1 else 0
+	end
+	return string.format(
+		"Precise: all 3 targets %d of %d times, %.0f studs away on average, walking speed %.0f",
+		complete,
+		total,
+		away / count,
+		speed / count
+	)
+end
+
 return {
+	GroupText = GroupText,
 	PrecisionText = PrecisionText,
 	Add = Add,
 	KindOf = KindOf,

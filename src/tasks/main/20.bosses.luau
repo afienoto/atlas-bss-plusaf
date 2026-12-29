@@ -120,7 +120,13 @@ const function fight_in_arena(boss: Boss, place: Types.ArenaPlace, spawner: Base
 			if not Context.Cancelled then
 				paused_until[boss.Name] = os.clock() + RETRY
 				const console = assert(State.Console)
-				console.Warn("Could not reach", boss.Name)
+				const at = State.Root.Position
+				const left = math.floor((at - spawner.Position).Magnitude)
+				console.Warn(
+					`Could not reach {boss.Name}, stopped {left} studs away at {math.floor(at.X)}, {math.floor(at.Y)}, {math.floor(
+						at.Z
+					)}`
+				)
 			end
 			return false
 		end

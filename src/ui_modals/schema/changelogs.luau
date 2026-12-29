@@ -1,5 +1,15 @@
 return {
 	{
+		Version = "v1.3.0-plus.30",
+		Changes = {
+			"Fixed on Delta: activating Runes stopped with an error, because functions of the game took away the right to write into the window. Rune timers and Hive Combos that stayed empty have the same cause",
+			"The 10 minute summary does not count the time when farming was stopped",
+			"The console tells why it goes to another field: a Puffshroom, a Sprout, an anomaly, a boost",
+			"The console tells how often all 3 Precise targets were hit, how far away they were and how fast you walk",
+			"When a boss can't be reached, the console tells where the walk ended",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.29",
 		Changes = {
 			"Combo Maker: 7 red combos from guides can be built before you discovered them: Getting Revenge, Red Faction, Walk On The Wild Side, Mythic Trio, Flames of Fury, The Kindlers and Pentamarks. They are marked (new). Their form is compared with the game first, and Auto Combo leaves them out until you allow it",

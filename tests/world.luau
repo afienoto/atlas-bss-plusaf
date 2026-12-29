@@ -10,10 +10,12 @@ local process = require("@lune/process")
 local task = require("@lune/task")
 
 -- other phones and hives: WORLD_FPS=10, WORLD_SPEED=60, WORLD_STAR=0 for a hive without stars, WORLD_LOBS=0 for
--- no lobs, or how many are thrown in a minute
+-- no lobs, or how many are thrown in a minute, WORLD_TARGETS=2.5 for how long Precise targets stay and WORLD_SPREAD=40 for how far away, WORLD_STAND=1
+-- for only what is in a mark
 local function setting(name, default)
 	return tonumber(process.env[name]) or default
 end
+local TARGET_SECONDS, SPREAD = setting("WORLD_TARGETS", 4), setting("WORLD_SPREAD", 26)
 local TICK = 1 / setting("WORLD_FPS", 20)
 -- in frames: how often the server looks at the player, and how far behind it is
 local SERVER_EVERY, SERVER_LAG = math.max(math.round(0.2 / TICK), 1), math.max(math.round(0.15 / TICK), 1)
@@ -482,6 +484,7 @@ return function(game)
 		Config.Set("boost_micros_most", 2)
 	end
 	Config.Set("boost_follow", game.follow)
+	Config.Set("precise_mark_stand", setting("WORLD_STAND", 0) == 1)
 	Config.Set("field", "Pepper Patch")
 	Config.Set("autofarm", true)
 	table.clear(State.Context)
@@ -490,6 +493,7 @@ return function(game)
 
 	-- playing
 	local ids, targets, tokens, past = 0, {}, {}, {}
+	local group_hits, mark_ends, marks, groups_done, groups_seen = {}, {}, 0, 0, 0
 	local next_targets, next_token, next_flame, star_at = 5, 1, 2, 70
 	local seen, hit, collected, bags, deaths, stars, resets, empty_trips = 0, 0, 0, 0, 0, 0, 0, 0
 	local wakes, still_since, last_x, last_z = {}, 0, body.X, body.Z
@@ -689,15 +693,16 @@ return function(game)
 			ids += 1
 			log(`TARGETS {ids}`)
 			local group = ids
+			groups_seen += 1
 			for i = 1, 3 do
 				local pos = vector3(
-					math.clamp(body.X + roll(-26, 26), PLACES[field][1] - 32, PLACES[field][1] + 32),
+					math.clamp(body.X + roll(-SPREAD, SPREAD), PLACES[field][1] - 32, PLACES[field][1] + 32),
 					body.Y,
-					math.clamp(body.Z + roll(-26, 26), PLACES[field][3] - 26, PLACES[field][3] + 26)
+					math.clamp(body.Z + roll(-SPREAD, SPREAD), PLACES[field][3] - 26, PLACES[field][3] + 26)
 				)
 				ids += 1
 				seen += 1
-				targets[ids] = { Pos = pos, End = now + 4, Group = group }
+				targets[ids] = { Pos = pos, End = now + TARGET_SECONDS, Group = group, Mark = i == 3 }
 				on_effect("LocalTargetPracticeBeam", {
 					Action = "Make",
 					Player = game.player,
@@ -708,10 +713,28 @@ return function(game)
 				})
 			end
 		end
+		for id, ends in mark_ends do
+			if ends < now then
+				mark_ends[id], Items.Mark[id], Items.PreciseMark[id] = nil, nil, nil
+			end
+		end
 		if tick % SERVER_EVERY == 0 then
 			local old = past[(tick - SERVER_LAG) % 40] or past[tick % 40]
 			for id, target in targets do
 				if target.End < now then
+					--only the marked one of three: a Precise Mark
+					if target.Mark and target.Touched then
+						local others = 0
+						for other, touched in group_hits[target.Group] or {} do
+							others += if other ~= id and touched then 1 else 0
+						end
+						if others == 0 then
+							marks += 1
+							Items.Mark[id] = { Position = target.Pos, Radius = 12, Field = nil }
+							Items.PreciseMark[id] = true
+							mark_ends[id] = now + 15
+						end
+					end
 					if not target.Touched then
 						log(
 							`MISSED {id} of {target.Group}, {math.floor(
@@ -722,15 +745,18 @@ return function(game)
 					targets[id] = nil
 				elseif not target.Touched and (target.Pos.X - old[1]) ^ 2 + (target.Pos.Z - old[2]) ^ 2 < 18 then
 					target.Touched = true
+					group_hits[target.Group] = group_hits[target.Group] or {}
+					group_hits[target.Group][id] = true
 					hit += 1
 					star_hits += if tiles["Scorching Star Aura"] then 1 else 0
-					log(`HIT {id} of {target.Group}, {string.format("%.1f", 4 - (target.End - now))} s`)
+					log(`HIT {id} of {target.Group}, {string.format("%.1f", TARGET_SECONDS - (target.End - now))} s`)
 					on_effect("LocalTargetPracticeBeam", { Action = "Touch", Player = game.player, ID = id })
 					local open = 0
 					for _, other in targets do
 						open += if other.Group == target.Group and not other.Touched then 1 else 0
 					end
 					if open == 0 then
+						groups_done += 1
 						tile("Precision", 60, math.min(stacks_of("Precision") + 1, 10))
 					end
 				end
@@ -1157,6 +1183,15 @@ return function(game)
 			flame_count / math.max(in_star, 1),
 			star_hits,
 			turns / game.minutes
+		)
+	)
+	print(
+		string.format(
+			"Precision x%.1f, %d of %d groups complete, %d Precise Marks",
+			precision_sum / math.max(share.field, 1),
+			groups_done,
+			groups_seen,
+			marks
 		)
 	)
 	print(string.format("lobs: %d of %d caught, %d bounced", lobs_caught, lobs_thrown, lob_bounces))

@@ -600,7 +600,7 @@ end
 
 if MODE == "world" then
 	--read once at the start, like all settings of the game
-	rawset(game.ReplicatedStorage.Config.TargetPracticeBeamDur, "Value", 4)
+	rawset(game.ReplicatedStorage.Config.TargetPracticeBeamDur, "Value", tonumber(process.env.WORLD_TARGETS) or 4)
 	local lob_path = luau.load(fs.readFile("tests/lobs.luau"), { debugName = "lob_path" })()
 	lob_path.IsA = constant(true)
 	rawset(game.ReplicatedStorage, "LobPath", lob_path)

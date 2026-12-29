@@ -1,5 +1,6 @@
 const State = require("@s/state")
 const RunService = require("@s/services").RunService
+const Own = require("@s/core/identity").Own
 const Core = require("@s/features/journal_core")
 
 const Serializer = require("@s/utils/leopard-syn")
@@ -186,22 +187,24 @@ return function(main: Frame, box: ScrollingFrame, layout: UIListLayout, status_l
 		end
 	end
 
+	--they come from every task, also after functions of the game
+	const write_line, show_status = Own(write), Own(Status)
 	return {
 		Clear = Clear,
 		Copy = Copy,
-		Refresh = Refresh,
+		Refresh = Own(Refresh),
 		SetFilter = SetFilter,
 		Log = function(...: unknown)
-			write(task_kind(), format_values(...))
+			write_line(task_kind(), format_values(...))
 		end,
 		Warn = function(...: unknown)
-			write("Warn", format_values(...))
+			write_line("Warn", format_values(...))
 		end,
 		Error = function(...: unknown)
-			write("Error", format_values(...))
+			write_line("Error", format_values(...))
 		end,
-		Event = write,
-		Table = Table,
-		Status = Status,
+		Event = write_line,
+		Table = Own(Table),
+		Status = show_status,
 	}
 end

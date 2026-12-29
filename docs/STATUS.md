@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.29`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.30`.
 
 ## Ce este verificat
 
@@ -41,7 +41,7 @@ Cauze găsite și reparate în plus.5:
 
 De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Report For Help*.
 
-După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode, plus.25 *Stay In The Field* (după primul jurnal lung din joc), plus.27 presetul Red 21 cu jucării, furnici și RBC (cerut), plus.28 Red 21 nu consumă obiecte decât în Boost Mode (cerut), plus.29 șapte combouri roșii în Combo Maker, lob-urile, anomaliile, runele și Rune Shards (cerute).
+După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode, plus.25 *Stay In The Field* (după primul jurnal lung din joc), plus.27 presetul Red 21 cu jucării, furnici și RBC (cerut), plus.28 Red 21 nu consumă obiecte decât în Boost Mode (cerut), plus.29 șapte combouri roșii în Combo Maker, lob-urile, anomaliile, runele și Rune Shards (cerute), plus.30 eroarea din `runes` și cele găsite în jurnalul din 29 decembrie, ora 18.
 
 De încercat, în ordinea asta:
 
@@ -50,7 +50,8 @@ De încercat, în ordinea asta:
 0. *Hive > Combo Maker*: combourile cu *(new)*. Dacă unul construit nu devine activ, scriptul spune asta și nu îl mai oferă.
 0. *Config > Make Red 21 New Again*: ce jucării folosește într-o tură, dacă Memory Match se joacă singur, dacă RBC pornește o singură dată pe zi.
 0. *Farming > Stay In The Field*: 15 minute în câmp, apoi o tură. De comparat mierea pe 10 minute cu cele 1,6B din jurnalul din 29 decembrie. *Start A Trip Now* pornește tura imediat.
-0. Dacă apare iar `"runes" keeps failing`, rândul de sub el spune acum de ce.
+0. *Beesmas > Runes* și *Hive > Hive Combos*: rândurile trebuie să se completeze acum. Înainte rămâneau probabil la „loading” pe Delta.
+0. Rândul nou `Precise: all 3 targets …` din rezumatul de 10 minute: distanța și viteza spun de ce Precision e doar x2.
 0. *Home > Boost*: nivelul *Easy*, apoi *Start Boost* de două ori. De urmărit în consolă (filtrul *Boost*): golirea sacului, boosterul, „The field is ready”, ce folosește și raportul de la final. Abia apoi *Medium* și *Max*.
 0. *Combat > Stick Bug Challenge*: pornește *Join Stick Bug Challenge*, apoi vorbește tu cu Stick Bug prima dată. De urmărit: dacă ajunge în câmpul lui, dacă îl lovește des, și rândul „Defense Totem in … (…)”, care arată unde pune jocul totemul. Separat, *Start With Free Entry*: dacă urcă pe ciupercă.
 0. *Hive > Hive Combos*: lista de sugestii, *What They Give* și harta stupului. De comparat harta cu stupul din joc (rândul 1 e jos). *Build This Combo* consumă Slot Swappers.
@@ -152,7 +153,7 @@ De încercat, în ordinea asta:
 - Primul jurnal lung (29 decembrie, plus.24): 1,6B miere în 10 minute, Precision x1,2, câmpuri schimbate după câteva secunde. Cauza: questurile și drumurile pleacă imediat ce sunt gata, iar un quest mic se termină în secunde. Lumea `busy` (`world 60 1 busy 0`) reproduce asta: 4% din timp în Pepper Patch.
 - *Stay In The Field* (plus.25), 6 jocuri × 60 de minute, 0 față de 15 minute: timp în Pepper Patch 4% → 47%, plecări pe oră 6 → 2, questuri 39 → 20, mobi 60 → 37, jucării la fel. 20 de minute dau 51%, dar și mai puține questuri. Toate câmpurile dau la fel de mult polen în simulare, deci mierea de acolo nu arată câștigul.
 - Fazele sunt în `errands_core.luau`: *Home* → *Trip* → *Quests* → *Home*. Sarcinile care așteaptă au condiția `"Stay"` și trebuie să fie înaintea lui `guiding` în coadă; `tests/errands.luau` verifică asta.
-- Eroarea din `runes` nu e reparată: jurnalul nu spunea ce s-a stricat, iar din codul jocului nu reiese. De la plus.25 mesajul apare în consolă.
+- Eroarea din `runes` (găsită cu jurnalul pentru plus.29, reparată în plus.30): pe Delta, după o funcție a jocului, firul rămâne cu drepturile unui script de joc și nu mai poate scrie în `CoreGui` („lacking capability Plugin”). `src/core/identity.luau` pune drepturile la loc; `game_module.luau` îl folosește pentru fiecare modul de Beesmas, iar consola, notificările și rândurile din meniu se apără și singure.
 - Red 21, versiunea 2 (plus.27): pornește jucăriile fără preț (`CostAmount` lipsă sau 0, citit din joc), Memory Match, Ant Challenge doar cu permise gratis, un RBC pe zi, tură la 20 de minute. Regula „nu consumă obiecte” rămâne, cu o excepție: Glue Dispenser cere un Gumdrop la intrare. Când presetul primește setări noi, crește `VERSION` din `preset_config.luau`; jucătorul e anunțat, fișierul lui nu se schimbă singur.
 - În simulare, 4 jocuri × 60 de minute: 81–82% din timp în câmp cu toate jucăriile, față de circa 92% fără ele. O tură durează între 40 de secunde și 4 minute. Pozițiile jucăriilor sunt aproximative.
 - Boosterul de câmp nu mai grăbește o tură când *Farm Boosted Field* e oprit: își alege câmpul la noroc, deci rar nimerește Pepper Patch.
@@ -169,7 +170,8 @@ De încercat, în ordinea asta:
 
 ## Ce urmează
 
-1. Eroarea din `runes`: trebuie rândul de sub `keeps failing` sau *Copy Errors*. Apoi restul din *Copy Errors*.
-2. Restul din `src/utils/constants/unfinished.luau`: panoul web (cere un server), *Auto Delete Beequips* (șterge definitiv, deci abia după confirmare), *Stop Farming Degraded Loot* (codul clientului nu arată când scade prada).
-3. De confirmat în joc cumpărarea de Treats: scriptul merge la Treat Shop, dar nu se vede în cod ce verifică serverul.
-4. Anomalia Bamboo cere sărituri pe lăstari pentru tokenul de sus; acum scriptul doar îi crește. Valurile Bramble, care opresc jucătorul o clipă, nu sunt ocolite.
+1. Precision x1,8–2,6 în joc, deși circa 45% din ținte sunt atinse. În simulare iese la fel cu ținte la 40 de studs și viteza 24–34, dar nu cu 26 de studs. Alte ponderi pentru grupuri (4, 10) și o rază mai mare (3) nu au ajutat, iar *Stand In Mark* nu schimbă nimic. Trebuie rândul `Precise: all 3 targets …` din joc.
+2. *Tunnel Bear* nu a fost atins de pe Mountain Top; consola scrie acum unde s-a oprit.
+3. Restul din `src/utils/constants/unfinished.luau`: panoul web (cere un server), *Auto Delete Beequips* (șterge definitiv, deci abia după confirmare), *Stop Farming Degraded Loot* (codul clientului nu arată când scade prada).
+4. De confirmat în joc cumpărarea de Treats: scriptul merge la Treat Shop, dar nu se vede în cod ce verifică serverul.
+5. Anomalia Bamboo cere sărituri pe lăstari pentru tokenul de sus; acum scriptul doar îi crește. Valurile Bramble, care opresc jucătorul o clipă, nu sunt ocolite.

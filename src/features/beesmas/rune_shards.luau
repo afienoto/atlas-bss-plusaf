@@ -10,7 +10,7 @@ const NAME, KIND = "Rune Shards", "RuneShards"
 const START_SECONDS = 20
 
 const Gui = Services.ReplicatedStorage:FindFirstChild("Gui")
-const QuestionBox = GameModule(if Gui then Gui:FindFirstChild("QuestionBox") else nil)
+const _, QuestionBox = GameModule(if Gui then Gui:FindFirstChild("QuestionBox") else nil)
 
 const function Amount(): number
 	return Remotes.Cache().Eggs[KIND] or 0
