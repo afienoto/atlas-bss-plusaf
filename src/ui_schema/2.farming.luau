@@ -27,6 +27,26 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 			UI.Switch("Autofarm", "autofarm", false),
 		}, { Enabled = true }),
 
+		UI.Folder("Field Report", {
+			UI.Label("Pollen and honey per minute, without boosts:"),
+			UI.Label("", "field_report1"),
+			UI.Label("", "field_report2"),
+			UI.Label("", "field_report3"),
+			UI.Label("", "field_report4"),
+			UI.Label("", "field_report5"),
+			UI.Switch("Auto Best Field", "best_field", false, {
+				Tooltip = "Tries every field below for 5 minutes, then farms the one that earns most",
+			}),
+			UI.Dropdown("Fields To Compare", "best_fields", Field.AllFields, nil, {
+				Field = true,
+				Multiple = true,
+				Width = 250,
+				Indent = true,
+				ShowIf = { Id = "best_field" },
+			}),
+			UI.Button("Clear Field Report", "field_report_clear", { Confirm = "Forget what was measured?" }),
+		}, { Enabled = true }),
+
 		UI.Folder("Face Settings", {
 			UI.Switch("Face Balloons During Tidal Surge", "face_balloons", false),
 			UI.Switch("Face Golden Balloons During Tidal Surge", "face_gballoons", false),

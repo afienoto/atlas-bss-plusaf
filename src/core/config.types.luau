@@ -18,6 +18,8 @@ export type StateConfig = {
 	catalog_buy: boolean,
 	field: string,
 	autofarm: boolean,
+	best_field: boolean,
+	best_fields: { [string]: boolean? },
 	face_balloons: boolean,
 	face_gballoons: boolean,
 	face_bubbles: boolean,

@@ -35,6 +35,9 @@ end)
 Load("tabs/14.errors", function()
 	return require("@s/tasks/tabs/14.errors")
 end)
+Load("tabs/15.field_report", function()
+	return require("@s/tasks/tabs/15.field_report")
+end)
 
 -- main
 Load("main/2.menus", function()
