@@ -141,7 +141,12 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 	local cooldown = 300
 	const configs = if wealth_only then wealth_config else toy_configs
 
-	const quest_toys = if wealth_only then {} else get_quest_toys()
+	const quest_toys: { [string]: boolean? } = if wealth_only then {} else get_quest_toys()
+	const vials = data.Eggs.CloudVial or 0
+	if not wealth_only and StateConfig.vials_donate and not quest_toys["Wind Shrine"] and vials >= StateConfig.vials_min then
+		WindShrine.Request("CloudVial", vials)
+		quest_toys["Wind Shrine"] = StateConfig.toys_enabled or nil
+	end
 
 	for name, config_key in configs do
 		const chosen = Config.Values[config_key] and (wealth_only or StateConfig.toys_enabled)

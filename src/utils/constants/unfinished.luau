@@ -9,8 +9,6 @@ return {
 	baby_love_farm = true,
 	mondo_prep = true,
 	mondo_prep_time = true,
-	vials_donate = true,
-	vials_min = true,
 	windy_degrade = true,
 	-- Farming
 	-- Planters
@@ -38,22 +36,15 @@ return {
 	anonymous = true,
 	window_background = true,
 	-- Toys
-	boosters_dice_time = true,
-	boosters_required = true,
-	boosters_wanted = true,
 	bq_del = true,
 	bqs_buy_open = true,
 	bqs_del_open = true,
-	condenser = true,
-	condenser_nectars = true,
 	dapper = true,
 	dapper_slots = true,
 	gummy_beacon = true,
 	gummy_beacon_activate = true,
 	gummy_beacon_fields_bl = true,
-	stacker = true,
 	stacker_discard = true,
-	stacker_tickets = true,
 	winds_farm = true,
 	winds_fields_bl = true,
 	-- Webhook

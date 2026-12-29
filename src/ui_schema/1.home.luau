@@ -10,6 +10,12 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		UI.Button("Reset stats", "reset_stats"),
 	}, { Enabled = true }),
 
+	UI.Folder("Quick Start", {
+		UI.Label("Picks field and options for your hive and farms."),
+		UI.Button("Start Farming", "quick_start"),
+		UI.Button("Stop", "quick_stop"),
+	}, { Enabled = true }),
+
 	UI.Folder("Next Up", {
 		UI.Label("Reading the timers...", "next_ready"),
 		UI.Label("", "next_up1"),

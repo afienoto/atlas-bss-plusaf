@@ -36,6 +36,9 @@ export type Events = {
 	ClientRejectAmulet: (group: string, amulet: string) -> (),
 	--- Bond missing for the next level, and what the bond of a treat is multiplied with
 	GetBondToLevel: (x: number, y: number, item: string) -> (number?, number?),
+	--- "Tickets" or the file of a sticker, which is gone after it
+	StickerStackActivate: (what: unknown) -> (),
+	NectarCondenser: (nectar: string) -> (),
 	BadgeEvent: (action: "Collect", badge: string) -> (),
 
 	RoboBearQuestSelect: (option: number) -> (),

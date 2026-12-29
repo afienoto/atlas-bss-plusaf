@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.4`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.5`.
 
 ## Ce este verificat
 
@@ -20,7 +20,17 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**Nimic din plus.3 și plus.4 nu a fost rulat în joc.** Utilizatorul a spus că plus.2 „dă câteva erori”, fără textul lor. De cerut rezultatul de la *Copy Errors*.
+**Nimic din plus.3, plus.4 și plus.5 nu a fost rulat în joc.** Utilizatorul folosește **Delta, pe telefon**, și a spus că plus.4 nu pornește deloc.
+
+Cauze găsite și reparate în plus.5:
+
+- `const` apărea de circa 7000 de ori în `script.lua`. Luau 0.600, 0.650 și 0.700 refuză fișierul întreg, iar `loadstring` dă `nil` fără mesaj. Build-ul îl înlocuiește acum cu `local` (`.vscode/downgrade.luau`), iar CI compilează fișierul cu Luau 0.650. Ce versiune are Delta nu se știe.
+- `clonefunction`, `getconnections(...)[1].Function` și altele erau folosite la pornire fără verificare. `.vscode/prelude.luau` le înlocuiește, iar `src/remotes/handler.luau` ascultă direct evenimentul când nu se poate face hook.
+- O pornire blocată lăsa `_G.loading` setat și bloca orice încercare nouă. Acum expiră după 45 de secunde.
+- Pe telefon nu se vedea nicio eroare. `src/startup.luau` arată pașii și eroarea pe ecran.
+- Repo-ul e privat, deci loadstring-ul primește 404.
+
+De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Errors*.
 
 De încercat, în ordinea asta:
 
@@ -37,7 +47,8 @@ De încercat, în ordinea asta:
 11. *Use Royal Jelly* cu un quest de 1 bucată, apoi *Level Up Bees*.
 12. *Snowbear*, *Robo Party*, *Collect Festive Blessing* (doar de Beesmas).
 13. O amuletă nouă, cu *Auto Ant Amulet* pornit.
-14. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
+14. *Quick Start*, *Sticker Stacker* (consumă 25 de tickete), *Nectar Condenser*, zaruri.
+15. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
 
 ## Decizii
 
@@ -58,7 +69,7 @@ De încercat, în ordinea asta:
 ## Ce urmează
 
 1. Reparat ce apare în *Copy Errors* din joc.
-2. Restul din `src/utils/constants/unfinished.luau`: Gummy Beacon, Nectar Condenser, Sticker Stacker, Dapper Bear, câmpuri cu vânt, recompensele lunare la plantere, Baby Love la boși.
+2. Restul din `src/utils/constants/unfinished.luau`: Gummy Beacon, Dapper Bear, câmpuri cu vânt, ștergerea de stickere, recompensele lunare la plantere, Baby Love la boși.
 3. Cumpărat Treats pentru *Level Up Bees*: nu se vede în cod de unde cere serverul cumpărarea.
 4. Prioritatea între urși la questuri și ferestrele *Configure Amulet*.
 5. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.

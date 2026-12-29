@@ -27,6 +27,11 @@ const function FarmField(): string?
 	)
 end
 
+--- Stacks and seconds left of every boosted field
+const function Running(): { [string]: { Stacks: number, Left: number } }
+	return Core.Running(running_boosts(), workspace:GetServerTimeNow())
+end
+
 --- The best boosted field out of a list, or nil when none is boosted
 const function Strongest(fields: { string }): string?
 	return Core.Strongest(running_boosts(), workspace:GetServerTimeNow(), fields)
@@ -65,4 +70,5 @@ return {
 	DelayConvert = DelayConvert,
 	FarmField = FarmField,
 	Strongest = Strongest,
+	Running = Running,
 }

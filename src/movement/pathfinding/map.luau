@@ -26,8 +26,8 @@ do
 	end
 
 	for from, to, text in string.gmatch(Packed.Special, "(%d+)>(%d+)=([^;]*)") do
-		const label = text or ""
-		Connections[tonumber(from) :: number][tonumber(to) :: number] = label
+		const label: string = text or ""
+		Connections[tonumber(from) :: number][tonumber(to) :: number] = label :: any
 	end
 end
 

@@ -6,6 +6,8 @@ return {
 			"Missing executor functions are replaced instead of stopping the start",
 			"Shows on the screen what is loading, and the error with a Copy button when it can't start",
 			"The file is 40% smaller",
+			"Quick Start on Home: one button picks everything for your hive and farms",
+			"Dice for the field boost you want, Sticker Stack, Nectar Condenser, Cloud Vials for the Wind Shrine",
 		},
 	},
 	{

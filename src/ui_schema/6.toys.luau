@@ -91,6 +91,8 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			UI.Slider("Minimum Field Boost To Farm", "boosters_min", 1, 4, 1),
 			UI.Slider("Wanted Field Boost", "boosters_wanted", 1, 4, 1),
 			UI.Slider("Min Time Left To Roll Dice", "boosters_dice_time", 0, 120, 90),
+			UI.Slider("Keep Dice Of Each Kind", "boosters_dice_keep", 0, 100, 0),
+			UI.Label("Rolls the allowed dice, 12 in 15 minutes at most."),
 		}, { Enabled = true }),
 
 		UI.Folder("Wind Shrine", {
@@ -110,8 +112,17 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 	}),
 	UI.NavBar("Items", {
 		UI.Folder("Stickers", {
-			UI.Switch("Auto Sticker Stacker", "stacker", false),
-			UI.Switch("Use Tickets If No Sticker", "stacker_tickets", true),
+			UI.Switch("Auto Sticker Stacker", "stacker", false, {
+				Confirm = "Spend Tickets, and the stickers you chose, for the Sticker Stack boost?",
+				ConfirmOn = "Enable",
+			}),
+			UI.Switch(
+				"Use Tickets If No Sticker",
+				"stacker_tickets",
+				true,
+				{ Tooltip = "The boost costs 25 Tickets every time" }
+			),
+			UI.Slider("Keep Tickets", "stacker_keep_tickets", 0, 5000, 100),
 			UI.Button("Configure Stickers", "sticker_stacker_open"),
 
 			UI.Switch("Auto Discard Stickers", "stacker_discard", false, {
@@ -156,6 +167,9 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 		UI.Folder("Nectar Condenser", {
 			UI.Switch("Auto Nectar Condenser", "condenser", false),
 			UI.Dropdown("Nectars", "condenser_nectars", Nectars, nil, { Multiple = true }),
+			UI.Slider("Only From (hours)", "condenser_hours", 12, 24, 23, {
+				Tooltip = "A vial takes 12 hours. Near 24 hours more nectar would be wasted anyway",
+			}),
 		}, { Right = true, Enabled_D = true }),
 
 		--todo auto blender

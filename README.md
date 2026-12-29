@@ -11,12 +11,16 @@ It adds the open community pull requests, support for the Beesmas 2026 update, f
 loadstring(game:HttpGet("https://raw.githubusercontent.com/afienoto/atlas-bss-plusaf/main/script.lua"))()
 ```
 
-This only works while the repository is public. Otherwise run the contents of [script.lua](script.lua).
+This only works while the repository is public. Otherwise put [script.lua](script.lua) in the workspace folder of your executor and run `loadstring(readfile("script.lua"))()`.
+
+While it starts, a small box on the screen says what it is doing. If it can't start, the box shows why and has a *Copy* button.
 
 ## What is new compared with Atlas 1.3
 
 - **Beesmas tab**: Rune timers and notifications, automatic Rune activation, anomaly farming, Hive Combo planner, gift boxes, Bee Bear's Catalog with amounts to keep.
 - **Blooms**: Bloom Shaker in Auto Materials.
+- **Starts on mobile executors**: the built script avoids syntax that older Luau versions refuse, and missing executor functions are replaced (`.vscode/prelude.luau`).
+- **Quick Start** on Home: one button picks field and options for your hive and farms.
 - **Errors**: a part that breaks is paused and the rest goes on. *Settings > Copy Errors* copies what went wrong, *Run Self Check* names what the executor or the game is missing.
 - **Phone**: the button to open the window is on by default, *Window Scale* and *Phone Mode*.
 - **Hive tab**: colors, levels, gifted bees and combos, what to improve first, and one button that sets farming up for a red, blue or white hive. Another one puts your settings back.
@@ -25,6 +29,7 @@ This only works while the repository is public. Otherwise run the contents of [s
 - **Planters**: time left from the measured growth, hours of every nectar, the next planter, a notification when one is ready.
 - **Paths**: a blocked route is planned again from where the character is.
 - **Bosses**: King Beetle, Tunnel Bear, Coconut Crab, Stump Snail, Windy Bee, and Guiding Star fields.
+- **Dice, Sticker Stack, Nectar Condenser**: rolls allowed dice until a field has the boost you want (12 in 15 minutes at most), keeps the Sticker Stack boost up, turns nectar into vials before it is wasted.
 - **Ant Challenge, Snowbear, Robo Party**: starts them and fights, off by default.
 - **Amulets**: a new Ant, King Beetle, Shell or Cog Amulet is only equipped when it is clearly better. When it is better in some lines and worse in others you are asked.
 - **Badges, Auto Rejoin, Webhook**: claims and farms badges, joins again after a lost connection (not after a kick or ban), sends planters, items and disconnects.

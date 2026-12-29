@@ -94,4 +94,32 @@ do
 	assert(choose({ mob("Rose", 5), mob("Clover", 60) }, "Rose") == "Rose")
 	assert(choose({ mob("Clover", 200), mob("Clover", 200), mob("Clover", 210), mob("Rose", 300) }, nil) == "Clover")
 end
+
+-- Dice
+do
+	local core = load("dice_core")
+	local function allowed(field)
+		return field ~= "Dandelion Field"
+	end
+	local options = { Wanted = 2, Time = 90, Keep = 1, Required = false }
+	local eggs = { FieldDice = 5, SmoothDice = 1, LoadedDice = 9 }
+	local dice = { ["Field Dice"] = true, ["Smooth Dice"] = true }
+	assert(
+		core.Choose({}, allowed, dice, eggs, options) == "FieldDice",
+		"only allowed dice, and one Smooth Dice is kept"
+	)
+	assert(core.Choose({ Rose = { Stacks = 2, Left = 400 } }, allowed, dice, eggs, options) == nil)
+	assert(
+		core.Choose({ Rose = { Stacks = 2, Left = 30 } }, allowed, dice, eggs, options) == "FieldDice",
+		"almost over"
+	)
+	local wrong = { ["Dandelion Field"] = { Stacks = 4, Left = 400 } }
+	assert(core.Choose(wrong, allowed, dice, eggs, options) == "FieldDice", "a boost in a blocked field is no use")
+	options.Required = true
+	assert(core.Choose({}, allowed, dice, eggs, options) == nil and core.Choose(wrong, allowed, dice, eggs, options))
+	assert(core.Choose(wrong, allowed, {}, eggs, options) == nil)
+
+	local may = core.Limit(3)
+	assert(may(0) and may(1) and may(2) and not may(3) and not may(900) and may(901) and not may(901))
+end
 print("Leftover tests passed")
