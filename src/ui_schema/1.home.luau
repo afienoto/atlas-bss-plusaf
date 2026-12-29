@@ -56,6 +56,15 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		UI.Label("", "home_balloon"),
 	}, { Right = true, Enabled = true }),
 
+	UI.Folder("Farming Check", {
+		UI.Label("Measures while you farm...", "check_line1"),
+		UI.Label("", "check_line2"),
+		UI.Label("", "check_line3"),
+		UI.Button("What Can Be Better", "check_read"),
+		UI.Button("Copy Farming Check", "check_copy"),
+		UI.Button("Measure Again", "check_reset"),
+	}, { Right = true, Enabled = true }),
+
 	UI.Folder("Next Up", {
 		UI.Label("Reading the timers...", "next_ready"),
 		UI.Label("", "next_up1"),

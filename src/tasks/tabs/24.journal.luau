@@ -9,6 +9,7 @@ const Core = require("@s/features/journal_core")
 const Format = require("@s/utils/format")
 const Errors = require("@s/core/errors")
 const Items = require("@s/listeners/state").Items
+const Check = require("@s/features/farm_check")
 const Player = require("@s/services").LocalPlayer
 
 const LOOK_SECONDS = 0.5
@@ -42,6 +43,8 @@ local seconds: Core.Shares = { Farm = 0, Convert = 0, Way = 0 }
 --- Precise targets of the last minutes, true for the ones that were stepped on
 local targets: { [any]: boolean } = {}
 local precision_sum, precision_seconds = 0, 0
+--- Targets that are there now, true when they were stepped on
+const live: { [any]: boolean } = {}
 
 const function look_at_buffs()
 	const _, stacks = Remotes.GetBuffInfo("Precision")
@@ -57,6 +60,7 @@ const function look_at_buffs()
 		star_most = score or 0
 		write("Farm", "Scorching Star started")
 	elseif star == "down" then
+		Check.Star(star_most)
 		write(
 			"Farm",
 			`Scorching Star ended at {star_most} of {STAR_STACKS}, x{string.format(
@@ -96,6 +100,7 @@ const function look(passed: number)
 
 	const is_dead = State.Humanoid.Health <= 0
 	if is_dead and not dead then
+		Check.Died()
 		write("Fight", if State.FieldName then `Died in {State.FieldName}` else "Died")
 	end
 	dead = is_dead
@@ -110,12 +115,14 @@ const function look(passed: number)
 		const took = now - convert_since
 		convert_since = nil
 		if gained > 0 and took >= 1 then
+			Check.Trip()
 			write("Farm", `Converted {FormatNum(gained)} honey in {math.floor(took + 0.5)}s`)
 		end
 	end
 
 	look_at_buffs()
 	if not farming then
+		Check.Skip()
 		return
 	end
 
@@ -127,13 +134,18 @@ const function look(passed: number)
 		end
 	end
 
-	if busy then
-		seconds.Convert += passed
-	elseif State.FieldName and Field.Find(State.Root.Position) == State.FieldName then
+	const where = if busy
+		then "Convert"
+		elseif State.FieldName and Field.Find(State.Root.Position) == State.FieldName then "Farm"
+		else "Way"
+	if where == "Farm" then
 		seconds.Farm += passed
+	elseif where == "Convert" then
+		seconds.Convert += passed
 	else
 		seconds.Way += passed
 	end
+	Check.Add(passed, where)
 
 	const _, stacks = Remotes.GetBuffInfo("Precision")
 	precision_sum += (stacks or 0) * passed
@@ -141,6 +153,13 @@ const function look(passed: number)
 	for id, data in Items.Precise do
 		if data.Field == State.FieldName then
 			targets[id] = targets[id] or data.Touched == true
+			live[id] = targets[id]
+		end
+	end
+	for id, hit in live do
+		if not Items.Precise[id] then
+			live[id] = nil
+			Check.Target(hit)
 		end
 	end
 

@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "v1.3.0-plus.19",
+		Changes = {
+			"New on Home: Farming Check. It measures your farming and tells what costs the most and which option helps, the worst first",
+			"It shows honey per hour, time in the field, FPS, bags, Precision, targets, stars, Flame Heat and deaths. Copy Farming Check copies all of it",
+			"It only gives advice, it never changes an option",
+			"Reaches targets faster when the game runs at a few frames a second",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.18",
 		Changes = {
 			"Options from Atlas that did nothing work now:",

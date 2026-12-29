@@ -9,6 +9,7 @@ const RunService = Services.RunService
 const Player = Services.LocalPlayer
 const WaitWhile = Services.WaitWhile
 
+const Stride = require("@s/movement/stride")
 const Remotes = require("@s/remotes")
 const Shops = require("@s/movement/shops")
 
@@ -194,6 +195,7 @@ const function FarmParticle<K, V>(
 	local last, walking = root.Position, nil
 	local stuck, stuck_frames = 0, 0
 	local reached_at: number?
+	local frame = 1 / 60
 
 	while true do
 		if Context.Cancelled or Context.Cancelled2 or bucket and id and not bucket[id] then
@@ -254,8 +256,9 @@ const function FarmParticle<K, V>(
 		Context.Arriving = remove and distance < ARRIVING_RANGE_SQ or nil
 
 		walking = true
-		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
+		humanoid:Move(Vector3.new(dx, 0, dz).Unit * Stride(distance, humanoid.WalkSpeed, frame), false)
 		const dt = RunService.PreRender:Wait()
+		frame = dt
 
 		if os.clock() - start > 0.2 and (root.Position - last).Magnitude < 0.1 then
 			stuck += dt

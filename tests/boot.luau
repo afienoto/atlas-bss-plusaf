@@ -791,6 +791,14 @@ elseif MODE == "background" then
 			end
 		end
 	end
+	-- the journal has to pass on what it sees
+	local farm_check = import("@s/features/farm_check")
+	run("farming check", function()
+		assert(farm_check.Wait() < 300, "the Farming Check measured nothing")
+		assert(#farm_check.Text() > 50)
+		farm_check.Reset()
+		assert(farm_check.Wait() == 300, "Measure Again did not start again")
+	end, 10)
 elseif MODE == "bosses" then
 	local function monster(name, x, z)
 		local model, root = make(name), make(name .. " root")

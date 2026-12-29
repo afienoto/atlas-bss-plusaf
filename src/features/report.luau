@@ -6,6 +6,7 @@ const Errors = require("@s/core/errors")
 const SelfCheck = require("@s/checks/self_check")
 const Snapshot = require("@s/features/session_stats")
 const Hive = require("@s/features/hive")
+const FarmCheck = require("@s/features/farm_check")
 const Items = require("@s/listeners/state").Items
 
 const PATH = "atlas/_report.txt"
@@ -34,6 +35,7 @@ end
 
 const function Text(): string
 	const ok, summary = pcall(Hive.Read)
+	const check_ok, check = pcall(FarmCheck.Text)
 	const now = `{State.StatusText or "nothing"}, field {tostring(State.FieldName)}, {State.Bees or 0} bees`
 	return Errors.Clean(table.concat({
 		Errors.Text(),
@@ -41,6 +43,8 @@ const function Text(): string
 		`{now}, {if ok then summary.Color else "unknown"} hive`,
 		`uptime {Snapshot.Uptime or "?"}, {Snapshot.Rate or "?"} honey per hour`,
 		`Precise targets stay {Items.PreciseSeconds or "?"} s, {math.floor(Items.PreciseConfirm.Sure() * 100)}% confirmed at the first try`,
+		"\n== Farming Check",
+		if check_ok then check else "could not be read",
 		"\n== Missing",
 		missing(),
 		"\n== Changed options",

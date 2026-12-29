@@ -1,0 +1,253 @@
+--!strict
+-- Reads what was measured while farming and says what costs the most, with no Roblox access. Every advice is
+-- about an option or a bee the player can change. It never changes anything itself.
+
+export type FarmMeasure = {
+	Farm: number,
+	Convert: number,
+	Way: number,
+	--- Seconds of every task that is not farming, by its name
+	Errands: { [string]: number },
+	--- Bags that were converted at the hive
+	Trips: number,
+	--- Seconds in the field with a bag that takes no more
+	Full: number,
+	Frames: number,
+	PrecisionSum: number,
+	Targets: number,
+	Hit: number,
+	Stars: number,
+	StarSum: number,
+	--- Seconds with Flame Heat
+	Heat: number,
+	Deaths: number,
+	Honey: number,
+}
+
+export type FarmSetup = {
+	Color: string,
+	Field: string,
+	Precise: boolean,
+	PreciseBees: number,
+	Flames: boolean,
+	XFlame: boolean,
+	Scorching: boolean,
+	RedBoostFirst: boolean,
+	Cannon: boolean,
+	--- The Red Cannon lands in this field
+	CannonField: boolean,
+	Micro: boolean,
+	Micros: number,
+	AvoidMobs: boolean,
+	AfterBoost: boolean,
+}
+
+export type FarmAdvice = { Text: string, Share: number }
+
+const LEAST_SECONDS = 300
+const SLOW_FPS = 20
+const BUSY_SHARE, FULL_SHARE, ERRAND_SHARE = 0.2, 0.08, 0.25
+const LEAST_TARGETS = 15
+const GOOD_PRECISION, GOOD_HITS = 8, 0.6
+const RED_LEAST, RED_MOST = 9, 12
+const LEAST_HEAT = 0.4
+--- A star lasts 45 seconds and needs 60 to come back, so about 5 fit in ten minutes
+const FEW_STARS = 2
+const WEAK_STAR = 120
+
+const NAMES: { [string]: string } = {
+	toys = "toys and boosters",
+	planters = "planters",
+	mobs = "mobs",
+	bosses = "bosses",
+	vicious = "Vicious Bee",
+	windy = "Windy Bee",
+	mondo = "Mondo Chick",
+	claim_quests = "claiming quests",
+	quest_items = "quest items",
+	crafting = "crafting",
+	sprouts = "sprouts",
+	puffshrooms = "puffshrooms",
+	ants = "the Ant Challenge",
+	stick_bug = "Stick Bug",
+	rbc = "the Robo Bear Challenge",
+}
+
+const function New(): FarmMeasure
+	return {
+		Farm = 0,
+		Convert = 0,
+		Way = 0,
+		Errands = {},
+		Trips = 0,
+		Full = 0,
+		Frames = 0,
+		PrecisionSum = 0,
+		Targets = 0,
+		Hit = 0,
+		Stars = 0,
+		StarSum = 0,
+		Heat = 0,
+		Deaths = 0,
+		Honey = 0,
+	}
+end
+
+const function errand_seconds(m: FarmMeasure): number
+	local sum = 0
+	for _, seconds in m.Errands do
+		sum += seconds
+	end
+	return sum
+end
+
+const function Total(m: FarmMeasure): number
+	return m.Farm + m.Convert + m.Way + errand_seconds(m)
+end
+
+const function percent(value: number): string
+	return `{math.floor(value * 100 + 0.5)}%`
+end
+
+--- What costs the most, the worst first. Nil until enough was measured.
+const function Advice(m: FarmMeasure, setup: FarmSetup): { FarmAdvice }?
+	const total = Total(m)
+	if total < LEAST_SECONDS then
+		return nil
+	end
+	const advice: { FarmAdvice } = {}
+	const function add(share: number, text: string)
+		table.insert(advice, { Share = share, Text = text })
+	end
+	const farm = math.max(m.Farm, 1)
+
+	const fps = m.Frames / total
+	if m.Frames > 0 and fps < SLOW_FPS then
+		add(
+			0.3 * (1 - fps / SLOW_FPS) + 0.1,
+			`Your device runs at {math.floor(fps + 0.5)} FPS, targets are missed because of that. Lower the graphics of Roblox, or choose something under Settings > Anti Lag yourself`
+		)
+	end
+
+	const trips = math.max(m.Trips, 1)
+	const busy = (m.Convert + m.Way) / total
+	if busy >= BUSY_SHARE and m.Trips > 0 then
+		const each = math.floor((m.Convert + m.Way) / trips + 0.5)
+		local text = `{percent(busy)} of the time goes to converting, {each} seconds for every bag`
+		if not setup.Micro and setup.Micros > 0 then
+			text ..= `. You have {setup.Micros} Micro-Converters: turn on Instant Convert with Micro Converter`
+		elseif not setup.Cannon and setup.CannonField then
+			text ..= `. Use Red Cannon makes the way to {setup.Field} shorter`
+		else
+			text ..= ". A bigger bag or Micro-Converters help"
+		end
+		add(busy, text)
+	end
+
+	const full = m.Full / farm
+	if full >= FULL_SHARE then
+		add(
+			full,
+			`The bag was full for {percent(full)} of the farming`
+				.. (
+					if setup.AfterBoost
+						then ". Convert After Field Boost makes it wait, turn it off if you rarely boost"
+						else ". Convert Honey At can be lower"
+				)
+		)
+	end
+
+	if setup.Precise and m.Targets >= LEAST_TARGETS then
+		const average, hits = m.PrecisionSum / farm, m.Hit / m.Targets
+		if average < GOOD_PRECISION then
+			local text = string.format("Precision was x%.1f on average", average)
+			if hits < GOOD_HITS then
+				text ..= `, only {percent(hits)} of the targets were hit. More speed (Haste, Oil) or a faster connection helps`
+			elseif setup.PreciseBees < RED_LEAST then
+				text ..= `. You have {setup.PreciseBees} Precise Bees, red hives use {RED_LEAST} to {RED_MOST}`
+			else
+				text ..= ", although the targets were hit. It grows while you stay in the field"
+			end
+			add(0.2 * (1 - average / 10), text)
+		end
+	elseif not setup.Precise and setup.PreciseBees >= 2 then
+		add(0.2, `Farm Precise is off, but you have {setup.PreciseBees} Precise Bees`)
+	end
+
+	if setup.Color == "Red" then
+		const heat = m.Heat / farm
+		if heat < LEAST_HEAT and not setup.Flames then
+			add(0.2 * (1 - heat), `Flame Heat was on for {percent(heat)} of the farming. Farm Fires is off`)
+		end
+		if setup.Scorching then
+			const per_ten = m.Stars / total * 600
+			if per_ten < FEW_STARS then
+				add(
+					0.15 * (1 - per_ten / 5),
+					`{m.Stars} Scorching Stars in {math.floor(total / 60)} minutes. 30 Boost tokens start one`
+						.. (
+							if setup.RedBoostFirst
+								then ", so more bees with Red Boost help"
+								else ": put Red Boost in Priority Tokens"
+						)
+				)
+			elseif m.Stars > 0 and m.StarSum / m.Stars < WEAK_STAR and not (setup.Flames and setup.XFlame) then
+				add(
+					0.12,
+					`Scorching Stars ended at {math.floor(m.StarSum / m.Stars)} of 250. They grow near flames: turn on Farm Fires and Auto Line Up X-Flame`
+				)
+			end
+		end
+	end
+
+	const errands = errand_seconds(m)
+	if errands / total >= ERRAND_SHARE then
+		const list: { { Name: string, Seconds: number } } = {}
+		for name, seconds in m.Errands do
+			table.insert(list, { Name = NAMES[name] or name, Seconds = seconds })
+		end
+		table.sort(list, function(a: { Name: string, Seconds: number }, b: { Name: string, Seconds: number }): boolean
+			return if a.Seconds ~= b.Seconds then a.Seconds > b.Seconds else a.Name < b.Name
+		end)
+		const parts = {}
+		for i = 1, math.min(#list, 2) do
+			parts[i] = `{list[i].Name} {percent(list[i].Seconds / total)}`
+		end
+		add(errands / total, `{percent(errands / total)} of the time went to other things: {table.concat(parts, ", ")}`)
+	end
+
+	if m.Deaths >= 2 then
+		add(
+			math.min(m.Deaths * 20 / total, 0.5),
+			`Died {m.Deaths} times` .. (if setup.AvoidMobs then "" else ". Auto Avoid Mobs is off")
+		)
+	end
+
+	table.sort(advice, function(a: FarmAdvice, b: FarmAdvice): boolean
+		return if a.Share ~= b.Share then a.Share > b.Share else a.Text < b.Text
+	end)
+	return advice
+end
+
+--- Short lines with every number
+const function Numbers(m: FarmMeasure, format: (number) -> string): { string }
+	const total = math.max(Total(m), 1)
+	const farm = math.max(m.Farm, 1)
+	const lines = {
+		`{math.floor(total / 60)} minutes, {format(m.Honey / total * 3600)} honey per hour`,
+		`{percent(m.Farm / total)} field, {percent(m.Convert / total)} converting, {percent(m.Way / total)} way, {percent(
+			errand_seconds(m) / total
+		)} other`,
+		`{math.floor(m.Frames / total + 0.5)} FPS, {m.Trips} bags at the hive, bag full {percent(m.Full / farm)}`,
+		string.format("Precision x%.1f, %d of %d targets hit", m.PrecisionSum / farm, m.Hit, m.Targets),
+		`{m.Stars} stars, {if m.Stars > 0 then math.floor(m.StarSum / m.Stars) else 0} of 250 on average, Flame Heat {percent(
+			m.Heat / farm
+		)}`,
+	}
+	if m.Deaths > 0 then
+		table.insert(lines, `{m.Deaths} deaths`)
+	end
+	return lines
+end
+
+return { New = New, Total = Total, Advice = Advice, Numbers = Numbers, LeastSeconds = LEAST_SECONDS }

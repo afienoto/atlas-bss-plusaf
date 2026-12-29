@@ -4,10 +4,11 @@ const Config = require("@s/core/config")
 const State = require("@s/state")
 const TabOpen = require("@s/library/tab_open")
 const Hive = require("@s/features/hive")
+const FarmCheck = require("@s/features/farm_check")
 const Combos = require("@s/features/beesmas/combos")
 const Describe = require("@s/features/beesmas/combos_core").Describe
 
-const HIVE_SECONDS = 30
+const HIVE_SECONDS, CHECK_SECONDS = 30, 5
 
 const function set_label(id: string, text: string)
 	const update = Config.GetUpdateEvent(id)
@@ -29,12 +30,34 @@ const function read_hive()
 	set_label("home_combo", if plan then `Best combo: {Describe(plan)}` else "")
 end
 
+const function show_check()
+	const ok, numbers, advice = pcall(FarmCheck.Read)
+	if not ok then
+		return
+	end
+	set_label("check_line1", numbers[1] or "")
+	set_label("check_line2", numbers[2] or "")
+	const wait = FarmCheck.Wait()
+	set_label(
+		"check_line3",
+		if not advice
+			then `Advice in {math.ceil(wait / 60)} minutes of farming`
+			elseif #advice == 0 then "Nothing stands out, it goes well"
+			else `{#advice} things can be better`
+	)
+end
+
 Tasks.Add("home_lines", function()
 	local next_hive = 0
+	local next_check = 0
 	while true do
 		if TabOpen("Home") then
 			const running = Config.State.autofarm
 			set_label("home_status", if running then `Now: {State.StatusText or "starting"}` else "Stopped")
+			if os.clock() >= next_check then
+				next_check = os.clock() + CHECK_SECONDS
+				show_check()
+			end
 			if os.clock() >= next_hive then
 				next_hive = os.clock() + HIVE_SECONDS
 				read_hive()
