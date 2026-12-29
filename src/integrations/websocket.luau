@@ -17,6 +17,7 @@ const Player = Services.LocalPlayer
 const HttpService = Services.HttpService
 
 local closing: boolean?
+local connect: () -> ()
 local socket: typeof(WebSocket.connect(nil :: any))?
 
 const function Follow()
@@ -38,12 +39,15 @@ const function Follow()
 	socket:Send(msg)
 end
 
-const function connect()
+const RETRY_SECONDS = { 15, 30, 60, 120, 300 }
+
+--- Returns whether to stop trying
+const function try_connect(): boolean
 	const start = os.clock()
 	const s, r = pcall(WebSocket.connect, GetUrl(tostring(Player.UserId), "websocket"))
 
 	if not State.Active then
-		return false
+		return true
 	end
 
 	const console = assert(State.Console)
@@ -52,9 +56,6 @@ const function connect()
 		socket = r
 	else
 		console.Error("Failed to connect to websocket:", r)
-		task.wait(15)
-
-		connect()
 		return false
 	end
 
@@ -161,6 +162,15 @@ const function connect()
 
 	Follow()
 	return true
+end
+
+--the server can be down for hours, so wait longer after every failure
+connect = function()
+	local failures = 0
+	while State.Active and not try_connect() do
+		failures += 1
+		task.wait(RETRY_SECONDS[math.min(failures, #RETRY_SECONDS)])
+	end
 end
 
 const function Close()

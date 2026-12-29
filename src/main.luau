@@ -19,6 +19,8 @@ if _G.loading then return end
 _G.loading = true
 
 if not require("@s/checks/executor_support")() then
+	--let another try run in the same session
+	_G.loading = nil
 	return
 end
 

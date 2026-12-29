@@ -1,9 +1,9 @@
 -- Which walking edges pass through a gate, and which toy an edge needs. No game access.
 
 type Points = { Vector3 }
-type Links = { [number]: { [number]: string? }? }
+type Links = { read [number]: { [number]: string? } }
 
-export type Edge = { From: number, To: number }
+export type DoorEdge = { From: number, To: number }
 
 const MARGIN = 1
 
@@ -42,7 +42,7 @@ const function CrossesBox(from: Vector3, to: Vector3, size: Vector3): boolean
 end
 
 --- Edges that are not flights and go through the door
-const function DoorEdges(points: Points, connections: Links, flights: Links, frame: CFrame, size: Vector3): { Edge }
+const function DoorEdges(points: Points, connections: Links, flights: Links, frame: CFrame, size: Vector3): { DoorEdge }
 	const edges = {}
 	const placed: { [number]: Vector3 } = {}
 

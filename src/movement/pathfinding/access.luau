@@ -8,7 +8,7 @@ const CannonLinks = require("@s/movement/pathfinding/mesh_data/cannonlinks") :: 
 
 const REFRESH_SECONDS = 10
 
-const door_edges: { [Instance]: { Core.Edge }? } = {}
+const door_edges: { [Instance]: { Core.DoorEdge }? } = {}
 local edges: { [number]: { [number]: boolean? } } = {}
 local next_refresh = 0
 
