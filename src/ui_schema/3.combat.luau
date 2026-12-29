@@ -132,7 +132,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 			"Honey",
 			"Movespeed",
 		}, nil, { Multiple = true }),
-		UI.Label("A lost passive is always up to you."),
+		UI.Label("A lost passive is up to you, unless the new one is a higher tier."),
 	}),
 
 	UI.Folder("Mondo Chick", {

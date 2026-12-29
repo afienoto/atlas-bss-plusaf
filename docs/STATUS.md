@@ -77,7 +77,7 @@ De încercat, în ordinea asta:
 - Rămân ascunse, pentru că datele lor sunt doar pe server: câmpurile cu vânt, recompensele lunare la plantere, *Stop Farming Degraded Loot*.
 - *Auto Delete Beequips* nu se face: beequip-urile au calitate și ceruri diferite, iar ștergerea e definitivă.
 - *Wait For Baby Love* a fost scos: tokenul e luat deja în lupta din câmp (e în lista de tokenuri cu efect), iar până la peșteri efectul de 30 s expiră.
-- Ferestrele *Configure Amulet* au fost înlocuite de o singură listă, *Amulets > If Mixed, Decide By*. Un pasiv pierdut rămâne mereu la alegerea jucătorului.
+- Ferestrele *Configure Amulet* au fost înlocuite de o singură listă, *Amulets > If Mixed, Decide By*. Un pasiv pierdut rămâne la alegerea jucătorului, în afară de cazul în care noua amuletă e de rang mai mare.
 
 ## Ce urmează
 

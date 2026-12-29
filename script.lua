@@ -13515,7 +13515,7 @@ ab.Dropdown("If Mixed, Decide By", "amulet_prefer", {
 "Honey",
 "Movespeed",
 }, nil, { Multiple = true }),
-ab.Label"A lost passive is always up to you.",
+ab.Label"A lost passive is up to you, unless the new one is a higher tier.",
 }),
 ab.Folder("Mondo Chick", {
 ab.Switch("Auto Kill Mondo Chick", "mondo", false),
