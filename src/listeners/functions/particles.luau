@@ -30,6 +30,9 @@ const Coconuts = Items.Coconut
 
 const Precise = Items.Precise
 const PreciseGroup = Items.PreciseGroup
+const PreciseGap = require("@s/features/red_core").Gap
+local last_group: number?
+local last_group_at = 0
 
 const Fields = Items.Field
 const server_time = workspace.ServerTime
@@ -258,6 +261,7 @@ const function on_event(name: string, t: unknown): ...unknown
 					or StateConfig.precise_mark
 					or StateConfig.convert_precise_stand
 					or StateConfig.xflame
+					or StateConfig.rbc_precise
 				)
 			then
 				local pos = data.Pos
@@ -265,6 +269,11 @@ const function on_event(name: string, t: unknown): ...unknown
 
 				if field then
 					local id = data.ID
+					if data.FEID ~= last_group then
+						last_group = data.FEID
+						Items.PreciseGap = PreciseGap(Items.PreciseGap, clock() - last_group_at)
+						last_group_at = clock()
+					end
 					PreciseGroup[id] = data.FEID
 
 					Precise[id] = {

@@ -147,6 +147,8 @@ export type ParticlesState = {
 
 	Precise: { [number]: TargetData? },
 	PreciseGroup: { [number]: number? },
+	--- Usual seconds between two groups of targets
+	PreciseGap: number?,
 	PreciseCollected: { [number | Instance | Vector3]: boolean? },
 
 	Guiding: { [Instance]: GuidingStarData? },

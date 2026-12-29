@@ -11,6 +11,7 @@ const Bucket = Items.Precise
 
 const CheckRange = require("@s/tasks/farm/check_range")
 const Hit = require("@s/utils/hit")
+const Red = require("@s/features/red")
 
 const Services = require("@s/services")
 const CoreStats = Services.LocalPlayer.CoreStats
@@ -33,11 +34,10 @@ Manager.Add("preciseavoid", function(context)
 	const convert = StateConfig.convert_precise_stand
 		and Pollen.Value / Capacity.Value * 100 >= StateConfig.convert_precise_stand_at
 
-	if not StateConfig.precise and not convert then
+	const wanted = Red.WantsPrecise()
+	if not wanted and not convert then
 		return true
 	end
-
-	const started, combo = GetBuffInfo("Precision")
 
 	-- Collect all 3 targets during scorching
 	local scorching_collect_all = if StateConfig.scorching then GetBuffInfo("Scorching Star Aura") else nil
@@ -54,12 +54,16 @@ Manager.Add("preciseavoid", function(context)
 		end
 	end
 
-	-- Collect mark if not scorching and combo 10 and <30s since precision started
-	const collectmark = started
-		and not scorching_collect_all
-		and StateConfig.precise_mark
-		and combo == 10
-		and workspace:GetServerTimeNow() - started < 30
+	-- A mark needs targets left out, so only while Precision can wait for the next ones
+	const collectmark = not scorching_collect_all and StateConfig.precise_mark and Red.CanSpareForMark()
+
+	if not collectmark then
+		const id, pos = Red.NextTarget(context, field)
+		if id and pos then
+			context.Precise = { ID = id, Action = "Collect", Pos = pos }
+		end
+		return true
+	end
 
 	const speed = State.Humanoid.WalkSpeed
 	const start_pos = State.Root.Position
@@ -72,32 +76,29 @@ Manager.Add("preciseavoid", function(context)
 			continue
 		end
 
-		local action = "Collect"
-		if collectmark then
-			action = nil
-			local group_amount = 0
-			const group = Group[i]
+		local action
+		local group_amount = 0
+		const group = Group[i]
 
-			for instance2, group2 in Group do
-				if group == group2 then
-					group_amount += 1
-					const target = Bucket[instance2]
+		for instance2, group2 in Group do
+			if group == group2 then
+				group_amount += 1
+				const target = Bucket[instance2]
 
-					if target and not target.Mark and target.Touched then
-						action = "Collect"
-					end
+				if target and not target.Mark and target.Touched then
+					action = "Collect"
 				end
 			end
+		end
 
-			if not action then
-				if group_amount == 3 and instance.Mark then
-					action = "Purple"
-				else
-					const avoid = context.Avoid or {}
-					context.Avoid = avoid
+		if not action then
+			if group_amount == 3 and instance.Mark then
+				action = "Purple"
+			else
+				const avoid = context.Avoid or {}
+				context.Avoid = avoid
 
-					avoid[instance.Position] = 8
-				end
+				avoid[instance.Position] = 8
 			end
 		end
 

@@ -41,7 +41,6 @@ return {
 	convert_festive_gift = true,
 	guiding = true,
 	guidingfieldsbl = true,
-	precise_mark_stand = true,
 	-- Planters
 	planters_rewards_caustic = true,
 	planters_rewards_caustic_p = true,
@@ -66,8 +65,6 @@ return {
 	rbc_beepriority_open = true,
 	rbc_materials = true,
 	rbc_materials_open = true,
-	rbc_precise = true,
-	rbc_precise_min = true,
 	rbc_stacker = true,
 	rbc_stacker_rbc = true,
 	rbc_stacker_round = true,

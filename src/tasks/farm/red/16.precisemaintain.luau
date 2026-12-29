@@ -1,14 +1,13 @@
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
-const GetBuffInfo = require("@s/remotes").GetBuffInfo
+const Red = require("@s/features/red")
 
 Manager.Add("precisemaintain", function(context)
 	if not context.Precise then
 		return true
 	end
 
-	const started, combo = GetBuffInfo("Precision")
-	if started and combo and combo >= 10 and workspace:GetServerTimeNow() - started <= 40 then
+	if not Red.NeedsPrecision() then
 		return true
 	end
 
