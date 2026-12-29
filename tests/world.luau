@@ -6,8 +6,16 @@
 -- or fall over each other, not how much honey there is.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
+local process = require("@lune/process")
+local task = require("@lune/task")
 
-local TICK = 1 / 20
+-- other phones and hives: WORLD_FPS=10, WORLD_SPEED=60, WORLD_STAR=0 for a hive without stars
+local function setting(name, default)
+	return tonumber(process.env[name]) or default
+end
+local TICK = 1 / setting("WORLD_FPS", 20)
+-- in frames: how often the server looks at the player, and how far behind it is
+local SERVER_EVERY, SERVER_LAG = math.max(math.round(0.2 / TICK), 1), math.max(math.round(0.15 / TICK), 1)
 -- about where the fields are, their height comes from the points of the map
 local PLACES = {
 	["Sunflower Field"] = { -209, 4, 170 },
@@ -30,12 +38,29 @@ local PLACES = {
 }
 local HIVE = { -113, 5, 330 }
 
-local process = require("@lune/process")
 -- started by itself it plays a few of them, boot.luau has the rest of the game
 if debug.info(1, "s") ~= '[string "world"]' then
-	for _, how in { "25 1", "25 2 red 5", "25 5 max", "10 3 all", "13 4 stick" } do
-		local result = process.exec("lune", { "run", "tests/boot.luau", "world", table.unpack(how:split(" ")) })
-		print(result.stdout:match("[^\n]*") or "")
+	local slow_phone = { WORLD_FPS = "10", WORLD_STAR = "0" }
+	local worlds =
+		{ "25 1", "25 2 red 5", "25 5 max", "10 3 all", "13 4 stick", "20 6 chaos", "20 7 chaos", "25 8 slow" }
+	local results, playing = {}, 0
+	for index, how in worlds do
+		while playing >= 4 do
+			task.wait(0.05)
+		end
+		playing += 1
+		task.spawn(function()
+			local args = { "run", "tests/boot.luau", "world", table.unpack(how:split(" ")) }
+			results[index] = process.exec("lune", args, { env = if how:find("slow") then slow_phone else {} })
+			playing -= 1
+		end)
+	end
+	while playing > 0 do
+		task.wait(0.05)
+	end
+	for index, how in worlds do
+		local result = results[index]
+		print(`{how}: {result.stdout:match("[^\n]*") or ""}`)
 		assert(result.ok, result.stdout .. result.stderr)
 	end
 	print("World tests passed")
@@ -105,7 +130,7 @@ return function(game)
 	local types = game.env.Enum.HumanoidStateType
 	local body = { X = HIVE[1], Y = HIVE[2], Z = HIVE[3], WalkX = 0, WalkZ = 0, Air = 0, Landed = 0, Dead = 0 }
 	rawset(humanoid, "Health", 100)
-	rawset(humanoid, "WalkSpeed", 34)
+	rawset(humanoid, "WalkSpeed", setting("WORLD_SPEED", 34))
 	rawset(humanoid, "JumpPower", 65)
 	rawset(humanoid, "HipHeight", 2)
 	rawset(humanoid, "Jump", false)
@@ -320,8 +345,21 @@ return function(game)
 	local detour, prepared_at, boost_over = 0, nil, false
 	local flames, in_star, near_flames, flame_count = {}, 0, 0, 0
 	local precision_sum = 0
+	-- options a player changes, but not those that need a server or games this world does not have
+	local changes: { any }, change_ids, next_change = {}, {}, 20
+	local calm_from, calm, calm_seconds, calm_field = total - 480, false, 0, 0
+	if game.chaos then
+		local session = import("@s/utils/constants/session_options")
+		local without = { battery_saver = true, enable_websocket = true, webhook = true, rbc_enabled = true }
+		for id, default in Config.Defaults do
+			if not session[id] and not without[id] and (type(default) == "boolean" or Config.Sliders[id]) then
+				table.insert(change_ids, id)
+			end
+		end
+		table.sort(change_ids)
+	end
 	-- milliseconds of this computer, a phone is five to ten times slower
-	local busy, slowest, slowest_at = 0, 0, ""
+	local busy, slowest, slowest_at, hitches = 0, 0, "", 0
 	local stick_bug = import("@s/features/stick_bug")
 	local stick: any = { With = 0, Reach = 0, Hits = 0, Hit = 0, Deaths = 0, Damage = 0 }
 	local turns, turn_x, turn_z, before_x, before_z, star_hits = 0, 0, 0, body.X, body.Z, 0
@@ -368,7 +406,7 @@ return function(game)
 			body.Z += body.WalkZ * speed * TICK
 			--the controls of the game stop the character in every frame nobody moves it
 			body.WalkX, body.WalkZ = 0, 0
-			if tick % 4 == 0 then
+			if tick % SERVER_EVERY == 0 then
 				body.Y = height_at(body.X, body.Y, body.Z)
 			end
 			body.Air = math.max(body.Air - TICK, 0)
@@ -438,8 +476,8 @@ return function(game)
 				})
 			end
 		end
-		if tick % 4 == 0 then
-			local old = past[(tick - 3) % 40] or past[tick % 40]
+		if tick % SERVER_EVERY == 0 then
+			local old = past[(tick - SERVER_LAG) % 40] or past[tick % 40]
 			for id, target in targets do
 				if target.End < now then
 					if not target.Touched then
@@ -523,7 +561,7 @@ return function(game)
 		end
 		before_x, before_z = body.X, body.Z
 
-		if time >= star_at then
+		if time >= star_at and setting("WORLD_STAR", 1) == 1 then
 			star_at = time + 110
 			stars += 1
 			tile("Scorching Star Aura", 45, math.floor(roll(80, 250)))
@@ -610,8 +648,71 @@ return function(game)
 			end
 		end
 
+		-- a player who tries out the menu: changes something, and puts it back a bit later
+		if game.chaos then
+			for index = #changes, 1, -1 do
+				local change = changes[index]
+				if time >= change.Until or time > calm_from then
+					table.remove(changes, index)
+					log(`CHAOS {change.ID} back to {change.Old}`)
+					Config.Set(change.ID, change.Old)
+				end
+			end
+			if time >= next_change and time < calm_from then
+				next_change = time + roll(2, 15)
+				local pick, id = roll(0, 1), nil
+				local new, length = nil, roll(3, 60)
+				if pick < 0.15 then
+					id, new, length = "autofarm", false, roll(0.1, 12)
+				elseif pick < 0.3 then
+					id, new = "field", FIELDS[math.floor(roll(1, #FIELDS + 0.99))]
+				elseif pick < 0.4 then
+					local mode = import("@s/features/boost_mode")
+					if mode.Current() then
+						mode.Stop()
+					else
+						mode.Start(({ "Easy", "Medium", "Max" })[math.floor(roll(1, 3.99))])
+					end
+					log(`CHAOS boost {mode.Current() ~= nil}`)
+				elseif pick < 0.45 then
+					rawset(humanoid, "Health", 0)
+					resets -= 1
+					log("CHAOS died")
+				else
+					id = change_ids[math.floor(roll(1, #change_ids + 0.99))]
+					local slider = Config.Sliders[id]
+					if slider then
+						new = Config.GetSliderValue(
+							roll(slider.Min, slider.Max),
+							slider.Min,
+							slider.Max,
+							if slider.Options then slider.Options.Step else nil
+						)
+					else
+						new = not Config.State[id]
+					end
+				end
+				local open = false
+				for _, change in changes do
+					open = open or change.ID == id
+				end
+				if id and not open then
+					log(`CHAOS {id} = {new}`)
+					table.insert(changes, { ID = id, Old = Config.State[id], Until = time + length })
+					Config.Set(id, new)
+				end
+			end
+			if time > calm_from and not calm then
+				calm = true
+				import("@s/features/boost_mode").Stop()
+			elseif time > calm_from + 120 then
+				calm_seconds += TICK
+				calm_field += if field == "Pepper Patch" and body.Dead <= 0 then TICK else 0
+			end
+		end
+
 		-- the player starts a boost after six minutes
-		if not game.stick and not boost_started and time > 360 then
+		if not game.stick and not game.chaos and not boost_started and time > 360 then
 			boost_started = true
 			Config.State.boost_length = 5
 			local ok, text = import("@s/features/boost_mode").Start(game.level)
@@ -634,6 +735,10 @@ return function(game)
 			local ok, wanted = coroutine.resume(thread, TICK)
 			local took = (os.clock() - before) * 1000
 			busy += took
+			if took > 4 then
+				hitches += 1
+				log(string.format("SLOW %.1f ms %s", took, debug.traceback(thread):gsub("\n", " < "):sub(1, 260)))
+			end
 			if took > slowest then
 				local task2 = State.Task2
 				slowest = took
@@ -761,8 +866,15 @@ return function(game)
 			`{math.floor(stick.Reach / stick.With * 100)}% of the time in his reach`
 		)
 		expect(stick.Deaths <= 7, `{stick.Deaths} deaths, it leaves after 5`)
+	elseif game.chaos then
+		print(`after the menu was left alone: {math.floor(calm_field / calm_seconds * 100)}% in Pepper Patch`)
+		expect(calm_field / calm_seconds > 0.7, "it does not farm like before after options were changed")
+		expect(longest_still < 60, `it stood still for {math.floor(longest_still)} s in {still_task}`)
 	elseif not game.everything then
-		expect(share.field / total > 0.8, `only {math.floor(share.field / total * 100)}% of the time in the field`)
+		expect(
+			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.8 else 0.6),
+			`only {math.floor(share.field / total * 100)}% of the time in the field`
+		)
 		expect(empty_trips <= 1, `{empty_trips} trips to the hive with an empty bag`)
 		expect(resets == 0, `the script reset the character {resets} times`)
 		expect(longest_still < 30, `it stood still for {math.floor(longest_still)} s in {still_task}`)

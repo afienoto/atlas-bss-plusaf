@@ -634,6 +634,7 @@ if MODE == "world" then
 		seed = tonumber(process.args[3]) or 1,
 		everything = process.args[4] == "all",
 		stick = process.args[4] == "stick",
+		chaos = process.args[4] == "chaos",
 		follow = process.args[6] == "follow",
 		level = if process.args[4] == "max" then "Max" elseif process.args[4] == "medium" then "Medium" else "Easy",
 		micros = tonumber(process.args[5]) or 0,

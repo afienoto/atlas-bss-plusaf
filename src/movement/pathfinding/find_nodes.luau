@@ -2,7 +2,8 @@ const Types = require("@s/types")
 const BuildNearestIndex = require("@s/movement/pathfinding/nearest")
 
 const Waypoints: Types.Waypoints = require("@s/movement/pathfinding/map").Waypoints
-local nearest_index: typeof(BuildNearestIndex(Waypoints))?
+--built while loading, so that the first walk after Start does not freeze a phone
+const Nearest = BuildNearestIndex(Waypoints)
 
 const filter: { Instance } = {
 	workspace.Map,
@@ -31,11 +32,8 @@ const function FindNodes(
 	blocked_nodes: Types.BlockedNodes?
 ): (number?, number?)
 	if points == Waypoints then
-		const nearest = nearest_index or BuildNearestIndex(Waypoints)
-		nearest_index = nearest
-
-		const from = nearest(start, START_LIMIT, params, blocked_nodes)
-		return from, if from and destination then nearest(destination, nil, nil, blocked_nodes) else nil
+		const from = Nearest(start, START_LIMIT, params, blocked_nodes)
+		return from, if from and destination then Nearest(destination, nil, nil, blocked_nodes) else nil
 	end
 
 	local start_serial: number?

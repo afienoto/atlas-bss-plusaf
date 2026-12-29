@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.21`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.22`.
 
 ## Ce este verificat
 
@@ -26,7 +26,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 **plus.9 a mers în jocul real, în Delta pe telefon (29 decembrie 2026):** pornește, farmează Rose Field cu circa 450B miere pe oră, iar meniul, caseta de status și consola se deschid. Restul funcțiilor nu sunt confirmate încă. Utilizatorul are stup roșu, nivel 21, și vrea Pepper Patch.
 
-Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (gata: Easy / Medium / Max), plus.16 Stick Bug (gata), plus.17 combouri (gata), apoi 5 runde libere (4 din 5 făcute: plus.18 opțiuni moarte, plus.19 Farming Check, plus.20 lumea simulată și drumurile degeaba, plus.21 Stick Bug și Boost Max jucate în simulare).
+Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (gata: Easy / Medium / Max), plus.16 Stick Bug (gata), plus.17 combouri (gata), apoi 5 runde libere (5 din 5 făcute, bucla e oprită: plus.18 opțiuni moarte, plus.19 Farming Check, plus.20 lumea simulată și drumurile degeaba, plus.21 Stick Bug și Boost Max jucate în simulare, plus.22 pornire mai lină și un jucător care umblă în meniu).
 
 Cauze găsite și reparate în plus.5:
 
@@ -129,6 +129,9 @@ De încercat, în ordinea asta:
 - Stick Bug în lumea simulată (plus.21): mișcarea bossului e inventată (vine spre jucător, viteza din datele jocului), deci contează doar comparațiile. Intrarea pe margine plus `KeepAway` la 26: timpul în raza lui 15% → 4% la un boss lent, 20% → 13% la unul rapid, lovituri −31% și −10%. Costă 3–10% din timpul petrecut cu el.
 - `3.movetofield.luau` verifică acum că punctul de intrare e chiar în câmpul cerut; altfel se putea bloca la marginea dintre două câmpuri.
 - Cost de calcul, măsurat pe tot scriptul: în medie 0,08 ms pe cadru pe calculator. Singurul vârf, circa 100 ms, e la pornire.
+- Umblat în meniu (plus.22): `lune run tests/boot.luau world 30 1 chaos` schimbă opțiuni, câmpul, Start/Stop și boostul la întâmplare. 24 de jocuri, 3.032 de schimbări pe 567 de opțiuni: nicio eroare, iar după ce totul e pus la loc revine de fiecare dată la 93% din timp în câmp.
+- `WORLD_FPS`, `WORLD_SPEED` și `WORLD_STAR=0` schimbă telefonul și stupul din simulare. Între 5 și 20 FPS, Precision rămâne la x9,3–9,6. Fără Scorching Star: 68–75% din timp în câmp, restul e drum la stup și conversie.
+- Viteza se măsoară cu vectori nativi, ca în `tests/pathfinding.luau`. Vectorii din `boot.luau` sunt tabele și fac căutarea unui drum să pară de zeci de ori mai lentă: 5–50 ms, față de 1,3 ms în realitate. Indexul punctelor hărții: 46 → 18 ms, mutat la încărcare.
 
 ## Ce urmează
 

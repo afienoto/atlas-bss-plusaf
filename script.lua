@@ -463,7 +463,7 @@ NewLog = i,
 NewBreaker = j,
 }
 end a.d=function()local c=a.cache.d if not c then c={c=b()}a.cache.d=c end return c.c end end do local function b()
-return "Atlas BSS Plus v1.3.0-plus.21"
+return "Atlas BSS Plus v1.3.0-plus.22"
 end a.e=function()local c=a.cache.e if not c then c={c=b()}a.cache.e=c end return c.c end end do local function b()
 local c = a.d()
 local d = a.e()
@@ -7408,94 +7408,116 @@ New = ac,
 TurnRadius = ad,
 }
 end a.aT=function()local ab=a.cache.aT if not ab then ab={c=aa()}a.cache.aT=ab end return ab.c end end do local function aa()a.g()
-local function ac(ad)
-local ae = #ad
-if ae == 0 then return nil end
-if ae == 1 then
-return { Entry = ad[1], Axis = "X" }
+local function ac(ad, ae, af, ag, ah)
+while af < ag do
+local ai = ae[(af + ag) // 2]
+local aj, b = af, ag
+while aj <= b do
+while ae[aj] < ai do
+aj += 1
 end
-local af = ad[1].Position
-local ag, ah, ai = af.X, af.Y, af.Z
-local aj, b, c = ag, ah, ai
-for d = 2, ae do
-local e = ad[d].Position
-ag = math.min(ag, e.X)
-ah = math.min(ah, e.Y)
-ai = math.min(ai, e.Z)
-aj = math.max(aj, e.X)
-b = math.max(b, e.Y)
-c = math.max(c, e.Z)
+while ae[b] > ai do
+b -= 1
 end
-local d, e, f = aj - ag, b - ah, c - ai
-local g= if d >= e and d >= f then "X" elseif e >= f then "Y" else "Z"
-table.sort(ad, function(h, i)
-return h.Position[g] < i.Position[g]
-end)
-local h = (ae + 1) // 2
-local i= {}
-local j= {}
-table.move(ad, 1, h - 1, 1, i)
-table.move(ad, h + 1, ae, 1, j)
+if aj <= b then
+ae[aj], ae[b] = ae[b], ae[aj]
+ad[aj], ad[b] = ad[b], ad[aj]
+aj += 1
+b -= 1
+end
+end
+if ah <= b then
+ag = b
+elseif ah >= aj then
+af = aj
+else
+return
+end
+end
+end
+local function ad(ae, af, ag, ah)
+if ag > ah then
+return nil
+elseif ag == ah then
+return { Entry = ae[ag], Axis = "X" }
+end
+local ai = ae[ag].Position
+local aj, b, c = ai.X, ai.Y, ai.Z
+local d, e, f = aj, b, c
+for g = ag + 1, ah do
+local h = ae[g].Position
+local i, j, k = h.X, h.Y, h.Z
+aj, b, c = math.min(aj, i), math.min(b, j), math.min(c, k)
+d, e, f = math.max(d, i), math.max(e, j), math.max(f, k)
+end
+local g, h, i = d - aj, e - b, f - c
+local j= if g >= h and g >= i then "X" elseif h >= i then "Y" else "Z"
+for k = ag, ah do
+local l = ae[k].Position
+af[k] = if j == "X" then l.X elseif j == "Y" then l.Y else l.Z
+end
+local k = (ag + ah) // 2
+ac(ae, af, ag, ah, k)
 return {
-Entry = ad[h],
-Axis = g,
-Left = ac(i),
-Right = ac(j),
+Entry = ae[k],
+Axis = j,
+Left = ad(ae, af, ag, k - 1),
+Right = ad(ae, af, k + 1, ah),
 }
 end
-local function ad(
-ae,
+local function ae(
 af,
 ag,
 ah,
 ai,
-aj
+aj,
+b
 )
-local b, c = ae.Entry, ae.Axis
-local d, e = ae.Left, ae.Right
-local f= (af )[c] - (b ).Position[c]
-local g = f * f
-if f > 0 then
-d, e = e, d
+local c, d = af.Entry, af.Axis
+local e, f = af.Left, af.Right
+local g= (ag )[d] - (c ).Position[d]
+local h = g * g
+if g > 0 then
+e, f = f, e
 end
-if d then
-ag, ah = ad(d, af, ag, ah, ai, aj)
+if e then
+ah, ai = ae(e, ag, ah, ai, aj, b)
 end
-if not (g <= ah) then
-return ag, ah
+if not (h <= ai) then
+return ah, ai
 end
-local h = b.Position - af
-local i = h:Dot(h)
+local i = c.Position - ag
+local j = i:Dot(i)
 if
-i < ah
-and not (aj and aj[b.Id])
-and not (ai and workspace:Raycast(af, h, ai))
+j < ai
+and not (b and b[c.Id])
+and not (aj and workspace:Raycast(ag, i, aj))
 then
-ag, ah = b.Id, i
+ah, ai = c.Id, j
 end
-if e and g <= ah then
-return ad(e, af, ag, ah, ai, aj)
+if f and h <= ai then
+return ae(f, ag, ah, ai, aj, b)
 end
-return ag, ah
+return ah, ai
 end
-return function(ae)
-local af= {}
-for ag, ah in ae do
-af[#af + 1] = { Id = ag, Position = ah }
+return function(af)
+local ag= {}
+for ah, ai in af do
+ag[#ag + 1] = { Id = ah, Position = ai }
 end
-local ag = ac(af)
-return function(ah, ai, aj, b)
-if not ag then
+local ah = ad(ag, table.create(#ag, 0), 1, #ag)
+return function(ai, aj, b, c)
+if not ah then
 return nil
 end
-local c = ai or math.huge
-return (ad(ag, ah, nil, c * c, aj, b))
+local d = aj or math.huge
+return (ae(ah, ai, nil, d * d, b, c))
 end
 end
 end a.aU=function()local ab=a.cache.aU if not ab then ab={c=aa()}a.cache.aU=ab end return ab.c end end do local function aa()a.g()
 local ac = a.aU()
 local ad= a.aJ().Waypoints
-local ae
+local ae = ac(ad)
 local af= {
 workspace.Map,
 workspace.Gates,
@@ -7519,10 +7541,8 @@ d,
 e
 )
 if d == ad then
-local f = ae or ac(ad)
-ae = f
-local g = f(b, ah, ag, e)
-return g, if g and c then f(c, nil, nil, e) else nil
+local f = ae(b, ah, ag, e)
+return f, if f and c then ae(c, nil, nil, e) else nil
 end
 local f
 local g = ai
@@ -12682,6 +12702,13 @@ Bar = k.Bar,
 end
 end a.bH=function()local ab=a.cache.bH if not ab then ab={c=aa()}a.cache.bH=ab end return ab.c end end do local function aa()
 return {
+{
+Version = "v1.3.0-plus.22",
+Changes = {
+"Shorter freeze at the first walk after Start: the points of the map are prepared while the script loads, more than twice as fast as before",
+"The made up game now also plays on a slow phone, in a hive without Scorching Star, and with a player who keeps changing options",
+},
+},
 {
 Version = "v1.3.0-plus.21",
 Changes = {

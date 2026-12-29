@@ -1,5 +1,12 @@
 return {
 	{
+		Version = "v1.3.0-plus.22",
+		Changes = {
+			"Shorter freeze at the first walk after Start: the points of the map are prepared while the script loads, more than twice as fast as before",
+			"The made up game now also plays on a slow phone, in a hive without Scorching Star, and with a player who keeps changing options",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.21",
 		Changes = {
 			"Stick Bug: enters his field at the edge away from him, not in the middle where he stands, and goes away from him earlier",

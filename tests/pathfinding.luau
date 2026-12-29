@@ -10,11 +10,19 @@ local modules = { ["@s/state"] = { Humanoid = { WalkSpeed = 24 } } }
 
 -- Luau vectors are far faster than the Vector3 of Lune, but have no Magnitude.
 local function load(name, extra)
-	local source = fs.readFile(ROOT .. name .. ".luau"):gsub("(%b())%.Magnitude", "vector.magnitude%1")
+	local source = fs.readFile(ROOT .. name .. ".luau")
+		:gsub("(%b())%.Magnitude", "vector.magnitude%1")
+		:gsub("(%w+):Dot%((%w+)%)", "vector.dot(%1, %2)")
 	return luau.load(source, {
 		debugName = name,
 		environment = {
 			Vector3 = { new = vector.create },
+			--every third place is behind something
+			workspace = {
+				Raycast = function(_, from, delta)
+					return if math.floor(from.x + delta.x) % 3 == 0 then {} else nil
+				end,
+			},
 			require = function(key)
 				return extra and extra[key] or modules[key]
 			end,
@@ -108,6 +116,32 @@ for i = 1, SEARCHES do
 				break
 			end
 		end
+	end
+end
+
+-- The nearest point against looking at every one of them
+local build_nearest = load("nearest")
+for _, size in { 0, 1, 2, 3, 10, #ids } do
+	local points = {}
+	for i = 1, size do
+		points[ids[i]] = waypoints[ids[i]]
+	end
+	local nearest = build_nearest(points)
+	for i = 1, 600 do
+		local from = vector.create(roll(1100) - 600, roll(200), roll(900) - 300)
+		local limit, params = if i % 2 == 0 then 100 else nil, if i % 3 == 0 then {} else nil
+		local blocked = { [ids[roll(#ids)]] = true }
+		local best, found = limit or math.huge, nearest(from, limit, params, blocked)
+		local expected = nil
+		for id, position in points do
+			local distance = vector.magnitude(position - from)
+			if distance < best and not blocked[id] and not (params and math.floor(position.x) % 3 == 0) then
+				best, expected = distance, id
+			end
+		end
+		local same = found == expected
+			or found and expected and math.abs(vector.magnitude(points[found] - from) - best) < 0.001
+		assert(same, `the nearest of {size} points is {expected}, not {found}`)
 	end
 end
 
