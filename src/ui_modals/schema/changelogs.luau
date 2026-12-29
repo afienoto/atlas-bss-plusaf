@@ -1,5 +1,15 @@
 return {
 	{
+		Version = "v1.3.0-plus.16",
+		Changes = {
+			"New: Stick Bug Challenge (Combat tab). Joins it whoever started it, follows Stick Bug through the fields and stays out of his reach",
+			"Starts the free entry every 36 hours if it can get up his mushroom. It never pays tickets",
+			"Breaks Defense Totems when enough time is left for the way, collects what he drops and tells level and score at the end",
+			"Auto Stick Bug Amulet, and the time of the free entry on Combat and in Next Up",
+			"Stingers and Star Saw work for Stick Bug now, the choice in their lists did nothing before",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.15",
 		Changes = {
 			"New: Boost Mode with Easy (Red Extract), Medium (Purple Potion) and Max (Super Smoothie). Start it on Home",

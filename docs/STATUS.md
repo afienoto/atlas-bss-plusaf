@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.15`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.16`.
 
 ## Ce este verificat
 
@@ -25,7 +25,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 **plus.9 a mers în jocul real, în Delta pe telefon (29 decembrie 2026):** pornește, farmează Rose Field cu circa 450B miere pe oră, iar meniul, caseta de status și consola se deschid. Restul funcțiilor nu sunt confirmate încă. Utilizatorul are stup roșu, nivel 21, și vrea Pepper Patch.
 
-Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (gata: Easy / Medium / Max), plus.16 Stick Bug, plus.17 combouri, apoi 5 runde libere.
+Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (gata: Easy / Medium / Max), plus.16 Stick Bug (gata), plus.17 combouri, apoi 5 runde libere.
 
 Cauze găsite și reparate în plus.5:
 
@@ -40,6 +40,7 @@ De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Report Fo
 De încercat, în ordinea asta:
 
 0. *Home > Boost*: nivelul *Easy*, apoi *Start Boost* de două ori. De urmărit în consolă (filtrul *Boost*): golirea sacului, boosterul, „The field is ready”, ce folosește și raportul de la final. Abia apoi *Medium* și *Max*.
+0. *Combat > Stick Bug Challenge*: pornește *Join Stick Bug Challenge*, apoi vorbește tu cu Stick Bug prima dată. De urmărit: dacă ajunge în câmpul lui, dacă îl lovește des, și rândul „Defense Totem in … (…)”, care arată unde pune jocul totemul. Separat, *Start With Free Entry*: dacă urcă pe ciupercă.
 1. *Settings > Run Self Check*, apoi *Copy Errors*.
 2. Tabul *Hive*: datele se potrivesc cu stupul. Apoi *Set Up For A Red Hive* și *Undo Setup*.
 3. Farm pe un câmp roșu cu *Farm Precise*: ordinea țintelor.
@@ -105,6 +106,10 @@ De încercat, în ordinea asta:
 - Red Field Booster nimerește Pepper Patch 1 din 6 dăți (Mushroom 3, Strawberry 1, Rose 1, Pepper 1). Zarurile sunt pe 17 câmpuri, deci un Smooth Dice nimerește câmpul ales în circa 12% din cazuri, dacă toate au șanse egale (codul serverului nu se vede).
 - Glitter din *Allowed Boosters* nu făcea nimic în Atlas; acum e folosit de Auto Boosters.
 - `tests/boot.luau` citea fișierele în timpul pornirii simulate și pica rar pe un calculator aglomerat. Acum le citește înainte.
+- Stick Bug (plus.16). Din codul jocului: raza atacului 15, viteza 30 + 4 pe nivel, intrarea gratuită la 129600 s (36 h), textele din dialog. Din ghiduri (doar rezumate, wiki-ul e blocat aici): 10 minute, începe în Sunflower Field, totem de la nivelul 6 cu 25% apărare, scor = nivel² × damage.
+- Totemul merită doar dacă timpul rămas e de cel puțin 4 ori drumul dus-întors plus 10 s de spart. Asta iese exact din −25% damage și e verificat în test pentru fiecare secundă.
+- Necunoscute până la un test real: numele și locul modelului de totem (scriptul îl scrie în consolă), unde sunt capcanele *Splinter Trap*, și dacă treptele din `Decorations.JumpGames.Mushroom` ajung până la el. Ascunderea în flori nu e tratată separat: farmatul obișnuit scoate polenul din tot câmpul.
+- Nu plătește niciodată cele 50 de tichete.
 
 ## Ce urmează
 

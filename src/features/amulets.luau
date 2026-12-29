@@ -16,6 +16,7 @@ const SETTINGS: { [string]: string? } = {
 	["King Beetle"] = "amulet_kb",
 	Shell = "amulet_snail",
 	Cog = "amulet_cog",
+	["Stick Bug"] = "amulet_stick",
 }
 
 export type AmuletOffer = {

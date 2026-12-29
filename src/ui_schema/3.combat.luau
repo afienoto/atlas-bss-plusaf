@@ -50,6 +50,7 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Label("Tunnel Bear: ...", "timer_tunnel"),
 		UI.Label("King Beetle: ...", "timer_beetle"),
 		UI.Label("Stump Snail: ...", "timer_snail"),
+		UI.Label("Stick Bug (free): ...", "timer_stick"),
 	}, { Right = true, Enabled_D = true }),
 
 	UI.Folder("Mob Timers", {
@@ -148,6 +149,28 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Switch("Auto Shell Amulet", "amulet_snail", false),
 		UI.Switch("Auto Keep Old", "amulet_snail_old", false),
 	}, { Right = true }),
+
+	UI.Folder("Stick Bug Challenge", {
+		UI.Switch("Join Stick Bug Challenge", "stick_bug", false, {
+			Tooltip = "Follows him through the fields for 10 minutes, whoever started it. Farming, planters and quests wait",
+		}),
+		UI.Switch("Start With Free Entry", "stick_start", false, {
+			Tooltip = "Every 36 hours. Needs his Translator, and a way up his mushroom. Never pays tickets",
+		}),
+		UI.Switch("Break Defense Totems", "stick_totems", true, {
+			Indent = true,
+			ShowIf = { Id = "stick_bug" },
+			Tooltip = "From level 6 a totem in a field nearby takes 25% of the damage away",
+		}),
+		UI.Switch("Convert During The Challenge", "stick_convert", false, {
+			Indent = true,
+			ShowIf = { Id = "stick_bug" },
+		}),
+		UI.Slider("Leave After Deaths", "stick_deaths", 1, 20, 5, { ShowIf = { Id = "stick_bug" } }),
+		UI.Switch("Auto Stick Bug Amulet", "amulet_stick", false),
+		UI.Switch("Auto Keep Old", "amulet_stick_old", false),
+		UI.Label("No challenge now", "stick_status"),
+	}, { Right = true, Enabled = true }),
 
 	UI.Folder("Ant Challenge", {
 		UI.Switch("Auto Ant Challenge", "ant", false),

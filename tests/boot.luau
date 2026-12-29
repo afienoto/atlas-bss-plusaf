@@ -1450,6 +1450,171 @@ if MODE == "leftovers" then
 	Field.Set("Rose Field", true, true)
 	table.clear(sent)
 
+	-- Stick Bug: joins a challenge, stays out of his reach, follows him, breaks a totem, and starts the free one
+	local Stick = import("@s/features/stick_bug")
+	local FieldApi = import("@s/movement/field")
+	local lines, console_event = {}, State.Console.Event
+	State.Console.Event = function(kind, text)
+		table.insert(lines, `{kind}: {text}`)
+	end
+	local function heard(what)
+		for _, line in lines do
+			if line:find(what, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+	local place_of = {}
+	local zones_before = table.clone(FieldApi.FieldSearch)
+	table.clear(FieldApi.FieldSearch)
+	for i, name in { "Rose Field", "Clover Field", "Pepper Patch" } do
+		local x = i * 1000
+		place_of[name] = vector3(x, 3, 0)
+		table.insert(
+			FieldApi.FieldSearch,
+			{ name = name, min = vector3(x - 40, -50, -40), max = vector3(x + 40, 50, 40) }
+		)
+	end
+	local stood = State.Root.Position
+	local function stand(pos)
+		rawset(State.Root, "Position", pos)
+	end
+	local function stick_monster(name, pos)
+		local model, root = make(name), make(`{name} root`)
+		rawset(model, "Name", name)
+		rawset(model, "Parent", world)
+		rawset(root, "Position", pos)
+		rawset(root, "Parent", model)
+		rawset(model, "HumanoidRootPart", root)
+		Items.StickBug[model] = true
+		return model, root
+	end
+	local moved = 0
+	local move_before = rawget(State.Humanoid, "Move")
+	rawset(State.Humanoid, "Move", function()
+		moved += 1
+	end)
+
+	Config.State.stick_bug, Config.State.stick_start, Config.State.stick_deaths = true, false, 2
+	Config.State.stick_totems, Config.State.stick_convert = true, false
+	for _, id in { "rbc_enabled" } do
+		Config.State[id] = false
+	end
+	if run_task("stick_bug") ~= true then
+		report("stick_bug", "it does something without a challenge")
+	end
+	local function challenge_step()
+		table.clear(State.Context)
+		clock += 1
+		State.Task1 = find_task("stick_bug")
+		return select(
+			2,
+			run("stick_bug", function()
+				return find_task("stick_bug").FN(State.Context)
+			end, 6000)
+		)
+	end
+	Stick.OnEvent({ Action = "Start", TimeLeft = 600, Score = 0, Target = "Clover Field" })
+	stand(place_of["Clover Field"])
+	result = challenge_step()
+	if result ~= "farm" or State.FieldName ~= "Clover Field" or not State.Context.IgnoreConvert or not heard("Joining") then
+		report("stick_bug", `joining gave {result} in {State.FieldName}`)
+	end
+	local bug, bug_root = stick_monster("Stick Bug (Lvl 3)", place_of["Clover Field"] + vector3(8, 0, 0))
+	result = challenge_step()
+	if result ~= false or moved == 0 then
+		report("stick_bug", "it stays in his reach")
+	end
+	rawset(bug_root, "Position", place_of["Clover Field"] + vector3(35, 0, 0))
+	result = challenge_step()
+	if result ~= "farm" or not State.Context.Avoid or State.Context.Avoid[bug_root] ~= 21 or State.Context.AvoidMobRange ~= 21 then
+		report("stick_bug", "the farming does not know where he is")
+	end
+	-- he hops on
+	State.Task1 = find_task("stick_bug")
+	Stick.OnEvent({ Action = "UpdateTarget", Target = "Rose Field", Level = 6 })
+	if not State.Context.Cancelled then
+		report("stick_bug", "the way to the old field goes on")
+	end
+	rawset(bug_root, "Position", place_of["Rose Field"])
+	challenge_step()
+	if State.FieldName ~= "Rose Field" then
+		report("stick_bug", `he is in Rose Field, the player goes to {State.FieldName}`)
+	end
+	-- a totem next door
+	local totem = make("Defense Totem")
+	rawset(totem, "Name", "Defense Totem")
+	rawset(totem, "Position", place_of["Clover Field"])
+	local world_children = rawget(world, "GetChildren")
+	rawset(world, "GetChildren", function()
+		return { totem }
+	end)
+	clock += 5
+	stand(place_of["Clover Field"] + vector3(5, 0, 5))
+	challenge_step()
+	if State.FieldName ~= "Clover Field" or State.Context.Range ~= 22 or not heard("Defense Totem in Clover Field") then
+		report("stick_bug", `a totem is next to it but it goes to {State.FieldName}`)
+	end
+	clock += 50
+	challenge_step()
+	if State.FieldName ~= "Rose Field" then
+		report("stick_bug", "it never gives up on a totem")
+	end
+	rawset(world, "GetChildren", world_children)
+	-- two deaths are enough
+	for _ = 1, 2 do
+		State.Character = make("Character")
+		result = challenge_step()
+	end
+	if result ~= true or not heard("Died 2 times") then
+		report("stick_bug", `after two deaths it gives {result}`)
+	end
+	Items.StickBug[bug] = nil
+	Stick.OnEvent({ Action = "UpdateScore", Score = 1234567 })
+	Stick.OnEvent({ Action = "Close" })
+	challenge_step()
+	if not heard("Stick Bug Challenge over: level 6, score 1.23M") then
+		report("stick_bug", `no report: {table.concat(lines, " | ")}`)
+	end
+
+	-- the free entry: not before it is ready, not without a way up, and then the right answer
+	local presses = 0
+	local npc_button = import("@s/remotes").Button
+	import("@s/remotes").Button = function(kind)
+		presses += if kind == "NPCs" then 1 else 0
+	end
+	local npc = world.NPCs["Stick Bug"]
+	rawset(npc, "Available", valued("Available", true))
+	rawset(npc.Platform, "Position", vector3(5, 10, 5))
+	rawset(npc.Platform, "Size", vector3(6, 1, 6))
+	stand(vector3(5, 3, 5))
+	Config.State.stick_bug, Config.State.stick_start = false, true
+	cache.SystemTimes.StickBugFreeEntry = clock + 5000
+	run_task("stick_bug")
+	if presses > 0 or heard("Could not get up") then
+		report("stick_bug", "it goes for the free entry before it is ready")
+	end
+	cache.SystemTimes.StickBugFreeEntry = nil
+	run_task("stick_bug")
+	if presses > 0 or not heard("Could not get up") then
+		report("stick_bug", "it talks to him from the ground")
+	end
+	stand(vector3(5, 12, 5))
+	clock += 5000
+	run_task("stick_bug")
+	if presses ~= 1 then
+		report("stick_bug", `it pressed the button of the NPC {presses} times`)
+	end
+	import("@s/remotes").Button = npc_button
+	State.Console.Event = console_event
+	rawset(State.Humanoid, "Move", move_before)
+	stand(stood)
+	table.clear(FieldApi.FieldSearch)
+	table.move(zones_before, 1, #zones_before, 1, FieldApi.FieldSearch)
+	FieldApi.Set("Rose Field", true, true)
+	table.clear(sent)
+
 	-- codes: each one once
 	Config.State.promo_codes = "abc  38217,abc"
 	table.clear(sent)

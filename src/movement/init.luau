@@ -247,7 +247,7 @@ const function FarmParticle<K, V>(
 
 		--the mob may have walked into the way since the target was chosen
 		const mob = Context.AvoidMob
-		if mob and mob.Parent and Closest(player_pos, pos, mob.Position) < MOB_RANGE then
+		if mob and mob.Parent and Closest(player_pos, pos, mob.Position) < (Context.AvoidMobRange or MOB_RANGE) then
 			return false
 		end
 		-- don't let new particles cancel a token that is almost reached

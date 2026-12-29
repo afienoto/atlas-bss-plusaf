@@ -60,6 +60,8 @@ export type Context = {
 	Avoid: AvoidMap?,
 	--- A mob that walks around: a walk that would come too close to it is given up.
 	AvoidMob: BasePart?,
+	--- How close, when it is not the usual distance
+	AvoidMobRange: number?,
 
 	Precise: {
 		ID: number,

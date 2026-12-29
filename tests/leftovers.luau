@@ -83,6 +83,58 @@ do
 	assert(core.TreatsFor(nil, 1, 10, 500, 0) == 0 and core.TreatsFor(5, nil, 10, 50, 100) == 0)
 end
 
+-- Stick Bug
+do
+	local core = load("stick_core")
+	local level, field = core.ParseTarget("Lvl 12 at Pine Tree Forest")
+	assert(level == 12 and field == "Pine Tree Forest" and core.ParseTarget("Nowhere") == nil)
+	assert(core.ParseClock("9:32") == 572 and core.ParseClock("1:00:05") == 3605 and core.ParseClock("") == nil)
+	assert(core.ParseScore("1,234,567") == 1234567 and core.ParseScore("-") == nil)
+	assert(core.Radius("Stick Bug (Lvl 3)") == 21 and core.Radius("Festive Nymph (Lvl 2)") == 7.5)
+	assert(core.Radius("Ladybug (Lvl 5)") == nil)
+
+	local function any()
+		return true
+	end
+	local near, far = { Field = "Rose", Distance = 60, Key = 1 }, { Field = "Cactus", Distance = 900, Key = 2 }
+	local goal, totem = core.Goal("Clover", "Spider", { far, near }, 500, true, any)
+	assert(goal == "Rose" and totem == near, "the nearest totem first")
+	goal, totem = core.Goal("Clover", "Spider", { near }, 500, false, any)
+	assert(goal == "Clover" and totem == nil, "where he was seen goes before what the window says")
+	assert(core.Goal("Clover", nil, { near }, 40, true, any) == "Clover", "too late for a totem")
+	assert(core.Goal(nil, "Spider", {}, 500, true, any) == "Spider")
+	assert(core.Goal("Locked", "Locked", {}, 500, true, function()
+		return false
+	end) == nil)
+	-- the rule for totems against every second played out: 3/4 of the damage with one, none on the way
+	for _, distance in { 30, 100, 260, 500 } do
+		for left = 10, 600, 10 do
+			local away = 2 * distance / 35 + 10
+			local go, stay = math.max(left - away, 0), left * 0.75
+			assert(core.TotemPays(distance, left) == (go >= stay), `{distance} studs, {left} s`)
+		end
+	end
+
+	local free = "Use free entry to start the challenge."
+	local pay = "Pay 50 Tickets to start the challenge."
+	assert(core.Choice({ free, pay, "Cancel" }) == 1)
+	assert(core.Choice({ free:sub(1, -2) .. ". (12:01:00)", pay, "Cancel" }) == nil, "never the tickets")
+	assert(core.Choice({ "Give Present to Stick Bug.", "Talk to Stick Bug." }) == 2)
+	assert(core.Choice({ "Give Translator to Stick Bug.", "Leave" }) == nil)
+
+	local function step(x, y, half)
+		return { X = x, Y = y, Z = 0, Half = half or 2 }
+	end
+	local height, reach = core.Jump(65, 196.2, 30)
+	assert(height > 9 and height < 11 and reach > 10 and reach < 16)
+	local steps = { step(52, 24), step(20, 8), step(36, 16), step(500, 5) }
+	local way = core.Climb(steps, step(5, 0, 0), step(66, 32, 5), height, reach)
+	assert(way and table.concat(way, " ") == "2 3 1", "one jump after the other")
+	assert(#core.Climb(steps, step(60, 30, 0), step(66, 32, 5), height, reach) == 0, "already close enough")
+	assert(core.Climb(steps, step(5, 0, 0), step(66, 60, 5), height, reach) == nil, "too high")
+	assert(core.Climb({}, step(5, 0, 0), step(66, 32, 5), height, reach) == nil)
+end
+
 -- Robo Party
 do
 	local choose = load("party_core").Choose

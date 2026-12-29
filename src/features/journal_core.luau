@@ -9,7 +9,7 @@ const KEPT = 200
 
 --- Tasks whose messages are about fights or boosts, by a part of their name
 const FIGHTS =
-	{ "mob", "boss", "mondo", "vicious", "windy", "ants", "snail", "snowbear", "roboparty", "gummy", "stick" }
+	{ "mob", "boss", "mondo", "vicious", "windy", "ants", "snail", "snowbear", "roboparty", "gummy", "stick_bug" }
 const BOOSTS = { "boost", "dice", "machines" }
 
 const function names(list: { string }, task: string): boolean

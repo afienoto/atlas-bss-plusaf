@@ -4,6 +4,8 @@ const StateConfig = require("@s/core/config").State
 const Field = require("@s/movement/field")
 const Quests = require("@s/features/quests")
 const StateRBC = require("@s/features/rbc").State
+const StickBug = require("@s/features/stick_bug")
+const StickChoice = require("@s/features/stick_core").Choice
 
 const State = require("@s/state")
 const Context = State.Context
@@ -53,9 +55,25 @@ const function attempt_cancel()
 	return false
 end
 
+--- The free entry of the Stick Bug Challenge, when the script came for it
+const function stick_option(): TextButton?
+	const buttons: { TextButton } = {}
+	const texts = {}
+	for _, v in Options:GetChildren() do
+		if v:IsA("TextButton") and v.Visible then
+			table.insert(buttons, v)
+			table.insert(texts, v.Text)
+		end
+	end
+	const index = StickChoice(texts)
+	return if index then buttons[index] else nil
+end
+
 const function DoDialog(): boolean
 	const npc = Mask.ActiveNPC.Value
 	const rbc = StateRBC.Starting and npc and npc.Name == "Robo Bear"
+	const stick = StickBug.Challenge.Starting and npc and npc.Name == StickBug.NPC
+	StickBug.Challenge.Starting = false
 
 	local last_text = Dialog.TextBox.Text
 	local last_options = Options.Visible
@@ -108,6 +126,14 @@ const function DoDialog(): boolean
 						option = v
 						break
 					end
+				end
+			end
+
+			if stick then
+				const choice = stick_option()
+				if choice then
+					found_rbc = true
+					option = choice
 				end
 			end
 
@@ -181,8 +207,7 @@ Manager.Add("menus", function(context)
 			task.wait(0.25)
 			if not ok then
 				dialog_failures += 1
-				next_dialog = os.clock()
-					+ math.min(STALL_COOLDOWN * dialog_failures, MAX_STALL_BACKOFF)
+				next_dialog = os.clock() + math.min(STALL_COOLDOWN * dialog_failures, MAX_STALL_BACKOFF)
 			else
 				dialog_failures = 0
 			end
@@ -220,8 +245,7 @@ Manager.Add("menus", function(context)
 
 							if not ok and not Context.Cancelled then
 								match_failures += 1
-								next_match = os.clock()
-									+ math.min(STALL_COOLDOWN * match_failures, MAX_STALL_BACKOFF)
+								next_match = os.clock() + math.min(STALL_COOLDOWN * match_failures, MAX_STALL_BACKOFF)
 								break
 							end
 

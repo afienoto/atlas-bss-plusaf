@@ -3,6 +3,7 @@ const Remotes = require("@s/remotes")
 const Timers = require("@s/features/mobs_core").Timers
 const Tracker = require("@s/features/planters/tracker")
 const Toys = require("@s/features/toys")
+const StickBug = require("@s/features/stick_bug")
 
 export type NextItem = { Name: string, Left: number }
 
@@ -41,6 +42,8 @@ return function(): ({ string }, { NextItem })
 			add(timer.Name, timer.Next)
 		end
 	end
+
+	add("Stick Bug (free)", StickBug.FreeEntry())
 
 	const data = Remotes.Cache()
 	for _, name in TOYS do
