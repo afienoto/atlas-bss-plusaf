@@ -13133,6 +13133,7 @@ Changes = {
 "One Ant Challenge for every trip, not one after the other",
 "A window of the Robo Bear Challenge that nobody answers does not stop the farming any more",
 "Choosing the next toy no longer freezes the phone for a moment",
+"Quests get their time even after a very long trip",
 },
 },
 {
