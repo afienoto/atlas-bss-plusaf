@@ -9,7 +9,7 @@ Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.3`.
 | Build (`dist/dev.luau`, `dist/script.luau`) și sintaxă | trece |
 | Testele din `tests/` | trec |
 | `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile pornite, toate taskurile și butoanele rulate | nicio eroare |
-| Ruta prin țintele Precise, comparată cu toate ordinile posibile | mereu cea mai bună; 194 de grupuri complete din 500, față de 62 cu regula veche (o parte din câștig vine din marja de timp mai mică) |
+| Ruta prin țintele Precise, comparată cu toate ordinile posibile | mereu cea mai bună; 194 de grupuri complete din 500, față de 132 mergând la cea mai apropiată cu aceeași marjă de timp și 62 cu marja veche |
 | Alegerea tokenurilor, într-un câmp simulat | cu circa 2% mai multă valoare decât „cel mai apropiat” |
 | Locul din flăcări, comparat cu vechea grilă | niciodată mai slab |
 | Rute blocate, pe harta reală de puncte | alt drum la 134 din 136 |
