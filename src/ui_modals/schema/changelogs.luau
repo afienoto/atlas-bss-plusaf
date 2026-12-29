@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "v1.3.0-plus.28",
+		Changes = {
+			"Red 21 uses no items while farming: Gumdrops for quests and goo, materials, stingers, dice, beans, donations and everything else that spends is turned off, whatever was on before. Press Config > Make Red 21 New Again",
+			"Items are only for Boost Mode, that you start yourself, inside its limits",
+			"Convert Settings > Micro-Converters Only In Boost Mode, and Boost Mode > Most Micro-Converters Per Boost (5)",
+			"The question before a boost and the report after it tell about Micro-Converters too",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.27",
 		Changes = {
 			"Red 21 has new settings: every free toy, Memory Match for tickets, the Ant Challenge with free passes, one Robo Bear Challenge a day, 20 minutes in the field between two trips. Press Config > Make Red 21 New Again",

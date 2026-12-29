@@ -93,6 +93,9 @@ do
 		local how, converter = core.Choose(allowed, micros, 2, since, converters, tickets, 500, hive)
 		return how, converter and converter.Name
 	end
+	assert(core.MayUseMicro(false, nil, 5) and not core.MayUseMicro(true, nil, 5), "they can be kept for boosts")
+	assert(core.MayUseMicro(true, 0, 5) and core.MayUseMicro(true, 4, 5) and not core.MayUseMicro(true, 5, 5))
+	assert(not core.MayUseMicro(false, 5, 5) and not core.MayUseMicro(true, 0, 0), "a boost has a limit")
 	assert(choose(both, 3, 100, { near }, 900, 400) == "micro", "the one in the bag goes first")
 	assert(select(2, choose(both, 2, 100, { far, near }, 900, 400)) == "B", "two are kept, so the nearest machine")
 	assert(choose(both, 3, 2, {}, 900, 400) == nil, "still on cooldown")
@@ -106,13 +109,17 @@ do
 
 	assert(core.MondoIn(7200 - 25, nil) == 25 and core.MondoIn(9000, 5430) == 30, "the full hour, or as he came last")
 	assert(core.WaitForMondo(7200 - 25, nil, 30) and not core.WaitForMondo(7200 - 35, nil, 30))
-	assert(core.WaitForMondo(7200 + 20, nil, 30) and not core.WaitForMondo(7200 + 60, nil, 30), "not longer than he may be late")
+	assert(
+		core.WaitForMondo(7200 + 20, nil, 30) and not core.WaitForMondo(7200 + 60, nil, 30),
+		"not longer than he may be late"
+	)
 
 	local windiest = load("boosts_core").Windiest
 	local function any()
 		return true
 	end
-	local winds = { Rose = { Stacks = 3, Left = 900 }, Cactus = { Stacks = 5, Left = 20 }, Pepper = { Stacks = 3, Left = 900 } }
+	local winds =
+		{ Rose = { Stacks = 3, Left = 900 }, Cactus = { Stacks = 5, Left = 20 }, Pepper = { Stacks = 3, Left = 900 } }
 	assert(windiest(winds, "Clover", nil, any) == "Pepper", "Cactus is almost over")
 	assert(windiest(winds, "Pepper", nil, any) == nil, "home wins with as many")
 	assert(windiest(winds, "Clover", "Cactus", any) == "Cactus", "but nobody leaves for the last seconds")

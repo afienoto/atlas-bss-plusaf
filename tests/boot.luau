@@ -1312,10 +1312,6 @@ if MODE == "leftovers" then
 	-- Red 21: every option exists, has the right kind and range, and none spends items or changes the looks
 	local preset = import("@s/features/preset_config")
 	local looks = import("@s/utils/constants/session_options")
-	local spending = [[materials convert_instant convert_enzymes convert_snowflake convert_coconut_use
-		convert_cool_breeze stingers starsaw crab_oil stacker stacker_discard condenser dapper windshrine vials_donate
-		quest_rj quest_feed_bees quest_treats quest_craft quest_items sprouts_plant rbc_buy_pass rbc_buy_drives rbc_materials
-		ant_buy_pass catalog_buy combo_auto rbc_stacker printer hide_flowers hide_textures antilag_keep]]
 	local red
 	run("preset", function()
 		red = preset.Options()
@@ -1333,9 +1329,33 @@ if MODE == "leftovers" then
 			report("preset", `{id} changes how the game looks`)
 		end
 	end
-	for id in spending:gmatch("%S+") do
-		if red and red[id] then
-			report("preset", `{id} is turned on`)
+	-- nothing that uses items up stays on, also not from the config that was used before
+	do
+		local spending = import("@s/utils/constants/spending")
+		local core = import("@s/features/preset_core")
+		local everything = {}
+		for id, default in Config.Defaults do
+			everything[id] = if type(default) == "boolean" then true else default
+		end
+		everything.quest_goo_method, everything.rbc_goo_method = "Gumdrops", "Gumdrops"
+		everything.rbc_buy_drives = { Red = true }
+		local merged = core.Merge(everything, Config.Defaults, red or {}, looks)
+		for id, off in spending do
+			local value = merged[id]
+			if Config.Defaults[id] == nil then
+				report("spending", `{id} is no option`)
+			elseif if type(off) == "table" then next(value) ~= nil else value ~= off then
+				report("spending", `{id} stays on`)
+			end
+		end
+		for _, id in { "hide_flowers", "hide_textures", "antilag_keep" } do
+			if red and red[id] or looks[id] and merged[id] then
+				report("preset", `{id} is turned on`)
+			end
+		end
+		local ways = merged.convert_allowed_instants
+		if not merged.convert_micro_boost or not ways["Micro Converter"] or ways["Ticket Converters"] then
+			report("spending", "Micro-Converters are not only for boosts")
 		end
 	end
 	if not red or not red.planters_enabled or not red.precise or red.precise_mark_stand then

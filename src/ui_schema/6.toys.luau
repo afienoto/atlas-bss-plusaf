@@ -151,6 +151,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 				Tooltip = "Only on Max, during a star, and only when you wear the Star Saw item",
 			}),
 			UI.Slider("Most Stingers Per Boost", "boost_stingers_most", 0, 200, 30),
+			UI.Slider("Most Micro-Converters Per Boost", "boost_micros_most", 0, 50, 5),
 			UI.Switch("Jelly Beans During Stars", "boost_beans", false),
 			UI.Switch("Marshmallow Bee", "boost_marshmallow", false),
 		}, { Enabled = true }),

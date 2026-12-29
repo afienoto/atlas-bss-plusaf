@@ -242,7 +242,7 @@ return function(game)
 	-- items work at once
 	local BUFFS = import("@s/features/boost_core").Seconds
 	local names = import("@s/features/boost_mode").Items
-	local used, star_micros = {}, 0
+	local used, star_micros, used_outside = {}, 0, {}
 	Remotes.Event = setmetatable({}, {
 		__index = function(_, name)
 			return function(data)
@@ -253,6 +253,9 @@ return function(game)
 				local egg = names[item] or item
 				if (cache.Eggs[egg] or 0) > 0 then
 					cache.Eggs[egg] -= 1
+					if not State.Boosting then
+						used_outside[item] = (used_outside[item] or 0) + 1
+					end
 					used[item] = (used[item] or 0) + 1
 					cache.PlayerActiveTimes[item] = game.now()
 					if BUFFS[item] then
@@ -356,6 +359,11 @@ return function(game)
 			"SmoothDice",
 			"LoadedDice",
 			"FieldDice",
+			"Gumdrops",
+			"Stinger",
+			"Snowflake",
+			"JellyBeans",
+			"Micro-Converter",
 		}
 	do
 		cache.Eggs[item] = 30
@@ -379,6 +387,7 @@ return function(game)
 	if game.micros > 0 then
 		cache.Eggs["Micro-Converter"] = game.micros
 		Config.Set("convert_micro_keep", 2)
+		Config.Set("convert_micro_boost", false)
 		Config.Set("convert_instant", true)
 		Config.Set("convert_allowed_instants", { ["Micro Converter"] = true })
 	end
@@ -464,6 +473,9 @@ return function(game)
 		if game.stay then
 			Config.Set("errands_stay", game.stay)
 		end
+	end
+	if game.level == "Max" then
+		Config.Set("boost_micros_most", 2)
 	end
 	Config.Set("boost_follow", game.follow)
 	Config.Set("field", "Pepper Patch")
@@ -1078,9 +1090,20 @@ return function(game)
 		expect(boost_over, "the boost never ended")
 		expect(detour < 3, `{math.floor(detour)} s in the field before the way to the booster`)
 		expect(prepared_at and prepared_at < 600, `the boost was ready after {(prepared_at or 0) - 360} s`)
+		if game.micros == 0 then
+			-- the ready-made config uses nothing up while farming
+			for item, count in used_outside do
+				report("world", `{count} {item} were used without a boost`)
+			end
+			local most = Config.State.boost_micros_most
+			expect(
+				(used["Micro-Converter"] or 0) <= most,
+				`{used["Micro-Converter"]} of {most} Micro-Converters in one boost`
+			)
+		end
 		if game.micros > 0 then
 			local left = cache.Eggs["Micro-Converter"]
-			expect(left == 2, `{left} Micro-Converters are left, 2 are kept`)
+			expect(left >= 2 and left < game.micros, `{left} Micro-Converters are left, 2 are kept`)
 			expect(star_micros > 0, "no Micro-Converter was used in a star")
 		end
 	end

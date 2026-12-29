@@ -65,6 +65,8 @@ type Run = {
 
 local run: Run?
 
+const MICRO = "Micro-Converter"
+
 const function keep_of(item: string): number
 	const keep = (Config.Values :: any)["boost_keep_" .. string.lower(ITEMS[item])]
 	return if type(keep) == "number" then keep else 0
@@ -239,7 +241,11 @@ const function finish(reason: string?)
 		return
 	end
 	run = nil
-	State.Boosting, State.ConvertNow = nil, nil
+	const micros = State.BoostMicros or 0
+	if micros > 0 then
+		current.Used[MICRO] = micros
+	end
+	State.Boosting, State.ConvertNow, State.BoostMicros = nil, nil, nil
 	table.clear(samples)
 	Manager.Cancel("boost_mode", false, State.Task1, "Cancelled", true)
 
@@ -317,7 +323,7 @@ const function Start(level: string): (boolean, string)
 		BoostSeconds = 0,
 		LookedAt = now,
 	}
-	State.Boosting, State.ConvertNow = level, true
+	State.Boosting, State.ConvertNow, State.BoostMicros = level, true, 0
 	Config.Set("autofarm", true)
 	--what runs now would keep it waiting for minutes
 	Manager.Cancel("boost_mode", true, State.Task1, "Cancelled", true)
@@ -462,6 +468,13 @@ const function Question(level: string): string
 	const parts = {}
 	for _, line in Core.Preview(level, have(), settings, has_saw()) do
 		table.insert(parts, `{line.Most} of {line.Have} {line.Item}`)
+	end
+	if StateConfig.convert_instant and StateConfig.convert_allowed_instants["Micro Converter"] then
+		const owned = Remotes.Cache().Eggs[MICRO] or 0
+		const most = math.min(StateConfig.boost_micros_most, owned - StateConfig.convert_micro_keep)
+		if most > 0 then
+			table.insert(parts, `{most} of {owned} {MICRO}`)
+		end
 	end
 	return `{StateConfig.boost_length} minutes in {StateConfig.field}. Uses at most {table.concat(parts, ", ")}. Press again to start`
 end

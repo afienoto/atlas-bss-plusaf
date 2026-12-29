@@ -18,7 +18,8 @@ const HasObstacle = require("@s/movement/pathfinding/find_nodes").HasObstacle
 const Items = require("@s/listeners/state").Items
 const WreathReady = require("@s/tasks/main/25.wreath").Ready
 const Toys = require("@s/features/toys")
-const ChooseInstant = require("@s/features/instant_core").Choose
+const InstantCore = require("@s/features/instant_core")
+const ChooseInstant = InstantCore.Choose
 const RoundOf = require("@s/features/rbc").RoundOf
 
 const State = require("@s/state")
@@ -212,9 +213,11 @@ const function convert_instantly(
 		list, toys = ticket_converters(cache)
 	end
 	const last = times[MICRO]
+	const may_use = os.clock() >= (broken_until[MICRO] or 0)
+		and InstantCore.MayUseMicro(StateConfig.convert_micro_boost, State.BoostMicros, StateConfig.boost_micros_most)
 	const how, chosen = ChooseInstant(
 		allowed,
-		if os.clock() >= (broken_until[MICRO] or 0) then cache.Eggs[MICRO] or 0 else 0,
+		if may_use then cache.Eggs[MICRO] or 0 else 0,
 		StateConfig.convert_micro_keep,
 		if last then now - last else math.huge,
 		list,
@@ -225,6 +228,8 @@ const function convert_instantly(
 	if how == "micro" then
 		micro = { Pollen = pollen, At = os.clock() }
 		times[MICRO] = now
+		const in_boost = State.BoostMicros
+		State.BoostMicros = if in_boost then in_boost + 1 else nil
 		assert(State.Console).Log("Using a Micro-Converter")
 		Remotes.Event.PlayerActivesCommand({ Name = MICRO })
 		return "used"

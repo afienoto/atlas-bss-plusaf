@@ -8,6 +8,7 @@ const Core = require("@s/features/preset_core")
 const NectarPresets = require("@s/utils/constants/planters/nectar_presets")
 const SessionOptions = require("@s/utils/constants/session_options")
 const ToyOptions = require("@s/utils/constants/toys")
+const Spending = require("@s/utils/constants/spending")
 const Utils = require("@s/utils/config")
 const Autoload = require("@s/utils/autoload")
 
@@ -56,6 +57,41 @@ const function is_free(name: string): boolean
 	return toy ~= nil and not (cost and (cost:IsA("IntValue") or cost:IsA("NumberValue")) and cost.Value > 0)
 end
 
+--- Toys with a task of their own
+const OTHER_TOYS: { [string]: string } = {
+	["Gummy Beacon"] = "gummy_beacon_activate",
+	["Robo Party Cake"] = "roboparty_spawn",
+}
+
+--- Nothing is used up while farming, whatever was on before. Only Boost Mode may, that is started with a button.
+const function keep_items(options: Core.Values)
+	for id, off in Spending do
+		options[id] = off
+	end
+	for name, id in ToyOptions do
+		--boosters share one option and are free
+		if id ~= "boosters_enabled" and not is_free(name) then
+			options[id] = false
+		end
+	end
+	for name, id in OTHER_TOYS do
+		if not is_free(name) then
+			options[id] = false
+		end
+	end
+	--quests may plant the ones that come back
+	const reusable, planted = reusable_planters(), {}
+	const chosen: any = Config.Values.quest_allowed_planters
+	for name in chosen do
+		planted[name] = reusable[name]
+	end
+	options.quest_allowed_planters = planted
+
+	options.convert_instant = true
+	options.convert_allowed_instants = { ["Micro Converter"] = true }
+	options.convert_micro_boost = true
+end
+
 --- Toys, the Ant Challenge and one Robo Bear Challenge a day. Only what is free, passes are never bought.
 const function add_errands(options: Core.Values)
 	options.toys_enabled = true
@@ -74,12 +110,10 @@ const function add_errands(options: Core.Values)
 	options.boosters_allowed = { ["Red Field Booster"] = true }
 
 	options.ant = true
-	options.ant_buy_pass = false
 	options.amulet_ant = true
 
 	options.rbc_enabled = true
 	options.rbc_daily = 1
-	options.rbc_buy_pass = false
 	--Cogs are gone when the challenge ends, so all of them are for upgrades
 	options.rbc_upgrades = true
 	options.rbc_cog_upgrades = true
@@ -119,11 +153,12 @@ const function Options(): Core.Values
 		options.rbc_best_red_field = field
 	end
 	add_errands(options)
+	keep_items(options)
 	return options
 end
 
 --- Counts up when the preset gets new settings. The file of a player only changes when they ask for it.
-const VERSION = 2
+const VERSION = 3
 const VERSION_PATH = `atlas/_preset_{string.gsub(string.lower(NAME), " ", "_")}.txt`
 
 --- Whether the file was made by an older version

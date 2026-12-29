@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.27`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.28`.
 
 ## Ce este verificat
 
@@ -38,7 +38,7 @@ Cauze găsite și reparate în plus.5:
 
 De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Report For Help*.
 
-După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode, plus.25 *Stay In The Field* (după primul jurnal lung din joc), plus.27 presetul Red 21 cu jucării, furnici și RBC (cerut).
+După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode, plus.25 *Stay In The Field* (după primul jurnal lung din joc), plus.27 presetul Red 21 cu jucării, furnici și RBC (cerut), plus.28 Red 21 nu consumă obiecte decât în Boost Mode (cerut).
 
 De încercat, în ordinea asta:
 
@@ -150,6 +150,8 @@ De încercat, în ordinea asta:
 - Red 21, versiunea 2 (plus.27): pornește jucăriile fără preț (`CostAmount` lipsă sau 0, citit din joc), Memory Match, Ant Challenge doar cu permise gratis, un RBC pe zi, tură la 20 de minute. Regula „nu consumă obiecte” rămâne, cu o excepție: Glue Dispenser cere un Gumdrop la intrare. Când presetul primește setări noi, crește `VERSION` din `preset_config.luau`; jucătorul e anunțat, fișierul lui nu se schimbă singur.
 - În simulare, 4 jocuri × 60 de minute: 81–82% din timp în câmp cu toate jucăriile, față de circa 92% fără ele. O tură durează între 40 de secunde și 4 minute. Pozițiile jucăriilor sunt aproximative.
 - Boosterul de câmp nu mai grăbește o tură când *Farm Boosted Field* e oprit: își alege câmpul la noroc, deci rar nimerește Pepper Patch.
+- Red 21, versiunea 3 (plus.28), cerință a utilizatorului: **nu consumă obiecte la farm, doar la boost și la convertit în boost**. Tot ce consumă e în `src/utils/constants/spending.luau`; o opțiune nouă care consumă ceva trebuie adăugată acolo. Presetul le scrie pe toate ca oprite, pentru că altfel rămâneau din configul folosit înainte. Lumea simulată pică dacă se folosește ceva fără boost.
+- Excepții: Glue Dispenser cere un Gumdrop la intrare, iar Ant Challenge și RBC folosesc permisele, toate cerute explicit.
 
 ## Ce urmează
 

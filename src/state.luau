@@ -121,6 +121,8 @@ export type State = {
 	StopDig: boolean?,
 	--- The level of the boost that runs now, see boost_mode
 	Boosting: string?,
+	--- Micro-Converters used in this boost, nil without one
+	BoostMicros: number?,
 	--- Empty the bag now, however full it is
 	ConvertNow: boolean?,
 	Gyro: BodyGyro?,

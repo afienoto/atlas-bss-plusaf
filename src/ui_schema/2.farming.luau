@@ -230,6 +230,11 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				Indent = true,
 				ShowIf = { Id = "convert_instant" },
 			}),
+			UI.Switch("Micro-Converters Only In Boost Mode", "convert_micro_boost", false, {
+				Indent = true,
+				ShowIf = { Id = "convert_instant" },
+				Tooltip = "The rest of the time the hive converts. Toys > Boost Mode has the most per boost",
+			}),
 			UI.Slider("Keep Tickets For Other Things", "convert_ticket_keep", 0, 5000, 500, {
 				Indent = true,
 				ShowIf = { Id = "convert_instant" },

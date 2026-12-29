@@ -28,7 +28,8 @@ return UI.Tab("Config", "rbxassetid://10747372167", {
 		UI.Label("red nectars with your planters, smart balloon."),
 		UI.Label("Every 20 minutes a trip: free toys, Memory Match,"),
 		UI.Label("an Ant Challenge, and one RBC a day."),
-		UI.Label("Buys nothing. Your own config stays as it is."),
+		UI.Label("Uses items only in Boost Mode, and buys nothing."),
+		UI.Label("Your own config stays as it is."),
 		UI.Button("Load Red 21", "preset_red_load"),
 		UI.Button("Start With Red 21 Every Time", "preset_red_start"),
 		UI.Button("Make Red 21 New Again", "preset_red_new", {

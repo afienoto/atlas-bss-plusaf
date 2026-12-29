@@ -7,6 +7,15 @@ const MICRO_COOLDOWN = 5
 --- Converting at the hive takes much longer than walking this many studs more
 const EXTRA_WAY = 150
 
+--- Whether a Micro-Converter may be used now. In Boost Mode up to `most` of them, and outside of it only when the
+--- player did not keep them for that.
+const function MayUseMicro(only_boost: boolean, used_in_boost: number?, most: number): boolean
+	if used_in_boost then
+		return used_in_boost < most
+	end
+	return not only_boost
+end
+
 --- What to empty a full bag with, nil for the hive. A Micro-Converter works right here, so it goes first.
 const function Choose(
 	allowed: { [string]: boolean? },
@@ -53,4 +62,4 @@ const function WaitForMondo(now: number, came_at: number?, before: number): bool
 	return left <= before or left >= HOUR - LATE
 end
 
-return { Choose = Choose, MondoIn = MondoIn, WaitForMondo = WaitForMondo }
+return { Choose = Choose, MayUseMicro = MayUseMicro, MondoIn = MondoIn, WaitForMondo = WaitForMondo }
