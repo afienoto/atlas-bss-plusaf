@@ -104,7 +104,7 @@ Manager.Add("crafting", function(context)
 		console.Warn("The Blender refused", recipe)
 	end
 	return false
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh()
 	next_check = 0

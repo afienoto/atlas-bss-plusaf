@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.24`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.25`.
 
 ## Ce este verificat
 
@@ -38,10 +38,12 @@ Cauze găsite și reparate în plus.5:
 
 De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Report For Help*.
 
-După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode.
+După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode, plus.25 *Stay In The Field* (după primul jurnal lung din joc).
 
 De încercat, în ordinea asta:
 
+0. *Farming > Stay In The Field*: 15 minute în câmp, apoi o tură. De comparat mierea pe 10 minute cu cele 1,6B din jurnalul din 29 decembrie. *Start A Trip Now* pornește tura imediat.
+0. Dacă apare iar `"runes" keeps failing`, rândul de sub el spune acum de ce.
 0. *Home > Boost*: nivelul *Easy*, apoi *Start Boost* de două ori. De urmărit în consolă (filtrul *Boost*): golirea sacului, boosterul, „The field is ready”, ce folosește și raportul de la final. Abia apoi *Medium* și *Max*.
 0. *Combat > Stick Bug Challenge*: pornește *Join Stick Bug Challenge*, apoi vorbește tu cu Stick Bug prima dată. De urmărit: dacă ajunge în câmpul lui, dacă îl lovește des, și rândul „Defense Totem in … (…)”, care arată unde pune jocul totemul. Separat, *Start With Free Entry*: dacă urcă pe ciupercă.
 0. *Hive > Hive Combos*: lista de sugestii, *What They Give* și harta stupului. De comparat harta cu stupul din joc (rândul 1 e jos). *Build This Combo* consumă Slot Swappers.
@@ -140,10 +142,14 @@ De încercat, în ordinea asta:
 - Limita *Keep* de 5 la Drive-uri vine de la Glitched Drive, care cere câte 5 din fiecare culoare.
 - Graficul de miere (plus.24): o bară e media a 5 minute, pentru că mierea vine în rafale, la conversie. Pe Discord e text (30 × 5 caractere), trimis direct la adresa din *Graph Settings* sau, dacă e goală, la cea a webhook-ului.
 - *Anonymous Mode* înlocuiește numele jucătorilor din server în orice `TextLabel` din `workspace.Honeycombs` și din `ScreenGui.Alerts`. Structura exactă a plăcuțelor de la stupi nu e în codul clientului, deci e de văzut în joc.
+- Primul jurnal lung (29 decembrie, plus.24): 1,6B miere în 10 minute, Precision x1,2, câmpuri schimbate după câteva secunde. Cauza: questurile și drumurile pleacă imediat ce sunt gata, iar un quest mic se termină în secunde. Lumea `busy` (`world 60 1 busy 0`) reproduce asta: 4% din timp în Pepper Patch.
+- *Stay In The Field* (plus.25), 6 jocuri × 60 de minute, 0 față de 15 minute: timp în Pepper Patch 4% → 47%, plecări pe oră 6 → 2, questuri 39 → 20, mobi 60 → 37, jucării la fel. 20 de minute dau 51%, dar și mai puține questuri. Toate câmpurile dau la fel de mult polen în simulare, deci mierea de acolo nu arată câștigul.
+- Fazele sunt în `errands_core.luau`: *Home* → *Trip* → *Quests* → *Home*. Sarcinile care așteaptă au condiția `"Stay"` și trebuie să fie înaintea lui `guiding` în coadă; `tests/errands.luau` verifică asta.
+- Eroarea din `runes` nu e reparată: jurnalul nu spunea ce s-a stricat, iar din codul jocului nu reiese. De la plus.25 mesajul apare în consolă.
 
 ## Ce urmează
 
-1. Reparat ce apare în *Copy Errors* din joc.
+1. Eroarea din `runes`: trebuie rândul de sub `keeps failing` sau *Copy Errors*. Apoi restul din *Copy Errors*.
 2. Restul din `src/utils/constants/unfinished.luau`: panoul web (cere un server), *Auto Delete Beequips* (șterge definitiv, deci abia după confirmare), *Stop Farming Degraded Loot* (codul clientului nu arată când scade prada).
 3. De confirmat în joc cumpărarea de Treats: scriptul merge la Treat Shop, dar nu se vede în cod ce verifică serverul.
 4. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.

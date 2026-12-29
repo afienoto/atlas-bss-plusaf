@@ -13,6 +13,8 @@ export type FarmMeasure = {
 	--- Seconds in the field with a bag that takes no more
 	Full: number,
 	Frames: number,
+	--- Seconds in the field the player chose
+	Own: number,
 	PrecisionSum: number,
 	Targets: number,
 	Hit: number,
@@ -40,6 +42,8 @@ export type FarmSetup = {
 	Micros: number,
 	AvoidMobs: boolean,
 	AfterBoost: boolean,
+	--- Whether errands wait for a while of farming
+	Stay: boolean,
 }
 
 export type FarmAdvice = { Text: string, Share: number }
@@ -73,6 +77,9 @@ const NAMES: { [string]: string } = {
 	rbc = "the Robo Bear Challenge",
 }
 
+--- With quests in other fields it is about half
+const LEAST_OWN = 0.4
+
 const function New(): FarmMeasure
 	return {
 		Farm = 0,
@@ -82,6 +89,7 @@ const function New(): FarmMeasure
 		Trips = 0,
 		Full = 0,
 		Frames = 0,
+		Own = 0,
 		PrecisionSum = 0,
 		Targets = 0,
 		Hit = 0,
@@ -203,8 +211,18 @@ const function Advice(m: FarmMeasure, setup: FarmSetup): { FarmAdvice }?
 		end
 	end
 
-	const errands = errand_seconds(m)
-	if errands / total >= ERRAND_SHARE then
+	const errands, own = errand_seconds(m), m.Own / total
+	if own < LEAST_OWN then
+		add(
+			1 - own,
+			`Only {percent(own)} of the time was spent in {setup.Field}, where a hive earns most. Quests and errands take the rest: `
+				.. (
+					if setup.Stay
+						then "Farming > Stay In The Field can be longer, or turn off quests for other fields"
+						else "Farming > Stay In The Field is off, 15 minutes there keep you in the field"
+				)
+		)
+	elseif errands / total >= ERRAND_SHARE then
 		const list: { { Name: string, Seconds: number } } = {}
 		for name, seconds in m.Errands do
 			table.insert(list, { Name = NAMES[name] or name, Seconds = seconds })
@@ -240,7 +258,7 @@ const function Numbers(m: FarmMeasure, format: (number) -> string): { string }
 		`{math.floor(total / 60)} minutes, {format(m.Honey / total * 3600)} honey per hour`,
 		`{percent(m.Farm / total)} field, {percent(m.Convert / total)} converting, {percent(m.Way / total)} way, {percent(
 			errand_seconds(m) / total
-		)} other`,
+		)} other, {percent(m.Own / total)} in the own field`,
 		`{math.floor(m.Frames / total + 0.5)} FPS, {m.Trips} bags at the hive, bag full {percent(m.Full / farm)}`,
 		string.format("Precision x%.1f, %d of %d targets hit", m.PrecisionSum / farm, m.Hit, m.Targets),
 		`{m.Stars} stars, {if m.Stars > 0 then math.floor(m.StarSum / m.Stars) else 0} of 250 on average, Flame Heat {percent(

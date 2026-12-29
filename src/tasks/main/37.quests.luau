@@ -15,6 +15,7 @@ const FieldNames = Field.FieldNames
 
 const Items = require("@s/listeners/state").Items
 const Remotes = require("@s/remotes")
+const Errands = require("@s/features/errands")
 const IsMobReady = Remotes.IsMobReady
 const Cache = Remotes.Cache
 const Equip = require("@s/features/equipment").Equip
@@ -60,7 +61,9 @@ const function get_best_field(color: string): string?
 	end
 
 	if not FieldNames[field] then
-		field = list[#list]
+		--on Auto the field that is farmed anyway comes first, then no quest of its color needs a walk
+		const own = StateConfig.field
+		field = if Field.FieldColors[own] == color and field_available(own) then own else list[#list]
 	end
 
 	if not field then
@@ -169,9 +172,16 @@ Manager.Add("quests", function(context)
 	Quests.Refresh()
 	table.clear(QuestTasks)
 
+	const away = Errands.QuestFields()
 	for _, spot in Rank(get_works(), color_of) do
 		const field = spot.Field
 		const quest = StateQuests.List[spot.Leader]
+		--quests of other fields wait for the next trip. Duped tokens are gone by then.
+		if not away and field ~= StateConfig.field and quest.Type ~= "Duped" then
+			continue
+		elseif field == StateConfig.field then
+			Errands.Home()
+		end
 
 		if spot.Tool then
 			if not use_tool(spot.Tool) then
@@ -187,9 +197,7 @@ Manager.Add("quests", function(context)
 			end
 		end
 
-		if field ~= State.FieldName then
-			Field.Set(field, true, true)
-		end
+		Field.Farm(field)
 
 		for _, index in spot.Matched do
 			const kind = StateQuests.List[index].Type
@@ -212,6 +220,7 @@ Manager.Add("quests", function(context)
 		return "farm"
 	end
 
+	Errands.Home()
 	StateQuests.Current = nil
 	restore_tool()
 	return not context.Cancelled

@@ -181,7 +181,7 @@ Manager.Add("auto_combo", function(context)
 	end
 	Manager.EnabledTasks.auto_combo = StateConfig.combo_auto or nil
 	return false
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh()
 	next_check = 0

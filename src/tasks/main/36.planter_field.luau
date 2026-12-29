@@ -16,9 +16,7 @@ Manager.Add("planter_field", function()
 			const field = Field.Find(planter.Pos)
 
 			if field then
-				if field ~= State.FieldName then
-					Field.Set(field, true, true)
-				end
+				Field.Farm(field)
 
 				const console = assert(State.Console)
 				console.Status(true, `Farming {field} ({data.DisplayName})`)

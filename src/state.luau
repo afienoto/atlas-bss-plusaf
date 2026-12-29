@@ -39,6 +39,8 @@ export type TaskSkipCondition =
 	| "IgnoreAvoidMobs"
 	| "IgnoreStatus"
 	| "Passive"
+	--- Errands wait, the own field is farmed
+	| "Stay"
 	| "Avoid"
 	| "Origin"
 	| "Range"

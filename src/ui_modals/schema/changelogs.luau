@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "v1.3.0-plus.25",
+		Changes = {
+			"Farming > Stay In The Field: farms your field for 15 minutes, then does toys, mobs, planters and claims in one trip, then quests in other fields for 5 minutes. 0 minutes is like before",
+			"Quests of the color of your field are done in your field, not in another one of that color",
+			"A trip does not start while a Scorching Star shines, but goes early for a field booster",
+			"Toys: the console tells what was used. One the game does not accept is left alone for a while, with the reason",
+			"The console tells for which quest it goes to a field, FPS and freezes every 10 minutes, and why a task keeps failing",
+			"Farming Check: how much of the time was spent in your own field",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.24",
 		Changes = {
 			"Home > Honey Graph: the honey of the last 60 minutes as bars, orange during a boost",

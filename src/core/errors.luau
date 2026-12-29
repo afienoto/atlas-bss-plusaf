@@ -53,8 +53,14 @@ const function Load(name: string, module: () -> unknown): boolean
 	return ok
 end
 
+--- For the console, without the name of the account
+const function Short(message: string): string
+	return Core.Short(log.Clean(message))
+end
+
 return {
 	Path = PATH,
+	Short = Short,
 	Record = Record,
 	Load = Load,
 	Save = Save,

@@ -635,6 +635,8 @@ if MODE == "world" then
 		everything = process.args[4] == "all",
 		stick = process.args[4] == "stick",
 		chaos = process.args[4] == "chaos",
+		busy = process.args[4] == "busy",
+		stay = tonumber(process.args[5]),
 		follow = process.args[6] == "follow",
 		level = if process.args[4] == "max" then "Max" elseif process.args[4] == "medium" then "Medium" else "Easy",
 		micros = tonumber(process.args[5]) or 0,
@@ -1893,6 +1895,51 @@ if MODE == "leftovers" then
 		cache.Eggs = eggs_was
 		import("@s/remotes").Event = event_was
 		table.clear(State.Context)
+	end
+
+	-- a dispenser the game does not accept: told once, and left alone for a while
+	do
+		local toys_api, remotes = import("@s/features/toys"), import("@s/remotes")
+		local button_was, move_was = remotes.Button, import("@s/movement").Move
+		local presses_done = 0
+		remotes.Button = function(_, text)
+			if text then
+				return "Needs 5 Bee Types", nil
+			end
+			presses_done += 1
+			return nil
+		end
+		import("@s/movement").Move = constant(true)
+		local warnings_before = State.Console.Warn
+		local warned = {}
+		State.Console.Warn = function(...)
+			table.insert(warned, table.concat({ ... }, " "))
+		end
+		local kept = {}
+		for _, id in { "toys_enabled", "dispenser_treat" } do
+			kept[id] = { Config.State[id], Config.Values[id] }
+		end
+		for id, value in Config.Defaults do
+			if type(value) == "boolean" and (id:find("^dispenser_") or id:find("^memorymatch_")) then
+				kept[id] = { Config.State[id], Config.Values[id] }
+				Config.State[id], Config.Values[id] = id == "dispenser_treat", id == "dispenser_treat"
+			end
+		end
+		local toy = world.Toys["Treat Dispenser"]
+		run("toy", function()
+			local done = toys_api.DoToy("Treat Dispenser", { Instance = toy, Position = vector3(0, 0, 0) })
+			if done ~= false then
+				report("toys", "a toy that did not work counts as done")
+			end
+		end, 400)
+		if presses_done ~= 1 or not (warned[1] or ""):find("Treat Dispenser does not work now: \"Needs 5 Bee Types\"", 1, true) then
+			report("toys", `{presses_done} presses, {table.concat(warned, " | ")}`)
+		end
+		for id, value in kept do
+			Config.State[id], Config.Values[id] = value[1], value[2]
+		end
+		remotes.Button, import("@s/movement").Move = button_was, move_was
+		State.Console.Warn = warnings_before
 	end
 
 	-- Anonymous Mode: names at the hives are gone while it is on, and back after it

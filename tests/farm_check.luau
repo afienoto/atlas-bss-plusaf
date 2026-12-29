@@ -7,7 +7,7 @@ local Core = luau.load(source)()
 
 local function session(changes)
 	local m = Core.New()
-	m.Farm, m.Convert, m.Way, m.Frames = 540, 30, 30, 600 * 45
+	m.Farm, m.Convert, m.Way, m.Frames, m.Own = 540, 30, 30, 600 * 45, 540
 	m.Trips, m.PrecisionSum, m.Targets, m.Hit = 1, 540 * 9, 90, 80
 	m.Stars, m.StarSum, m.Heat, m.Honey = 5, 5 * 230, 400, 1e12
 	for key, value in changes or {} do
@@ -31,6 +31,7 @@ local function setup(changes)
 		Micros = 0,
 		AvoidMobs = true,
 		AfterBoost = false,
+		Stay = true,
 	}
 	for key, value in changes or {} do
 		s[key] = value
@@ -55,6 +56,9 @@ assert(Core.Advice(Core.New(), setup()) == nil and Core.Advice(session({ Farm = 
 assert(#Core.Advice(session(), setup()) == 0, "a good session needs no advice")
 
 says({ Frames = 600 * 12 }, nil, "12 FPS", "yourself")
+-- quests in other fields all the time, like in the first long log of a player
+says({ Own = 24 }, { Stay = false }, "Only 4% of the time was spent in Pepper Patch", "is off, 15 minutes")
+says({ Own = 150 }, nil, "can be longer")
 -- a bag every two minutes: 55 seconds for each at the hive and on the way
 local slow = { Convert = 105, Way = 170, Trips = 5 }
 says(slow, { Micros = 6 }, "55 seconds for every bag", "6 Micro-Converters", "Instant Convert")

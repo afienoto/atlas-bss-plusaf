@@ -74,7 +74,7 @@ Manager.Add("runes", function(context)
 		end
 	end
 	return false
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh()
 	next_check = 0

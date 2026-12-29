@@ -56,7 +56,7 @@ Manager.Add("wreath", function(context)
 	end
 
 	return used
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 return {
 	Ready = Ready,

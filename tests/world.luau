@@ -41,8 +41,17 @@ local HIVE = { -113, 5, 330 }
 -- started by itself it plays a few of them, boot.luau has the rest of the game
 if debug.info(1, "s") ~= '[string "world"]' then
 	local slow_phone = { WORLD_FPS = "10", WORLD_STAR = "0" }
-	local worlds =
-		{ "25 1", "25 2 red 5", "25 5 max", "10 3 all", "13 4 stick", "20 6 chaos", "20 7 chaos", "25 8 slow" }
+	local worlds = {
+		"25 1",
+		"25 2 red 5",
+		"25 5 max",
+		"10 3 all",
+		"13 4 stick",
+		"20 6 chaos",
+		"20 7 chaos",
+		"25 8 slow",
+		"40 9 busy",
+	}
 	local results, playing = {}, 0
 	for index, how in worlds do
 		while playing >= 4 do
@@ -123,6 +132,21 @@ return function(game)
 		rawset(zones[name], "Position", vector3(place[1], place[2], place[3]))
 		rawset(zones[name], "Size", vector3(80, 2, 66))
 	end
+	for color, list in
+		{
+			Red = { "Mushroom Field", "Strawberry Field", "Rose Field", "Pepper Patch" },
+			Blue = { "Blue Flower Field", "Bamboo Field", "Stump Field", "Pine Tree Forest" },
+		}
+	do
+		for _, name in list do
+			rawset(zones[name], "ColorGroup", valued("ColorGroup", color))
+		end
+	end
+	for _, name in
+		{ "Sunflower Field", "Dandelion Field", "Spider Field", "Pineapple Patch", "Pumpkin Patch", "Coconut Field" }
+	do
+		rawset(zones[name], "ColorGroup", valued("ColorGroup", "White"))
+	end
 	Field.Load()
 
 	-- the player
@@ -176,7 +200,7 @@ return function(game)
 	end
 	rawset(screen_gui.ChallengeInfo.SBChallengeInfo, "Visible", false)
 
-	local presses, pressed_with = {}, 0
+	local presses, pressed_with, busy_toys = {}, 0, 0
 	Remotes.Button = function(kind, text, _, object)
 		if text then
 			if kind == "Toys" then
@@ -190,6 +214,7 @@ return function(game)
 			rawset(phase, "Value", "Converting")
 			pressed_with = stats.Pollen.Value
 		elseif kind == "Toys" then
+			busy_toys += 1
 			cache.ToyTimes[rawget(object, "Name") or tostring(object)] = game.now()
 		end
 		return nil
@@ -323,6 +348,103 @@ return function(game)
 	if game.stick then
 		Config.Set("stick_bug", true)
 	end
+	-- a player with quests, mobs, dispensers and a booster turned on
+	local busy_done = { quests = 0, mobs = 0, toys = 0 }
+	local quest_left, quest_info, mob_times, mob_time = {}, {}, {}, {}
+	local new_quest
+	if game.busy then
+		local QUESTS = {
+			{ Field = "Bamboo Field", Amount = 6 },
+			{ Field = "Clover Field", Amount = 6 },
+			{ Color = "Blue", Amount = 110 },
+			{ Field = "Spider Field", Amount = 90, Type = "Collect Goo" },
+			{ Field = "Pumpkin Patch", Amount = 40 },
+			{ Color = "Red", Amount = 200 },
+			{ Field = "Sunflower Field", Amount = 10 },
+			{ Color = "White", Amount = 120 },
+			{ Field = "Rose Field", Amount = 60 },
+			{ Field = "Pine Tree Forest", Amount = 80 },
+		}
+		local made = 0
+		function new_quest()
+			local kind = QUESTS[made % #QUESTS + 1]
+			made += 1
+			local name = `Quest {made}`
+			quest_left[name] = kind.Amount
+			quest_info[name] = {
+				Name = name,
+				NPC = "Brown Bear",
+				Repeatable = true,
+				Tasks = {
+					{
+						Type = kind.Type or "Collect Pollen",
+						Zone = kind.Field,
+						Color = kind.Color,
+						Amount = kind.Amount,
+						Description = `{kind.Field or kind.Color} {made}`,
+					},
+				},
+			}
+			table.insert(cache.Quests.Active, { Name = name })
+		end
+		for _ = 1, 5 do
+			new_quest()
+		end
+		Remotes.QuestData = quest_info
+		Remotes.QuestProgress = function(_, _, _, name)
+			return { { 1 - quest_left[name] / quest_info[name].Tasks[1].Amount, 0, 1 } }
+		end
+		for name, data in import("@s/features/mobs_core").SPAWNERS do
+			mob_times[name] = if data.Setting == "werewolf" then 3600 elseif data.Setting == "mantis" then 1200 else 300
+		end
+		Remotes.IsMobReady = function(name)
+			return mob_times[name] ~= nil and (mob_time[name] or -1e9) + mob_times[name] < game.now()
+		end
+		for name, place in
+			{
+				["Blueberry Dispenser"] = { 304, 4, 137 },
+				["Strawberry Dispenser"] = { -320, 46, 272 },
+				["Treat Dispenser"] = { 193, 68, -123 },
+				["Honey Dispenser"] = { 45, 4, 322 },
+				["Coconut Dispenser"] = { -170, 71, 530 },
+				["Wealth Clock"] = { 330, 47, 184 },
+				["Red Field Booster"] = { -311, 18, 257 },
+				["Free Royal Jelly Dispenser"] = { -295, 53, 68 },
+			}
+		do
+			local toy = game.world.Toys[name]
+			rawset(toy, "Name", name)
+			rawset(toy.Cooldown, "Value", if name:find("Booster") then 2700 else 3600)
+			rawset(toy.Platform, "Position", vector3(place[1], height_at(place[1], place[2], place[3]), place[3]))
+		end
+		for _, id in
+			{
+				"quest_enabled",
+				"quest_all_npcs",
+				"ladybug",
+				"beetle",
+				"spider",
+				"mantis",
+				"scorpion",
+				"werewolf",
+				"toys_enabled",
+				"dispenser_blueberry",
+				"dispenser_strawberry",
+				"dispenser_treat",
+				"dispenser_honey",
+				"dispenser_coconut",
+				"dispenser_royaljelly",
+				"wealth_clock",
+				"boosters_enabled",
+			}
+		do
+			Config.Set(id, true)
+		end
+		Config.Set("boosters_allowed", { ["Red Field Booster"] = true })
+		if game.stay then
+			Config.Set("errands_stay", game.stay)
+		end
+	end
 	Config.Set("boost_follow", game.follow)
 	Config.Set("field", "Pepper Patch")
 	Config.Set("autofarm", true)
@@ -345,6 +467,7 @@ return function(game)
 	local detour, prepared_at, boost_over = 0, nil, false
 	local flames, in_star, near_flames, flame_count = {}, 0, 0, 0
 	local precision_sum = 0
+	local home, leaves, last_field, new_quests, mob_near = 0, 0, nil, {}, {}
 	-- options a player changes, but not those that need a server or games this world does not have
 	local changes: { any }, change_ids, next_change = {}, {}, 20
 	local calm_from, calm, calm_seconds, calm_field = total - 480, false, 0, 0
@@ -438,6 +561,40 @@ return function(game)
 			share.hive += TICK
 		else
 			share.way += TICK
+		end
+		if game.busy and body.Dead <= 0 and field then
+			if field == "Pepper Patch" then
+				home += TICK
+			elseif last_field == "Pepper Patch" then
+				leaves += 1
+			end
+			last_field = field
+			for i = #cache.Quests.Active, 1, -1 do
+				local name = cache.Quests.Active[i].Name
+				local task = quest_info[name].Tasks[1]
+				if task.Zone == field or not task.Zone and Field.FieldColors[field] == task.Color then
+					quest_left[name] -= TICK
+					if quest_left[name] <= 0 then
+						quest_left[name] = 0
+						table.remove(cache.Quests.Active, i)
+						busy_done.quests += 1
+						table.insert(new_quests, time + 90)
+					end
+				end
+			end
+			for name, data in import("@s/features/mobs_core").SPAWNERS do
+				if data.Field == field and Remotes.IsMobReady(name) then
+					mob_near[name] = (mob_near[name] or 0) + TICK
+					if mob_near[name] > 9 then
+						mob_near[name], mob_time[name] = 0, now
+						busy_done.mobs += 1
+					end
+				end
+			end
+		end
+		if new_quests[1] and time >= new_quests[1] then
+			table.remove(new_quests, 1)
+			new_quest()
 		end
 		if phase.Value ~= "Idle" then
 			local part = math.min(stats.Pollen.Value, 1e6 / 25 * TICK)
@@ -712,7 +869,7 @@ return function(game)
 		end
 
 		-- the player starts a boost after six minutes
-		if not game.stick and not game.chaos and not boost_started and time > 360 then
+		if not game.stick and not game.chaos and not game.busy and not boost_started and time > 360 then
 			boost_started = true
 			Config.State.boost_length = 5
 			local ok, text = import("@s/features/boost_mode").Start(game.level)
@@ -821,6 +978,19 @@ return function(game)
 			turns / game.minutes
 		)
 	)
+	if game.busy then
+		print(
+			string.format(
+				"busy: %d%% in Pepper Patch, left it %d times an hour, %d quests, %d mobs, %d toys, Precision x%.1f",
+				home / total * 100,
+				leaves / total * 3600,
+				busy_done.quests,
+				busy_done.mobs,
+				busy_toys,
+				precision_sum / math.max(share.field, 1)
+			)
+		)
+	end
 	if game.stick then
 		print(
 			string.format(
@@ -866,6 +1036,12 @@ return function(game)
 			`{math.floor(stick.Reach / stick.With * 100)}% of the time in his reach`
 		)
 		expect(stick.Deaths <= 7, `{stick.Deaths} deaths, it leaves after 5`)
+	elseif game.busy then
+		expect(busy_done.quests > 3 and busy_done.mobs > 3 and busy_toys > 3, "quests, mobs or toys were left out")
+		if game.stay ~= 0 then
+			expect(home / total > 0.25, `only {math.floor(home / total * 100)}% of the time in the own field`)
+			expect(leaves / total * 3600 < 8, `it left the field {leaves} times`)
+		end
 	elseif game.chaos then
 		print(`after the menu was left alone: {math.floor(calm_field / calm_seconds * 100)}% in Pepper Patch`)
 		expect(calm_field / calm_seconds > 0.7, "it does not farm like before after options were changed")

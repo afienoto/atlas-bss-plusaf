@@ -31,9 +31,7 @@ Manager.Add("guiding", function()
 			continue
 		end
 
-		if State.FieldName ~= field then
-			Field.Set(field, true, true)
-		end
+		Field.Farm(field)
 		const console = assert(State.Console)
 		console.Status(true, `Farming {field} (Guiding Star)`)
 		return "farm"

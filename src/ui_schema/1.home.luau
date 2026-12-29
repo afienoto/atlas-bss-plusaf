@@ -14,6 +14,7 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		}),
 		UI.Button("Stop Farming", "quick_stop", { Big = true, ShowIf = { Id = "autofarm" } }),
 		UI.Label("Now: nothing", "home_status"),
+		UI.Label("", "home_errands"),
 		UI.Slider("Stop After (hours, 0 = never)", "stop_after", 0, 24, 0),
 	}, { Enabled = true }),
 

@@ -5,6 +5,7 @@ const StateConfig = require("@s/core/config").State
 const Remotes = require("@s/remotes")
 const Boosts = require("@s/features/boosts")
 const Field = require("@s/movement/field")
+const Quests = require("@s/features/quests")
 const Core = require("@s/features/journal_core")
 const Format = require("@s/utils/format")
 const Errors = require("@s/core/errors")
@@ -130,7 +131,9 @@ const function look(passed: number)
 	if target ~= field then
 		field = target
 		if target then
-			write("Farm", `Going to {target}`)
+			const task1, quest = State.Task1, Quests.State.Current
+			const why = if quest and task1 and task1.Name == "quests" then ` for "{quest.Title}"` else ""
+			write("Farm", `Going to {target}{why}`)
 		end
 	end
 
@@ -171,6 +174,8 @@ const function look(passed: number)
 		if text then
 			write("Farm", `{text}, {math.floor(Items.PreciseConfirm.Sure() * 100 + 0.5)}% at the first try`)
 		end
+		const fps, freezes = Check.Smoothness()
+		write("Farm", `{math.floor(fps + 0.5)} FPS, froze {freezes} times`)
 		table.clear(targets)
 		precision_sum, precision_seconds = 0, 0
 		summary_at = now + SUMMARY_SECONDS

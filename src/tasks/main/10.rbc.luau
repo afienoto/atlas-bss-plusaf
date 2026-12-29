@@ -574,9 +574,7 @@ const function play_round(
 		return false
 	end
 
-	if field ~= State.FieldName then
-		Field.Set(field, true, true)
-	end
+	Field.Farm(field)
 
 	if StateConfig.rbc_mask and round >= StateConfig.rbc_mask_min_round then
 		--or the convert mask task would swap it back

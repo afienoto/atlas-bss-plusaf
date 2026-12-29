@@ -12,6 +12,7 @@ const Fallback = Manager.Fallback
 const IsPlayerFrozen = require("@s/remotes").IsPlayerFrozen
 const Tasks = require("@s/core/tasks")
 const Stall = require("@s/core/stall")
+const Errands = require("@s/features/errands")
 const Errors = require("@s/core/errors")
 const Breaker = require("@s/core/errors_core").NewBreaker()
 
@@ -21,6 +22,9 @@ const RunService = Services.RunService
 
 --farming is not possible without these
 const NEVER_PAUSED: { [string]: boolean? } = { menus = true, set_field = true, movetofield = true }
+
+--- The first task after all errands. Coming this far in a pass means that none of them had anything to do.
+const AFTER_ERRANDS = "guiding"
 
 const function should_skip(skip_conditions: { Types.TaskSkipCondition? }): boolean
 	for _, v in skip_conditions do
@@ -81,6 +85,7 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 	const console = State.Console
 	if seconds and console then
 		console.Warn(`"{data.Name}" keeps failing, pausing it for {seconds // 60} minutes. Settings > Copy Errors`)
+		console.Error(`{data.Name}: {Errors.Short(message)}`)
 	end
 
 	return nil
@@ -137,6 +142,10 @@ const function Start()
 				for _, data in Queue do
 					if not running() then
 						break
+					end
+					--in a star they were not even asked
+					if data.Name == AFTER_ERRANDS and not Context.Passive then
+						Errands.Passed()
 					end
 
 					if

@@ -1,6 +1,7 @@
 -- The short lines on Home: what is done now, the best advice for the hive and the closest combo.
 const Tasks = require("@s/core/tasks")
 const Config = require("@s/core/config")
+const Errands = require("@s/features/errands")
 const State = require("@s/state")
 const TabOpen = require("@s/library/tab_open")
 const Hive = require("@s/features/hive")
@@ -51,7 +52,11 @@ Tasks.Add("home_lines", function()
 	local next_hive = 0
 	local next_check = 0
 	while true do
+		if TabOpen("Farming") then
+			set_label("errands_line", Errands.Describe())
+		end
 		if TabOpen("Home") then
+			set_label("home_errands", if Config.State.autofarm then Errands.Describe() else "")
 			const running = Config.State.autofarm
 			set_label("home_status", if running then `Now: {State.StatusText or "starting"}` else "Stopped")
 			if os.clock() >= next_check then

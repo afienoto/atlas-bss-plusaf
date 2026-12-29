@@ -95,7 +95,7 @@ Manager.Add("planters", function()
 
 	next_wake = os.clock() + CHECK_INTERVAL
 	return true
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh()
 	next_wake = 0

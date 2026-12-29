@@ -18,6 +18,17 @@ for i = 1, 80 do
 end
 assert(log.Count() == 50, "the log does not grow forever")
 
+-- one line for the console
+local short = Core.Short(
+	"tasks/main/24.runes:57: attempt to index nil with 'Position'\nstack traceback:\n  tasks/main/24.runes:57 function FN\n  tasks:71\n  core/tasks:19"
+)
+assert(
+	short
+		== "tasks/main/24.runes:57: attempt to index nil with 'Position' < tasks/main/24.runes:57 function FN < tasks:71",
+	short
+)
+assert(#Core.Short(("x"):rep(5000)) <= 260 and Core.Short("") == "")
+
 -- pausing what keeps failing
 local breaker = Core.NewBreaker()
 for i = 1, 4 do

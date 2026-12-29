@@ -180,7 +180,7 @@ Manager.Add("claim_quests", function(context)
 
 	next_check = os.clock() + CHECK_INTERVAL
 	return true
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh()
 	table.clear(retry_at)

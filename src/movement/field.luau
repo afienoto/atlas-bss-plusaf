@@ -77,6 +77,14 @@ const function Set(name: string, farming: boolean?, follow: boolean?)
 	end
 end
 
+--- Makes it the field that is farmed. A task that only fights somewhere does not change that one, so both are
+--- looked at.
+const function Farm(name: string)
+	if State.FieldName ~= name or State.FarmingFieldName ~= name then
+		Set(name, true, true)
+	end
+end
+
 const function Find(pos: Vector3): string?
 	const px, py, pz = pos.X, pos.Y, pos.Z
 	for _, f in FieldSearch do
@@ -163,6 +171,7 @@ return {
 	AllFields = AllFields,
 
 	Set = Set,
+	Farm = Farm,
 	Find = Find,
 	Load = Load,
 	Include = Include,

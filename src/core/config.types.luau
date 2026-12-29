@@ -23,6 +23,8 @@ export type StateConfig = {
 	combo_keep_swappers: number,
 	field: string,
 	autofarm: boolean,
+	errands_stay: number,
+	errands_quests: number,
 	best_field: boolean,
 	best_fields: { [string]: boolean? },
 	face_balloons: boolean,

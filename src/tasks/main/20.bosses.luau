@@ -246,7 +246,7 @@ Manager.Add("bosses", function()
 		end
 	end
 	return true
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh()
 	next_check = 0

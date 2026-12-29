@@ -6,6 +6,20 @@ export type ErrorEntry = { Source: string, Message: string, Count: number, At: s
 const LIMIT = 50
 const MESSAGE_LIMIT = 1500
 
+const SHORT_LIMIT = 260
+
+--- One line of an error with its traceback, for the console: what went wrong and where
+const function Short(message: string): string
+	const lines: { string } = {}
+	for line in string.gmatch(message, "[^\n]+") do
+		const text = string.match(line, "^%s*(.-)%s*$") or line
+		if text ~= "" and not string.find(text, "^stack traceback", 1) and #lines < 3 then
+			table.insert(lines, text)
+		end
+	end
+	return string.sub(table.concat(lines, " < "), 1, SHORT_LIMIT)
+end
+
 const FAILURES = 5
 const WINDOW = 60
 const PAUSE = 180
@@ -108,4 +122,5 @@ end
 return {
 	NewLog = NewLog,
 	NewBreaker = NewBreaker,
+	Short = Short,
 }

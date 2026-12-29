@@ -42,9 +42,7 @@ Manager.Add("boost_mode", function(context)
 	end
 
 	const field = Mode.FieldOf(run)
-	if field ~= State.FieldName then
-		Field.Set(field, true, true)
-	end
+	Field.Farm(field)
 	console.Status(true, `{run.Level} boost: {Mode.Describe()}`)
 	return "farm"
 end)

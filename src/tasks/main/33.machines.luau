@@ -78,7 +78,7 @@ Manager.Add("machines", function(context)
 		return false
 	end
 	return true
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh()
 	next_check = 0

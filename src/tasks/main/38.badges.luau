@@ -28,9 +28,7 @@ Manager.Add("badges", function()
 	if not badge then
 		return true
 	end
-	if State.FieldName ~= badge.Field then
-		Field.Set(badge.Field, true, true)
-	end
+	Field.Farm(badge.Field)
 	const console = assert(State.Console)
 	console.Status(true, `Farming {badge.Field} for the {badge.Name} Badge`)
 	return "farm"

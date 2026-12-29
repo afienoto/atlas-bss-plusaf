@@ -14,9 +14,7 @@ Manager.Add("snail", function()
 		return true
 	end
 
-	if State.FieldName ~= FIELD then
-		Field.Set(FIELD, true, true)
-	end
+	Field.Farm(FIELD)
 	const console = assert(State.Console)
 	console.Status(true, "Farming Stump Field and training the Stump Snail")
 	return "farm"

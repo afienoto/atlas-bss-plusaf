@@ -31,7 +31,7 @@ const function toy_failed(name: string)
 	const longest = if name:find("Field Booster", 1, true) then 240 else 1800
 	const wait = math.min(60 * 2 ^ (times - 1), longest)
 	retry_at[name] = os.clock() + wait
-	assert(State.Console).Warn(`Could not use {name}, next try in {wait} seconds`)
+	assert(State.Console).Warn(`Could not use {name}, next try in {math.ceil(wait / 60)} min`)
 end
 
 --a boost is wasted while a full bag is converted, so press a booster right after converting
@@ -143,7 +143,12 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 
 	const quest_toys: { [string]: boolean? } = if wealth_only then {} else get_quest_toys()
 	const vials = data.Eggs.CloudVial or 0
-	if not wealth_only and StateConfig.vials_donate and not quest_toys["Wind Shrine"] and vials >= StateConfig.vials_min then
+	if
+		not wealth_only
+		and StateConfig.vials_donate
+		and not quest_toys["Wind Shrine"]
+		and vials >= StateConfig.vials_min
+	then
 		WindShrine.Request("CloudVial", vials)
 		quest_toys["Wind Shrine"] = StateConfig.toys_enabled or nil
 	end
@@ -287,7 +292,8 @@ Manager.Add("toys", function(context, rbc)
 		ready[name] = nil
 
 		if not Toys.DoToy(name, toy, route.Waypoints) then
-			if not context.Cancelled then
+			--one that was used is not ready any more, like a Memory Match that is played now
+			if not context.Cancelled and Toys.GetCooldown(name, toy.Instance, Remotes.Cache()) <= 0 then
 				toy_failed(name)
 			end
 			return false
@@ -306,7 +312,7 @@ Manager.Add("toys", function(context, rbc)
 	end
 
 	return true
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh(value: Types.ConfigValue?, _old: Types.ConfigValue?, loaded: boolean?)
 	if value == true and not loaded then

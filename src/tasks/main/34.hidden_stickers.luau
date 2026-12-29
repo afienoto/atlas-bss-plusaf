@@ -81,7 +81,7 @@ Manager.Add("hidden_stickers", function(context)
 		console.Log("Collected a hidden sticker")
 	end
 	return false
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh()
 	next_check = 0

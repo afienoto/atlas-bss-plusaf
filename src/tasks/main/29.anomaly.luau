@@ -12,9 +12,7 @@ Manager.Add("anomaly", function()
 		return true
 	end
 
-	if field ~= State.FieldName then
-		Field.Set(field, true, true)
-	end
+	Field.Farm(field)
 
 	const console = assert(State.Console)
 	console.Status(true, `Farming {field} (anomaly)`)

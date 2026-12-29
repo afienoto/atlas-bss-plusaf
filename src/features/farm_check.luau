@@ -38,12 +38,27 @@ local honey_from = Services.LocalPlayer.CoreStats.Honey.Value
 
 --counting is all that is done in a frame
 local frames = 0
+--- For the summary every 10 minutes
+const FREEZE_SECONDS = 0.25
+local seen, freezes, seen_from = 0, 0, os.clock()
 Listeners.Add(
 	"fps",
-	Services.RunService.Heartbeat:Connect(function()
+	Services.RunService.Heartbeat:Connect(function(passed)
 		frames += 1
+		seen += 1
+		if passed > FREEZE_SECONDS then
+			freezes += 1
+		end
 	end)
 )
+
+--- Frames per second and moments without any since the last call
+const function Smoothness(): (number, number)
+	const passed = os.clock() - seen_from
+	const fps, stops = if passed > 0 then seen / passed else 0, freezes
+	seen, freezes, seen_from = 0, 0, os.clock()
+	return fps, stops
+end
 
 const function Reset()
 	measure = Core.New()
@@ -62,6 +77,9 @@ const function Add(passed: number, where: "Farm" | "Convert" | "Way")
 		measure.Convert += passed
 	else
 		measure.Way += passed
+	end
+	if State.FieldName == StateConfig.field and where ~= "Way" then
+		measure.Own += passed
 	end
 	measure.Frames += frames
 	frames = 0
@@ -127,6 +145,7 @@ const function setup(): Core.FarmSetup
 		Micros = math.max((Remotes.Cache().Eggs[MICRO] or 0) - StateConfig.convert_micro_keep, 0),
 		AvoidMobs = StateConfig.avoid_mobs,
 		AfterBoost = StateConfig.convert_after_boost,
+		Stay = StateConfig.errands_stay > 0,
 	}
 end
 
@@ -159,6 +178,7 @@ const function Wait(): number
 end
 
 return {
+	Smoothness = Smoothness,
 	Add = Add,
 	Skip = Skip,
 	Star = Star,

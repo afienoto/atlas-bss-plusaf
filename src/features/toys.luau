@@ -319,9 +319,12 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	end
 
 	if not activated then
-		--todo add a cooldown for individual toys
-		return true
+		--the game did not accept it, whatever its button says. Coming back every few minutes would not change that
+		const text = Remotes.Button("Toys", true, Player, instance)
+		console.Warn(`{name} does not work now: "{text or "no button"}"`)
+		return false
 	end
+	console.Log("Used", name)
 
 	if booster then
 		--the boost shows up a moment later; leaving before that means walking to the wrong field

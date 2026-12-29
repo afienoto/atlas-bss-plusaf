@@ -126,12 +126,12 @@ Manager.Add("mobs", function(context)
 		Loot(field, 12, 2)
 		next_check = 0
 	else
-		--nothing came: farm before trying the next field
-		next_check = os.clock() + EMPTY_VISIT_SECONDS
+		--nothing came: farm before trying the next field, or go on when there is a trip for all of them
+		next_check = if StateConfig.errands_stay > 0 then 0 else os.clock() + EMPTY_VISIT_SECONDS
 	end
 
 	return false
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh()
 	next_check = 0

@@ -51,7 +51,7 @@ Manager.Add("dapper", function(context)
 		console.Warn("The game refused to sell", offer.Beequip)
 	end
 	return false
-end, nil, { "Passive" })
+end, nil, { "Passive", "Stay" })
 
 const function refresh()
 	next_check = 0
