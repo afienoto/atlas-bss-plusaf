@@ -17,6 +17,15 @@ This only works while the repository is public. Otherwise run the contents of [s
 
 - **Beesmas tab**: Rune timers and notifications, automatic Rune activation, anomaly farming, Hive Combo planner, gift boxes, Bee Bear's Catalog with amounts to keep.
 - **Blooms**: Bloom Shaker in Auto Materials.
+- **Errors**: a part that breaks is paused and the rest goes on. *Settings > Copy Errors* copies what went wrong, *Run Self Check* names what the executor or the game is missing.
+- **Phone**: the button to open the window is on by default, *Window Scale* and *Phone Mode*.
+- **Hive tab**: colors, levels, gifted bees and combos, what to improve first, and one button that sets farming up for a red, blue or white hive. Another one puts your settings back.
+- **Red hives**: Precise targets are collected by the best route instead of the nearest first. *Stand In Mark* and *Maintain 10x Precision* (RBC) work.
+- **Farming**: *Field Report* measures what every field earns, *Auto Best Field* farms the best one. *Next Up* on Home lists what is ready.
+- **Planters**: time left from the measured growth, hours of every nectar, the next planter, a notification when one is ready.
+- **Paths**: a blocked route is planned again from where the character is.
+- **Bosses**: King Beetle, Tunnel Bear, Coconut Crab, Stump Snail, Windy Bee, and Guiding Star fields.
+- **Badges, Auto Rejoin, Webhook**: claims and farms badges, joins again after a lost connection (not after a kick or ban), sends planters, items and disconnects.
 - **Auto Combo**: swaps bees with Slot Swappers until a Hive Combo is active. Checks every swap with the game's rules first, never breaks a running combo, and keeps as many Slot Swappers as you want.
 - **Mobs**: timers for every kind of mob, a notification when a boss is ready, and routes with the most kills for the time.
 - **Robo Bear Challenge**: live status, a field that helps several tasks at once, quests with less walking, bees that complete a Hive Combo, boosters, and no fixed waits.

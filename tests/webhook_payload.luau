@@ -63,7 +63,6 @@ assert(#test.fields == 4)
 assert(test.fields[3].value == "Unavailable")
 assert(test.fields[4].value == "Unavailable")
 
-
 assert(Payload.Completed(nil, { "Old" }) == nil)
 assert(Payload.Completed({ "Old" }, { "Old" }) == nil)
 assert(Payload.Completed({ "Old" }, { "Other", "New" }) == nil)
@@ -73,4 +72,15 @@ data.Extra = { { name = "Session Honey", value = "125M", inline = true } }
 local extended = Payload.Build(data).embeds[1]
 assert(extended.fields[7].value == "125M")
 assert(extended.fields[7].name == "Session Honey")
+
+local gone = Payload.Disconnected("TestPlayer", "Lost connection", "123456", data.Timestamp)
+assert(gone.content == "<@123456>" and gone.allowed_mentions.users[1] == "123456" and #gone.allowed_mentions.parse == 0)
+gone = Payload.Disconnected("TestPlayer", "Lost connection", "@everyone", data.Timestamp)
+assert(gone.content == nil and gone.allowed_mentions.users == nil, "only a user id can be mentioned")
+local long = {}
+for i = 1, 200 do
+	long[i] = `Item number {i}: 100`
+end
+assert(#Payload.Lines(long) < 1024 and Payload.Lines(long):find("+%d+ more$"))
+assert(Payload.Lines({}) == "" and Payload.Lines({ "a", "b" }) == "a\nb")
 print("Webhook payload tests passed")

@@ -15,7 +15,9 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Switch("Anonymous Mode", "anonymous", false, {
 			Tooltip = "This hides names at hives and alerts (client side)",
 		}),
-		UI.Switch("Auto Rejoin", "auto_rejoin", false),
+		UI.Switch("Auto Rejoin", "auto_rejoin", false, {
+			Tooltip = "Joins again after the connection is lost, but not after a kick or a ban",
+		}),
 		UI.Switch("Stuck Recovery", "stuck_recovery", false, {
 			Tooltip = "Skips a task, then resets, when nothing was earned for a few minutes",
 		}),

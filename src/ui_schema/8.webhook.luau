@@ -10,7 +10,7 @@ return UI.Tab("Webhook", "rbxassetid://10723426722", {
 	}, { Enabled = true }),
 
 	UI.Folder("Webhook Settings", {
-		UI.Label("Balloon, nectars and completed quests are available."),
+		UI.Label("Choose what the status messages contain."),
 		UI.Switch("Send Balloon Pollen", "webhook_balloon", true),
 		UI.Switch("Send Nectars", "webhook_nectars", true),
 		UI.Switch("Send Planters", "webhook_planters", true),

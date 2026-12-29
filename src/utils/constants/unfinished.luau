@@ -25,10 +25,6 @@ return {
 	vials_min = true,
 	windy_degrade = true,
 	-- Farming
-	badges = true,
-	badges_bl = true,
-	badges_claim = true,
-	badges_prio = true,
 	convert_festive_gift = true,
 	-- Planters
 	planters_rewards_caustic = true,
@@ -60,7 +56,6 @@ return {
 	rbc_upgrades_open = true,
 	-- Settings
 	anonymous = true,
-	auto_rejoin = true,
 	window_background = true,
 	-- Toys
 	boosters_dice_time = true,
@@ -88,12 +83,8 @@ return {
 	webhook_beequips = true,
 	webhook_console = true,
 	webhook_dappershop = true,
-	webhook_disconnect = true,
-	webhook_disconnect_id = true,
 	webhook_drives = true,
 	webhook_graph = true,
 	webhook_graph_test = true,
-	webhook_items = true,
-	webhook_planters = true,
 	webhook_stickers = true,
 } :: { [string]: boolean? }

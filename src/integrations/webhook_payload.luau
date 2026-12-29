@@ -71,4 +71,35 @@ local function Completed(previous: { string }?, current: { string }?): string?
 	return table.concat(names, "\n")
 end
 
-return { Build = Build, Completed = Completed }
+--- `ping` is the Discord user to mention, digits only
+local function Disconnected(player: string, reason: string, ping: string?, timestamp: string)
+	local id = if ping then string.match(ping, "^%d+$") else nil
+	return {
+		username = "Atlas BSS",
+		content = if id then `<@{id}>` else nil,
+		allowed_mentions = { parse = {}, users = if id then { id } else nil },
+		embeds = {
+			{
+				title = "Disconnected",
+				description = string.sub(reason, 1, 1000),
+				color = 0xD63A3A,
+				fields = { { name = "Player", value = player, inline = false } },
+				timestamp = timestamp,
+			},
+		},
+	}
+end
+
+--- Joins lines without going over the limit of a Discord field
+local function Lines(lines: { string }): string
+	local text = ""
+	for i, line in lines do
+		if #text + #line > 950 then
+			return `{text}\n+{#lines - i + 1} more`
+		end
+		text = if text == "" then line else `{text}\n{line}`
+	end
+	return text
+end
+
+return { Build = Build, Completed = Completed, Disconnected = Disconnected, Lines = Lines }

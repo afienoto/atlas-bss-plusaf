@@ -1,49 +1,56 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.3`.
 
 ## Ce este verificat
 
 | Verificare | Rezultat |
 |---|---|
 | Build (`dist/dev.luau`, `dist/script.luau`) și sintaxă | trece |
-| Testele din `tests/` (10 fișiere) | trec |
-| Planificatorul de combouri, comparat cu rezolvatorul din joc, pe 399 de stupi aleatori cu 3 combouri inventate | 398 formează comboul propus; la unul, alt combo a luat aceleași albine |
-| Auto Combo rulat pe 400 de stupi aleatori, cu regulile reale de mutare din joc | 284 construite, 116 fără nimic de făcut, 363 de mutări, 0 refuzate, rezerva neatinsă, niciun combo activ stricat |
-| Rute cu scurtături, comparate cu o căutare completă | același cost, circa 1,5 ms în loc de 4 ms (Lune, nu Roblox) |
+| Testele din `tests/` | trec |
+| `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile pornite, toate taskurile și butoanele rulate | nicio eroare |
+| Ruta prin țintele Precise, comparată cu toate ordinile posibile | mereu cea mai bună; 194 de grupuri complete din 500, față de 62 cu regula veche (o parte din câștig vine din marja de timp mai mică) |
+| Alegerea tokenurilor, într-un câmp simulat | cu circa 2% mai multă valoare decât „cel mai apropiat” |
+| Locul din flăcări, comparat cu vechea grilă | niciodată mai slab |
+| Rute blocate, pe harta reală de puncte | alt drum la 134 din 136 |
+| King Beetle simulat în peștera reală | în medie 22 s până la prima lovitură, față de 5 s fugind drept |
+| Auto Combo pe 400 de stupi aleatori, cu regulile reale de mutare | 0 mutări refuzate, niciun combo stricat |
+
+Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câștigi în joc.
 
 ## Ce NU este verificat
 
-**Nimic nu a fost rulat în joc.** Funcțiile sunt scrise după codul decompilat al jocului. De încercat întâi, în ordinea asta:
+**Nimic din plus.3 nu a fost rulat în joc.** Utilizatorul a spus că plus.2 „dă câteva erori”, fără textul lor. De cerut rezultatul de la *Copy Errors*.
 
-1. Tabul *Beesmas* se deschide, iar etichetele arată runele, cutiile și soldul corect.
-2. *Auto Activate Runes*: caracterul ajunge în fața runei. Poziția de lângă perete e calculată, nu măsurată.
-3. *Farm Anomalies*: câmpul se schimbă la început și revine la sfârșit. La Sunflower Beams nu e confirmat că jocul trimite ora de sfârșit; fără ea se folosesc 5 minute sau mesajul de final.
-4. *Auto Open Gift Boxes*, cu o cutie deja disponibilă.
-5. *Auto Buy*: un singur articol ieftin, cu rezervă setată.
-6. *Use Tools* la questuri: magazinele uneltelor obișnuite sunt puse din cunoștințe despre joc, nu din cod.
-7. *Bloom Shaker* în Auto Materials.
-8. *Build One Now* (Auto Combo): întâi cu un combo de 1-2 mutări. Consumă Slot Swappers.
-9. Cronometrele pentru mobi din *Combat*, comparate cu cele din joc.
-10. Robo Bear Challenge: o rundă întreagă, cu ochii pe pauzele scurtate dintre meniuri și pe *Auto Boosters*.
-11. *Use Items* și *Feed Bees*, cu un quest care cere puține obiecte. Hrănirea dă obiectele albinei cu cel mai mic nivel.
-12. *Do Quests From Everyone* și *Claim Quests From Everyone*.
+De încercat, în ordinea asta:
+
+1. *Settings > Run Self Check*, apoi *Copy Errors*.
+2. Tabul *Hive*: datele se potrivesc cu stupul. Apoi *Set Up For A Red Hive* și *Undo Setup*.
+3. Farm pe un câmp roșu cu *Farm Precise*: ordinea țintelor.
+4. *Planters*: timpul rămas, comparat cu jocul, după 2-3 minute.
+5. O rută lungă, de la stup la Pepper Patch sau Coconut Field.
+6. *Auto Kill King Beetle*. Apoi *Coconut Crab*, *Stump Snail*, *Windy Bee*.
+7. *Tunnel Bear* la urmă: o lovitură omoară, iar tunelul ajunge pentru circa 17 secunde de retragere.
+8. *Auto Rejoin*: merge complet doar cu repo-ul public sau cu scriptul în autoexec.
+9. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
 
 ## Decizii
 
 - `bss/` (codul decompilat al jocului) și scripturile obfuscate din Atlas (`script.lua`, `rewrite.lua`) nu sunt în repo. Build-ul nu are nevoie de ele; verificarea de tipuri are.
-- Auto Combo este oprit implicit și cere confirmare. Simulează toate mutările înainte de prima și se oprește 10 minute dacă jocul refuză una.
-- *Use Items* nu folosește niciodată Magic Bean, Loaded Dice, Star Jelly, Royal Jelly, drive-uri, Star/Atomic Treat sau Whirligig.
 - `script.lua` din rădăcină este copia lui `dist/script.luau`, scrisă de build. Se comite, pentru loadstring.
-- În `plus.1`, 18 opțiuni RBC care mergeau erau ascunse greșit ca neterminate. Testul `tests/unfinished.luau` nu vedea numele construite din bucăți; acum le vede.
-- Magazinul cumpără câte o bucată, ca butonul din joc.
-- Websocketul către serverul autorului Atlas este oprit implicit. Fără el nu merg graficele și urmărirea live a altor jucători.
+- Fiecare task se încarcă separat (`src/tasks/setup.luau`, generat). Un task care cade de 5 ori într-un minut stă 3 minute, apoi tot mai mult.
+- Jurnalul de erori nu conține numele contului și nu se trimite nicăieri.
+- Boșii, badge-urile, rejoin-ul și Auto Best Field sunt oprite implicit. Două morți opresc un boss pentru o oră.
+- Presetul de hive nu pornește nimic care consumă obiecte și salvează întâi setările vechi.
+- Auto Rejoin nu reintră după kick sau ban.
+- Auto Combo cere confirmare și simulează toate mutările înainte de prima.
 - Nu se lucrează la ascunderea de anti-cheat.
 - PR-uri neintegrate: #46 (foarte mare), #53 (se suprapune cu questurile), #58 (încarcă cod de la distanță), #61 (înlocuit de altele), #87 (setări de la distanță).
 
 ## Ce urmează
 
-1. Testele în joc de mai sus și reparat ce iese.
-2. Restul questurilor: *Craft Items*, *Use Royal Jelly*, *Level Bees*, furnici.
-3. Opțiunile din `src/utils/constants/unfinished.luau`, începând cu Tunnel Bear, King Beetle și Auto Rejoin.
-4. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.
+1. Reparat ce apare în *Copy Errors* din joc.
+2. *Collect Festive Blessing* la conversie: în codul clientului nu se vede unde cad cadourile, trebuie văzut în joc.
+3. Questurile *Craft*, *Royal Jelly*, *Level Bees* și furnicile.
+4. Restul din `src/utils/constants/unfinished.luau`: Ant Challenge, Robo Party, Snowbear, amulete, Gummy Beacon.
+5. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.

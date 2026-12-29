@@ -31,6 +31,7 @@ export type Events = {
 	PlayerSettingsEvent: (setting: string, value: boolean) -> (),
 	PlanterModelCollect: (actor_id: number) -> (),
 	WindShrineTrigger: () -> (),
+	BadgeEvent: (action: "Collect", badge: string) -> (),
 
 	RoboBearQuestSelect: (option: number) -> (),
 	RoboBearBeeSelect: (option: number) -> (),

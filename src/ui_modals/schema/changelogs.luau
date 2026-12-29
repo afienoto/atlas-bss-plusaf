@@ -1,5 +1,19 @@
 return {
 	{
+		Version = "v1.3.0-plus.3",
+		Changes = {
+			"One broken part no longer stops the rest. Settings > Copy Errors and Run Self Check",
+			"Phone: button on by default, Window Scale, Phone Mode",
+			"Hive tab: what your hive is made of, what to improve, farming setup for a color with undo",
+			"Red: Precise targets by the best route, Stand In Mark, Precision refresh, RBC Precision",
+			"Farming: better token choice, Field Report, Auto Best Field, Next Up on Home",
+			"Planters: real time left, nectar hours, next planter, notification when ready",
+			"Paths: finds another way when stuck, turns earlier when fast",
+			"Combat: King Beetle, Tunnel Bear, Coconut Crab, Stump Snail, Windy Bee",
+			"Guiding Star, Badges, Auto Rejoin, planters, items and disconnects in the webhook",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.2",
 		Changes = {
 			"Auto Combo: swaps bees until a Hive Combo is active (Beesmas > Hive Combos)",

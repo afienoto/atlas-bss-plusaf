@@ -13,7 +13,39 @@ const Format = require("@s/utils/format")
 const request_fn = request or http_request
 const Snapshot = require("@s/features/session_stats")
 const Remotes = require("@s/remotes")
+const Tracker = require("@s/features/planters/tracker")
+const PlanterText = require("@s/features/planters/timer")
 const started = os.clock()
+
+--- What most players save up
+const ITEMS = {
+	"Ticket",
+	"RoyalJelly",
+	"StarJelly",
+	"Gumdrops",
+	"Stinger",
+	"Enzymes",
+	"Oil",
+	"Glue",
+	"TropicalDrink",
+	"RedExtract",
+	"BlueExtract",
+	"Micro-Converter",
+	"MagicBean",
+	"FieldDice",
+	"SmoothDice",
+	"LoadedDice",
+	"CloudVial",
+	"Neonberry",
+	"Bitterberry",
+	"JellyBeans",
+	"Cog",
+	"RoboPass",
+	"AntPass",
+	"Snowflake",
+	"GingerbreadBear",
+	"Slot-Swapper",
+}
 
 local last_test = -math.huge
 
@@ -46,7 +78,7 @@ const function completed(): { string }?
 end
 
 const function extras(quests: string?)
-	local fields = {}
+	local fields: { { name: string, value: string, inline: boolean } } = {}
 	const function add(name: string, value: string?, wide: boolean?)
 		if value and value ~= "" then
 			table.insert(fields, { name = name, value = value, inline = not wide })
@@ -78,6 +110,29 @@ const function extras(quests: string?)
 			end
 		end
 		add("Active Nectars", table.concat(lines, "\n"), true)
+	end
+	if StateConfig.webhook_planters then
+		const ok, list = pcall(Tracker.List)
+		const lines: { string } = {}
+		for i, info in if ok then list else {} do
+			lines[i] = PlanterText(info)
+		end
+		add("Planters", Payload.Lines(lines), true)
+	end
+	if StateConfig.webhook_items then
+		const ok, lines = pcall(function()
+			const eggs = Remotes.Cache().Eggs
+			const result: { string } = {}
+			for _, id in ITEMS do
+				const amount = eggs[id] or 0
+				const info = Remotes.EggTypes[id]
+				if amount > 0 and info then
+					table.insert(result, `{info.DisplayName}: {Format.FormatNum(amount)}`)
+				end
+			end
+			return result
+		end)
+		add("Items", if ok then Payload.Lines(lines) else nil, true)
 	end
 	add("Quests Completed", quests, true)
 	return fields
@@ -166,7 +221,18 @@ const function Test()
 	end)
 end
 
+--- One message when the game lost the connection
+const function Disconnected(reason: string)
+	if not StateConfig.webhook_disconnect or not Transport.ValidateUrl(StateConfig.webhook_url) then
+		return
+	end
+	const payload =
+		Payload.Disconnected(Player.Name, reason, StateConfig.webhook_disconnect_id, DateTime.now():ToIsoDate())
+	task.spawn(Transport.Send, request_fn, StateConfig.webhook_url, HttpService:JSONEncode(payload))
+end
+
 return {
+	Disconnected = Disconnected,
 	Refresh = Refresh,
 	Test = Test,
 }
