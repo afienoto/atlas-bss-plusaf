@@ -13,3 +13,4 @@ export type ButtonFn =
 	& ((kind: "NPCs", text: false?, player: Player, npc: Instance?) -> string?)
 	& ((kind: "Toys", text: true?, player: Player, toy: Instance) -> (string, ButtonColor?, boolean?, boolean?))
 	& ((kind: "Toys", text: false?, player: Player, toy: Instance) -> ())
+	& ((kind: "Runes", text: false?, player: Player, rune: Instance) -> ())

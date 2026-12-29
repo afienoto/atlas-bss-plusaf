@@ -19,6 +19,7 @@ export type Material =
 	| "Tropical Drink"
 	| "Purple Potion"
 	| "Super Smoothie"
+	| "Bloom Shaker"
 
 type MaterialData = {
 	Name: Material,
@@ -40,6 +41,8 @@ const List: { MaterialData } = {
 	{ Name = "Tropical Drink", DefaultInterval = 10 },
 	{ Name = "Purple Potion", DefaultInterval = 15 },
 	{ Name = "Super Smoothie", DefaultInterval = 20 },
+	--the game allows one every 3 minutes, and refuses (without using it up) when the field is full
+	{ Name = "Bloom Shaker", DefaultInterval = 3 },
 }
 
 const function EggType(name: Material): string

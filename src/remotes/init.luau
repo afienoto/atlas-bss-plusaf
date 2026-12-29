@@ -30,6 +30,12 @@ const activatables_fns = {
 	Toys = require(Activatables.Toys),
 }
 
+--runes came with Beesmas 2026 and may leave the game again
+const runes_module = Activatables:FindFirstChild("Runes")
+if runes_module and runes_module:IsA("ModuleScript") then
+	(activatables_fns :: any).Runes = require(runes_module)
+end
+
 const Button: Types.ButtonFn = function(kind: string, text: boolean?, ...: unknown): ...unknown
 	const action = if text then "ButtonText" else "ButtonEffect"
 	return SecureCall(activatables_fns[kind][action], Activatables, ...)

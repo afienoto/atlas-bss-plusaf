@@ -58,11 +58,11 @@ export type BeeFile = {
 
 export type ClientStatCache = {
 	RoboChallenges: { ActiveChallenge: RBCChallenge? }?,
-	Totals: { Bundles: CacheNumberMap? }?,
 	Abilities: { [string]: AbilityData? },
 	Accessories: { string },
 	Collectors: { string },
 	Eggs: CacheNumberMap,
+	EquippedCollector: string?,
 	EquippedParachute: string,
 	EquippedSprinkler: string,
 	Groups: { number },
@@ -105,7 +105,7 @@ export type ClientStatCache = {
 			LastActivateTime: number,
 		},
 	},
-	Totals: { GBCRem: number? },
+	Totals: { GBCRem: number?, Bundles: CacheNumberMap?, ToyUses: CacheNumberMap? },
 	SystemTimes: CacheNumberMap,
 	ToyTimes: CacheNumberMap,
 	ToyPlaytimes: CacheNumberMap?,
