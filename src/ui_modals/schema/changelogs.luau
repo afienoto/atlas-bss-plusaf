@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "v1.3.0-plus.10",
+		Changes = {
+			"First version made after screenshots of the real game",
+			"Fixed: the word Button behind every title",
+			"The status box never leaves the screen, makes room for the window and stays where you put it",
+			"The window opens below the buttons of Roblox, and its button no longer covers the pollen",
+			"Red and blue hives are recognized when many of their bees have no color",
+			"Quick Start says why it could not tell your hive",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.9",
 		Changes = {
 			"Auto Avoid Mobs works: it was on by default but did nothing. Keeps out of reach of Ladybugs, Rhino Beetles, Spiders, Mantises, Scorpions and Werewolves while farming",

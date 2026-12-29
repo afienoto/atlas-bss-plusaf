@@ -72,6 +72,7 @@ const function clone_dropdown()
 		frame.Size = UDim2.fromOffset(200, 20)
 
 		const button = Instance.new("TextButton")
+		button.Text = ""
 		button.AutoButtonColor = false
 		button.BackgroundColor3 = Utils.ObjectColor
 		button.BorderSizePixel = 0
@@ -179,6 +180,7 @@ const function clone_option()
 	end
 
 	const button = Instance.new("TextButton")
+	button.Text = ""
 	button.AutoButtonColor = false
 	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0

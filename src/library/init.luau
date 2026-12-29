@@ -11,6 +11,7 @@ const Tasks = require("@s/core/tasks")
 const Hooks = require("@s/listeners/state").List
 const CloseWebsocket = require("@s/integrations/websocket").Close
 
+const Layout = require("@s/library/layout_core")
 const Utils = require("@s/library/utils")
 const AddCorner = Utils.AddCorner
 const AddPadding = Utils.AddPadding
@@ -117,9 +118,10 @@ return function(title_text: string): Types.UI
 		title_label.Text = custom_title or title_text
 	end
 
-	main.Position = Utils.CenteredPosition(screen.AbsoluteSize, window.GetExpandedSize())
+	const view, size = screen.AbsoluteSize, window.GetExpandedSize()
+	main.Position = UDim2.fromOffset(Layout.WindowPosition(view.X, view.Y, size.X, size.Y))
 	const SetMobileToggle = CreateMobileToggle(screen, main)
-	const SetStatusOverlay = CreateStatusOverlay(screen)
+	const SetStatusOverlay = CreateStatusOverlay(screen, main)
 
 	State.Notify = CreateNotification(screen)
 	local search: Types.Search?

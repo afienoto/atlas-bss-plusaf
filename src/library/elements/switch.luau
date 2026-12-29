@@ -23,6 +23,7 @@ const function clone_switch()
 		frame.Size = UDim2.new(1, -20, 0, 20)
 
 		const switch = Instance.new("TextButton")
+		switch.Text = ""
 		switch.AutoButtonColor = false
 		switch.BackgroundTransparency = 0.4
 		switch.BorderSizePixel = 0

@@ -16,6 +16,7 @@ local button_instance: TextButton
 return function(parent: Instance, title: string, id: string?, options: Types.ButtonOptions?)
 	if not button_instance then
 		const button = Instance.new("TextButton")
+		button.Text = ""
 		button_instance = button
 
 		button.AutoButtonColor = false

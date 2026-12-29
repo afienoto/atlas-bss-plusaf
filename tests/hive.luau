@@ -55,6 +55,34 @@ assert(
 	Core.Summarize({ bee(1, 1, "Rad", 1, "Red", "Rare"), bee(1, 2, "Cool", 1, "Blue", "Rare") }, 25).Color == "Mixed"
 )
 
+-- hives the way guides build them: many bees without a color
+local function hive_of(counts)
+	local list = {}
+	for _, entry in counts do
+		for _ = 1, entry[2] do
+			table.insert(list, bee(#list % 5 + 1, #list // 5 + 1, entry[1], 21, entry[3], "Mythic", true))
+		end
+	end
+	return Core.Summarize(list, 50).Color
+end
+assert(
+	hive_of({ { "Spicy", 11, "Red" }, { "Precise", 10, "Red" }, { "Vector", 9, "White" }, { "Tabby", 20, "White" } })
+		== "Red"
+)
+assert(
+	hive_of({ { "Spicy", 6, "Red" }, { "Precise", 6, "Red" }, { "Vector", 30, "White" }, { "Cobalt", 4, "Blue" } })
+		== "Red"
+)
+assert(
+	hive_of({ { "Buoyant", 9, "Blue" }, { "Tadpole", 6, "Blue" }, { "Vector", 30, "White" }, { "Crimson", 1, "Red" } })
+		== "Blue"
+)
+assert(
+	hive_of({ { "Vector", 20, "White" }, { "Fuzzy", 20, "White" }, { "Spicy", 3, "Red" }, { "Tadpole", 2, "Blue" } })
+		== "White"
+)
+assert(hive_of({ { "Spicy", 12, "Red" }, { "Buoyant", 12, "Blue" }, { "Vector", 26, "White" } }) == "Mixed")
+
 -- applying a setup and undoing it gives exactly the settings from before
 local files, values, defaults = {}, {}, {}
 local presets = load("src/utils/constants/planters/nectar_presets.luau")

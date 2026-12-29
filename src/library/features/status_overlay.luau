@@ -4,18 +4,18 @@ const State = require("@s/state")
 const Config = require("@s/core/config")
 const Tasks = require("@s/core/tasks")
 const Snapshot = require("@s/features/session_stats")
+const Floating = require("@s/library/features/floating")
+const Layout = require("@s/library/layout_core")
 const Utils = require("@s/library/utils")
 
 const RUNNING = Color3.fromRGB(200, 60, 60)
 const STOPPED = Color3.fromRGB(50, 160, 80)
 
-return function(screen: ScreenGui): (boolean) -> ()
+return function(screen: ScreenGui, main: GuiObject): (boolean) -> ()
 	const box = Instance.new("Frame")
-	box.AnchorPoint = Vector2.new(1, 0)
 	box.BackgroundColor3 = Utils.BackgroundColor
 	box.BackgroundTransparency = 0.15
 	box.BorderSizePixel = 0
-	box.Position = UDim2.new(1, -10, 0, 60)
 	box.Size = UDim2.fromOffset(230, 44)
 	box.Visible = false
 	Utils.AddCorner(box, 6)
@@ -38,6 +38,7 @@ return function(screen: ScreenGui): (boolean) -> ()
 	const honey = line(23, 11)
 
 	const button = Instance.new("TextButton")
+	button.Text = ""
 	button.AnchorPoint = Vector2.new(1, 0.5)
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold
@@ -56,11 +57,24 @@ return function(screen: ScreenGui): (boolean) -> ()
 		end
 	end)
 
-	const drag = Instance.new("UIDragDetector")
-	drag.Parent = box
 	box.Parent = screen
+	const place = Floating(screen, box, "status", 1, 0.24)
+	local wanted, beside = false, false
+
+	--- Next to the open window, or not at all when there is no room
+	const function fit()
+		const right = if main.Visible then main.Position.X.Offset + main.AbsoluteSize.X else nil
+		const width = Layout.StatusWidth(screen.AbsoluteSize.X, right)
+		box.Visible = wanted and width ~= nil
+		if width and (math.abs(box.Size.X.Offset - width) > 1 or beside ~= (right ~= nil)) then
+			beside = right ~= nil
+			box.Size = UDim2.fromOffset(width, box.Size.Y.Offset)
+			place(beside)
+		end
+	end
 
 	const function update()
+		fit()
 		const running = Config.State.autofarm
 		status.Text = if running then State.StatusText or "Starting" else "Stopped"
 		honey.Text = `{Snapshot.Rate or "0"}/h, session {Snapshot.Gain or "0"}`
@@ -69,7 +83,8 @@ return function(screen: ScreenGui): (boolean) -> ()
 	end
 
 	return function(visible: boolean)
-		box.Visible = visible
+		wanted = visible
+		fit()
 		if not visible then
 			Tasks.Cancel("status_overlay")
 		elseif not Tasks.Get("status_overlay") then

@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.9`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.10`.
 
 ## Ce este verificat
 
@@ -20,7 +20,9 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**Nimic din plus.3 până la plus.9 nu a fost rulat în joc.** Utilizatorul folosește **Delta, pe telefon**, și a spus că plus.4 nu pornește deloc.
+**plus.9 a mers în jocul real, în Delta pe telefon (29 decembrie 2026):** pornește, farmează Rose Field cu circa 450B miere pe oră, iar meniul, caseta de status și consola se deschid. Restul funcțiilor nu sunt confirmate încă. Utilizatorul are stup roșu, nivel 21, și vrea Pepper Patch.
+
+Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal, plus.12 configul Red, plus.13 mersul pe câmp, plus.14 Boost Mode (Easy / Medium / Max), plus.15 Stick Bug, plus.16 combouri, apoi 5 runde libere.
 
 Cauze găsite și reparate în plus.5:
 

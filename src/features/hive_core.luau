@@ -25,7 +25,12 @@ export type HiveSummary = {
 	Mutated: number,
 }
 
-const CLEAR_LEAD = 0.4
+--- Good red and blue hives are full of white and colorless bees, like Vector Bees. So the color is not the one
+--- of most bees: it has to beat the other one clearly, and be more than a few bees.
+const LEAD = 1.5
+const SHARE = 0.25
+const SHARE_WITH_KEY_BEES = 0.12
+const WHITE_SHARE = 0.6
 const LEVELS_BEHIND = 2
 const LISTED = 4
 
@@ -50,13 +55,20 @@ const function Summarize(bees: { HiveMember }, unlocked: number): HiveSummary
 		mutated += if bee.Mutated then 1 else 0
 	end
 
-	--every hive has white bees, so a color leads before white does
 	const total = #bees
-	local color = "Mixed"
 	const top = if colors.Red >= colors.Blue then "Red" else "Blue"
-	if total > 0 and colors[top] / total >= CLEAR_LEAD and colors.Red ~= colors.Blue then
+	const other = if top == "Red" then colors.Blue else colors.Red
+	local key_bees = 0
+	for _, bee in bees do
+		key_bees += if table.find(KEY_BEES[top], bee.Type) then 1 else 0
+	end
+
+	const share = if total > 0 then colors[top] / total else 0
+	const least = if key_bees >= 2 then SHARE_WITH_KEY_BEES else SHARE
+	local color = "Mixed"
+	if share >= least and colors[top] >= other * LEAD then
 		color = top
-	elseif total > 0 and colors.White / total > 1 - CLEAR_LEAD then
+	elseif total > 0 and colors.White / total > WHITE_SHARE then
 		color = "White"
 	end
 

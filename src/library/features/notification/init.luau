@@ -37,7 +37,7 @@ return function(parent: ScreenGui): Notify
 	container.Parent = parent
 
 	const size_limit = Instance.new("UISizeConstraint")
-	size_limit.MaxSize = Vector2.new(390, math.huge)
+	size_limit.MaxSize = Vector2.new(if parent.AbsoluteSize.X < 850 then 300 else 390, math.huge)
 	size_limit.Parent = container
 
 	const layout = Instance.new("UIListLayout")
