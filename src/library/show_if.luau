@@ -40,13 +40,20 @@ const function Bind(instance: GuiObject, condition: Types.ShowIf?, set_visible: 
 		end
 	end
 
-	if type(id) == "boolean" then
-		update(id == value, false)
-	else
-		update(Config.Values[id] == value, false)
-		instance.Destroying:Once(Config.Subscribe(id, function(new_value)
-			update(new_value == value, true)
-		end))
+	const also = condition.Also
+
+	const function met(): boolean
+		const current = if type(id) == "boolean" then id else Config.Values[id]
+		return current == value and (not also or Config.Values[also] == true)
+	end
+
+	update(met(), false)
+	for _, watched in { id, also } :: { any } do
+		if type(watched) == "string" then
+			instance.Destroying:Once(Config.Subscribe(watched, function()
+				update(met(), true)
+			end))
+		end
 	end
 end
 

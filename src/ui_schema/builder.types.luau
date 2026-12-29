@@ -2,6 +2,8 @@ export type Schema = { read SchemaTab? }
 export type ShowIf = {
 	read Id: string | boolean,
 	read Value: (string | boolean)?,
+	--- Id of a switch that must be on as well
+	read Also: string?,
 }
 
 export type SchemaItem =

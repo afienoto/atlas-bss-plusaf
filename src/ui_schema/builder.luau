@@ -1,4 +1,47 @@
 const Types = require("@s/types")
+const Unfinished = require("@s/utils/constants/unfinished")
+
+const SHOW_UNFINISHED = "show_unfinished"
+
+--- Hides an option that does nothing yet, unless the user wants to see those
+const function hide_unfinished(options: any, id: string?): any
+	if not id or not Unfinished[id] then
+		return options
+	end
+
+	const new = if options then table.clone(options) else {}
+	const condition: Types.ShowIf? = new.ShowIf
+	new.ShowIf = if condition
+		then { Id = condition.Id, Value = condition.Value, Also = SHOW_UNFINISHED }
+		else { Id = SHOW_UNFINISHED }
+	return new
+end
+
+const function title_of(title: string, id: string?): string
+	return if id and Unfinished[id] then `{title} (soon)` else title
+end
+
+--- Whether a folder has options and all of them do nothing yet
+const function all_unfinished(children: { Types.SchemaItem? }): boolean
+	local found = false
+	for _, child: any in children do
+		if child.Kind ~= "space" and child.Kind ~= "label" then
+			if not child.ID or not Unfinished[child.ID] then
+				return false
+			end
+			found = true
+		end
+	end
+	return found
+end
+
+const function hide_folder(options: any): any
+	const new = if options then table.clone(options) else {}
+	if not new.ShowIf then
+		new.ShowIf = { Id = SHOW_UNFINISHED }
+	end
+	return new
+end
 
 const function tab(
 	title: string,
@@ -32,7 +75,7 @@ const function folder(
 		Kind = "folder",
 		Title = title,
 		Children = children,
-		Options = options,
+		Options = if children and all_unfinished(children) then hide_folder(options) else options,
 	}
 end
 
@@ -58,9 +101,9 @@ end
 const function button(title: string, id: string?, options: Types.ButtonOptions?): Types.SchemaButton
 	return {
 		Kind = "button",
-		Title = title,
+		Title = title_of(title, id),
 		ID = id,
-		Options = options,
+		Options = hide_unfinished(options, id),
 	}
 end
 
@@ -70,10 +113,10 @@ end
 const function switch(title: string, id: string, default: boolean?, options: Types.SwitchOptions?): Types.SchemaSwitch
 	return {
 		Kind = "switch",
-		Title = title,
+		Title = title_of(title, id),
 		ID = id,
 		Default = default,
-		Options = options,
+		Options = hide_unfinished(options, id),
 	}
 end
 
@@ -89,11 +132,11 @@ const function dropdown(
 ): Types.SchemaDropdown
 	return {
 		Kind = "dropdown",
-		Title = title,
+		Title = title_of(title, id),
 		ID = id,
 		Values = values,
 		Default = default,
-		Options = options,
+		Options = hide_unfinished(options, id),
 	}
 end
 
@@ -109,12 +152,12 @@ const function slider(
 ): Types.SchemaSlider
 	return {
 		Kind = "slider",
-		Title = title,
+		Title = title_of(title, id),
 		ID = id,
 		Min = min,
 		Max = max,
 		Default = default,
-		Options = options,
+		Options = hide_unfinished(options, id),
 	}
 end
 
@@ -127,10 +170,10 @@ const function textbox(
 ): Types.SchemaTextBox
 	return {
 		Kind = "textbox",
-		Title = title,
+		Title = title_of(title, id),
 		ID = id,
 		Default = default,
-		Options = options,
+		Options = hide_unfinished(options, id),
 	}
 end
 
@@ -143,10 +186,10 @@ const function colorpicker(
 ): Types.SchemaColorPicker
 	return {
 		Kind = "colorpicker",
-		Title = title,
+		Title = title_of(title, id),
 		ID = id,
 		Default = default,
-		Options = options,
+		Options = hide_unfinished(options, id),
 	}
 end
 

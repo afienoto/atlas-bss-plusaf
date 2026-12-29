@@ -16,7 +16,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Switch("Stuck Recovery", "stuck_recovery", false, {
 			Tooltip = "Skips a task, then resets, when nothing was earned for a few minutes",
 		}),
-		UI.Switch("Enable Websocket", "enable_websocket", true, {
+		UI.Switch("Enable Websocket", "enable_websocket", false, {
 			Confirm = "This will disable graphs and live field updates when following other atlas players.",
 			ConfirmOn = "Disable",
 		}),
@@ -24,6 +24,9 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 	}, { Enabled_D = true }),
 
 	UI.Folder("User Interface", {
+		UI.Switch("Show Unfinished Options", "show_unfinished", false, {
+			Tooltip = "Shows options that are planned but do nothing yet",
+		}),
 		UI.Switch("Slider Text Boxes", "slider_text_boxes", false),
 		UI.Switch("Mobile Toggle Button", "mobile_toggle", false),
 		UI.Switch("Start Minimized", "start_minimized", false, { Indent = true, ShowIf = { Id = "mobile_toggle" } }),
