@@ -16,7 +16,6 @@ const Hooks = StateHooks.List
 const Items = StateHooks.Items
 
 const EnabledTasks = Manager.EnabledTasks
-const CancelTask1 = Manager.CancelTask1
 const CancelTask2 = Manager.CancelTask2
 
 const Showers = Items.Shower
@@ -223,12 +222,7 @@ const function on_event(name: string, t: unknown): ...unknown
 					}
 
 					EnabledTasks.combo = true
-					if StateConfig.combo_field then
-						EnabledTasks.combococonutfield = true
-						CancelTask1("combococonutfield")
-					else
-						CancelTask2("combo")
-					end
+					CancelTask2("combo")
 				elseif StateConfig.coconuts or StateConfig.convert_coconut_stand then
 					Coconuts[data.Pos] = {
 						Start = clock(),

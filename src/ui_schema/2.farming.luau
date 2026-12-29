@@ -168,7 +168,6 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 
 		UI.Folder("Coconuts & Showers", {
 			UI.Switch("Farm Combo Coconuts", "combo", true),
-			UI.Switch("Change Field (Alt)", "combo_field", false, { Indent = true }),
 			UI.Slider("Maximum Combo Amount", "combo_amount", 1, 100, 100),
 			UI.Label("Set this to 100 to always farm"),
 

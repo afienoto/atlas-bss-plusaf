@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.8`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.9`.
 
 ## Ce este verificat
 
@@ -20,7 +20,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**Nimic din plus.3 până la plus.8 nu a fost rulat în joc.** Utilizatorul folosește **Delta, pe telefon**, și a spus că plus.4 nu pornește deloc.
+**Nimic din plus.3 până la plus.9 nu a fost rulat în joc.** Utilizatorul folosește **Delta, pe telefon**, și a spus că plus.4 nu pornește deloc.
 
 Cauze găsite și reparate în plus.5:
 
@@ -57,7 +57,8 @@ De încercat, în ordinea asta:
 21. *Redeem Codes*, *Copy Report For Help*, câmpurile noi din webhook.
 22. *Update Now*: fereastra veche se închide și pornește cea nouă. *Honey Per Day* după o zi.
 23. *Auto Sticker Stacker* din RBC, la o rundă mare.
-24. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
+24. *Auto Avoid Mobs* pe Rose Field (Scorpion) și Cactus Field (Werewolf): personajul se retrage și farmul continuă.
+25. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
 
 ## Decizii
 
@@ -81,6 +82,8 @@ De încercat, în ordinea asta:
 - *Wait For Baby Love* a fost scos: tokenul e luat deja în lupta din câmp (e în lista de tokenuri cu efect), iar până la peșteri efectul de 30 s expiră.
 - Ferestrele *Configure Amulet* au fost înlocuite de o singură listă, *Amulets > If Mixed, Decide By*. Un pasiv pierdut rămâne la alegerea jucătorului, în afară de cazul în care noua amuletă e de rang mai mare.
 - `loader.lua` se scrie de mână, cu sintaxă veche, și se schimbă rar: jucătorii îl au în autoexec. `version.txt` îl scrie build-ul, iar scriptul pornit se compară cu el.
+- `tests/boot.luau` verifică legăturile: o opțiune cu `OnChange` în două module (rulează doar ultimul) și nume de taskuri care nu există. Așa au fost găsite *Auto Avoid Mobs*, `quest_ants` și `antchallenge`.
+- Razele din `src/features/mob_radius.luau` sunt raza de atac din codul jocului plus 3 studs.
 
 ## Ce urmează
 

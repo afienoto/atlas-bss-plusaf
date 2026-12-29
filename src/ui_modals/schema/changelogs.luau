@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "v1.3.0-plus.9",
+		Changes = {
+			"Auto Avoid Mobs works: it was on by default but did nothing. Keeps out of reach of Ladybugs, Rhino Beetles, Spiders, Mantises, Scorpions and Werewolves while farming",
+			"Fixed: turning on Ant Challenge quests did nothing until the next start",
+			"Fixed: a new ant did not change the way during the Ant Challenge",
+			"Removed Change Field (Alt) for combo coconuts, they fall faster than any field can be reached",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.8",
 		Changes = {
 			"A short loader that tries again, says what went wrong and keeps a copy for when GitHub does not answer",

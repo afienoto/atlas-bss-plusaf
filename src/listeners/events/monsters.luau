@@ -10,6 +10,7 @@ const EnabledTasks = Manager.EnabledTasks
 
 const Player = require("@s/services").LocalPlayer
 const Listeners = require("@s/core/listeners")
+const MobRadius = require("@s/features/mob_radius")
 const FindField = require("@s/movement/field").Find
 
 const Mobs = Items.Mob
@@ -114,7 +115,6 @@ const function added(instance: Instance)
 				Root = root,
 			}
 
-			EnabledTasks.vicious = StateConfig.vicious
 			EnabledTasks.avoidvicious = true
 		else
 			Items.Aphid[instance] = { Field = field, Root = root }
@@ -124,27 +124,20 @@ const function added(instance: Instance)
 		Mobs[instance] = true
 		const t1 = State.Task1
 
-		if t1 and t1.Name == "antchallenge" then
-			Context.Cancelled = true
+		--the way it is on may lead past the new ant
+		if t1 and t1.Name == "ants" then
+			Context.Cancelled2 = true
 		end
 
 		if
-			StateConfig.avoid_mobs
-			and (
-				string.find(name, "Ladybug", 1, true)
-				or string.find(name, "Rhino", 1, true)
-				or name == "Spider (Lvl 4)"
-				or string.find(name, "Mantis", 1, true)
-				or string.find(name, "Scorpion", 1, true)
-				or name == "Werewolf (Lvl 7)"
-			)
+			StateConfig.avoid_mobs and MobRadius(name)
 		then
 			const target = instance:WaitForChild("Target", 2)
 			if target and target:IsA("ObjectValue") and instance.Parent and State.Active then
 				const value = target.Value
 
 				if value and value.Name == Player.Name then
-					Manager.Cancel("avoidmobs", true, State.Task2, "Cancelled2", true)
+					Manager.Cancel("avoidmobs", true, State.Task2, "Cancelled2")
 				end
 			end
 		end
@@ -164,7 +157,6 @@ const function removed(instance: Instance)
 	elseif vicious and vicious.Instance == instance then
 		Items.Vicious = nil
 		EnabledTasks.avoidvicious = nil
-		EnabledTasks.vicious = nil
 	elseif Items.Aphid[instance] then
 		Items.Aphid[instance] = nil
 		if not next(Items.Aphid) then

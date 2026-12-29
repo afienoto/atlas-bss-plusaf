@@ -554,6 +554,19 @@ if MODE == "bundle" or MODE == "weak" then
 	process.exit(if next(problems) then 1 else 0)
 end
 
+-- an option has one callback: a second module that asks for it silently takes it from the first
+local Wiring = import("@s/core/config")
+local callbacks = {}
+do
+	local on_change = Wiring.OnChange
+	Wiring.OnChange = function(id, fn)
+		local from = debug.info(2, "s")
+		callbacks[id] = callbacks[id] or {}
+		callbacks[id][from] = true
+		return on_change(id, fn)
+	end
+end
+
 local Errors = import("@s/core/errors")
 assert(
 	run("start", function()
@@ -566,6 +579,55 @@ local Config, Manager, State = import("@s/core/config"), import("@s/core/manager
 assert(#Manager.Queue > 20, "the script did not start")
 local Items = import("@s/listeners/state").Items
 import("@s/movement/field").Set("Rose Field", true, true)
+
+if MODE == "tasks" then
+	for id, from in callbacks do
+		local modules = {}
+		for name in from do
+			table.insert(modules, name)
+		end
+		if #modules > 1 then
+			report("wiring", `{id} has a callback in {table.concat(modules, " and ")}, only the last one runs`)
+		end
+	end
+	local known = {}
+	for _, list in { Manager.Queue, Manager.Fallback } do
+		for _, entry in list do
+			known[entry.Name] = true
+		end
+	end
+	for name in Manager.EnabledTasks do
+		if not known[name] then
+			report("wiring", `{name} is turned on but there is no such task`)
+		end
+	end
+	-- names in the code: Cancel("x"), CancelTask1("x"), EnabledTasks.x and Task1.Name == "x"
+	local function scan(folder)
+		for _, entry in fs.readDir(folder) do
+			local path = `{folder}/{entry}`
+			if fs.isDir(path) then
+				scan(path)
+			elseif entry:match("%.luau$") and not entry:find("types", 1, true) then
+				local code = fs.readFile(path):gsub("%-%-[^\n]*", "")
+				for _, pattern in
+					{
+						'Manager%.Cancel%(%s*"([%w_]+)"',
+						'CancelTask[12]%(%s*"([%w_]+)"',
+						"EnabledTasks%.([%w_]+)",
+						't[12]%.Name == "([%w_]+)"',
+					}
+				do
+					for name in code:gmatch(pattern) do
+						if not known[name] then
+							report("wiring", `{path} names the task {name}, which does not exist`)
+						end
+					end
+				end
+			end
+		end
+	end
+	scan("src")
+end
 
 local function all_on()
 	for id, default in Config.Defaults do
@@ -627,6 +689,51 @@ elseif MODE == "farm" then
 			end, 300)
 		end
 	end
+	-- a spider that is after the player: out of its reach, and only then on with farming
+	-- every field is at the same place here, so only keep the one that is farmed
+	local fields = import("@s/movement/field")
+	table.clear(fields.FieldSearch)
+	fields.Set("Rose Field", true, true)
+	center = State.FieldPosition
+	local real_find = fields.Find
+	fields.Find = function()
+		return "Rose Field"
+	end
+	local spider, body, target = make("spider"), make("spider root"), make("spider target")
+	rawset(spider, "Name", "Spider (Lvl 4)")
+	rawset(body, "Position", center + vector3(4, 0, 0))
+	rawset(target, "Value", import("@s/services").LocalPlayer)
+	rawset(spider, "HumanoidRootPart", body)
+	rawset(spider, "Target", target)
+	table.clear(Items.Mob)
+	Items.Mob[spider] = true
+	rawset(State.Root, "Position", center)
+	local avoid
+	for _, entry in Manager.Fallback do
+		avoid = if entry.Name == "avoidmobs" then entry else avoid
+	end
+	local moved
+	rawset(State.Humanoid, "Move", function(_, direction)
+		moved = direction
+	end)
+	local answer = avoid.FN({})
+	if answer ~= false or not moved or moved.X > 0.1 then
+		report("avoidmobs", `a spider is right next to the player: {answer}, moved {moved}`)
+	end
+	rawset(body, "Position", center + vector3(25, 0, 0))
+	local context = {}
+	answer = avoid.FN(context)
+	if answer ~= true or not context.Avoid or context.Avoid[body] ~= 17 then
+		report("avoidmobs", "a spider further away has to be kept in mind, but farming goes on")
+	end
+	local someone = make("someone else")
+	rawset(someone, "Name", "SomeoneElse")
+	rawset(target, "Value", someone)
+	context = {}
+	if avoid.FN(context) ~= true or context.Avoid then
+		report("avoidmobs", "it is after someone else")
+	end
+	fields.Find = real_find
 elseif MODE == "options" then
 	local ids = {}
 	for id in Config.Defaults do

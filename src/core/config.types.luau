@@ -66,7 +66,6 @@ export type StateConfig = {
 	pop_star: boolean,
 	bubbles: boolean,
 	combo: boolean,
-	combo_field: boolean,
 	combo_amount: number,
 	coconuts: boolean,
 	showers: boolean,

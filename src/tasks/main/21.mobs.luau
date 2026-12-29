@@ -10,11 +10,11 @@ const RunService = Services.RunService
 const Player = Services.LocalPlayer
 
 const Remotes = require("@s/remotes")
-const Items = require("@s/listeners/state").Items
 const Field = require("@s/movement/field")
 const Farm = require("@s/tasks").Farm
 const Loot = require("@s/features/loot")
 const Core = require("@s/features/mobs_core")
+const Chasing = require("@s/features/chasing")
 const Quests = require("@s/features/quests")
 const WantedMobs = Core.WantedMobs
 
@@ -24,8 +24,6 @@ const NO_SHOW_SECONDS = 10
 const RETRY_SECONDS = 180
 const DIED_SECONDS = 900
 const EMPTY_VISIT_SECONDS = 60
-const DODGE_RADIUS = 14
-const MOB_RANGE = 90
 
 const SETTINGS = { "ladybug", "beetle", "spider", "mantis", "scorpion", "werewolf" }
 
@@ -39,29 +37,6 @@ const function get_blocked(): { [string]: boolean? }
 		blocked[spawner] = if stamp and stamp > now then true else nil
 	end
 	return blocked
-end
-
---mobs near the player that are after them, with the distance to keep
-const function chasing(): { [BasePart]: number }?
-	const pos = State.Root.Position
-	local avoid
-	for mob in Items.Mob do
-		const target = mob:FindFirstChild("Target")
-		const root = mob:FindFirstChild("HumanoidRootPart")
-		if
-			target
-			and target:IsA("ObjectValue")
-			and root
-			and root:IsA("BasePart")
-			and target.Value
-			and target.Value.Name == Player.Name
-			and (root.Position - pos).Magnitude < MOB_RANGE
-		then
-			avoid = avoid or {}
-			avoid[root] = DODGE_RADIUS
-		end
-	end
-	return avoid
 end
 
 Manager.Add("mobs", function(context)
@@ -121,7 +96,7 @@ Manager.Add("mobs", function(context)
 			return false
 		end
 
-		const avoid = chasing()
+		const avoid = Chasing()
 		if avoid or Field.Find(State.Root.Position) ~= field then
 			last_active = os.clock()
 		elseif os.clock() - last_active > NO_SHOW_SECONDS then

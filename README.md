@@ -32,6 +32,7 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Codes and report**: redeems a list of codes; *Copy Report For Help* puts all that is needed to find a problem in one text.
 - **Updates**: tells when a new version is out; *Settings > Update Now* starts it without leaving the game.
 - **Honey Per Day** on Home, kept between sessions.
+- **Auto Avoid Mobs**: stays out of reach of the mobs in the field while the bees fight them (did nothing in Atlas).
 - **Errors**: a part that breaks is paused and the rest goes on. *Settings > Copy Errors* copies what went wrong, *Run Self Check* names what the executor or the game is missing.
 - **Phone**: the button to open the window is on by default, *Window Scale* and *Phone Mode*.
 - **Hive tab**: colors, levels, gifted bees and combos, what to improve first, and one button that sets farming up for a red, blue or white hive. Another one puts your settings back.

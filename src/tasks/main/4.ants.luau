@@ -183,7 +183,8 @@ const function refresh()
 end
 refresh()
 Config.OnChange("ant", refresh)
-Config.OnChange("quest_ants", refresh)
+--37.quests has the callback of this one
+Config.Subscribe("quest_ants", refresh)
 Config.OnChange("ant_buy_pass", refresh)
 Config.Subscribe("quest_enabled", refresh)
 return nil
