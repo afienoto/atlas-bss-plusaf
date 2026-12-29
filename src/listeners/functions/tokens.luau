@@ -1,3 +1,4 @@
+const Handler = require("@s/remotes/handler")
 const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 
@@ -35,7 +36,7 @@ const buff_tokens: { read [string]: string? } = {
 }
 
 const Events = require("@s/remotes").Events
-const func = getconnections(Events.CollectibleEvent.OnClientEvent)[1].Function
+const func = Handler(Events.CollectibleEvent.OnClientEvent)
 local original: (...unknown) -> ...unknown
 
 const function on_event(name: string, t: unknown): ...unknown

@@ -1,3 +1,4 @@
+const Handler = require("@s/remotes/handler")
 const State = require("@s/state")
 const Events = require("@s/remotes").Events
 
@@ -5,7 +6,7 @@ const StateHooks = require("@s/listeners/state")
 const Hooks = StateHooks.List
 const Items = StateHooks.Items
 
-const func = getconnections(Events.ReceiveAlert.OnClientEvent)[1].Function
+const func = Handler(Events.ReceiveAlert.OnClientEvent)
 local original: (...unknown) -> ...unknown
 
 const function on_event(text: string, ...: unknown): ...unknown

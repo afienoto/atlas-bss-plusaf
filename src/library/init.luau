@@ -37,7 +37,14 @@ return function(title_text: string): Types.UI
 	const screen = Instance.new("ScreenGui")
 	screen.DisplayOrder = -1
 	screen.ScreenInsets = Enum.ScreenInsets.None
-	screen.Parent = if not _G.dev and gethui then gethui() else CoreGui
+	const ok = pcall(function()
+		screen.Parent = if not _G.dev and gethui then gethui() else CoreGui
+	end)
+	if not ok or not screen.Parent then
+		--some executors may not use CoreGui, the menus of the player always work
+		screen.ResetOnSpawn = false
+		screen.Parent = Services.LocalPlayer.PlayerGui
+	end
 	_G.atlas = screen
 
 	const desktop = screen.AbsoluteSize.X >= 850 and screen.AbsoluteSize.Y >= 500

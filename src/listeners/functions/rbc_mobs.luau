@@ -1,3 +1,4 @@
+const Handler = require("@s/remotes/handler")
 const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 
@@ -12,10 +13,10 @@ const StateHooks = require("@s/listeners/state")
 const Hooks = StateHooks.List
 const Items = StateHooks.Items
 
-const func_move = getconnections(Events.FlyingEntityMove.OnClientEvent)[1].Function
-const func_move_to_part = getconnections(Events.FlyingEntityMoveToPart.OnClientEvent)[1].Function
-const func_create = getconnections(Events.FlyingEntityCreate.OnClientEvent)[1].Function
-const func_destroy = getconnections(Events.FlyingEntityDestroy.OnClientEvent)[1].Function
+const func_move = Handler(Events.FlyingEntityMove.OnClientEvent)
+const func_move_to_part = Handler(Events.FlyingEntityMoveToPart.OnClientEvent)
+const func_create = Handler(Events.FlyingEntityCreate.OnClientEvent)
+const func_destroy = Handler(Events.FlyingEntityDestroy.OnClientEvent)
 
 const RbcMobsIdToBucket = Items.RbcMobsIdToBucket
 const GoldCog = Items.GoldCog

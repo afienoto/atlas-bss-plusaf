@@ -1,3 +1,4 @@
+const Handler = require("@s/remotes/handler")
 const Types = require("@s/types")
 const Manager = require("@s/core/manager")
 const StateConfig = require("@s/core/config").State
@@ -7,9 +8,9 @@ const Hooks = StateHooks.List
 const Blooms = StateHooks.Items.Bloom
 
 const Events = require("@s/remotes").Events
-const func_spawn = getconnections(Events.PoppablePlant_Spawn.OnClientEvent)[1].Function
-const func_update = getconnections(Events.PoppablePlant_Update.OnClientEvent)[1].Function
-const func_remove = getconnections(Events.PoppablePlant_Remove.OnClientEvent)[1].Function
+const func_spawn = Handler(Events.PoppablePlant_Spawn.OnClientEvent)
+const func_update = Handler(Events.PoppablePlant_Update.OnClientEvent)
+const func_remove = Handler(Events.PoppablePlant_Remove.OnClientEvent)
 
 local orig_spawn: (...unknown) -> ...unknown
 local orig_update: (...unknown) -> ...unknown

@@ -2,8 +2,8 @@ const Types = require("@s/types")
 const Core = require("@s/movement/pathfinding/access_core")
 const Remotes = require("@s/remotes")
 
-const Waypoints: Types.Waypoints = require("@s/movement/pathfinding/mesh_data/waypoints")
-const Connections = require("@s/movement/pathfinding/mesh_data/connections") :: Types.Connections
+const Waypoints: Types.Waypoints = require("@s/movement/pathfinding/map").Waypoints
+const Connections = require("@s/movement/pathfinding/map").Connections :: Types.Connections
 const CannonLinks = require("@s/movement/pathfinding/mesh_data/cannonlinks") :: Types.Connections
 
 const REFRESH_SECONDS = 10

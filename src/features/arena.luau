@@ -10,8 +10,8 @@ const TokenPick = require("@s/tasks/farm/token_pick")
 const FarmParticle = require("@s/movement").FarmParticle
 const RunService = require("@s/services").RunService
 
-const Waypoints: Types.Waypoints = require("@s/movement/pathfinding/mesh_data/waypoints")
-const Connections = require("@s/movement/pathfinding/mesh_data/connections") :: Types.Connections
+const Waypoints: Types.Waypoints = require("@s/movement/pathfinding/map").Waypoints
+const Connections = require("@s/movement/pathfinding/map").Connections :: Types.Connections
 
 export type ArenaPlace = {
 	--- A point of the map inside the arena, and how far it goes from there

@@ -1,3 +1,4 @@
+const Handler = require("@s/remotes/handler")
 const Types = require("@s/types")
 const Manager = require("@s/core/manager")
 const StateConfig = require("@s/core/config").State
@@ -39,7 +40,7 @@ const server_time = workspace.ServerTime
 const clock = os.clock
 
 const Events = require("@s/remotes").Events
-const func = getconnections(Events.LocalFX.OnClientEvent)[1].Function
+const func = Handler(Events.LocalFX.OnClientEvent)
 local original: (...unknown) -> ...unknown
 
 const IGNORED = {

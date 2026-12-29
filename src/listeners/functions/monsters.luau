@@ -1,3 +1,4 @@
+const Handler = require("@s/remotes/handler")
 const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 
@@ -6,7 +7,7 @@ const Hooks = StateHooks.List
 const KillTimes = StateHooks.Items.KillTime
 
 const Events = require("@s/remotes").Events
-const func = getconnections(Events.ServerMonsterEvent.OnClientEvent)[1].Function
+const func = Handler(Events.ServerMonsterEvent.OnClientEvent)
 local original: (Types.MonsterEventData, ...unknown) -> ...unknown
 
 const function on_event(data: Types.MonsterEventData, ...: unknown): ...unknown

@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "v1.3.0-plus.5",
+		Changes = {
+			"Starts on executors with an older Luau, like mobile ones, that refused the whole file before",
+			"Missing executor functions are replaced instead of stopping the start",
+			"Shows on the screen what is loading, and the error with a Copy button when it can't start",
+			"The file is 40% smaller",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.4",
 		Changes = {
 			"Quests: Craft Items with the Blender, Use Royal Jelly, Level Up Bees, Farm Ants",

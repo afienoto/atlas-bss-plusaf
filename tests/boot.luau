@@ -13,7 +13,7 @@ local MODE = process.args[1]
 if not MODE then
 	-- every part starts from a fresh game
 	local failed = false
-	for _, mode in { "tasks", "farm", "options", "background", "bosses", "leftovers" } do
+	for _, mode in { "tasks", "farm", "options", "background", "bosses", "leftovers", "bundle", "weak" } do
 		local result = process.exec("lune", { "run", "tests/boot.luau", mode })
 		for line in result.stdout:gmatch("[^\n]+") do
 			print(line)
@@ -106,6 +106,17 @@ for _, key in SCREEN do
 end
 local EMPTY_LISTS = { GetChildren = true, GetDescendants = true, GetPlayers = true, GetTags = true, JSONDecode = true }
 
+--- What functions of the game answer, by their name
+local ANSWERS = {
+	CountBees = 40,
+	HasEventBee = true,
+	CheckReqs = true,
+	GetTotalPlaytime = 5000,
+	CheckIfRoboBearChallengeIsActive = false,
+	GetSpawnerCooldown = 300,
+	GetCollectorCooldown = 0.5,
+}
+
 local meta = {}
 function meta:__index(key)
 	if type(key) == "string" then
@@ -137,6 +148,10 @@ function meta:__call(...)
 	local owner, key = ...
 	if name:match("%.FindFirst%a+$") or name:match("%.WaitForChild$") or name:match("%.GetService$") then
 		return owner[key]
+	end
+	local answer = ANSWERS[name:match("([%w_]+)$") or ""]
+	if answer ~= nil then
+		return answer
 	end
 	return make(name .. "()")
 end
@@ -269,7 +284,10 @@ end
 local buff_tiles = {}
 local function get_upvalue(fn)
 	local name = names[fn] or ""
-	if name:find("ClientStatCache", 1, true) then
+	if type(fn) == "function" then
+		--the check of the executor returns what it asks for
+		return fn()
+	elseif name:find("ClientStatCache", 1, true) then
 		return cache
 	elseif name:find("BuffTile", 1, true) then
 		return { TilesByTag = buff_tiles }
@@ -283,16 +301,6 @@ local function get_upvalue(fn)
 	return {}
 end
 
---- What functions of the game answer, by their name
-local ANSWERS = {
-	CountBees = 40,
-	HasEventBee = true,
-	CheckReqs = true,
-	GetTotalPlaytime = 5000,
-	CheckIfRoboBearChallengeIsActive = false,
-	GetSpawnerCooldown = 300,
-	GetCollectorCooldown = 0.5,
-}
 local function secure_call(fn, _, ...)
 	local name = names[fn] and names[fn]:match("([%w_]+)$")
 	if not name then
@@ -495,6 +503,52 @@ local function run(what, fn, steps)
 	return false
 end
 
+if MODE == "bundle" or MODE == "weak" then
+	-- The file people download, as one piece. "weak" is an executor that has almost none of the usual functions.
+	if MODE == "weak" then
+		for name in
+			([[getconnections hookfunction restorefunction isfunctionhooked newcclosure cloneref getthreadidentity
+			setthreadidentity setclipboard firesignal queue_on_teleport gethui getrenv getsenv getfenv setfenv request
+			WebSocket isfile isfolder readfile writefile makefolder listfiles identifyexecutor loadstring]]):gmatch(
+				"%w+"
+			)
+		do
+			env[name] = nil
+		end
+	end
+	local warnings = {}
+	env.warn = function(...)
+		table.insert(warnings, table.concat({ ... }, " "))
+	end
+	local script =
+		luau.load(fs.readFile("script.lua"), { debugName = "script", environment = env, injectGlobals = true })
+	if not run(MODE, script, 90000) then
+		report(MODE, "the script never finished starting")
+	end
+	for _, text in warnings do
+		report(MODE, text)
+	end
+	if env._G.loading ~= nil or not env._G.atlas then
+		report(MODE, "there is no window")
+	end
+	-- the background loops of the started script, the farm loop is one of them
+	for _, thread in background do
+		for _ = 1, 40 do
+			if coroutine.status(thread) ~= "suspended" then
+				break
+			end
+			count += 1
+			local ok, message = coroutine.resume(thread)
+			if not ok then
+				report(MODE, message)
+			end
+		end
+	end
+	assert(count > 200, "nothing runs in the background")
+	print(`{MODE}: {count} runs`)
+	process.exit(if next(problems) then 1 else 0)
+end
+
 local Errors = import("@s/core/errors")
 assert(
 	run("start", function()
@@ -504,6 +558,7 @@ assert(
 )
 
 local Config, Manager, State = import("@s/core/config"), import("@s/core/manager"), import("@s/state")
+assert(#Manager.Queue > 20, "the script did not start")
 local Items = import("@s/listeners/state").Items
 import("@s/movement/field").Set("Rose Field", true, true)
 

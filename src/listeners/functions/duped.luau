@@ -1,3 +1,4 @@
+const Handler = require("@s/remotes/handler")
 const Types = require("@s/types")
 const Manager = require("@s/core/manager")
 const StateConfig = require("@s/core/config").State
@@ -8,10 +9,10 @@ const Hooks = StateHooks.List
 const Items = StateHooks.Items
 
 const Events = require("@s/remotes").Events
-const func_create = getconnections(Events.DupedTokenCreate.OnClientEvent)[1].Function
-const func_destroy = getconnections(Events.DupedTokenDestroy.OnClientEvent)[1].Function
-const func_charge = getconnections(Events.DupedTokenCharge.OnClientEvent)[1].Function
-const func_uncharge = getconnections(Events.DupedTokenUncharge.OnClientEvent)[1].Function
+const func_create = Handler(Events.DupedTokenCreate.OnClientEvent)
+const func_destroy = Handler(Events.DupedTokenDestroy.OnClientEvent)
+const func_charge = Handler(Events.DupedTokenCharge.OnClientEvent)
+const func_uncharge = Handler(Events.DupedTokenUncharge.OnClientEvent)
 
 local orig_create: (...unknown) -> ...unknown
 local orig_destroy: (...unknown) -> ...unknown

@@ -1,3 +1,4 @@
+const Handler = require("@s/remotes/handler")
 const Types = require("@s/types")
 const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
@@ -12,7 +13,7 @@ const PreciseMarks = StateHooks.Items.PreciseMark
 const PRECISE_MARK_TEXTURE = "http://www.roblox.com/asset/?id=8173559749"
 const Events = require("@s/remotes").Events
 
-const func = getconnections(Events.StationEvent.OnClientEvent)[1].Function
+const func = Handler(Events.StationEvent.OnClientEvent)
 local original: (...unknown) -> ...unknown
 
 const function on_event(t: unknown, name: string, ...: unknown): ...unknown
