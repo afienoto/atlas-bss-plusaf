@@ -9,7 +9,6 @@ local unfinished = luau.load(fs.readFile("src/utils/constants/unfinished.luau"))
 local known = {
 	["src/listeners/events/flowers.luau"] = { ant = true, quest_ants = true },
 	["src/tasks/farm/1.convert.luau"] = { convert_festive_gift = true },
-	["src/listeners/events/particles.luau"] = { guiding = true },
 	["src/tasks/main/37.quests.luau"] = { quest_ants = true },
 	["src/features/quests.luau"] = {
 		quest_ants = true,
