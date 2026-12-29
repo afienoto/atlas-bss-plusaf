@@ -103,7 +103,13 @@ const function IsGateOpen(gate_name: string, data: Types.ClientStatCache): boole
 	return gate ~= nil and MeetsRequirements(gate, data)
 end
 
-const function IsMobReady(mob: string): boolean
+--- Writes to the game's own copy of the stats, like its menus do after the server answered
+const function SetCache(path: string | { string }, value: unknown)
+	SecureCall((ClientStatCache :: any).Set, ReplicatedStorage.ClientStatTools, ClientStatCache, path, value)
+end
+
+--- Seconds until a spawner is ready, 0 when it is, nil for one that is not in this map
+const function MobTimeLeft(mob: string): number?
 	const cooldown = SecureCall(
 		ClientMonsterTools.GetSpawnerCooldown,
 		ReplicatedStorage.ClientScripts.Listeners.MonsterListener,
@@ -111,12 +117,18 @@ const function IsMobReady(mob: string): boolean
 	)
 
 	if not cooldown then
-		return false
+		return nil
 	end
 
 	const last = Cache().MonsterTimes[mob]
-	const now = workspace:GetServerTimeNow()
-	return type(last) ~= "number" or now - last > cooldown
+	if type(last) ~= "number" then
+		return 0
+	end
+	return math.max(cooldown - (workspace:GetServerTimeNow() - last), 0)
+end
+
+const function IsMobReady(mob: string): boolean
+	return MobTimeLeft(mob) == 0
 end
 
 const function QuestProgress(
@@ -183,6 +195,8 @@ return {
 	IsGateOpen = IsGateOpen,
 	MeetsRequirements = MeetsRequirements,
 	IsMobReady = IsMobReady,
+	MobTimeLeft = MobTimeLeft,
+	SetCache = SetCache,
 
 	--for rbc
 	CloseRBCPrompt = CloseRBCPrompt,

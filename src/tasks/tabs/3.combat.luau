@@ -1,5 +1,9 @@
 const Config = require("@s/core/config")
 const Tasks = require("@s/core/tasks")
+const State = require("@s/state")
+const Timers = require("@s/features/mobs_core").Timers
+const MobTimeLeft = require("@s/remotes").MobTimeLeft
+const FormatTime = require("@s/utils/format").FormatTime
 
 const bosses = {
 	{ "Commando Chick", "Commando Chick", "timer_commando" },
@@ -16,21 +20,74 @@ const function status(spawners: Instance?, name: string): string
 	const attachment = spawner and (spawner:FindFirstChild("TimerAttachment") or spawner:FindFirstChild("Attachment"))
 	const gui = attachment and attachment:FindFirstChild("TimerGui")
 	const label = gui and gui:FindFirstChild("TimerLabel")
-	if not label or not label:IsA("TextLabel") then return "Unavailable" end
-	if not label.Visible then return "Ready" end
+	if not label or not label:IsA("TextLabel") then
+		return "Unavailable"
+	end
+	if not label.Visible then
+		return "Ready"
+	end
 	const text = string.gsub(label.Text, "^[^:0-9]+:%s*", "")
 	return if text ~= "" then text else "Unavailable"
 end
 
+const last_status: { [string]: string? } = {}
+
+const function update_bosses()
+	const spawners = workspace:FindFirstChild("MonsterSpawners")
+	for _, boss in bosses do
+		const name = boss[1]
+		const text = status(spawners, boss[2])
+		const update = Config.GetUpdateEvent(boss[3])
+		if update then
+			update(`{name}: {text}`)
+		end
+
+		const last = last_status[name]
+		last_status[name] = text
+		const notify = State.Notify
+		if
+			text == "Ready"
+			and last
+			and last ~= "Ready"
+			and last ~= "Unavailable"
+			and Config.State.boss_notify
+			and notify
+		then
+			notify("Boss Ready", `{name} can be fought now`, { Type = "info", Duration = 10 })
+		end
+	end
+end
+
+const function update_mobs()
+	local soonest, soonest_name
+	for _, timer in Timers(MobTimeLeft) do
+		const left = timer.Next
+		const next_text = if left then `, next {FormatTime(left)}` else ""
+		const update = Config.GetUpdateEvent(`mob_{timer.Id}`)
+		if update then
+			update(
+				if timer.Total == 0
+					then `{timer.Name}: not in this map`
+					else `{timer.Name}: {timer.Ready} of {timer.Total} ready{next_text}`
+			)
+		end
+		if left and (not soonest or left < soonest) then
+			soonest = left
+			soonest_name = `{timer.Name} in {timer.Field}`
+		end
+	end
+
+	const update = Config.GetUpdateEvent("mob_next")
+	if update then
+		update(if soonest then `Next: {soonest_name}, {FormatTime(soonest)}` else "Next: all ready")
+	end
+end
+
 Tasks.Add("boss_timers", function()
 	while true do
-		const spawners = workspace:FindFirstChild("MonsterSpawners")
-		for _, boss in bosses do
-			const update = Config.GetUpdateEvent(boss[3])
-			if update then
-				update(`{boss[1]}: {status(spawners, boss[2])}`)
-			end
-		end
+		update_bosses()
+		--the game data may not be loaded yet
+		pcall(update_mobs)
 		task.wait(1)
 	end
 end)

@@ -47,7 +47,53 @@ const function WantedMobs(priority: { { Type: string, MonsterType: string? } }):
 	return wanted
 end
 
--- Nearest field with something to kill, with every ready mob of that field in one visit.
+const LABELS: { { Id: string, Name: string } } = {
+	{ Id = "ladybug", Name = "Ladybug" },
+	{ Id = "beetle", Name = "Rhino Beetle" },
+	{ Id = "spider", Name = "Spider" },
+	{ Id = "mantis", Name = "Mantis" },
+	{ Id = "scorpion", Name = "Scorpion" },
+	{ Id = "werewolf", Name = "Werewolf" },
+}
+
+export type MobTimer = {
+	Id: string,
+	Name: string,
+	Ready: number,
+	Total: number,
+	--- Seconds until the next one, nil when all are ready
+	Next: number?,
+	Field: string?,
+}
+
+-- Every kind of mob with how many can be killed now. `left_of` gives the seconds a spawner still needs,
+-- or nil for one that is not in this map.
+const function Timers(left_of: (spawner: string) -> number?): { MobTimer }
+	const timers: { MobTimer } = {}
+	for i, label in LABELS do
+		const timer: MobTimer = { Id = label.Id, Name = label.Name, Ready = 0, Total = 0 }
+		for spawner, data in SPAWNERS do
+			const left = if data.Setting == label.Id then left_of(spawner) else nil
+			if not left then
+				continue
+			end
+			timer.Total += 1
+			if left <= 0 then
+				timer.Ready += 1
+			elseif not timer.Next or left < timer.Next then
+				timer.Next = left
+				timer.Field = data.Field
+			end
+		end
+		timers[i] = timer
+	end
+	return timers
+end
+
+const WALK_SPEED = 40
+const FIGHT_SECONDS = 8
+
+-- The field with the most kills for the time it takes, with every ready mob of that field in one visit.
 -- `wanted` holds setting ids that quests ask for on top of the player's own switches.
 const function Next(
 	values: { [string]: any },
@@ -67,15 +113,16 @@ const function Next(
 	end
 
 	local best: MobTarget?
-	local best_distance = math.huge
+	local best_rate = -math.huge
 	for field, spawners in by_field do
 		const pos = field_position(field)
 		if pos then
 			const dx, dz = pos.X - from.X, pos.Z - from.Z
-			const distance = dx * dx + dz * dz
-			if distance < best_distance then
+			const walk = math.sqrt(dx * dx + dz * dz) / WALK_SPEED
+			const rate = #spawners / (walk + FIGHT_SECONDS * #spawners)
+			if rate > best_rate or rate == best_rate and best and field < best.Field then
 				table.sort(spawners)
-				best_distance = distance
+				best_rate = rate
 				best = { Field = field, Spawners = spawners }
 			end
 		end
@@ -86,5 +133,6 @@ end
 return {
 	SPAWNERS = SPAWNERS,
 	Next = Next,
+	Timers = Timers,
 	WantedMobs = WantedMobs,
 }

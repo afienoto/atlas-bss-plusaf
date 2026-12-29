@@ -52,6 +52,17 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Label("Stump Snail: ...", "timer_snail"),
 	}, { Right = true, Enabled_D = true }),
 
+	UI.Folder("Mob Timers", {
+		UI.Label("Next: ...", "mob_next"),
+		UI.Label("Ladybug: ...", "mob_ladybug"),
+		UI.Label("Rhino Beetle: ...", "mob_beetle"),
+		UI.Label("Spider: ...", "mob_spider"),
+		UI.Label("Mantis: ...", "mob_mantis"),
+		UI.Label("Scorpion: ...", "mob_scorpion"),
+		UI.Label("Werewolf: ...", "mob_werewolf"),
+		UI.Switch("Tell When A Boss Is Ready", "boss_notify", false),
+	}, { Right = true, Enabled_D = true }),
+
 	UI.Folder("Bosses", {
 		UI.Switch("Wait For Baby Love", "baby_love", false),
 		UI.Switch("Farm Baby Love", "baby_love_farm", false, { Indent = true }),

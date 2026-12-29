@@ -27,6 +27,11 @@ const function FarmField(): string?
 	)
 end
 
+--- The best boosted field out of a list, or nil when none is boosted
+const function Strongest(fields: { string }): string?
+	return Core.Strongest(running_boosts(), workspace:GetServerTimeNow(), fields)
+end
+
 --- The field being farmed is boosted, so converting waits.
 const function DelayConvert(): boolean
 	if not StateConfig.convert_after_boost then
@@ -35,12 +40,7 @@ const function DelayConvert(): boolean
 
 	const now = workspace:GetServerTimeNow()
 	const blessing = Remotes.GetBuffInfo("Balloon Blessing")
-	return Core.DelayConvert(
-		running_boosts(),
-		now,
-		State.FieldName,
-		if blessing then 3600 - (now - blessing) else nil
-	)
+	return Core.DelayConvert(running_boosts(), now, State.FieldName, if blessing then 3600 - (now - blessing) else nil)
 end
 
 --- The field to farm before any errand, because it has a strong boost.
@@ -64,4 +64,5 @@ return {
 	HoldField = HoldField,
 	DelayConvert = DelayConvert,
 	FarmField = FarmField,
+	Strongest = Strongest,
 }

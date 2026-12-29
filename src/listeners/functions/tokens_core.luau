@@ -9,6 +9,7 @@ const ICONS: { [string]: number } = {
 	["Inflate Balloon"] = 8083436978,
 	["Inspire"] = 2000457501,
 	["Melody"] = 253828517,
+	["Rage"] = 1442700745,
 	["Red Boost"] = 1442859163,
 	["Summon Frog"] = 4528414666,
 	["Surprise Party"] = 8083943936,

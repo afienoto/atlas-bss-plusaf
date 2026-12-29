@@ -105,12 +105,14 @@ const wealth_config = {
 const memory_matches = { "Memory Match", "Mega Memory Match", "Extreme Memory Match", "Winter Memory Match" }
 
 const function quests_use_toys(): boolean
-	return StateConfig.quest_enabled and (StateConfig.quest_toys or StateConfig.quest_memory_match)
+	return StateConfig.quest_enabled
+		and (StateConfig.quest_toys or StateConfig.quest_memory_match or StateConfig.quest_windshrine)
 end
 
 --- Toys an active quest asks for, as far as they are toys this task can use
 const function get_quest_toys(): { [string]: boolean? }
 	const wanted: { [string]: boolean? } = {}
+	WindShrine.Request()
 	if not quests_use_toys() then
 		return wanted
 	end
@@ -122,6 +124,12 @@ const function get_quest_toys(): { [string]: boolean? }
 		elseif quest.Type == "Match" then
 			for _, name in memory_matches do
 				wanted[name] = true
+			end
+		elseif quest.Type == "Donate" and quest.Item and not wanted["Wind Shrine"] then
+			const amount = math.min(quest.Left or 0, Remotes.Cache().Eggs[quest.Item] or 0)
+			if amount >= 1 then
+				WindShrine.Request(quest.Item, amount)
+				wanted["Wind Shrine"] = true
 			end
 		end
 	end
@@ -140,6 +148,14 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 		if not chosen and not quest_toys[name] then
 			continue
 		elseif chosen and config_key == "boosters_enabled" and not StateConfig.boosters_allowed[name] then
+			continue
+		elseif
+			config_key == "boosters_enabled"
+			and StateConfig.rbc_enabled
+			and StateConfig.rbc_boosters
+			and StateConfig.rbc_booster_srbc
+		then
+			--kept for the Robo Bear Challenge
 			continue
 		end
 
@@ -309,7 +325,7 @@ const function recheck()
 	Manager.Cancel("toys", StateConfig.toys_enabled or quests_use_toys(), State.Task1, "Cancelled", true)
 end
 
-for _, id in { "quest_enabled", "quest_toys", "quest_memory_match" } do
+for _, id in { "quest_enabled", "quest_toys", "quest_memory_match", "quest_windshrine", "quest_all_npcs" } do
 	Config.Subscribe(id, recheck)
 end
 

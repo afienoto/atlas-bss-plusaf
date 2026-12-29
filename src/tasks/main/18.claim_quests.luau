@@ -33,6 +33,22 @@ const npc_reqs: { [string]: { Bees: number?, Gate: string? }? } = {
 	["Spirit Bear"] = { Bees = 35 },
 }
 
+const everyone: { [string]: boolean? } = {
+	["Bee Bear"] = true,
+	["Black Bear"] = true,
+	["Brown Bear"] = true,
+	["Bucko Bee"] = true,
+	["Dapper Bear"] = true,
+	["Honey Bee"] = true,
+	["Mother Bear"] = true,
+	Onett = true,
+	["Panda Bear"] = true,
+	["Polar Bear"] = true,
+	["Riley Bee"] = true,
+	["Science Bear"] = true,
+	["Spirit Bear"] = true,
+}
+
 const function is_unlocked(name: string, data: Types.ClientStatCache): boolean
 	const reqs = npc_reqs[name]
 	if not reqs then
@@ -125,26 +141,41 @@ Manager.Add("claim_quests", function(context)
 	end
 
 	const data = Remotes.Cache()
+	const from = State.Root.Position
+	local target: { Name: string, NPC: Types.Npc, Phase: string, Title: string? }?
+	local target_distance = math.huge
 
-	for name in StateConfig.quest_claim do
+	for name in if StateConfig.quest_claim_all then everyone else StateConfig.quest_claim do
 		if os.clock() < (retry_at[name] or 0) or not is_unlocked(name, data) then
 			continue
 		end
 
 		const npc = find_npc(name)
-		if not npc then
+		const platform = if npc and npc.Model then npc.Model:FindFirstChild("Platform") else nil
+		if not npc or not platform or not platform:IsA("BasePart") then
+			continue
+		end
+
+		--the nearest first, so a round past everyone is short
+		const distance = (platform.Position - from).Magnitude
+		if distance >= target_distance then
 			continue
 		end
 
 		const phase, title = get_ready_quest(npc, data)
 		if phase then
-			if not claim(name, npc, phase, title) and not Context.Cancelled then
-				retry_at[name] = os.clock() + RETRY_COOLDOWN
-			end
-
-			-- menus task will handle it
-			return false
+			target = { Name = name, NPC = npc, Phase = phase, Title = title }
+			target_distance = distance
 		end
+	end
+
+	if target then
+		if not claim(target.Name, target.NPC, target.Phase, target.Title) and not Context.Cancelled then
+			retry_at[target.Name] = os.clock() + RETRY_COOLDOWN
+		end
+
+		-- menus task will handle it
+		return false
 	end
 
 	next_check = os.clock() + CHECK_INTERVAL
@@ -154,10 +185,17 @@ end, nil, { "Passive" })
 const function refresh()
 	table.clear(retry_at)
 	next_check = 0
-	Manager.Cancel("claim_quests", next(StateConfig.quest_claim) ~= nil, State.Task1, "Cancelled", true)
+	Manager.Cancel(
+		"claim_quests",
+		StateConfig.quest_claim_all or next(StateConfig.quest_claim) ~= nil,
+		State.Task1,
+		"Cancelled",
+		true
+	)
 end
 
 refresh()
 Config.OnChange("quest_claim", refresh)
+Config.OnChange("quest_claim_all", refresh)
 
 return nil

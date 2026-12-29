@@ -1,7 +1,5 @@
-const Types = require("@s/types")
-
 export type ItemData = {
-	Name: Types.Material | Types.PlanterTypeDisplayName | "Sprinkler Builder" | "Coconut" | "Whirligig" | "Magic Bean",
+	Name: string,
 }
 
 export type EquipData = {
@@ -14,6 +12,10 @@ export type EggTypes = {
 		DisplayName: string,
 		PluralDisplayName: string,
 		DonatableToWindShrine: boolean?,
+		UseCooldown: number?,
+		Usable: boolean?,
+		TreatValue: number?,
+		MutationRate: number?,
 	},
 }
 
@@ -39,6 +41,20 @@ export type Events = {
 	RoboBearClaimRewards: () -> (),
 
 	-- RemoteFunctions
+	--- Whether it worked, then the new item count, honeycomb and uses, or the reason it did not
+	SwapHiveSlots: (
+		x1: number,
+		y1: number,
+		x2: number,
+		y2: number
+	) -> (boolean?, (number | string)?, { [string]: any }?, { [string]: number? }?),
+	--- Feeds a treat to the bee in a slot: items left, whether it worked, honeycomb, discovered bees, uses
+	ConstructHiveCellFromEgg: (
+		x: number,
+		y: number,
+		item: string,
+		amount: number
+	) -> (number?, boolean?, { [string]: any }?, { [string]: any }?, { [string]: number? }?),
 	WindShrineDonation: (item: string, amount: number) -> { unknown }?,
 	ItemPackageEvent: (action: string, data: EquipData | PurchaseData) -> boolean,
 }

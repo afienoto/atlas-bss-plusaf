@@ -44,3 +44,6 @@ for _, path in outputs do
 	code = code:gsub("[ \t]+\n", "\n")
 	fs.writeFile(path, code)
 end
+
+--the file the loadstring in the readme downloads
+fs.writeFile("script.lua", fs.readFile("dist/script.luau"))

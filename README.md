@@ -5,11 +5,22 @@ It adds the open community pull requests, support for the Beesmas 2026 update, f
 
 > Automation is against the rules of Roblox and can get an account banned. Use it at your own risk, not on an account you cannot lose.
 
+## Run
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/afienoto/atlas-bss-plusaf/main/script.lua"))()
+```
+
+This only works while the repository is public. Otherwise run the contents of [script.lua](script.lua).
+
 ## What is new compared with Atlas 1.3
 
 - **Beesmas tab**: Rune timers and notifications, automatic Rune activation, anomaly farming, Hive Combo planner, gift boxes, Bee Bear's Catalog with amounts to keep.
 - **Blooms**: Bloom Shaker in Auto Materials.
-- **Quests**: *Use Tools*, *Use Toys* and *Do Memory Match* work.
+- **Auto Combo**: swaps bees with Slot Swappers until a Hive Combo is active. Checks every swap with the game's rules first, never breaks a running combo, and keeps as many Slot Swappers as you want.
+- **Mobs**: timers for every kind of mob, a notification when a boss is ready, and routes with the most kills for the time.
+- **Robo Bear Challenge**: live status, a field that helps several tasks at once, quests with less walking, bees that complete a Hive Combo, boosters, and no fixed waits.
+- **Quests**: do and claim them from everyone, farm where the most quests progress at once. *Use Tools*, *Use Toys*, *Do Memory Match*, *Use Items*, *Feed Bees*, *Share Jelly Beans*, *Farm Rage Tokens* and *Donate to Wind Shrine* work.
 - **UI**: options that do nothing yet are hidden. *Settings > Show Unfinished Options* shows them.
 - **Performance**: route searches with the cannon on take about a third of the time (`tests/pathfinding.luau` measures it).
 - **23 community pull requests**: listed with their authors in [docs/CREDITS.md](docs/CREDITS.md).
@@ -21,7 +32,7 @@ Everything is off by default, except notifications about Runes. What was and was
 Needs [Lune](https://github.com/lune-org/lune) and [darklua](https://github.com/seaofvoices/darklua).
 
 ```sh
-lune run .vscode/build.luau     # writes dist/dev.luau and dist/script.luau
+lune run .vscode/build.luau     # writes dist/dev.luau and dist/script.luau, and copies the second to script.lua
 for t in tests/*.luau; do lune run "$t"; done
 ```
 

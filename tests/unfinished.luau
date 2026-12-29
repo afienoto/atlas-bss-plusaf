@@ -14,17 +14,49 @@ local known = {
 	["src/features/quests.luau"] = {
 		quest_ants = true,
 		quest_craft = true,
-		quest_items = true,
 		quest_level_bees = true,
-		quest_rage_tokens = true,
 		quest_rj = true,
-		quest_share_beans = true,
-		quest_windshrine = true,
 	},
 }
 
 local schema = {}
 local problems = {}
+
+-- What the placeholders in put together ids stand for. Any other one is a number.
+local parts = { color = { "blue", "red", "white" }, kind = { "mask", "tool" }, field = true, prefix = true }
+
+local function expand(template, found)
+	local before, name, after = template:match("^(.-){([^}]*)}(.*)$")
+	if not name then
+		table.insert(found, template)
+		return found
+	end
+	local values = parts[name]
+	for _, value in if type(values) == "table" then values else { if values then "\0" else "\1" } do
+		expand(before .. value .. after, found)
+	end
+	return found
+end
+
+-- What the placeholders in put together ids stand for. Any other one is a number.
+local parts = {
+	color = { "blue", "red", "white" },
+	kind = { "mask", "tool" },
+	prefix = { "planters_manual_planter%d+_" },
+}
+
+local function expand(template, start, found)
+	found = found or {}
+	local before, name, after = template:match("^(.-){([^}]*)}(.*)$")
+	if name then
+		for _, value in parts[name] or { "%d+" } do
+			expand(after, start .. before .. value, found)
+		end
+	else
+		table.insert(found, start .. template .. "$")
+	end
+	return found
+end
 
 local function scan(dir)
 	for _, name in fs.readDir(dir) do
@@ -43,7 +75,7 @@ local function scan(dir)
 			local allowed = known[path] or {}
 			for _, pattern in
 				{
-					"Config%.([%w_]+)",
+					"[Cc]onfig%.([%w_]+)",
 					"Settings%.([%w_]+)",
 					"Values%.([%w_]+)",
 					'OnChange%("([%w_]+)"',
@@ -53,6 +85,16 @@ local function scan(dir)
 				for id in source:gmatch(pattern) do
 					if unfinished[id] and not allowed[id] then
 						problems[`{path} reads {id}, so it is not unfinished any more`] = true
+					end
+				end
+			end
+			--ids put together while running, like [`rbc_{color}_{kind}`]
+			for template in source:gmatch("%[`([^`]+)`%]") do
+				for _, pattern in expand(template, "^") do
+					for id in unfinished do
+						if id:find(pattern) and not allowed[id] then
+							problems[`{path} can read {id} through [{template}]`] = true
+						end
 					end
 				end
 			end

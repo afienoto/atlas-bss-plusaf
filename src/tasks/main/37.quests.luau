@@ -7,6 +7,7 @@ const StateConfig = Config.State
 
 const Quests = require("@s/features/quests")
 const StateQuests = Quests.State
+const Rank = require("@s/features/quests_core").Rank
 const QuestTasks = StateQuests.Tasks
 
 const Field = require("@s/movement/field")
@@ -140,18 +141,40 @@ const function restore_tool()
 	end
 end
 
+const function get_works(): { Types.QuestWork }
+	const works: { Types.QuestWork } = {}
+	for i, quest in StateQuests.List do
+		const field = get_quest_field(quest)
+		if field then
+			table.insert(works, {
+				Index = i,
+				Field = field,
+				--petals only drop in some fields of their color
+				Color = if quest.Type ~= "Petals" and not quest.Field then quest.Color else nil,
+				Tool = quest.Tool,
+				Score = Quests.Score(quest),
+				Amount = quest.Amount or math.huge,
+				Current = Quests.IsCurrent(quest),
+			})
+		end
+	end
+	return works
+end
+
+const function color_of(field: string): string?
+	return Field.FieldColors[field]
+end
+
 Manager.Add("quests", function(context)
 	Quests.Refresh()
 	table.clear(QuestTasks)
 
-	for _, quest in StateQuests.List do
-		const field = get_quest_field(quest)
-		if not field then
-			continue
-		end
+	for _, spot in Rank(get_works(), color_of) do
+		const field = spot.Field
+		const quest = StateQuests.List[spot.Leader]
 
-		if quest.Tool then
-			if not use_tool(quest.Tool) then
+		if spot.Tool then
+			if not use_tool(spot.Tool) then
 				if context.Cancelled then
 					return false
 				end
@@ -168,19 +191,24 @@ Manager.Add("quests", function(context)
 			Field.Set(field, true, true)
 		end
 
-		if quest.Type == "Duped" then
-			QuestTasks.DupedTokens = true
-		elseif quest.Type == "Petals" then
-			QuestTasks.Petals = true
-			QuestTasks.Blooms = StateConfig.quest_near_blooms or nil
-		elseif quest.Type == "Goo" and StateConfig.quest_goo_method == "Gumdrops" then
-			context.Gumdrops = true
-			Manager.EnabledTasks.materials = true
+		for _, index in spot.Matched do
+			const kind = StateQuests.List[index].Type
+			if kind == "Duped" then
+				QuestTasks.DupedTokens = true
+			elseif kind == "Petals" then
+				QuestTasks.Petals = true
+				QuestTasks.Blooms = StateConfig.quest_near_blooms or nil
+			elseif kind == "Goo" and StateConfig.quest_goo_method == "Gumdrops" then
+				context.Gumdrops = true
+				Manager.EnabledTasks.materials = true
+			end
 		end
 
 		StateQuests.Current = quest
+		const others = #spot.Matched - 1
+		const more = if others > 0 then ` and {others} more` else ""
 		const console = assert(State.Console)
-		console.Status(true, `Auto Quest: Collecting {get_target(quest)} in {field} ({quest.Title})`)
+		console.Status(true, `Auto Quest: Collecting {get_target(quest)} in {field} ({quest.Title}{more})`)
 		return "farm"
 	end
 
@@ -205,6 +233,8 @@ end
 for _, name in
 	{
 		"quest_enabled",
+		"quest_all_npcs",
+		"quest_rage_tokens",
 		"quest_best_blue_field",
 		"quest_best_red_field",
 		"quest_best_white_field",

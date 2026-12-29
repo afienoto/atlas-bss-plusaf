@@ -31,6 +31,7 @@ Listeners.Add(
 	Events.RoboBearRoundStart.OnClientEvent:Connect(function()
 		RBC.Reset()
 		RBC.State.RoundStartedAt = os.clock()
+		RBC.State.Answer = true
 		Context.Cancelled = true
 	end)
 )
@@ -39,6 +40,7 @@ Listeners.Add(
 	"rbc_end",
 	Events.RoboBearRoundEnd.OnClientEvent:Connect(function()
 		RBC.Reset()
+		RBC.State.Answer = true
 		Context.Cancelled = true
 	end)
 )

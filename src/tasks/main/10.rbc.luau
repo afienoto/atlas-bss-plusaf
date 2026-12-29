@@ -18,12 +18,16 @@ const Field = require("@s/movement/field")
 const Equip = require("@s/features/equipment").Equip
 
 const RBC = require("@s/features/rbc")
+const Toys = require("@s/features/toys")
+const Boosts = require("@s/features/boosts")
+const ShareWith = require("@s/features/beesmas/combos").ShareWith
 const StateRBC = RBC.State
 
 require("@s/listeners/events/rbc")
 
 --the game ignores clicks right after a menu opens
 const MENU_DELAY = 0.5
+const STATS_DELAY = 1
 const START_TIMEOUT = 15
 const MAX_START_ATTEMPTS = 4
 const GOLD_COG_TIME = 120
@@ -104,7 +108,11 @@ const function best_field(color: string): string?
 		elseif color == "Red" then Field.ListRed()
 		else Field.ListWhite()
 
-	if field_available(chosen) then
+	--a boosted field gives several times the pollen
+	const boosted = if StateConfig.rbc_boosters then Boosts.Strongest(list) else nil
+	if boosted and field_available(boosted) and not has_boss(boosted) then
+		return boosted
+	elseif field_available(chosen) then
 		return chosen
 	end
 
@@ -127,11 +135,15 @@ const function monster_field(name: string): string?
 	return if part then Field.Find(part.Position) else nil
 end
 
-const field_options = {
-	available = field_available,
-	best = best_field,
-	monster = monster_field,
-}
+const function get_field_options(): Types.RBCFieldOptions
+	return {
+		available = field_available,
+		best = best_field,
+		monster = monster_field,
+		color = zone_color,
+		current = State.FieldName,
+	}
+end
 
 const function choose_quest(challenge: Types.RBCChallenge)
 	const options = StateRBC.Options
@@ -167,7 +179,7 @@ const function choose_bee(data: Types.ClientStatCache, challenge: Types.RBCChall
 		const bee = Remotes.StatTools.GetBeeFile(data, option[1], option[2])
 		const info = if bee then Remotes.BeeTypes:Get(bee.Type) else nil
 		return bee, if info then info.ColorType else nil
-	end)
+	end, ShareWith(challenge.ActiveBees))
 
 	const rerolls = challenge.RoundBeeRerolls or 0
 	const reroll = StateConfig.rbc_reroll_bees
@@ -391,6 +403,65 @@ const function convert_for_round(
 	return run_convert(context)
 end
 
+--rounds are 5 minutes, later than this the walk is not worth it
+const BOOSTER_LATEST = 150
+const BOOSTERS: { [string]: string } = {
+	Blue = "Blue Field Booster",
+	Red = "Red Field Booster",
+	White = "Field Booster",
+}
+local next_booster = 0
+
+--- Returns false when it went to a booster, the round has to be looked at again after
+const function use_booster(context: Types.Context, data: Types.ClientStatCache, round: number): boolean
+	const started = StateRBC.RoundStartedAt
+	const now = os.clock()
+	if
+		not StateConfig.rbc_boosters
+		or round < StateConfig.rbc_boosters_round
+		or now < next_booster
+		or not started
+		or now - started > BOOSTER_LATEST
+	then
+		return true
+	end
+
+	const name = BOOSTERS[StateConfig.rbc_preset]
+	const toy = workspace.Toys:FindFirstChild(name)
+	const platform = if toy then toy:FindFirstChild("Platform") else nil
+	if not toy or not platform or not platform:IsA("BasePart") then
+		next_booster = math.huge
+		return true
+	end
+
+	const left = Toys.GetCooldown(name, toy, data)
+	if left > 0 then
+		next_booster = now + math.min(left, 60)
+		return true
+	end
+
+	if not Toys.DoToy(name, { Instance = toy, Position = platform.Position }) and not context.Cancelled then
+		next_booster = os.clock() + 120
+	end
+	return false
+end
+
+const END_TIMEOUT = 3
+local ended_round = 0
+local ended_at = -math.huge
+
+--- Asks the game to end the round, once until it had time to answer
+const function end_round(round: number, quit: boolean, message: string): boolean
+	if ended_round ~= round or os.clock() - ended_at >= END_TIMEOUT then
+		ended_round = round
+		ended_at = os.clock()
+		status(message)
+		Event.RoboBearRoundEnd(quit)
+	end
+	wait_for(STATS_DELAY)
+	return false
+end
+
 const function play_round(
 	context: Types.Context,
 	data: Types.ClientStatCache,
@@ -403,10 +474,7 @@ const function play_round(
 
 	const round = challenge.Round
 	if StateConfig.rbc_quit_at_round and RBC.Completed(challenge, false) >= StateConfig.rbc_disable_at_round_min then
-		status("Quitting RBC")
-		Event.RoboBearRoundEnd(true)
-		wait_for(3)
-		return false
+		return end_round(round, true, "Quitting RBC")
 	end
 
 	const started = StateRBC.RoundStartedAt
@@ -419,17 +487,14 @@ const function play_round(
 
 	const progress = Remotes.QuestProgress(quest.Tasks, data)
 	if not gold_field and RBC.QuestDone(quest, progress) then
-		status(`Finishing RBC round {round}`)
-		Event.RoboBearRoundEnd(false)
-		wait_for(3)
+		return end_round(round, false, `Finishing RBC round {round}`)
+	end
+
+	if not equip(round) or not use_booster(context, data, round) or not convert_for_round(context, quest, progress) then
 		return false
 	end
 
-	if not equip(round) or not convert_for_round(context, quest, progress) then
-		return false
-	end
-
-	const field = gold_field or RBC.ChooseField(quest, progress, StateConfig.rbc_preset, field_options)
+	const field = gold_field or RBC.ChooseField(quest, progress, StateConfig.rbc_preset, get_field_options())
 	if not field then
 		notify("No unlocked field works for this quest")
 		return false
@@ -475,7 +540,15 @@ Manager.Add("rbc", function(context)
 	const challenge = if active and active.RoundState ~= "Lost" then active else nil
 	const now = os.clock()
 
-	if now < next_action and not (others_can_run and StateRBC.Phase) then
+	--a new menu or round means the last answer arrived, only the stats still need a moment
+	if StateRBC.Phase then
+		next_action = 0
+	elseif StateRBC.Answer then
+		StateRBC.Answer = nil
+		next_action = math.min(next_action, now + STATS_DELAY)
+	end
+
+	if now < next_action then
 		return others_can_run
 	end
 
@@ -584,7 +657,7 @@ Manager.Add("rbc", function(context)
 end)
 
 const function refresh()
-	next_action, next_pass = 0, 0
+	next_action, next_pass, next_booster = 0, 0, 0
 	notified = nil
 
 	StateRBC.Starting = nil
@@ -596,4 +669,7 @@ end
 
 refresh()
 Config.OnChange("rbc_enabled", refresh)
+Config.OnChange("rbc_preset", function()
+	next_booster = 0
+end)
 return nil

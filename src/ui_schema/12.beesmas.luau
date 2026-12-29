@@ -1,6 +1,7 @@
 const UI = require("@s/ui_schema/builder")
 const IsBeesmas = require("@s/remotes").IsBeesmas
 const Catalog = require("@s/features/beesmas/catalog")
+const Combos = require("@s/features/beesmas/combos")
 
 const anomaly_fields = { "Sunflower Field", "Rose Field", "Bamboo Field" }
 
@@ -43,7 +44,24 @@ return UI.Tab("Beesmas", "rbxassetid://1436824376", {
 		UI.Folder("Your Combos", {
 			UI.Label("Discovered: loading", "combo_known"),
 			UI.Label("", "combo_active"),
+			UI.Label("", "combo_swappers"),
 			UI.Button("Check Again", "combo_refresh"),
+		}, { Enabled = true }),
+
+		UI.Folder("Auto Combo", {
+			UI.Switch("Auto Build Combos", "combo_auto", false, {
+				Confirm = "Spend Slot Swappers and move bees automatically?",
+				ConfirmOn = "Enable",
+				Tooltip = "Goes to your hive and swaps bees until a new combo is active. Never breaks a running one",
+			}),
+			UI.Dropdown("Only These Combos", "combo_allowed", nil, nil, {
+				Multiple = true,
+				Width = 250,
+				Values = Combos.Names,
+			}),
+			UI.Switch("Combos For Awake Runes First", "combo_runes", true),
+			UI.Slider("Most Swaps For One Combo", "combo_max_swaps", 1, 15, 5),
+			UI.Slider("Keep Slot Swappers", "combo_keep_swappers", 0, 50, 0),
 		}, { Enabled = true }),
 
 		UI.Folder("Closest Combos", {
@@ -53,6 +71,7 @@ return UI.Tab("Beesmas", "rbxassetid://1436824376", {
 			UI.Label("", "combo_plan4"),
 			UI.Label("", "combo_plan5"),
 			UI.Button("Show Swaps For The Closest", "combo_show"),
+			UI.Button("Build One Now", "combo_build", { Confirm = "Spend Slot Swappers on the closest combo?" }),
 		}, { Right = true, Enabled = true }),
 	}),
 

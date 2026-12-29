@@ -1,5 +1,17 @@
 return {
 	{
+		Version = "v1.3.0-plus.2",
+		Changes = {
+			"Auto Combo: swaps bees until a Hive Combo is active (Beesmas > Hive Combos)",
+			"Combat: timers for every mob, and a notification when a boss is ready",
+			"Mobs: goes where the most kills per second are, not just to the nearest field",
+			"Robo Bear Challenge: live status, smarter fields, quests and bees, boosters, less waiting",
+			"Quests: do and claim them from everyone, one field for several quests at once",
+			"Quests: Use Items, Feed Bees, Share Jelly Beans, Rage Tokens and Wind Shrine now work",
+			"Fixed: 18 working Robo Bear options were hidden as unfinished",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.1",
 		Changes = {
 			"New Beesmas tab: Rune timers, anomalies, Hive Combo planner, gift boxes, catalog",

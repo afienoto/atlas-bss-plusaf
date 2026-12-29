@@ -8,6 +8,7 @@ const ReplicatedStorage = require("@s/services").ReplicatedStorage
 
 const Remotes = require("@s/remotes")
 const Cache = Remotes.Cache
+const Core = require("@s/features/quests_core")
 const CanSwitchTo = require("@s/features/tool_shops").CanSwitchTo
 
 export type QuestData = {
@@ -27,6 +28,8 @@ export type QuestData = {
 	Toy: string?,
 	Planter: string?,
 	Item: string?,
+	--- How much of the task is left
+	Left: number?,
 	NectarType: string?,
 }
 
@@ -37,6 +40,8 @@ export type StateQuests = {
 	Puffshrooms: { QuestData },
 
 	Current: QuestData?,
+	--- A quest wants Rage tokens, so they are collected first
+	RageTokens: boolean?,
 	Tasks: {
 		DupedTokens: boolean?,
 		Petals: boolean?,
@@ -44,7 +49,8 @@ export type StateQuests = {
 	},
 }
 
-const REFRESH_INTERVAL = 0.25
+--reading every quest is slow, and none is finished faster than this
+const REFRESH_INTERVAL = 1
 local last_refresh = 0
 
 const StateQuests: StateQuests = {
@@ -56,7 +62,8 @@ const StateQuests: StateQuests = {
 }
 
 const function npc_enabled(npc: string, repeatable: boolean)
-	return npc == "Black Bear" and not repeatable and StateConfig.quest_blackbear
+	return StateConfig.quest_all_npcs
+		or npc == "Black Bear" and not repeatable and StateConfig.quest_blackbear
 		or npc == "Mother Bear" and StateConfig.quest_motherbear
 		or npc == "Panda Bear" and StateConfig.quest_pandabear
 		or npc == "Science Bear" and StateConfig.quest_sciencebear
@@ -122,8 +129,10 @@ const function get_quest_type(task_info: Types.QuestTask): string?
 		if task_info.Item == "RoyalJelly" then
 			return if StateConfig.quest_rj then "RJ" else nil
 		else
-			return if StateConfig.quest_items then "Items" else nil
+			return if StateConfig.quest_items or StateConfig.quest_feed_bees then "Items" else nil
 		end
+	elseif task_info.Type == "Feed Treats" then
+		return if StateConfig.quest_feed_bees then "Feed" else nil
 	elseif task_info.Type == "Have Bees" then
 		return if StateConfig.quest_level_bees and task_info.Level then "Level" else nil
 	elseif task_info.Type == "Collect Items" then
@@ -135,12 +144,12 @@ const function get_quest_type(task_info: Types.QuestTask): string?
 	return nil
 end
 
-const function is_current(quest: QuestData): boolean
+const function IsCurrent(quest: QuestData): boolean
 	const current = StateQuests.Current
 	return current ~= nil and quest.Title == current.Title and quest.Description == current.Description
 end
 
-const function get_score(quest: QuestData): number
+const function Score(quest: QuestData): number
 	local score = 0
 
 	if quest.Type == "Duped" then
@@ -164,13 +173,13 @@ end
 
 const function compare(a: QuestData, b: QuestData): boolean
 	--finish the current quest first
-	const current_a, current_b = is_current(a), is_current(b)
+	const current_a, current_b = IsCurrent(a), IsCurrent(b)
 	if current_a ~= current_b then
 		return current_a
 	end
 
 	--todo quest_bear_priority
-	const score_a, score_b = get_score(a), get_score(b)
+	const score_a, score_b = Score(a), Score(b)
 	if score_a ~= score_b then
 		return score_a > score_b
 	end
@@ -191,6 +200,7 @@ const function Refresh()
 	table.clear(priority)
 	table.clear(planters)
 	table.clear(puffshrooms)
+	local rage: boolean?
 
 	for _, v in data.Quests.Active do
 		const quest_data = Remotes.QuestData[v.Name]
@@ -312,10 +322,17 @@ const function Refresh()
 							quest.NPC = quest_data.NPC
 							table.insert(list, quest)
 						end
-					elseif quest_type == "Items" and string.find(quest.Description, "Feed", 1, true) then
-						quest.Type = "Feed"
-						quest.Progress = task_prog
-						table.insert(priority, quest)
+					elseif quest_type == "Items" or quest_type == "Feed" then
+						const item = task_info.Item or "Treat"
+						const egg = Remotes.EggTypes[item]
+						const feed = egg ~= nil and egg.TreatValue ~= nil
+						if egg and (if feed then StateConfig.quest_feed_bees else StateConfig.quest_items) then
+							quest.Type = if feed then "Feed" else "Items"
+							quest.Item = item
+							quest.Left = Core.Left(task_prog)
+							quest.Progress = task_prog
+							table.insert(priority, quest)
+						end
 					elseif
 						quest_type == "Craft"
 						or quest_type == "Share"
@@ -323,11 +340,14 @@ const function Refresh()
 						or quest_type == "Donate"
 					then
 						quest.Progress = task_prog
+						quest.Item = task_info.Item
+						quest.Left = Core.Left(task_prog)
 						table.insert(priority, quest)
 					elseif quest_type == "Puffshrooms" then
 						quest.Field = task_info.Zone
 						table.insert(puffshrooms, quest)
 					elseif quest_type == "Ant" or quest_type == "Rage" or quest_type == "Match" then
+						rage = rage or quest_type == "Rage"
 						table.insert(priority, quest)
 					elseif quest_type == "Mob" then
 						quest.MonsterType = task_info.MonsterType
@@ -360,6 +380,7 @@ const function Refresh()
 	end
 
 	last_refresh = os.clock()
+	StateQuests.RageTokens = rage
 	table.sort(list, compare)
 
 	--nectar last
@@ -378,4 +399,6 @@ return {
 	State = StateQuests,
 	Refresh = Refresh,
 	Reset = Reset,
+	Score = Score,
+	IsCurrent = IsCurrent,
 }

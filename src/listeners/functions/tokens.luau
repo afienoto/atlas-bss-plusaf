@@ -1,6 +1,7 @@
 const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 
+const StateQuests = require("@s/features/quests").State
 const Core = require("@s/listeners/functions/tokens_core")
 const State = require("@s/state")
 const Context = State.Context
@@ -70,7 +71,13 @@ const function on_event(name: string, t: unknown): ...unknown
 				bucket1 = target_bucket
 			else
 				const buff_name = buff_tokens[icon]
-				if asset_id and Core.IsPriority(StateConfig.priority_tokens, asset_id) then
+				if
+					asset_id
+					and (
+						Core.IsPriority(StateConfig.priority_tokens, asset_id)
+						or StateQuests.RageTokens and asset_id == Core.ICONS.Rage
+					)
+				then
 					const prio_bucket = field_bucket.PriorityToken
 					prio_bucket[id] = pos
 					bucket1 = prio_bucket

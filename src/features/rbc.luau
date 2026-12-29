@@ -21,6 +21,9 @@ export type RBCState = {
 
 	Bought: boolean?,
 	RoundStartedAt: number?,
+
+	--the game answered, so there's no need to wait any longer
+	Answer: boolean?,
 }
 
 const RESPONSE_TIMEOUT = 6
@@ -138,6 +141,10 @@ const function needs_convert(quest: Types.RBCQuest): boolean
 	return false
 end
 
+--- In Cogs, the reward of a round is 10 to 20
+const STOP_COST = 4
+const MONSTER_COST = 3
+
 const function ChooseQuest(
 	options: { any },
 	config: Types.StateConfig,
@@ -146,6 +153,7 @@ const function ChooseQuest(
 	zone_color: (string) -> string?
 ): number?
 	const highest = config.rbc_highest_cog and round <= config.rbc_cog_max_round
+	const wanted = config.rbc_preset
 	local best: number?
 	local best_score = -math.huge
 
@@ -157,15 +165,28 @@ const function ChooseQuest(
 		const quest = option :: Types.RBCQuest
 		local score = quest.Reward or 0
 
-		if not highest and quest_color(quest, zone_color) == config.rbc_preset then
+		if not highest and quest_color(quest, zone_color) == wanted then
 			score += 1000
 		end
 
+		--every extra field is a walk, and monsters have to be waited for
+		const zones: { [string]: boolean? } = {}
+		local stops = 0
 		for _, task in quest.Tasks do
-			if task.Zone and not available(task.Zone) then
-				score -= 100000
+			const zone = task.Zone
+			if zone then
+				if not available(zone) then
+					score -= 100000
+				end
+				if not zones[zone] then
+					zones[zone] = true
+					stops += 1
+				end
+			elseif task.MonsterType then
+				score -= MONSTER_COST
 			end
 		end
+		score -= math.max(stops - 1, 0) * STOP_COST
 
 		--going back to the hive takes too long
 		if not (highest and config.rbc_cog_convert) and needs_convert(quest) then
@@ -216,11 +237,16 @@ const function RerollCost(rerolls: number, round: number): number
 	return math.floor(base + base * 0.5 * rerolls + 0.5)
 end
 
---- Returns the best bee, and if it's the digital bee
+--- Less than a bee of the right color is worth, more than any level
+const COMBO_POINTS = 300
+
+--- Returns the best bee, and if it's the digital bee.
+--- `combo_share` is how much of a Hive Combo would be active with that bee, from 0 to 1.
 const function ChooseBee(
 	options: { any },
 	preset: string,
-	get_bee: (any) -> (Types.BeeFile?, string?)
+	get_bee: (any) -> (Types.BeeFile?, string?),
+	combo_share: ((any) -> number)?
 ): (number?, boolean)
 	local best: number?
 	local best_score = -math.huge
@@ -239,7 +265,9 @@ const function ChooseBee(
 
 		--colorless bees have no color type
 		const bee_color = normal_color(color)
-		const score = (bee.Lvl or 0) + (if bee_color == preset then 1000 elseif bee_color == "White" then 500 else 0)
+		const score = (bee.Lvl or 0)
+			+ (if bee_color == preset then 1000 elseif bee_color == "White" then 500 else 0)
+			+ (if combo_share then combo_share(option) * COMBO_POINTS else 0)
 
 		if score > best_score then
 			best = i
@@ -342,37 +370,68 @@ export type RBCFieldOptions = {
 	read best: (string) -> string?,
 	--field a monster is in
 	read monster: (string) -> string?,
+	--color of a field
+	read color: (string) -> string?,
+	--field being farmed now
+	read current: string?,
 }
 
---- Only looks at unfinished tasks
+const ZONE_POINTS = 4
+const COLOR_POINTS = 2
+const MONSTER_POINTS = 1
+
+--- The field that moves the most unfinished tasks forward at once
 const function ChooseField(
 	quest: Types.RBCQuest,
 	progress: { [number]: { number } },
 	preset: string,
 	options: RBCFieldOptions
 ): string?
-	const function find(get: (Types.RBCQuestTask) -> string?): string?
-		for i, task in quest.Tasks do
-			const done = progress[i]
-			if done and done[1] >= 1 then
-				continue
-			end
+	const open: { Types.RBCQuestTask } = {}
+	const fields: { string } = {}
 
-			const field = get(task)
-			if field and options.available(field) then
-				return field
-			end
+	const function add(field: string?)
+		if field and options.available(field) and not table.find(fields, field) then
+			table.insert(fields, field)
 		end
-		return nil
 	end
 
-	return find(function(task)
-		return task.Zone
-	end) or find(function(task)
-		return if task.Color then options.best(normal_color(task.Color)) else nil
-	end) or find(function(task)
-		return if task.MonsterType then options.monster(task.MonsterType) else nil
-	end) or options.best(preset)
+	for i, task in quest.Tasks do
+		const done = progress[i]
+		if done and done[1] >= 1 then
+			continue
+		end
+		table.insert(open, task)
+		add(task.Zone)
+		if task.Color and not task.Zone then
+			add(options.best(normal_color(task.Color)))
+		end
+		if task.MonsterType then
+			add(options.monster(task.MonsterType))
+		end
+	end
+
+	local best: string?
+	local best_points = 0
+	for _, field in fields do
+		local points = 0
+		for _, task in open do
+			if task.Zone then
+				points += if task.Zone == field then ZONE_POINTS else 0
+			elseif task.Color then
+				points += if options.color(field) == normal_color(task.Color) then COLOR_POINTS else 0
+			elseif task.MonsterType and options.monster(task.MonsterType) == field then
+				points += MONSTER_POINTS
+			end
+		end
+
+		if points > best_points or points == best_points and points > 0 and field == options.current then
+			best = field
+			best_points = points
+		end
+	end
+
+	return best or fields[1] or options.best(preset)
 end
 
 const function QuestDone(quest: Types.RBCQuest, progress: { [number]: { number } }): boolean

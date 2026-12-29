@@ -103,6 +103,7 @@ const function List(): { Rune }
 		const status, left = Core.GetStatus(entry, has_combo, now)
 		--held or sunk: the model is in an animation and has no button
 		const animating = rune.Hold or rune.Sunk
+		const shown: Types.RuneStatus = if animating and status ~= "Cooldown" then "Busy" else status
 		const pos = entry.CFrame.Position
 		const names, unknown = combos_of(entry.Shape)
 
@@ -112,7 +113,7 @@ const function List(): { Rune }
 			Position = pos,
 			Out = entry.CFrame.ZVector,
 			Model = model,
-			Status = if animating and status ~= "Cooldown" then "Busy" else status,
+			Status = shown,
 			Left = left,
 			Combos = names,
 			Unknown = unknown,

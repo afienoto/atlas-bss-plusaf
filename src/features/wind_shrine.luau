@@ -12,6 +12,9 @@ const WaitWhile = Services.WaitWhile
 
 local last_reply: string?
 
+--- What a quest wants donated, goes before the player's own choice
+local request: { Item: string, Amount: number }?
+
 const function normalize(name: string): string
 	return (string.gsub(string.lower(name), "%s", ""))
 end
@@ -36,6 +39,21 @@ const function FindItem(): (string?, string?)
 	return nil, nil
 end
 
+--- The item to donate now, its shown name and how many
+const function choice(): (string?, string?, number)
+	const wanted = request
+	const quest_item = if wanted then Remotes.EggTypes[wanted.Item] else nil
+	if wanted and quest_item then
+		return wanted.Item, quest_item.DisplayName, wanted.Amount
+	end
+	const item, display_name = FindItem()
+	return item, display_name, math.floor(StateConfig.windshrine_amount)
+end
+
+const function Request(item: string?, amount: number?)
+	request = if item and amount and amount >= 1 then { Item = item, Amount = amount } else nil
+end
+
 const function time_left(data: Types.ClientStatCache): number
 	const last = data.SystemTimes.WindShrine
 	const cooldown = if ShrineCooldown and ShrineCooldown:IsA("ValueBase") then (ShrineCooldown :: any).Value else 3600
@@ -48,8 +66,7 @@ const function GetCooldown(data: Types.ClientStatCache): number
 		return remaining
 	end
 
-	const item = FindItem()
-	const amount = math.floor(StateConfig.windshrine_amount)
+	const item, _, amount = choice()
 	const can_donate = item and amount >= 1 and (data.Eggs[item] or 0) >= amount
 	return if can_donate then 0 else 30
 end
@@ -57,8 +74,7 @@ end
 --- Only call this when `GetCooldown` is 0
 const function Donate(): boolean
 	const console = assert(State.Console)
-	const item, display_name = FindItem()
-	const amount = math.floor(StateConfig.windshrine_amount)
+	const item, display_name, amount = choice()
 
 	console.Status(nil, "Donating", amount, display_name, "to Wind Shrine")
 	const reply = Remotes.Event.WindShrineDonation(assert(item), amount)
@@ -104,6 +120,7 @@ end
 
 return {
 	FindItem = FindItem,
+	Request = Request,
 	GetCooldown = GetCooldown,
 	Donate = Donate,
 	CheckFavour = CheckFavour,

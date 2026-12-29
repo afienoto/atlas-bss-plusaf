@@ -65,6 +65,21 @@ const function Pick(
 	return best
 end
 
+--- The field in `fields` with the most stacks and enough time left, or nil
+const function Strongest(pollen_bonus: Buckets, now: number, fields: { string }): string?
+	const running = Running(pollen_bonus, now)
+	local best: string?
+	local best_stacks = 0
+	for _, field in fields do
+		const boost = running[field]
+		if boost and boost.Left >= MIN_SECONDS_LEFT and boost.Stacks > best_stacks then
+			best = field
+			best_stacks = boost.Stacks
+		end
+	end
+	return best
+end
+
 --- Boosts from the game's buff tiles, in the shape `Running` reads. The tiles change at once; the stat cache
 --- can be minutes behind.
 const function FromTiles(fields: { [string]: any }, tile_of: (name: string) -> Tile?): Buckets
@@ -144,6 +159,7 @@ const function Signature(pollen_bonus: Buckets): string
 end
 
 return {
+	Strongest = Strongest,
 	Signature = Signature,
 	WaitForConvert = WaitForConvert,
 	BagWatch = BagWatch,

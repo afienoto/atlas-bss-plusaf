@@ -2,6 +2,14 @@ const UI = require("@s/ui_schema/builder")
 const Field = require("@s/movement/field")
 
 return UI.Tab("RBC", "rbxassetid://113324128574355", {
+	UI.Folder("Current Challenge", {
+		UI.Label("No challenge running", "rbc_status"),
+		UI.Label("", "rbc_task1"),
+		UI.Label("", "rbc_task2"),
+		UI.Label("", "rbc_task3"),
+		UI.Label("", "rbc_session"),
+	}, { Enabled = true }),
+
 	UI.Folder("Robo Bear Challenge", {
 		UI.Switch("Auto RBC", "rbc_enabled", false),
 		UI.Dropdown("Preset", "rbc_preset", {

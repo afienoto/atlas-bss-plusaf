@@ -215,6 +215,58 @@ const function PlanAll(
 	return plans
 end
 
+--- The first plan that can be done right now. `preferred` combos go before the others.
+--- `can_finish` has the last word, a refused plan makes room for the next one.
+const function Choose(
+	plans: { ComboPlan },
+	swappers: number,
+	allowed: { [string]: boolean? },
+	preferred: { [string]: boolean? },
+	can_finish: ((ComboPlan) -> boolean)?
+): ComboPlan?
+	const any = next(allowed) == nil
+	local fallback: ComboPlan?
+	for _, plan in plans do
+		const swaps = #plan.Swaps
+		if
+			#plan.Missing > 0
+			or plan.LowLevel > 0
+			or swaps == 0
+			or swaps > swappers
+			or not (any or allowed[plan.Name])
+			or fallback and not preferred[plan.Name]
+			or can_finish and not can_finish(plan)
+		then
+			continue
+		end
+		if preferred[plan.Name] then
+			return plan
+		end
+		fallback = plan
+	end
+	return fallback
+end
+
+--- Part of a combo that is picked once the bee at (x, y) joins the others, 0 when it is in no combo
+const function Share(groups: { { [number]: boolean? } }, picked: { [number]: boolean? }, x: number, y: number): number
+	const key = Key(x, y)
+	local best = 0
+	for _, slots in groups do
+		if not slots[key] then
+			continue
+		end
+		local have, total = 0, 0
+		for slot in slots do
+			total += 1
+			if slot == key or picked[slot] then
+				have += 1
+			end
+		end
+		best = math.max(best, have / total)
+	end
+	return best
+end
+
 const function Describe(plan: ComboPlan): string
 	if #plan.Missing > 0 then
 		return `{plan.Name}: needs {table.concat(plan.Missing, ", ")}`
@@ -229,5 +281,7 @@ return {
 	Place = Place,
 	PlanCombo = PlanCombo,
 	PlanAll = PlanAll,
+	Choose = Choose,
+	Share = Share,
 	Describe = Describe,
 }

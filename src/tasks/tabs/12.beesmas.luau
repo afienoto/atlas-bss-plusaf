@@ -156,6 +156,8 @@ const function update_combos()
 		return
 	end
 
+	const swappers = Combos.Swappers()
+	set_label("combo_swappers", if swappers then `Slot Swappers: {swappers}` else "")
 	set_label("combo_known", `Discovered: {summary.Known} of {summary.Total}`)
 	set_label(
 		"combo_active",

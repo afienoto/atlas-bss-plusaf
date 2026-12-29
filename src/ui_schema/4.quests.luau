@@ -6,6 +6,10 @@ const IsBeesmas = require("@s/remotes").IsBeesmas
 return UI.Tab("Quests", "rbxassetid://10709781824", {
 	UI.Folder("Quests", {
 		UI.Switch("Auto Complete Quests", "quest_enabled", false),
+		UI.Switch("Do Quests From Everyone", "quest_all_npcs", false, {
+			Tooltip = "Same as turning on every bear and bee below. Beesmas quests also need Do Xmas Quests",
+		}),
+		UI.Switch("Claim Quests From Everyone", "quest_claim_all", false),
 		UI.Dropdown("Auto Claim Quests", "quest_claim", {
 			"Bee Bear",
 			"Black Bear",
@@ -65,7 +69,9 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 		UI.Switch("Do Memory Match", "quest_memory_match", true),
 		UI.Switch("Share Jelly Beans", "quest_share_beans", false),
 		UI.Switch("Craft Items", "quest_craft", false),
-		UI.Switch("Use Items", "quest_items", false),
+		UI.Switch("Use Items", "quest_items", false, {
+			Tooltip = "Uses items you have for quests that ask for it. Never uses Magic Beans, Loaded Dice, Star Jellies or wax",
+		}),
 		UI.Switch("Use Toys", "quest_toys", false),
 		UI.Switch("Use Tools", "quest_tools", false),
 
@@ -108,7 +114,9 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 	}),
 
 	UI.Folder("Feed Settings", {
-		UI.Switch("Feed Bees", "quest_feed_bees", false),
+		UI.Switch("Feed Bees", "quest_feed_bees", false, {
+			Tooltip = "Feeds the treats a quest asks for to your lowest level bee",
+		}),
 		UI.Switch("Level Up Bees", "quest_level_bees", false),
 		UI.Switch("Purchase Treats To Level Up", "quest_treats", false),
 		UI.Switch("Use Royal Jelly", "quest_rj", false),
