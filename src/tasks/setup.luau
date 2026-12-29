@@ -77,6 +77,9 @@ end)
 Load("tabs/28.combos", function()
 	return require("@s/tasks/tabs/28.combos")
 end)
+Load("tabs/29.honey_graph", function()
+	return require("@s/tasks/tabs/29.honey_graph")
+end)
 
 -- main
 Load("main/2.menus", function()

@@ -4,6 +4,7 @@ const Events = require("@s/remotes").Events
 
 const Config = require("@s/core/config")
 const StateConfig = Config.State
+const Anonymous = require("@s/features/anonymous")
 
 const function hide_textures(value: Types.ConfigValue?)
 	if not value then
@@ -184,6 +185,9 @@ const function hide_decorations(value: Types.ConfigValue?)
 		end
 	end
 end
+
+Config.OnChange("anonymous", Anonymous.Set)
+Anonymous.Set(StateConfig.anonymous)
 
 Config.OnChange("hide_textures", hide_textures)
 hide_textures(StateConfig.hide_textures)

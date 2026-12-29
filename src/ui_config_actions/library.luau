@@ -14,6 +14,13 @@ return function(library: Types.UI)
 	OnChange("window_title", update_title)
 	update_title(StateConfig.window_title)
 
+	const function update_background(value: Config.ConfigValue?)
+		library.SetBackground(if type(value) == "string" then value else nil)
+	end
+
+	OnChange("window_background", update_background)
+	update_background(StateConfig.window_background)
+
 	const function update_mobile_toggle(value: Config.ConfigValue?)
 		library.SetMobileToggle(value == true)
 	end

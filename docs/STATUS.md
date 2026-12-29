@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.23`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.24`.
 
 ## Ce este verificat
 
@@ -38,7 +38,7 @@ Cauze găsite și reparate în plus.5:
 
 De cerut: ce scrie în caseta de pe ecran, apoi rezultatul de la *Copy Report For Help*.
 
-După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor).
+După planul inițial: plus.23 RBC (materiale proprii, prioritatea upgrade-urilor și a albinelor), plus.24 graficul de miere, fundalul ferestrei și Anonymous Mode.
 
 De încercat, în ordinea asta:
 
@@ -138,10 +138,12 @@ De încercat, în ordinea asta:
 - RBC (plus.23): valoarea unui upgrade se calculează din datele jocului (`RBCUpgrades.BuffMods`), pe nivelul următor și pe Cog cheltuit. Cât polen vine din flăcări, albine sau unealtă și cât contează criticele (0,6 la roșu) sunt estimări, în `TAG_SHARES` și `CRITICAL_SHARES` din `src/features/rbc.luau`. Pentru roșu ies primele: Overfit: Red, Wifi, Respec: Blue/White, Bruteforce; Normalize e la coadă, pentru că anulează criticele.
 - În joc, `RBCDisable` oprește în runde: Cool Breeze (Snowflake), Conversion Boost, conversia și capacitatea de câmp. Boostul de câmp, băuturile și Drive-urile merg.
 - Limita *Keep* de 5 la Drive-uri vine de la Glitched Drive, care cere câte 5 din fiecare culoare.
+- Graficul de miere (plus.24): o bară e media a 5 minute, pentru că mierea vine în rafale, la conversie. Pe Discord e text (30 × 5 caractere), trimis direct la adresa din *Graph Settings* sau, dacă e goală, la cea a webhook-ului.
+- *Anonymous Mode* înlocuiește numele jucătorilor din server în orice `TextLabel` din `workspace.Honeycombs` și din `ScreenGui.Alerts`. Structura exactă a plăcuțelor de la stupi nu e în codul clientului, deci e de văzut în joc.
 
 ## Ce urmează
 
 1. Reparat ce apare în *Copy Errors* din joc.
-2. Restul din `src/utils/constants/unfinished.luau`: graficul și panoul web, *Anonymous Mode*, fundalul ferestrei, *Auto Delete Beequips*, *Stop Farming Degraded Loot*.
+2. Restul din `src/utils/constants/unfinished.luau`: panoul web (cere un server), *Auto Delete Beequips* (șterge definitiv, deci abia după confirmare), *Stop Farming Degraded Loot* (codul clientului nu arată când scade prada).
 3. De confirmat în joc cumpărarea de Treats: scriptul merge la Treat Shop, dar nu se vede în cod ce verifică serverul.
 4. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.

@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "v1.3.0-plus.24",
+		Changes = {
+			"Home > Honey Graph: the honey of the last 60 minutes as bars, orange during a boost",
+			"Webhook > Graph Settings works: posts the graph to Discord, drawn with text, so no other website is needed",
+			"Settings > Window Background works: the ID of a Roblox image behind the window",
+			"Settings > Anonymous Mode works: hides the names at the hives and in the alerts, only on your screen",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.23",
 		Changes = {
 			"Robo Bear Challenge: Auto Use Materials works, with its own list, Drives (one in every round, 5 are kept) and a minimum round",

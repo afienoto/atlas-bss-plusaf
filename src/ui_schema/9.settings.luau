@@ -52,7 +52,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Switch("Start Minimized", "start_minimized", false, { Indent = true, ShowIf = { Id = "mobile_toggle" } }),
 
 		UI.TextBox("Window Title", "window_title", ""),
-		UI.TextBox("Window Background", "window_background", ""),
+		UI.TextBox("Window Background (image ID)", "window_background", ""),
 		UI.Switch("Status Overlay", "status_overlay", IS_PHONE, {
 			Tooltip = "A small box with what is being done, honey per hour and a Start/Stop button",
 		}),

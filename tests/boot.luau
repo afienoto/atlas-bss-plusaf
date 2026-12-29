@@ -1895,6 +1895,73 @@ if MODE == "leftovers" then
 		table.clear(State.Context)
 	end
 
+	-- Anonymous Mode: names at the hives are gone while it is on, and back after it
+	do
+		local Anonymous, Players = import("@s/features/anonymous"), import("@s/services").Players
+		local sign, other = make("sign"), make("other sign")
+		rawset(sign, "Text", "Tester_77's Hive")
+		rawset(other, "Text", "Lvl 12")
+		rawset(world.Honeycombs, "GetDescendants", constant({ sign, other }))
+		local someone = make("player")
+		rawset(someone, "Name", "Tester_77")
+		rawset(someone, "DisplayName", "Tess")
+		rawset(Players, "GetPlayers", constant({ someone }))
+		run("anonymous", function()
+			Anonymous.Set(true)
+		end, 20)
+		if sign.Text ~= "Player's Hive" or other.Text ~= "Lvl 12" then
+			report("anonymous", `on: "{sign.Text}" and "{other.Text}"`)
+		end
+		run("anonymous", function()
+			Anonymous.Set(false)
+		end, 20)
+		if sign.Text ~= "Tester_77's Hive" then
+			report("anonymous", `off: "{sign.Text}"`)
+		end
+		rawset(world.Honeycombs, "GetDescendants", nil)
+		rawset(Players, "GetPlayers", nil)
+	end
+
+	-- the graph for Discord goes to its own address, or to the one of the webhook
+	do
+		local http, encoded = import("@s/services").HttpService, nil
+		rawset(http, "JSONEncode", function(_, data)
+			encoded = data
+			return "{}"
+		end)
+		local GraphHook = import("@s/integrations/webhook_graph")
+		local notify_was, answers = State.Notify, {}
+		State.Notify = function(title, text)
+			table.insert(answers, `{title}: {text}`)
+		end
+		local first = "https://discord.com/api/webhooks/1/abc"
+		for _, case in { { "", "nothing" }, { "", first }, { first, "" }, { "https://example.com/x", first } } do
+			Config.State.webhook_graph_url, Config.State.webhook_url = case[1], case[2]
+			table.clear(answers)
+			clock += 60
+			local before = #background
+			run("graph test", GraphHook.Test, 20)
+			for i = before + 1, #background do
+				for _ = 1, 20 do
+					if coroutine.status(background[i]) ~= "suspended" then
+						break
+					end
+					coroutine.resume(background[i])
+				end
+			end
+			local refused = #answers == 1 and answers[1]:find("valid Discord webhook URL", 1, true) ~= nil
+			if refused == (case[1] == first or case[1] == "" and case[2] == first) then
+				report("graph test", `"{case[1]}", "{case[2]}": {table.concat(answers, ", ")}`)
+			end
+		end
+		if not encoded or encoded.embeds[1].title ~= "Honey Graph Test" then
+			report("graph test", "there is no graph in the message")
+		end
+		State.Notify = notify_was
+		Config.State.webhook_graph_url, Config.State.webhook_url = "", ""
+		rawset(http, "JSONEncode", nil)
+	end
+
 	-- Combo Maker: builds what was picked, inside the limits, and the automatic one skips combos of other colors
 	local Combos = import("@s/features/beesmas/combos")
 	local combos_before = table.clone(Combos)

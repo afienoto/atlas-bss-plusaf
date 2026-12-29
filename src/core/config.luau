@@ -107,6 +107,7 @@ const local_fields: { [string]: boolean? } = {
 	webhook_interval = true,
 	webhook_graph = true,
 	webhook_graph_url = true,
+	webhook_graph_interval = true,
 	webhook_disconnect_id = true,
 	dashboard = true,
 	dashboard_key = true,

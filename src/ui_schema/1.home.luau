@@ -44,6 +44,12 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		UI.Button("Reset stats", "reset_stats"),
 	}, { Enabled = true }),
 
+	UI.Folder("Honey Graph", {
+		UI.Graph("honey_graph"),
+		UI.Label("The first bar comes after a minute", "honey_graph_line"),
+		UI.Label("The last 60 minutes. Orange: during a boost"),
+	}, { Enabled = true }),
+
 	UI.Folder("Codes", {
 		UI.TextBox("Codes", "promo_codes", "38217 BeesBuzz123 FOURtunate 15MMembers", { Width = 200 }),
 		UI.Button("Redeem Codes", "codes_redeem"),

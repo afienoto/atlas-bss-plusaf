@@ -117,6 +117,31 @@ return function(title_text: string): Types.UI
 		title_label.Text = custom_title or title_text
 	end
 
+	local background: ImageLabel?
+	const function SetBackground(value: string?)
+		if background then
+			background:Destroy()
+			background = nil
+		end
+		const id = if value then string.match(value, "%d%d%d%d+") else nil
+		if not id then
+			return
+		end
+
+		const image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Image = `rbxassetid://{id}`
+		--dark enough to read the options on top of it
+		image.ImageColor3 = Color3.fromRGB(150, 150, 150)
+		image.ImageTransparency = 0.55
+		image.ScaleType = Enum.ScaleType.Crop
+		image.Size = UDim2.fromScale(1, 1)
+		image.ZIndex = 0
+		AddCorner(image, 5)
+		image.Parent = main
+		background = image
+	end
+
 	const view, size = screen.AbsoluteSize, window.GetExpandedSize()
 	main.Position = UDim2.fromOffset(Layout.WindowPosition(view.X, view.Y, size.X, size.Y))
 	const SetMobileToggle = CreateMobileToggle(screen, main)
@@ -200,6 +225,7 @@ return function(title_text: string): Types.UI
 		read TabButtons: ScrollingFrame,
 		read Tabs: { Types.Tab? },
 		read SetTitle: (string?) -> (),
+		read SetBackground: (string?) -> (),
 		read SetMobileToggle: (boolean) -> (),
 		read SetScale: (number) -> (),
 		read SetStatusOverlay: (boolean) -> (),
@@ -222,6 +248,7 @@ return function(title_text: string): Types.UI
 		Tabs = tabs,
 
 		SetTitle = SetTitle,
+		SetBackground = SetBackground,
 		SetMobileToggle = SetMobileToggle,
 		SetScale = window.SetScale,
 		SetStatusOverlay = SetStatusOverlay,

@@ -48,7 +48,7 @@ end
 const function folder_switch(children: { Types.SchemaItem? }): string?
 	local unfinished, advanced = false, false
 	for _, child: any in children do
-		if child.Kind ~= "space" and child.Kind ~= "label" and child.Kind ~= "hivemap" then
+		if child.Kind ~= "space" and child.Kind ~= "label" and child.Kind ~= "hivemap" and child.Kind ~= "graph" then
 			const id = child.ID
 			if id and Unfinished[id] then
 				unfinished = true
@@ -119,6 +119,11 @@ end
 --- A picture of the hive, filled by the update event of `id`
 const function hivemap(id: string): Types.SchemaHiveMap
 	return { Kind = "hivemap", ID = id }
+end
+
+--- A row of bars, filled by the update event of `id`
+const function graph(id: string): Types.SchemaGraph
+	return { Kind = "graph", ID = id }
 end
 
 --- `options`: `Confirm` (`string | (() -> string)`, requires a second click within 4 seconds, longer for long texts),
@@ -225,6 +230,7 @@ return {
 	Space = space,
 	Label = label,
 	HiveMap = hivemap,
+	Graph = graph,
 	Button = button,
 	Switch = switch,
 	Dropdown = dropdown,

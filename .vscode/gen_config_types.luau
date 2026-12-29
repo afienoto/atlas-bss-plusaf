@@ -29,6 +29,9 @@ local builders = {
 	HiveMap = function(id)
 		return { "hivemap", id }
 	end,
+	Graph = function(id)
+		return { "graph", id }
+	end,
 	Button = function(title, id, options)
 		return { "button", title, id, options }
 	end,

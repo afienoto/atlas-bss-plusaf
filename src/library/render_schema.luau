@@ -7,6 +7,7 @@ const CreateTab = require("@s/library/elements/tab")
 const CreateFolder = require("@s/library/elements/folder")
 const CreateSpace = require("@s/library/elements/space")
 const CreateHiveMap = require("@s/library/elements/hive_map")
+const CreateGraph = require("@s/library/elements/graph")
 const CreateLabel = require("@s/library/elements/label")
 const CreateSwitch = require("@s/library/elements/switch")
 const CreateDropdown = require("@s/library/elements/dropdown")
@@ -140,6 +141,9 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 					continue
 				elseif item.Kind == "hivemap" then
 					CreateHiveMap(folder.Box, item.ID)
+					continue
+				elseif item.Kind == "graph" then
+					CreateGraph(folder.Box, item.ID)
 					continue
 				elseif item.Kind == "button" then
 					target = CreateButton(folder.Box, item.Title, item.ID, item.Options)

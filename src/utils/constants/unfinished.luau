@@ -11,9 +11,6 @@ return {
 	planters_rewards_print_timers = true,
 	planters_rewards_swirled = true,
 	planters_rewards_swirled_p = true,
-	-- Settings
-	anonymous = true,
-	window_background = true,
 	-- Toys
 	bq_del = true,
 	bqs_del_open = true,
@@ -21,6 +18,4 @@ return {
 	dashboard = true,
 	dashboard_copy = true,
 	dashboard_key = true,
-	webhook_graph = true,
-	webhook_graph_test = true,
 } :: { [string]: boolean? }

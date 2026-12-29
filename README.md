@@ -35,6 +35,7 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Auto Avoid Mobs**: stays out of reach of the mobs in the field while the bees fight them (did nothing in Atlas).
 - **Journal**: the console tells what happened, with filters. *Show All Options* off gives a shorter list of options.
 - **Tested in a small made up game**: the whole script walks on the real map, fills and converts bags, hits targets, runs boosts and dies now and then (`tests/world.luau`), so things that get stuck or walk for nothing show up before a release.
+- **Honey Graph**: the last hour in bars on Home, and in Discord if you want.
 - **Robo Bear Challenge**: upgrades by what they are worth for your color, a priority for every upgrade and bee, and its own materials with Drives.
 - **Farming Check**: measures your farming on Home and names what costs the most (trips to the hive, a full bag, missed targets, few stars, low FPS), with the option or bee that helps.
 - **Instant Convert** really works with Micro-Converters and the ticket machines, with an amount of both to keep. **Farm Winds** and **Prepare To Kill Mondo Chick** work as well.
