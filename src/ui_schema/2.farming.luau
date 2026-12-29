@@ -217,6 +217,14 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				"Ticket Converters",
 				"Whirligig",
 			}, nil, { Multiple = true, Width = 250, ShowIf = { Id = "convert_instant" } }),
+			UI.Slider("Keep Micro-Converters", "convert_micro_keep", 0, 15, 2, {
+				Indent = true,
+				ShowIf = { Id = "convert_instant" },
+			}),
+			UI.Slider("Keep Tickets For Other Things", "convert_ticket_keep", 0, 5000, 500, {
+				Indent = true,
+				ShowIf = { Id = "convert_instant" },
+			}),
 
 			UI.Switch("Collect Festive Blessing", "convert_festive_gift", false),
 			UI.Switch("Convert Only When In Field", "convert_field", false),

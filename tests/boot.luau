@@ -1615,6 +1615,108 @@ if MODE == "leftovers" then
 	FieldApi.Set("Rose Field", true, true)
 	table.clear(sent)
 
+	-- Instant Convert: a Micro-Converter in the field, then the hive when it did nothing, and the ticket machine
+	do
+		local convert
+		for _, entry in Manager.Fallback do
+			convert = if entry.Name == "convert" then entry else convert
+		end
+		local pollen = import("@s/services").LocalPlayer.CoreStats.Pollen
+		local pollen_was, toys_api = pollen.Value, import("@s/features/toys")
+		local do_toy, cooldown_of = toys_api.DoToy, toys_api.GetCooldown
+		local micros, machine, works = 0, nil, true
+		local event_was = import("@s/remotes").Event
+		import("@s/remotes").Event = setmetatable({}, {
+			__index = function(_, name)
+				return function(data)
+					if name == "PlayerActivesCommand" and data.Name == "Micro-Converter" then
+						micros += 1
+						if works then
+							rawset(pollen, "Value", 0)
+						end
+					end
+				end
+			end,
+		})
+		toys_api.GetCooldown = constant(0)
+		toys_api.DoToy = function(name)
+			machine = name
+			rawset(pollen, "Value", 0)
+			return true
+		end
+		local kept = {}
+		for id, value in
+			{
+				convert_honey = true,
+				convert_balloon = false,
+				convert_instant = true,
+				convert_honey_at = 100,
+				convert_wait = false,
+				convert_field = false,
+				convert_after_boost = false,
+				convert_snowflake = false,
+				convert_coconut_use = false,
+				convert_reset = false,
+				convert_micro_keep = 1,
+				convert_ticket_keep = 100,
+				convert_allowed_instants = { ["Micro Converter"] = true, ["Ticket Converters"] = true },
+			}
+		do
+			kept[id] = Config.State[id]
+			Config.State[id] = value
+		end
+		table.clear(buff_tiles)
+		table.clear(cache.PlayerActiveTimes)
+		local function look_at_bag(amount, seconds)
+			rawset(pollen, "Value", amount)
+			clock += seconds
+			table.clear(State.Context)
+			State.Task2 = convert
+			return select(
+				2,
+				run("instant convert", function()
+					return convert.FN(State.Context)
+				end, 400)
+			)
+		end
+		local function full_bag()
+			return look_at_bag(1e6, 60)
+		end
+		cache.Eggs["Micro-Converter"], cache.Eggs.Ticket = 3, 0
+		for i = 1, 3 do
+			local result = full_bag()
+			if micros ~= i or result ~= true or pollen.Value ~= 0 then
+				report("instant convert", `used {micros} Micro-Converters for {i} bags and gave {result}`)
+			end
+			look_at_bag(0, 1)
+		end
+		works = false
+		full_bag()
+		look_at_bag(1e6, 8)
+		full_bag()
+		if micros ~= 4 then
+			report("instant convert", `one that does nothing was used {micros - 3} times`)
+		end
+		--every machine costs 60 here, and 100 are kept
+		cache.Eggs.Ticket = 160
+		local result = full_bag()
+		if machine ~= "Instant Converter" or result ~= false then
+			report("instant convert", `with 160 tickets it went to {machine}`)
+		end
+		machine = nil
+		cache.Eggs.Ticket = 159
+		full_bag()
+		if machine then
+			report("instant convert", "it spends tickets that are kept")
+		end
+		for id, value in kept do
+			Config.State[id] = value
+		end
+		toys_api.DoToy, toys_api.GetCooldown = do_toy, cooldown_of
+		import("@s/remotes").Event = event_was
+		rawset(pollen, "Value", pollen_was)
+	end
+
 	-- Combo Maker: builds what was picked, inside the limits, and the automatic one skips combos of other colors
 	local Combos = import("@s/features/beesmas/combos")
 	local combos_before = table.clone(Combos)

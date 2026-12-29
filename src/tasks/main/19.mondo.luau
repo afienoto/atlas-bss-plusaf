@@ -13,6 +13,8 @@ const Items = require("@s/listeners/state").Items
 const Field = require("@s/movement/field")
 const Farm = require("@s/tasks").Farm
 const Loot = require("@s/features/loot")
+const WaitForMondo = require("@s/features/instant_core").WaitForMondo
+const Listeners = require("@s/core/listeners")
 
 const FIELD = "Mountain Top Field"
 const DESPAWN_SECONDS = 15 * 60
@@ -33,9 +35,48 @@ const function due(mondo: Model): boolean
 	return DESPAWN_SECONDS - (os.clock() - seen_at) <= StateConfig.mondo_time * 60
 end
 
+--- When he was seen coming, by the clock of the server
+local came_at: number?
+
+--- Farms his field a bit before he comes
+const function prepare(): boolean | string
+	if
+		not StateConfig.mondo_prep
+		--going there when he is about to leave does not need to be early
+		or StateConfig.mondo_time < 15
+		or (State.Bees or 0) < MIN_BEES
+		--he was here already in this hour
+		or came_at and workspace:GetServerTimeNow() - came_at < 600
+		or not WaitForMondo(workspace:GetServerTimeNow(), came_at, StateConfig.mondo_prep_time)
+	then
+		return true
+	end
+	if State.FieldName ~= FIELD then
+		Field.Set(FIELD)
+	end
+	const console = assert(State.Console)
+	console.Status(nil, "Waiting for Mondo Chick")
+	Context.IgnoreConvert = true
+	Context.IgnoreSprinklers = true
+	return "farm"
+end
+
+const monsters = workspace.Monsters
+Listeners.Add(
+	"mondo_spawn",
+	monsters.ChildAdded:Connect(function(instance)
+		if string.find(instance.Name, "Mondo Chick", 1, true) then
+			came_at = workspace:GetServerTimeNow()
+		end
+	end)
+)
+
 Manager.Add("mondo", function(context)
 	const mondo = Items.Mondo
-	if not mondo or not mondo.Parent or (State.Bees or 0) < MIN_BEES or not due(mondo) or deaths >= MAX_DEATHS then
+	if not mondo then
+		return prepare()
+	end
+	if not mondo.Parent or (State.Bees or 0) < MIN_BEES or not due(mondo) or deaths >= MAX_DEATHS then
 		return true
 	end
 
@@ -46,7 +87,9 @@ Manager.Add("mondo", function(context)
 	while mondo.Parent and RunService.Heartbeat:Wait() do
 		if State.Humanoid.Health == 0 then
 			deaths += 1
-			console.Warn(if deaths < MAX_DEATHS then "Died to Mondo Chick" else "Died to Mondo Chick too often, leaving it alone")
+			console.Warn(
+				if deaths < MAX_DEATHS then "Died to Mondo Chick" else "Died to Mondo Chick too often, leaving it alone"
+			)
 			Player.CharacterAdded:Wait()
 			task.wait(1)
 			return false

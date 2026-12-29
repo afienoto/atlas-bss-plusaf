@@ -17,6 +17,8 @@ const FarmParticle = Movement.FarmParticle
 const HasObstacle = require("@s/movement/pathfinding/find_nodes").HasObstacle
 const Items = require("@s/listeners/state").Items
 const WreathReady = require("@s/tasks/main/25.wreath").Ready
+const Toys = require("@s/features/toys")
+const ChooseInstant = require("@s/features/instant_core").Choose
 
 const State = require("@s/state")
 const Context = State.Context
@@ -142,6 +144,90 @@ const function try_field_converter(
 	return false
 end
 
+const MICRO = "Micro-Converter"
+const CONVERTERS = { "Instant Converter", "Instant Converter B", "Instant Converter C" }
+--- A way that did not empty the bag is left out for a while, then the hive has to do it
+const BROKEN_SECONDS = 600
+const broken_until: { [string]: number? } = {}
+--- The bag when a Micro-Converter was used, until it is clear whether that worked
+local micro: { Pollen: number, At: number }?
+const MICRO_SECONDS = 6
+local converter: { Name: string, Toy: Toys.Toy }?
+
+--- Looks after the last Micro-Converter: a bag that got empty was converted, even if it is full again later
+const function watch_micro()
+	const used = micro
+	if not used then
+		return
+	elseif Player.CoreStats.Pollen.Value <= used.Pollen * 0.5 then
+		micro = nil
+	elseif os.clock() - used.At > MICRO_SECONDS then
+		micro = nil
+		broken_until[MICRO] = os.clock() + BROKEN_SECONDS
+		assert(State.Console).Warn("The Micro-Converter did not empty the bag, converting at the hive")
+	end
+end
+
+const function ticket_converters(cache: Types.ClientStatCache): ({ any }, { [string]: Toys.Toy })
+	const list, toys = {}, {}
+	const from = State.Root.Position
+	for _, name in CONVERTERS do
+		const toy = workspace.Toys:FindFirstChild(name)
+		const platform = if toy then toy:FindFirstChild("Platform") else nil
+		const cost = if toy then toy:FindFirstChild("CostAmount") else nil
+		if not toy or not platform or not platform:IsA("BasePart") or not cost or not cost:IsA("ValueBase") then
+			continue
+		end
+		toys[name] = { Instance = toy, Position = platform.Position }
+		table.insert(list, {
+			Name = name,
+			Distance = (platform.Position - from).Magnitude,
+			Cost = tonumber((cost :: any).Value) or 1,
+			Ready = os.clock() >= (broken_until[name] or 0) and Toys.GetCooldown(name, toy, cache) <= 0,
+		})
+	end
+	return list, toys
+end
+
+--- Empties the bag without the hive, if the player allows it. "used" when it is done already.
+const function convert_instantly(
+	cache: Types.ClientStatCache,
+	times: Types.CacheNumberMap,
+	now: number
+): ("used" | "converter")?
+	if not StateConfig.convert_instant then
+		return nil
+	end
+	const allowed = StateConfig.convert_allowed_instants
+	const pollen = Player.CoreStats.Pollen.Value
+	local list: { any }, toys: { [string]: Toys.Toy } = {}, {}
+	if allowed["Ticket Converters"] then
+		list, toys = ticket_converters(cache)
+	end
+	const last = times[MICRO]
+	const how, chosen = ChooseInstant(
+		allowed,
+		if os.clock() >= (broken_until[MICRO] or 0) then cache.Eggs[MICRO] or 0 else 0,
+		StateConfig.convert_micro_keep,
+		if last then now - last else math.huge,
+		list,
+		cache.Eggs.Ticket or 0,
+		StateConfig.convert_ticket_keep,
+		(Player.SpawnPos.Value.Position - State.Root.Position).Magnitude
+	)
+	if how == "micro" then
+		micro = { Pollen = pollen, At = os.clock() }
+		times[MICRO] = now
+		assert(State.Console).Log("Using a Micro-Converter")
+		Remotes.Event.PlayerActivesCommand({ Name = MICRO })
+		return "used"
+	elseif how == "ticket" and chosen then
+		converter = { Name = chosen.Name, Toy = toys[chosen.Name] }
+		return "converter"
+	end
+	return nil
+end
+
 const function prepare_balloon(instant: boolean?, character: Model, times: Types.CacheNumberMap?): "balloon" | "restart"
 	if
 		instant
@@ -165,12 +251,16 @@ end
 local balloon_since: number?
 const BALLOON_MAX_SECONDS = 1500
 
-const function should_convert(instant: boolean?, converting: boolean?): ("honey" | "balloon" | "wreath" | "restart")?
+const function should_convert(
+	instant: boolean?,
+	converting: boolean?
+): ("honey" | "balloon" | "wreath" | "restart" | "converter")?
 	if Context.Cancelled or Context.Cancelled2 then
 		return nil
 	end
 
 	const bag_percentage = get_bag_percentage()
+	watch_micro()
 	const cache = if instant then Cache() else nil
 	const times = if cache then cache.PlayerActiveTimes else nil
 	const now = workspace:GetServerTimeNow()
@@ -225,7 +315,11 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 
 	--Boost Mode starts with an empty bag, and empties it when it is over
 	if instant and not converting and State.ConvertNow and bag_percentage > 5 then
-		return "honey"
+		const quick = if cache and times then convert_instantly(cache, times, now) else nil
+		if quick == "used" then
+			return nil
+		end
+		return quick or "honey"
 	end
 
 	if instant and not converting and not blocked and Boosts.DelayConvert() then
@@ -280,6 +374,12 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 		if StateConfig.convert_honey and not Remotes.GetBuffInfo("Festive Blessing") then
 			if instant and WreathReady() then
 				return "wreath"
+			end
+			const quick = if cache and times then convert_instantly(cache, times, now) else nil
+			if quick == "used" then
+				return nil
+			elseif quick then
+				return quick
 			end
 
 			if StateConfig.convert_reset then
@@ -344,6 +444,22 @@ Manager.Add("convert", function(context, rbc: boolean?)
 		return false
 	elseif item == "wreath" and not rbc then
 		Manager.EnabledTasks.wreath = true
+		return false
+	end
+
+	const machine = converter
+	if item == "converter" and machine then
+		converter = nil
+		const pollen = Player.CoreStats.Pollen.Value
+		Toys.DoToy(machine.Name, machine.Toy)
+		if not context.Cancelled then
+			WaitWhile(function()
+				return Player.CoreStats.Pollen.Value > pollen * 0.5 and not Context.Cancelled
+			end, 3)
+			if Player.CoreStats.Pollen.Value > pollen * 0.5 then
+				broken_until[machine.Name] = os.clock() + BROKEN_SECONDS
+			end
+		end
 		return false
 	end
 

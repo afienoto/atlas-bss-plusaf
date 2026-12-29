@@ -98,6 +98,68 @@ for id in unfinished do
 	end
 end
 
+-- A choice in a list that no code knows does nothing when it is picked
+do
+	local generic = {
+		--the other one is asked for
+		face_method = true,
+		badges_prio = true,
+		--compared as text, or with names of the game
+		amulet_prefer = true,
+		roboparty_mobs_bl = true,
+		quest_rj_bee_bl = true,
+		printer_eggs = true,
+	}
+	local code = {}
+	local function collect(dir)
+		for _, name in fs.readDir(dir) do
+			local path = `{dir}/{name}`
+			if fs.isDir(path) then
+				if name ~= "ui_schema" then
+					collect(path)
+				end
+			elseif not name:find("types", 1, true) and name ~= "changelogs.luau" then
+				table.insert(code, (fs.readFile(path):gsub("%-%-[^\n]*", "")))
+			end
+		end
+	end
+	collect("src")
+	local all_code = table.concat(code, "\n")
+	local checked = 0
+	for _, name in fs.readDir("src/ui_schema") do
+		local source = fs.readFile(`src/ui_schema/{name}`):gsub("%-%-%[%[.-%]%]", ""):gsub("%-%-[^\n]*", "")
+		for id, list in source:gmatch('UI%.Dropdown%(%s*"[^"]*",%s*"([%w_]+)",%s*(%b{})') do
+			for choice in list:gmatch('"([^"]+)"') do
+				checked += 1
+				local known_choice = all_code:find(`"{choice}"`, 1, true)
+					or choice:match("^[%a_][%w_]*$") and all_code:find(`%f[%w_]{choice}%f[^%w_]`)
+				if not known_choice and not generic[id] and not unfinished[id] then
+					problems[`"{choice}" in the list {id} does nothing`] = true
+				end
+			end
+		end
+	end
+	assert(checked > 100, `only {checked} choices found`)
+	--lists where every name needs its own line of code
+	for list, tasks in
+		{
+			stingers_wl = { "arena.luau", "20.bosses.luau" },
+			starsaw_wl = { "arena.luau" },
+		}
+	do
+		local combat = fs.readFile("src/ui_schema/3.combat.luau"):gsub("%-%-%[%[.-%]%]", "")
+		local choices = combat:match(`"{list}",%s*(%b\{\})`)
+		for choice in choices:gmatch('"([^"]+)"') do
+			local by_name = all_code:find(`{list}["{choice}"]`, 1, true)
+			--fights in an arena or with a boss look their own name up
+			local boss = all_code:find(`Name = "{choice}"`, 1, true) or all_code:find(`TOY = "{choice}"`, 1, true)
+			if not by_name and not (boss and #tasks > 0 and all_code:find(`{list}[name]`, 1, true)) then
+				problems[`"{choice}" in {list} does nothing`] = true
+			end
+		end
+	end
+end
+
 -- What the builder does with them
 local builder = luau.load(fs.readFile("src/ui_schema/builder.luau"), {
 	environment = {

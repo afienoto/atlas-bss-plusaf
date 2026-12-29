@@ -6,7 +6,7 @@ const Boosts = require("@s/features/boosts")
 const Report = require("@s/features/field_report")
 
 Manager.Add("set_field", function()
-	const field = Boosts.FarmField() or Report.Choose() or StateConfig.field
+	const field = Boosts.FarmField() or Boosts.WindsField() or Report.Choose() or StateConfig.field
 
 	if field ~= State.FieldName then
 		Field.Set(field, true, true)

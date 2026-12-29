@@ -98,7 +98,9 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 
 		UI.Folder("Wind Shrine", {
 			UI.Switch("Auto Wind Shrine", "windshrine", false),
-			UI.Switch("Farm Winds", "winds_farm", false),
+			UI.Switch("Farm Winds", "winds_farm", false, {
+				Tooltip = "Farms the allowed field with the most winds: 20 to 50% instant conversion and more pollen there",
+			}),
 			UI.Dropdown(
 				"Allowed Fields",
 				"winds_fields_bl",

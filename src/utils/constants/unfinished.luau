@@ -2,8 +2,6 @@
 -- tests/unfinished.luau fails when code starts to read one that is still listed.
 return {
 	-- Combat
-	mondo_prep = true,
-	mondo_prep_time = true,
 	windy_degrade = true,
 	-- Planters
 	planters_rewards_caustic = true,
@@ -24,8 +22,6 @@ return {
 	-- Toys
 	bq_del = true,
 	bqs_del_open = true,
-	winds_farm = true,
-	winds_fields_bl = true,
 	-- Webhook
 	dashboard = true,
 	dashboard_copy = true,

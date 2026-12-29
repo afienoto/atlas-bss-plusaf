@@ -65,6 +65,28 @@ const function Pick(
 	return best
 end
 
+--- The field with the most winds. `home` wins with as many, and nil means to stay there.
+const function Windiest(
+	winds: { [string]: { Stacks: number, Left: number } },
+	home: string,
+	current: string?,
+	allowed: (field: string) -> boolean
+): string?
+	const at_home = winds[home]
+	local best: string?
+	local best_stacks = if at_home and at_home.Left > 0 then at_home.Stacks else 0
+	for field, wind in winds do
+		const enough_time = wind.Left >= MIN_SECONDS_LEFT or field == current and wind.Left > 0
+		if field == home or not enough_time or not allowed(field) then
+			continue
+		end
+		if wind.Stacks > best_stacks or best and wind.Stacks == best_stacks and field < best then
+			best, best_stacks = field, wind.Stacks
+		end
+	end
+	return best
+end
+
 --- The field in `fields` with the most stacks and enough time left, or nil
 const function Strongest(pollen_bonus: Buckets, now: number, fields: { string }): string?
 	const running = Running(pollen_bonus, now)
@@ -160,6 +182,7 @@ end
 
 return {
 	Strongest = Strongest,
+	Windiest = Windiest,
 	Signature = Signature,
 	WaitForConvert = WaitForConvert,
 	BagWatch = BagWatch,

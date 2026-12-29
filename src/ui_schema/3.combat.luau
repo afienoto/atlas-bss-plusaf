@@ -22,7 +22,6 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Dropdown("Stingers Whitelist", "stingers_wl", {
 			"Ant Challenge",
 			"Coconut Crab",
-			"Commando Chick",
 			"King Beetle",
 			"Mondo Chick",
 			"Robo Party",
@@ -35,7 +34,6 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Switch("Auto Star Saw", "starsaw", false),
 		UI.Dropdown("Star Saw Whitelist", "starsaw_wl", {
 			"Ant Challenge",
-			"Commando Chick",
 			"Mondo Chick",
 			"Robo Party",
 			"Snowbear",
@@ -140,8 +138,10 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Switch("Auto Kill Mondo Chick", "mondo", false),
 		UI.Switch("Collect Mondo Chick Loot", "mondo_loot", false),
 		UI.Slider("Time To Kill Mondo Chick At (minutes)", "mondo_time", 1, 15, 15),
-		UI.Switch("Prepare To Kill Mondo Chick", "mondo_prep", false),
-		UI.Slider("Time Before Spawning (seconds)", "mondo_prep_time", 1, 60, 20),
+		UI.Switch("Prepare To Kill Mondo Chick", "mondo_prep", false, {
+			Tooltip = "Is in his field when he comes at the full hour. Only with the time above on 15 minutes",
+		}),
+		UI.Slider("Time Before Spawning (seconds)", "mondo_prep_time", 1, 60, 30),
 	}),
 
 	UI.Folder("Stump Snail", {

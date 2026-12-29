@@ -113,8 +113,10 @@ const function Fight(place: ArenaPlace, name: string, boss: Model): FightResult
 				Open = OPEN,
 			})
 
-			if StateConfig.stingers and StateConfig.stingers_wl[name] then
-				Materials(Context, { Skip = true, Stingers = true })
+			const stingers = StateConfig.stingers and StateConfig.stingers_wl[name]
+			const star_saw = StateConfig.starsaw and StateConfig.starsaw_wl[name]
+			if stingers or star_saw then
+				Materials(Context, { Skip = true, Stingers = stingers, StarSaw = star_saw })
 			end
 		end
 

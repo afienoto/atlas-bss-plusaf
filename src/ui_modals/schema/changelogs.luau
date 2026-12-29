@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "v1.3.0-plus.18",
+		Changes = {
+			"Options from Atlas that did nothing work now:",
+			"Instant Convert with Micro Converter: empties a full bag in the field, no way to the hive. Keep Micro-Converters is the limit",
+			"Instant Convert with Ticket Converters: uses the nearest machine when it is not much further than the hive. Keep Tickets is the limit",
+			"Prepare To Kill Mondo Chick: is on his field a bit before the full hour",
+			"Farm Winds: farms the field with the most winds of the Wind Shrine",
+			"Star Saw for the Snowbear. Commando Chick left the Stingers and Star Saw lists, there is no fight with him",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.17",
 		Changes = {
 			"Hive Combos moved from Beesmas to the Hive tab, with their own page",

@@ -84,6 +84,8 @@ export type StateConfig = {
 	convert_coconut_use_at: number,
 	convert_instant: boolean,
 	convert_allowed_instants: { [string]: boolean? },
+	convert_micro_keep: number,
+	convert_ticket_keep: number,
 	convert_festive_gift: boolean,
 	convert_field: boolean,
 	convert_after_boost: boolean,

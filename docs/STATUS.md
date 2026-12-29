@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.17`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.18`.
 
 ## Ce este verificat
 
@@ -25,7 +25,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 **plus.9 a mers în jocul real, în Delta pe telefon (29 decembrie 2026):** pornește, farmează Rose Field cu circa 450B miere pe oră, iar meniul, caseta de status și consola se deschid. Restul funcțiilor nu sunt confirmate încă. Utilizatorul are stup roșu, nivel 21, și vrea Pepper Patch.
 
-Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (gata: Easy / Medium / Max), plus.16 Stick Bug (gata), plus.17 combouri (gata), apoi 5 runde libere (0 din 5 făcute).
+Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red 21 (gata), plus.14 mersul pe câmp (gata: ținte Precise), plus.15 Boost Mode (gata: Easy / Medium / Max), plus.16 Stick Bug (gata), plus.17 combouri (gata), apoi 5 runde libere (1 din 5 făcute: plus.18 opțiuni moarte).
 
 Cauze găsite și reparate în plus.5:
 
@@ -42,6 +42,7 @@ De încercat, în ordinea asta:
 0. *Home > Boost*: nivelul *Easy*, apoi *Start Boost* de două ori. De urmărit în consolă (filtrul *Boost*): golirea sacului, boosterul, „The field is ready”, ce folosește și raportul de la final. Abia apoi *Medium* și *Max*.
 0. *Combat > Stick Bug Challenge*: pornește *Join Stick Bug Challenge*, apoi vorbește tu cu Stick Bug prima dată. De urmărit: dacă ajunge în câmpul lui, dacă îl lovește des, și rândul „Defense Totem in … (…)”, care arată unde pune jocul totemul. Separat, *Start With Free Entry*: dacă urcă pe ciupercă.
 0. *Hive > Hive Combos*: lista de sugestii, *What They Give* și harta stupului. De comparat harta cu stupul din joc (rândul 1 e jos). *Build This Combo* consumă Slot Swappers.
+0. *Farming > Instant Convert* cu *Micro Converter*: la sac plin folosește unul în câmp și rămâne acolo. Dacă sacul nu se golește în 6 secunde, scrie în consolă și merge la stup.
 1. *Settings > Run Self Check*, apoi *Copy Errors*.
 2. Tabul *Hive*: datele se potrivesc cu stupul. Apoi *Set Up For A Red Hive* și *Undo Setup*.
 3. Farm pe un câmp roșu cu *Farm Precise*: ordinea țintelor.
@@ -114,6 +115,9 @@ De încercat, în ordinea asta:
 - Combouri (plus.17). Serverul trimite pentru fiecare combo descoperit albinele și bonusurile (`HiveBonus`, `BeeBonus`, `NeighborBonus`); pentru cele nedescoperite doar forma. Textele bonusurilor vin din `HiveComboText` al jocului.
 - Ordinea sugestiilor e o estimare: cât se schimbă o statistică se calculează cu regulile jocului (`StatModifiers.Resolve`, deci +15% peste o sumă mare contează puțin), dar cât valorează fiecare statistică pentru un stup roșu e presupunere. De aceea se arată doar „great / good / small / not for your hive”, nu un procent.
 - *Worth Discovering* vine din ghiduri (două surse de acord la Red Team Go!, Flames of Fury, Red Faction, Hot Shot). Forma e cunoscută doar la Red Team Go!.
+- Opțiuni moarte (plus.18): `tests/unfinished.luau` pică acum și pentru o alegere dintr-o listă pe care niciun cod n-o cunoaște. Așa au ieșit la iveală *Micro Converter*, *Ticket Converters* și *Star Saw* pentru Snowbear.
+- Rămân marcate „(soon)” opt grupuri: recompense plantere, prioritatea albinelor și a upgrade-urilor din RBC, materiale în RBC, *Stop Farming Degraded Loot*, ștergerea de beequips, fundalul ferestrei, *Anonymous*, graficul webhook și dashboardul.
+- Mondo Chick: scriptul lui e doar pe server. Fără o apariție văzută se folosește ora fixă (după wiki), apoi ora la care a venit ultima dată plus 60 de minute.
 
 ## Ce urmează
 
