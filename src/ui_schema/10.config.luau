@@ -22,6 +22,18 @@ return UI.Tab("Config", "rbxassetid://10747372167", {
 		}),
 	}, { Enabled = true }),
 
+	UI.Folder("Ready-Made: Red 21", {
+		UI.Label("For red hives with bees around level 21."),
+		UI.Label("Pepper Patch, Precise, Scorching Star, X-Flame,"),
+		UI.Label("red nectars with your planters, smart balloon."),
+		UI.Label("Spends no items. Your own config stays as it is."),
+		UI.Button("Load Red 21", "preset_red_load"),
+		UI.Button("Start With Red 21 Every Time", "preset_red_start"),
+		UI.Button("Make Red 21 New Again", "preset_red_new", {
+			Confirm = "Undo what you changed in Red 21 and load it?",
+		}),
+	}, { Enabled = true }),
+
 	UI.Folder("Create & Rename", {
 		UI.TextBox("Create new config", "config_create", nil, { Clear = true }),
 		UI.TextBox("Rename selected config", "config_rename", nil, { Clear = true }),

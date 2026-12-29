@@ -1207,6 +1207,42 @@ if MODE == "leftovers" then
 	end
 	rawset(State.Root, "Position", root_before)
 
+	-- Red 21: every option exists, has the right kind and range, and none spends items or changes the looks
+	local preset = import("@s/features/preset_config")
+	local looks = import("@s/utils/constants/session_options")
+	local spending = [[materials convert_instant convert_enzymes convert_snowflake convert_coconut_use
+		convert_cool_breeze stingers starsaw crab_oil stacker stacker_discard condenser dapper windshrine vials_donate
+		quest_rj quest_feed_bees quest_treats quest_craft quest_items sprouts_plant rbc_buy_pass rbc_buy_drives ant
+		ant_buy_pass catalog_buy combo_auto rbc_stacker printer hide_flowers hide_textures antilag_keep]]
+	local red
+	run("preset", function()
+		red = preset.Options()
+	end, 60)
+	for id, value in red or {} do
+		local default = Config.Defaults[id]
+		if default == nil or type(default) ~= type(value) then
+			report("preset", `{id} is {type(value)}, the option is {type(default)}`)
+		end
+		local slider = Config.Sliders[id]
+		if slider and (value < slider.Min or value > slider.Max) then
+			report("preset", `{id} = {value} is not between {slider.Min} and {slider.Max}`)
+		end
+		if looks[id] and value then
+			report("preset", `{id} changes how the game looks`)
+		end
+	end
+	for id in spending:gmatch("%S+") do
+		if red and red[id] then
+			report("preset", `{id} is turned on`)
+		end
+	end
+	if not red or not red.planters_enabled or not red.precise or red.precise_mark_stand then
+		report("preset", "it is not the red one")
+	end
+	run("preset file", function()
+		assert(preset.Create())
+	end, 60)
+
 	-- codes: each one once
 	Config.State.promo_codes = "abc  38217,abc"
 	table.clear(sent)

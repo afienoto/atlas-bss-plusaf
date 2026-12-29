@@ -21,6 +21,9 @@ const function first_setup(): (string, boolean)
 			true
 	end
 	const changed = Hive.Apply(summary.Color)
+	if changed == 0 then
+		return "", true
+	end
 	return `. Set {changed} options for your {summary.Color} hive, Hive > Undo Setup puts yours back`, true
 end
 

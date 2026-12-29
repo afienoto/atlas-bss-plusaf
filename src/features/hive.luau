@@ -152,6 +152,7 @@ const function WasApplied(): boolean
 end
 
 return {
+	Resolve = resolve,
 	WasApplied = WasApplied,
 	Read = Read,
 	Apply = Apply,

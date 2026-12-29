@@ -83,6 +83,38 @@ assert(
 )
 assert(hive_of({ { "Spicy", 12, "Red" }, { "Buoyant", 12, "Blue" }, { "Vector", 26, "White" } }) == "Mixed")
 
+do
+	local list = {}
+	local function put(name, count, color)
+		for _ = 1, count do
+			table.insert(list, bee(#list % 5 + 1, #list // 5 + 1, name, 21, color, "Mythic", true))
+		end
+	end
+	put("Spicy", 6, "Red")
+	put("Precise", 10, "Red")
+	put("Vector", 34, "White")
+	local text = table.concat(Core.Advice(list, Core.Summarize(list, 50)), "\n")
+	assert(
+		text:find("9 to 12 Spicy Bees, you have 6", 1, true) and not text:find("Precise Bees, you have", 1, true),
+		text
+	)
+end
+
+-- a ready-made config: the player's own things stay, and what changes the looks never comes with it
+do
+	local preset = load("src/features/preset_core.luau")
+	local defaults = { a = false, b = 5, c = "x", webhook_url = "", hide_flowers = false, list = {} }
+	local current = { a = false, b = 7, c = "y", webhook_url = "mine", hide_flowers = true, list = { One = true } }
+	local red = { a = true, c = "red", list = { Two = true }, b = "wrong kind", unknown = true, hide_flowers = true }
+	local result = preset.Merge(current, defaults, red, { hide_flowers = true })
+	assert(result.a == true and result.c == "red" and result.webhook_url == "mine" and result.b == 7)
+	assert(result.hide_flowers == false and result.unknown == nil)
+	assert(result.list.Two and not result.list.One and result.list ~= red.list)
+	local order = preset.Nectars(load("src/utils/constants/planters/nectar_presets.luau").Red)
+	assert(order.planters_nectar_invigorating_p == 1 and order.planters_nectar_refreshing_p == 2)
+	assert(order.planters_nectar_satisfying_p == 3 and order.planters_nectar_comforting == true)
+end
+
 -- applying a setup and undoing it gives exactly the settings from before
 local files, values, defaults = {}, {}, {}
 local presets = load("src/utils/constants/planters/nectar_presets.luau")

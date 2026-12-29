@@ -1,5 +1,15 @@
 return {
 	{
+		Version = "v1.3.0-plus.13",
+		Changes = {
+			"Config > Ready-Made: Red 21, a config for red hives with bees around level 21. Your own config stays as it is",
+			"It spends no items and never turns on anti lag options",
+			"Red nectars: Satisfying before Motivating, it gives red bees x2 convert rate and x1.5 honey at hive",
+			"White Boost can be a priority token. All Boost tokens count for the Scorching Star",
+			"The Hive tab compares your Spicy and Precise Bees with what red hive guides use",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.12",
 		Changes = {
 			"The window looks like Atlas again: two columns on phones too, its red color, and every option visible",

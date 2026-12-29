@@ -34,6 +34,7 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Honey Per Day** on Home, kept between sessions.
 - **Auto Avoid Mobs**: stays out of reach of the mobs in the field while the bees fight them (did nothing in Atlas).
 - **Journal**: the console tells what happened, with filters. *Show All Options* off gives a shorter list of options.
+- **Red 21**: a ready-made config for red hives around level 21 (Config tab). Spends no items and leaves your own config alone.
 - **Hive balloon**: converts it before the blessing ends or when it gives more stacks, or by time or size. Learns how fast your hive converts and what your balloons give.
 - **Errors**: a part that breaks is paused and the rest goes on. *Settings > Copy Errors* copies what went wrong, *Run Self Check* names what the executor or the game is missing.
 - **Phone**: the button to open the window is on by default, *Window Scale* and *Phone Mode*.

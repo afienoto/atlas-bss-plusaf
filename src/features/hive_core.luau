@@ -32,6 +32,8 @@ const SHARE = 0.25
 const SHARE_WITH_KEY_BEES = 0.12
 const WHITE_SHARE = 0.6
 const LEVELS_BEHIND = 2
+const FULL_HIVE = 45
+const RED_LEAST, RED_MOST = 9, 12
 const LISTED = 4
 
 const RARITY_RANK: { [string]: number } = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Event = 5, Mythic = 6 }
@@ -122,6 +124,19 @@ const function Advice(bees: { HiveMember }, summary: HiveSummary): { string }
 	end
 	if #missing > 0 then
 		table.insert(advice, `Missing for a {summary.Color} hive: {join(missing)}`)
+	end
+
+	--guides disagree on the other bees, but all of them have about this many of these two
+	if summary.Color == "Red" and summary.Bees >= FULL_HIVE then
+		for _, name in KEY_BEES.Red do
+			local count = 0
+			for _, bee in bees do
+				count += if bee.Type == name then 1 else 0
+			end
+			if count > 0 and count < RED_LEAST then
+				table.insert(advice, `Red hive guides use {RED_LEAST} to {RED_MOST} {name} Bees, you have {count}`)
+			end
+		end
 	end
 
 	const weak = {}

@@ -13,6 +13,7 @@ const ICONS: { [string]: number } = {
 	["Red Boost"] = 1442859163,
 	["Summon Frog"] = 4528414666,
 	["Surprise Party"] = 8083943936,
+	["White Boost"] = 3877732821,
 }
 
 const function Names(): { string }

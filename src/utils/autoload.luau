@@ -199,6 +199,15 @@ const function Set(): (boolean, string?)
 	return true, nil
 end
 
+--- Sets the config this account starts with, whatever profile is selected
+const function SetOwn(config: string): (boolean, string?)
+	const ok, err = set_autoload_entry(OWN_ID, { config, Player.Name })
+	if ok then
+		State.SelectedProfile = { UserId = OWN_ID, Username = Player.Name, Autoload = config }
+	end
+	return ok, err
+end
+
 const function LoadPlayerConfig(load_config: (string) -> (boolean, string?))
 	refresh_autoload()
 	-- stylua: ignore start
@@ -265,6 +274,7 @@ const function Redirect(name: string, replacement: string): (boolean, string?)
 end
 
 return {
+	SetOwn = SetOwn,
 	GetMap = GetMap,
 	Add = Add,
 	Delete = Delete,

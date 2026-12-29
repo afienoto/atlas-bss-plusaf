@@ -126,6 +126,23 @@ end, {
 	SkipRefresh = true,
 })
 
+const Preset = require("@s/features/preset_config")
+const function loaded_text(): string
+	return `{Preset.Name} is on. Farming {Preset.FieldText()}`
+end
+
+register_action("preset_red_load", "Red 21", function()
+	return Preset.Load()
+end, { Message = loaded_text })
+
+register_action("preset_red_new", "Red 21", function()
+	return Preset.Load(true)
+end, { Message = loaded_text })
+
+register_action("preset_red_start", "Red 21", Preset.StartWith, {
+	Message = "Used from the next start on. Load it to use it now",
+})
+
 register_input_action("profile_select", "Profile Selected", Autoload.Select)
 register_input_action("profile_add", "Profile Added", Autoload.Add, { CloseDropdown = "profile_select" })
 register_action("profile_set", "Profile Set", Autoload.Set, { Message = "Set config for profile" })
