@@ -63,6 +63,7 @@ jobs:
           lune run tests/build_syntax.luau
           # executors can be months behind, so an old Luau has to accept the file as well
           luau-compile --null script.lua
+          luau-compile --null loader.lua
 
       - uses: actions/upload-artifact@v4
         with:

@@ -27,6 +27,8 @@ const function StartCode(url: string): string
 	return table.concat({
 		`local ok, code = pcall(function() return game:HttpGet("{url}") end)`,
 		"local start = ok and loadstring(code)",
+		--the loader keeps this one, right after a lost connection the download can fail as well
+		'if not start then pcall(function() start = loadstring(readfile("atlas/_script.lua")) end) end',
 		'if start then start() else warn("Atlas BSS Plus could not be downloaded after the rejoin") end',
 	}, "\n")
 end

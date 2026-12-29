@@ -481,6 +481,7 @@ export type StateConfig = {
 	auto_rejoin: boolean,
 	stuck_recovery: boolean,
 	enable_websocket: boolean,
+	update_check: boolean,
 	show_unfinished: boolean,
 	slider_text_boxes: boolean,
 	mobile_toggle: boolean,

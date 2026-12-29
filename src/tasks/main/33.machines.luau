@@ -44,7 +44,12 @@ Manager.Add("machines", function(context)
 	next_check = os.clock() + CHECK_SECONDS
 	const console = assert(State.Console)
 
-	if StateConfig.stacker and StickerStack.Available and State.Bees >= STACK_BEES then
+	if
+		StateConfig.stacker
+		and not StateConfig.rbc_stacker_rbc
+		and StickerStack.Available
+		and State.Bees >= STACK_BEES
+	then
 		const what, name = StickerStack.Next()
 		if what then
 			console.Status(nil, "Activating the Sticker Stack with", name)

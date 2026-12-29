@@ -48,8 +48,11 @@ return UI.Tab("RBC", "rbxassetid://113324128574355", {
 		UI.Switch("Auto Boosters", "rbc_boosters", false),
 		UI.Switch("Only Use Boosters During RBC", "rbc_booster_srbc", false, { Indent = true }), --todo check what this was
 		UI.Slider("Minimum Round (Boosters)", "rbc_boosters_round", 1, 25, 20),
-		UI.Switch("Auto Sticker Stacker", "rbc_stacker", false),
-		UI.Switch("Only Use Stacker During RBC", "rbc_stacker_rbc", false, { Indent = true }), --todo check what this was
+		UI.Switch("Auto Sticker Stacker", "rbc_stacker", false, {
+			Confirm = "Spend Tickets, and the stickers you chose in Toys > Stickers, for the Sticker Stack boost?",
+			ConfirmOn = "Enable",
+		}),
+		UI.Switch("Only Use Stacker During RBC", "rbc_stacker_rbc", false, { Indent = true }),
 		UI.Slider("Minimum Round (Stacker)", "rbc_stacker_round", 1, 25, 20),
 	}, { Enabled_D = true }),
 

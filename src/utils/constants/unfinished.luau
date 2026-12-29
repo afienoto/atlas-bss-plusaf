@@ -17,9 +17,6 @@ return {
 	rbc_beepriority_open = true,
 	rbc_materials = true,
 	rbc_materials_open = true,
-	rbc_stacker = true,
-	rbc_stacker_rbc = true,
-	rbc_stacker_round = true,
 	rbc_upgrades_open = true,
 	-- Settings
 	anonymous = true,

@@ -56,6 +56,12 @@ end)
 Load("tabs/21.stickers", function()
 	return require("@s/tasks/tabs/21.stickers")
 end)
+Load("tabs/22.updates", function()
+	return require("@s/tasks/tabs/22.updates")
+end)
+Load("tabs/23.honey_days", function()
+	return require("@s/tasks/tabs/23.honey_days")
+end)
 
 -- main
 Load("main/2.menus", function()

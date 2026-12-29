@@ -8,10 +8,12 @@ It adds the open community pull requests, support for the Beesmas 2026 update, f
 ## Run
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/afienoto/atlas-bss-plusaf/main/script.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/afienoto/atlas-bss-plusaf/main/loader.lua"))()
 ```
 
-This only works while the repository is public. Otherwise put [script.lua](script.lua) in the workspace folder of your executor and run `loadstring(readfile("script.lua"))()`.
+The loader tries the download three times, says on the screen what went wrong, and keeps a copy that it starts when GitHub does not answer. To start the script without it, use `https://raw.githubusercontent.com/afienoto/atlas-bss-plusaf/main/script.lua` in the same line.
+
+Without a connection to GitHub, put [script.lua](script.lua) in the workspace folder of your executor and run `loadstring(readfile("script.lua"))()`.
 
 While it starts, a small box on the screen says what it is doing. If it can't start, the box shows why and has a *Copy* button.
 
@@ -28,6 +30,8 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Stickers**: collects hidden ones around the map, discards the ones you have too many of.
 - **Amulets**: choose the lines that decide when a new amulet is better in some and worse in others.
 - **Codes and report**: redeems a list of codes; *Copy Report For Help* puts all that is needed to find a problem in one text.
+- **Updates**: tells when a new version is out; *Settings > Update Now* starts it without leaving the game.
+- **Honey Per Day** on Home, kept between sessions.
 - **Errors**: a part that breaks is paused and the rest goes on. *Settings > Copy Errors* copies what went wrong, *Run Self Check* names what the executor or the game is missing.
 - **Phone**: the button to open the window is on by default, *Window Scale* and *Phone Mode*.
 - **Hive tab**: colors, levels, gifted bees and combos, what to improve first, and one button that sets farming up for a red, blue or white hive. Another one puts your settings back.

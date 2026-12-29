@@ -36,6 +36,11 @@ OnChange("errors_copy", function()
 	)
 end)
 
+const Updates = require("@s/features/updates")
+OnChange("update_ask", function()
+	Updates.Check(true)
+end)
+OnChange("update_now", Updates.UpdateNow)
 OnChange("report_copy", require("@s/features/report").Copy)
 OnChange("codes_redeem", require("@s/features/codes").Redeem)
 

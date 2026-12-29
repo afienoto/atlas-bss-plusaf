@@ -56,3 +56,5 @@ end
 
 --the file the loadstring in the readme downloads
 fs.writeFile("script.lua", fs.readFile("dist/script.luau"))
+--what a running script compares itself with
+fs.writeFile("version.txt", (fs.readFile("src/build_title.luau"):match('"(.-)"')) .. "\n")

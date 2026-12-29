@@ -25,6 +25,11 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 			Confirm = "This will disable graphs and live field updates when following other atlas players.",
 			ConfirmOn = "Disable",
 		}),
+		UI.Switch("Tell About Updates", "update_check", true, {
+			Tooltip = "Looks at the version on GitHub every hour",
+		}),
+		UI.Button("Check For Updates", "update_ask"),
+		UI.Button("Update Now", "update_now"),
 		UI.Button("Open Changelogs", "changelogs_open"),
 	}, { Enabled_D = true }),
 

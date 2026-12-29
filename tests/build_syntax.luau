@@ -28,6 +28,9 @@ for _, path in { "dist/dev.luau", "dist/script.luau", "script.lua" } do
 	print(path .. ": syntax check passed")
 end
 assert(fs.readFile("script.lua") == fs.readFile("dist/script.luau"), "script.lua is not the last build")
+local version = fs.readFile("version.txt"):gsub("\n", "")
+assert(#version > 0 and fs.readFile("script.lua"):find(version, 1, true), "version.txt is not of this build")
+assert(downgrade(fs.readFile("loader.lua")) == fs.readFile("loader.lua"):gsub("\n[ \t]+", "\n"))
 
 -- the packed map is the same as the one the mesh editor writes
 local Vector3 = {

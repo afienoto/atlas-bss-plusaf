@@ -26,6 +26,9 @@ if not MODE then
 end
 
 local clock = 100
+local function load_text()
+	return function() end
+end
 local names: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any
 local vector3, vector2 = roblox.Vector3.new, roblox.Vector2.new
 
@@ -439,7 +442,9 @@ env = {
 	readfile = constant(""),
 	identifyexecutor = constant("Test"),
 	getcustomasset = constant(""),
-	loadstring = constant(nothing),
+	loadstring = function(...)
+		return load_text(...)
+	end,
 	request = constant({}),
 	settings = maker("settings"),
 	gethui = maker("hui"),
@@ -961,6 +966,71 @@ if MODE == "leftovers" then
 	was_sent("StickerDiscard ")
 	cache.Stickers = book_was
 
+	-- the Sticker Stack in RBC: from the chosen round on, and only at the start of a round
+	local RBC = import("@s/features/rbc")
+	local stack = import("@s/features/sticker_stack")
+	local real_next, real_active, real_running, real_done = stack.Next, RBC.Active, RBC.Running, RBC.QuestDone
+	stack.Next = function()
+		return "Tickets", "25 Tickets"
+	end
+	local challenge = { Round = 5, RoundState = "Running", ActiveQuest = { Tasks = { { Type = "Collect Pollen" } } } }
+	RBC.Active = function()
+		return challenge
+	end
+	RBC.Running = function()
+		return true
+	end
+	RBC.QuestDone = function()
+		return false
+	end
+	local prompt = import("@s/services").LocalPlayer.PlayerGui.ScreenGui:FindFirstChild("RoboBearPrompt")
+	rawset(prompt, "Visible", false)
+	local stack_root = State.Root.Position
+	rawset(State.Root, "Position", world.Toys["Sticker Stack"].Platform.Position)
+	for _, id in { "rbc_boosters", "rbc_mask", "rbc_tool", "rbc_gold_cog", "rbc_quit_at_round", "rbc_disable_at_round" } do
+		Config.State[id], Config.Values[id] = false, false
+	end
+	Config.State.rbc_stacker, Config.State.rbc_stacker_round = true, 10
+	for _, case in { { 5, 0, false }, { 12, 400, false }, { 12, 0, true } } do
+		challenge.Round = case[1]
+		RBC.State.Phase, RBC.State.Answer, RBC.State.Starting = nil, nil, nil
+		table.clear(sent)
+		RBC.State.RoundStartedAt = clock + 5000 - case[2]
+		run_task("rbc")
+		local activated = table.find(sent, "StickerStackActivate Tickets") ~= nil
+		if activated ~= case[3] then
+			report("rbc stacker", `round {case[1]}, {case[2]} seconds in: {activated}, {table.concat(sent, ", ")}`)
+		end
+	end
+	stack.Next, RBC.Active, RBC.Running, RBC.QuestDone = real_next, real_active, real_running, real_done
+	rawset(State.Root, "Position", stack_root)
+
+	-- an update: a page with an error changes nothing, the new script starts once
+	local updates = import("@s/features/updates")
+	local started, page = 0, "404: Not Found"
+	rawset(game, "HttpGet", function()
+		return page
+	end)
+	local real_load = load_text
+	load_text = function()
+		return function()
+			started += 1
+		end
+	end
+	for _, case in { { "404: Not Found", 0 }, { "-- Atlas BSS Plus", 1 } } do
+		page = case[1]
+		local first = #background
+		run("update now", updates.UpdateNow, 60)
+		for i = first + 1, #background do
+			coroutine.resume(background[i])
+		end
+		if started ~= case[2] then
+			report("update now", `"{page}" started {started} scripts`)
+		end
+	end
+	load_text = real_load
+	rawset(game, "HttpGet", nil)
+
 	-- codes: each one once
 	Config.State.promo_codes = "abc  38217,abc"
 	table.clear(sent)
@@ -991,7 +1061,8 @@ if MODE == "leftovers" then
 end
 
 -- parts of the game that are missing here on purpose
-local expected = { "^check " }
+-- and no download gives a script here
+local expected = { "^check ", "^update$" }
 local text = Errors.Text()
 for source in text:gmatch("\n%[([^%]]+)%] x%d+") do
 	local fine = false

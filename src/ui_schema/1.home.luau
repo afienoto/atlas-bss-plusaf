@@ -32,6 +32,16 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		UI.Label("", "next_up5"),
 	}, { Right = true, Enabled = true }),
 
+	UI.Folder("Honey Per Day", {
+		UI.Label("Nothing yet", "honey_day1"),
+		UI.Label("", "honey_day2"),
+		UI.Label("", "honey_day3"),
+		UI.Label("", "honey_day4"),
+		UI.Label("", "honey_day5"),
+		UI.Label("", "honey_day6"),
+		UI.Label("", "honey_day7"),
+	}, { Right = true, Enabled_D = true }),
+
 	UI.Folder("Credits", {
 		UI.Label("Script by chris12089"),
 		UI.Label("Dashboard by rosegoldisntgay"),

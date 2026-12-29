@@ -47,6 +47,25 @@ for _, answer in { "started = true", "not luau at all (" } do
 	})()
 	assert(if answer == "started = true" then result.started else result.warned)
 end
+do
+	local started = false
+	luau.load(code, {
+		environment = {
+			game = {},
+			readfile = function(path)
+				return path
+			end,
+			loadstring = function(text)
+				assert(text == "atlas/_script.lua")
+				return function()
+					started = true
+				end
+			end,
+		},
+		injectGlobals = true,
+	})()
+	assert(started, "without a connection the copy of the loader starts")
+end
 assert(fs.readFile("README.md"):find(url, 1, true), "the readme and the rejoin use the same address")
 
 local list = {

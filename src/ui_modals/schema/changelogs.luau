@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "v1.3.0-plus.8",
+		Changes = {
+			"A short loader that tries again, says what went wrong and keeps a copy for when GitHub does not answer",
+			"Tells when a new version is out, Settings > Update Now starts it without leaving the game",
+			"Honey Per Day on Home, kept between sessions",
+			"Sticker Stack in the late rounds of RBC",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.7",
 		Changes = {
 			"Dapper Bear's shop: shows what is for sale and buys the beequips you chose",

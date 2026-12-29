@@ -19,6 +19,7 @@ const Equip = require("@s/features/equipment").Equip
 
 const RBC = require("@s/features/rbc")
 const Toys = require("@s/features/toys")
+const StickerStack = require("@s/features/sticker_stack")
 const Boosts = require("@s/features/boosts")
 const ShareWith = require("@s/features/beesmas/combos").ShareWith
 const StateRBC = RBC.State
@@ -446,6 +447,41 @@ const function use_booster(context: Types.Context, data: Types.ClientStatCache, 
 	return false
 end
 
+local next_stack = 0
+
+--- The Sticker Stack boost for the late rounds. The same limits as outside of RBC apply.
+const function use_stacker(context: Types.Context, round: number): boolean
+	const started = StateRBC.RoundStartedAt
+	const now = os.clock()
+	if
+		not StateConfig.rbc_stacker
+		or round < StateConfig.rbc_stacker_round
+		or now < next_stack
+		or not started
+		or now - started > BOOSTER_LATEST
+	then
+		return true
+	end
+	next_stack = now + 30
+
+	const what, name = StickerStack.Next()
+	const toy = if what then workspace.Toys:FindFirstChild("Sticker Stack") else nil
+	const platform = if toy then toy:FindFirstChild("Platform") else nil
+	if not what or not platform or not platform:IsA("BasePart") then
+		return true
+	end
+
+	status(`Activating the Sticker Stack with {name}`)
+	if Move(platform.Position, "Sticker Stack") then
+		Remotes.Event.StickerStackActivate(what)
+		--it plays an animation first
+		next_stack = os.clock() + 60
+	elseif not context.Cancelled then
+		next_stack = os.clock() + 120
+	end
+	return false
+end
+
 const END_TIMEOUT = 3
 local ended_round = 0
 local ended_at = -math.huge
@@ -490,7 +526,12 @@ const function play_round(
 		return end_round(round, false, `Finishing RBC round {round}`)
 	end
 
-	if not equip(round) or not use_booster(context, data, round) or not convert_for_round(context, quest, progress) then
+	if
+		not equip(round)
+		or not use_booster(context, data, round)
+		or not use_stacker(context, round)
+		or not convert_for_round(context, quest, progress)
+	then
 		return false
 	end
 
