@@ -12,14 +12,10 @@ const Format = require("@s/utils/format")
 const Runes = require("@s/features/beesmas/runes")
 const WakeWatch = require("@s/features/beesmas/runes_core").WakeWatch
 const Anomalies = require("@s/features/beesmas/anomalies")
-const Combos = require("@s/features/beesmas/combos")
-const Describe = require("@s/features/beesmas/combos_core").Describe
 const GiftBoxes = require("@s/features/beesmas/gift_boxes")
 const Catalog = require("@s/features/beesmas/catalog")
 
-const PLAN_LINES = 5
 const RUNE_LINES = 3
-const COMBO_INTERVAL = 30
 const BUY_INTERVAL = 5
 const BUY_RETRY = 120
 
@@ -149,67 +145,6 @@ Tasks.Add("beesmas_labels", function()
 		end
 		task.wait(1)
 	end
-end)
-
-local summary: Types.ComboSummary?
-
-const function update_combos()
-	const ok, result = pcall(Combos.Summarize)
-	summary = if ok then result else nil
-
-	if not summary then
-		set_label("combo_known", if ok then "Hive Combos are not in the game now" else "Could not read your hive")
-		return
-	end
-
-	const swappers = Combos.Swappers()
-	set_label("combo_swappers", if swappers then `Slot Swappers: {swappers}` else "")
-	set_label("combo_known", `Discovered: {summary.Known} of {summary.Total}`)
-	set_label(
-		"combo_active",
-		if #summary.Active > 0 then `Active: {table.concat(summary.Active, ", ")}` else "None active"
-	)
-
-	for i = 1, PLAN_LINES do
-		const plan = summary.Plans[i]
-		set_label(`combo_plan{i}`, if plan then Describe(plan) elseif i == 1 then "Nothing to suggest yet" else "")
-	end
-end
-
-Tasks.Add("beesmas_combos", function()
-	while true do
-		if TabOpen("Beesmas") or not summary then
-			update_combos()
-		end
-		task.wait(COMBO_INTERVAL)
-	end
-end)
-
-Config.OnChange("combo_refresh", update_combos)
-Config.OnChange("combo_show", function()
-	const plan = if summary then summary.Plans[1] else nil
-	const notify = State.Notify
-	if not notify then
-		return
-	elseif not plan then
-		notify("Hive Combos", "No combo to suggest", { Type = "info" })
-		return
-	end
-
-	const lines = {}
-	for i, swap in plan.Swaps do
-		table.insert(
-			lines,
-			`{i}. {swap.Bee} Bee: column {swap.FromX}, row {swap.FromY} to column {swap.ToX}, row {swap.ToY}`
-		)
-	end
-	if #plan.Missing > 0 then
-		table.insert(lines, `Missing: {table.concat(plan.Missing, ", ")}`)
-	end
-	if plan.LowLevel > 0 then
-		table.insert(lines, `Bees below the needed level: {plan.LowLevel}`)
-	end
-	notify(plan.Name, table.concat(lines, "\n"), { Type = "info", Persistent = true })
 end)
 
 local failed_at = -BUY_RETRY

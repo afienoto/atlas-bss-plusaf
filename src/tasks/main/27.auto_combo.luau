@@ -8,7 +8,9 @@ const Remotes = require("@s/remotes")
 const Reach = require("@s/features/reach")
 const Runes = require("@s/features/beesmas/runes")
 const Combos = require("@s/features/beesmas/combos")
-const Choose = require("@s/features/beesmas/combos_core").Choose
+const Core = require("@s/features/beesmas/combos_core")
+const Choose = Core.Choose
+const Grade = require("@s/features/beesmas/combo_value").Grade
 const Services = require("@s/services")
 const Player = Services.LocalPlayer
 const WaitWhile = Services.WaitWhile
@@ -30,8 +32,9 @@ const REASONS: { [string]: string? } = {
 }
 
 local next_check = 0
---- Set by the button in the Beesmas tab, builds one combo even with the switch off
-local once = false
+const BEST = "Best Suggestion"
+--- Set by the button on the Hive tab, builds one combo even with the switch off
+local once: string?
 
 --- Combos that would open a Rune that is awake now
 const function rune_combos(): { [string]: boolean? }
@@ -48,7 +51,30 @@ const function rune_combos(): { [string]: boolean? }
 	return wanted
 end
 
-const function get_plan(): (Types.ComboPlan?, string?)
+--- The combo the player asked for, or why it can't be built
+const function asked_plan(summary: Types.ComboSummary, name: string, available: number): (Types.ComboPlan?, string?)
+	if table.find(summary.Active, name) then
+		return nil, `{name} is active already`
+	end
+	local plan: Types.ComboPlan?
+	for _, entry in summary.Plans do
+		if entry.Name == name then
+			plan = entry
+		end
+	end
+	if not plan then
+		return nil, `{name} does not fit next to your active combos`
+	elseif #plan.Missing > 0 or plan.LowLevel > 0 then
+		return nil, Core.Describe(plan)
+	elseif #plan.Swaps > available then
+		return nil, `{name} takes {#plan.Swaps} swaps, your limits on the Hive tab allow {available}`
+	elseif not Combos.CanFinish(plan) then
+		return nil, `The game does not allow the swaps for {name}`
+	end
+	return plan, nil
+end
+
+const function get_plan(name: string?): (Types.ComboPlan?, string?)
 	const swappers = Combos.Swappers()
 	if not swappers then
 		return nil, "Slot Swappers are not in the game now"
@@ -66,7 +92,16 @@ const function get_plan(): (Types.ComboPlan?, string?)
 		return nil, "Hive Combos are not in the game now"
 	end
 
-	const plan = Choose(summary.Plans, available, StateConfig.combo_allowed, rune_combos(), Combos.CanFinish)
+	if name and name ~= BEST then
+		return asked_plan(summary, name, available)
+	end
+	const runes = rune_combos()
+	const plan = Choose(summary.Suggested, available, StateConfig.combo_allowed, runes, function(entry)
+		if StateConfig.combo_good_only and not runes[entry.Name] and Grade(Combos.Score(entry.Name)) == "bad" then
+			return false
+		end
+		return Combos.CanFinish(entry)
+	end)
 	if not plan then
 		return nil, `No combo can be built with {available} Slot Swappers`
 	end
@@ -91,9 +126,9 @@ Manager.Add("auto_combo", function(context)
 	next_check = os.clock() + CHECK_INTERVAL
 
 	const asked = once
-	const plan, reason = get_plan()
+	const plan, reason = get_plan(once)
 	if not plan then
-		once = false
+		once = nil
 		const notify = State.Notify
 		if asked and notify then
 			notify("Hive Combos", reason or "Nothing to build", { Type = "warning" })
@@ -110,14 +145,14 @@ Manager.Add("auto_combo", function(context)
 			--keep a press of the button until it is done
 			next_check = 0
 		else
-			once = false
+			once = nil
 			next_check = os.clock() + RETRY_COOLDOWN
 			console.Warn("Could not reach the hive to build", plan.Name)
 		end
 		return false
 	end
 
-	once = false
+	once = nil
 	for i, swap in plan.Swaps do
 		if context.Cancelled then
 			console.Warn(`Stopped after {i - 1} of {#plan.Swaps} swaps for {plan.Name}`)
@@ -150,14 +185,17 @@ end, nil, { "Passive" })
 
 const function refresh()
 	next_check = 0
-	Manager.Cancel("auto_combo", StateConfig.combo_auto or once, State.Task1, "Cancelled", true)
+	Manager.Cancel("auto_combo", StateConfig.combo_auto or once ~= nil, State.Task1, "Cancelled", true)
 end
 
-for _, id in { "combo_auto", "combo_allowed", "combo_keep_swappers", "combo_max_swaps", "combo_runes" } do
+for _, id in
+	{ "combo_auto", "combo_allowed", "combo_keep_swappers", "combo_max_swaps", "combo_runes", "combo_good_only" }
+do
 	Config.OnChange(id, refresh)
 end
 Config.OnChange("combo_build", function()
-	once = true
+	const name = Config.Values.combo_pick
+	once = if type(name) == "string" then name else BEST
 	refresh()
 end)
 refresh()

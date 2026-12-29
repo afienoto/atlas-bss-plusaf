@@ -10,6 +10,106 @@ local function equal(actual, expected, what)
 	assert(actual == expected, `{what}: expected {expected}, got {actual}`)
 end
 
+-- What combos are worth, and the picture of the hive
+do
+	local value = load("src/features/beesmas/combo_value.luau")
+	local core = load("src/features/beesmas/combos_core.luau")
+	local function look(color, now)
+		return { Color = color, Field = "Pepper Patch", Bees = 50, Slots = 3, Now = now }
+	end
+	local function red_pollen(op, amount, params)
+		return { HiveBonus = { { Type = "PollenBonus", Op = op, Value = amount, Params = params } } }
+	end
+	local red = { Color = "Red" }
+	-- +15% on a sum that is already x6 is little, x1.15 is a lot
+	local function now(kind)
+		if kind == "PollenBonus" then
+			return 12, 6
+		elseif kind == "CriticalChance" then
+			return 0.95, 0.95
+		end
+		return nil, nil
+	end
+	local multiplied = value.Score(red_pollen("Mul", 1.15, red), look("Red", now))
+	local added = value.Score(red_pollen("Add", 0.15, red), look("Red", now))
+	assert(math.abs(multiplied / added - 6) < 0.01, `x1.15 gives {multiplied}, +15% {added}`)
+	equal(value.Grade(multiplied), "great", "x1.15 red pollen in a red hive")
+	assert(value.Score(red_pollen("Mul", 1.15, red), look("Blue", now)) < multiplied / 10, "red pollen in a blue hive")
+	equal(value.Score(red_pollen("Mul", 2, { Zone = "Rose Field" }), look("Red", now)), 0, "another field")
+	assert(value.Score(red_pollen("Mul", 1.1, { Zone = "Pepper Patch" }), look("Red", now)) > 0.09)
+	-- a chance stops at 100%
+	local crit = { HiveBonus = { { Type = "CriticalChance", Op = "Add", Value = 0.2 } } }
+	assert(value.Score(crit, look("Red", now)) < value.Score(crit, look("Red")) / 3, "crit above 100%")
+	-- something bad stays bad
+	assert(value.Score(red_pollen("Mul", 0.9, red), look("Red", now)) < 0)
+	equal(value.Grade(-0.1), "bad", "a loss")
+	-- one more stack of Red Boost, and bonuses that only some bees get
+	local stack = { HiveBonus = { { Type = "MaxComboStacks", Op = "Add", Value = 1, Params = { Buff = "Red Boost" } } } }
+	assert(value.Score(stack, look("Red")) > value.Score(stack, look("Blue")) * 5)
+	local bees = { BeeBonus = { { Stat = "GatherAmount", Op = "Mul", Value = 1.5 } } }
+	assert(value.Score(bees, look("Red")) < 0.02 and value.Score(bees, look("Red")) > 0.005)
+	equal(value.Score({}, look("Red")), 0, "nothing known")
+
+	local function plan(name, swaps, missing, low)
+		return { Name = name, Swaps = table.create(swaps, 0), Missing = table.create(missing or 0, "x"), LowLevel = low or 0 }
+	end
+	local scores = { Blue = 0, Near = 0.02, Strong = 0.06, Later = 0.2 }
+	local ordered = value.Order({ plan("Blue", 0), plan("Later", 1, 1), plan("Near", 1), plan("Strong", 4) }, function(name)
+		return scores[name]
+	end)
+	local names = {}
+	for i, entry in ordered do
+		names[i] = entry.Name
+	end
+	equal(table.concat(names, " "), "Strong Near Later Blue", "order of suggestions")
+
+	local tip = { Name = "Fury", Bees = { "Spicy", "Rage", "Spicy" }, Gifted = true, Gives = "" }
+	equal(
+		table.concat(value.TipMissing(tip, function(bee)
+			return if bee == "Rage" then 0 else 1
+		end), ", "),
+		"Gifted Spicy, Gifted Rage",
+		"missing bees"
+	)
+
+	-- the picture shows the hive after the swaps
+	local function bee(name)
+		return { Type = name, Level = 20, Gifted = false }
+	end
+	local key = core.Key
+	local hive = { [key(1, 1)] = bee("Precise"), [key(1, 2)] = bee("Spicy"), [key(3, 3)] = bee("Rage") }
+	local combo = { Name = "T", Level = 1, Slots = { { X = 1, Y = 1, Type = "Rage" }, { X = 1, Y = 2, Type = "Spicy" } } }
+	local best = core.PlanCombo(hive, combo, {})
+	equal(#best.Slots, 2, "slots of the plan")
+	local cells = core.Picture(hive, best, function()
+		return "Red"
+	end, function(_, y)
+		return y > 3
+	end)
+	local shown = {}
+	for _, slot in best.Slots do
+		local cell = cells[key(slot.X, slot.Y)]
+		equal(cell.Mark, "Combo", "mark of the combo")
+		table.insert(shown, (cell.Text:gsub("^%d+ ", "")))
+	end
+	table.sort(shown)
+	equal(table.concat(shown, " "), "Rage Spicy", "bees in the combo after the swaps")
+	equal(cells[key(5, 9)].Color, "Locked", "a slot that is not bought")
+	equal(cells[key(5, 1)].Color, "Empty", "an empty slot")
+	equal(core.Picture(hive, nil, function()
+		return "Red"
+	end, function()
+		return false
+	end)[key(3, 3)].Text, "Rage", "without a plan")
+
+	for color, tips in load("src/utils/constants/combo_tips.luau") do
+		assert(#tips <= 5, `{color} has more tips than lines`)
+		for _, entry in tips do
+			assert(#entry.Bees >= 3 and entry.Name ~= "" and entry.Gives ~= "")
+		end
+	end
+end
+
 -- Hive Combos
 do
 	local core = load("src/features/beesmas/combos_core.luau")

@@ -14,6 +14,8 @@ export type ComboSwap = { FromX: number, FromY: number, ToX: number, ToY: number
 export type ComboPlan = {
 	Name: string,
 	Swaps: { ComboSwap },
+	--- Where it will be
+	Slots: { { X: number, Y: number } },
 	--- Bees the combo needs that are nowhere in the hive
 	Missing: { string },
 	--- Bees that are there but below the level the combo needs
@@ -87,7 +89,7 @@ const function plan_at(
 ): ComboPlan?
 	const used: { [number]: boolean? } = {}
 	const open = {}
-	const plan: ComboPlan = { Name = combo.Name, Swaps = {}, Missing = {}, LowLevel = 0 }
+	const plan: ComboPlan = { Name = combo.Name, Swaps = {}, Slots = placed, Missing = {}, LowLevel = 0 }
 
 	for i, spot in placed do
 		const key = Key(spot.X, spot.Y)
@@ -267,6 +269,45 @@ const function Share(groups: { { [number]: boolean? } }, picked: { [number]: boo
 	return best
 end
 
+const SHORT = 6
+
+--- The hive with the bees where they end up. Every swap has a number: at the slot in the combo where its bee
+--- arrives, and at the slot it left, where the other bee goes.
+const function Picture(
+	hive: HiveBees,
+	plan: ComboPlan?,
+	color_of: (bee: string) -> string,
+	locked: (x: number, y: number) -> boolean
+): { [number]: { Text: string, Color: string, Mark: string? } }
+	const now = table.clone(hive)
+	const number: { [number]: number } = {}
+	const mark: { [number]: string } = {}
+	for i, swap in if plan then plan.Swaps else {} do
+		const from, to = Key(swap.FromX, swap.FromY), Key(swap.ToX, swap.ToY)
+		now[from], now[to] = now[to], now[from]
+		number[from], number[to] = i, i
+		mark[from] = "From"
+	end
+	for _, slot in if plan then plan.Slots else {} do
+		mark[Key(slot.X, slot.Y)] = "Combo"
+	end
+
+	const cells: { [number]: { Text: string, Color: string, Mark: string? } } = {}
+	for x = 1, COLUMNS do
+		for y = 1, ROWS do
+			const key = Key(x, y)
+			const bee = now[key]
+			const text = if bee then string.sub(bee.Type, 1, SHORT) else ""
+			cells[key] = {
+				Text = if number[key] then `{number[key]} {text}` else text,
+				Color = if bee then color_of(bee.Type) elseif locked(x, y) then "Locked" else "Empty",
+				Mark = mark[key],
+			}
+		end
+	end
+	return cells
+end
+
 const function Describe(plan: ComboPlan): string
 	if #plan.Missing > 0 then
 		return `{plan.Name}: needs {table.concat(plan.Missing, ", ")}`
@@ -283,5 +324,6 @@ return {
 	PlanAll = PlanAll,
 	Choose = Choose,
 	Share = Share,
+	Picture = Picture,
 	Describe = Describe,
 }

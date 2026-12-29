@@ -1615,6 +1615,80 @@ if MODE == "leftovers" then
 	FieldApi.Set("Rose Field", true, true)
 	table.clear(sent)
 
+	-- Combo Maker: builds what was picked, inside the limits, and the automatic one skips combos of other colors
+	local Combos = import("@s/features/beesmas/combos")
+	local combos_before = table.clone(Combos)
+	local swapped, told = {}, {}
+	local function combo_plan(name, swaps, missing)
+		local plan = { Name = name, Swaps = {}, Slots = {}, Missing = missing or {}, LowLevel = 0 }
+		for i = 1, swaps do
+			plan.Swaps[i] = { FromX = i, FromY = 1, ToX = i, ToY = 2, Bee = name }
+		end
+		return plan
+	end
+	local plans = { combo_plan("Blue One", 1), combo_plan("Red One", 2), combo_plan("Big", 9), combo_plan("Lost", 1, { "Rage Bee" }) }
+	Combos.Swappers = constant(10)
+	Combos.CanFinish = constant(true)
+	Combos.Score = function(name)
+		return if name == "Red One" then 0.05 else 0
+	end
+	Combos.Summarize = function()
+		return { Total = 9, Known = 4, Active = { "Old" }, Plans = plans, Suggested = plans }
+	end
+	Combos.Swap = function(swap)
+		table.insert(swapped, swap.Bee)
+		return true
+	end
+	State.Notify = function(_, text)
+		table.insert(told, text)
+	end
+	Config.State.combo_auto, Config.State.combo_allowed, Config.State.combo_good_only = false, {}, true
+	Config.State.combo_keep_swappers, Config.State.combo_max_swaps, Config.State.combo_runes = 2, 15, false
+	stand(import("@s/services").LocalPlayer.SpawnPos.Value.Position)
+	local function build(name)
+		table.clear(swapped)
+		table.clear(told)
+		Config.Values.combo_pick = name
+		Config.RunAction("combo_build")
+		run_task("auto_combo")
+		return table.concat(swapped, " "), told[1] or ""
+	end
+	local done, text = build("Red One")
+	if done ~= "Red One Red One" then
+		report("combo_maker", `picked Red One, swapped {done}, {text}`)
+	end
+	done, text = build("Best Suggestion")
+	if done ~= "Red One Red One" then
+		report("combo_maker", `the best one for a red hive swapped {done}, {text}`)
+	end
+	for name, why in { Big = "allow 8", Lost = "needs Rage Bee", Old = "active already", Gone = "does not fit" } do
+		done, text = build(name)
+		if done ~= "" or not text:find(why, 1, true) then
+			report("combo_maker", `{name}: swapped "{done}" and said "{text}"`)
+		end
+	end
+	if Manager.EnabledTasks.auto_combo then
+		report("combo_maker", "a failed build is tried again without being asked")
+	end
+	-- the switch builds what helps, and with the other switch off anything
+	Config.State.combo_auto, Config.State.combo_allowed = true, { ["Blue One"] = true }
+	table.clear(swapped)
+	run_task("auto_combo")
+	if #swapped > 0 then
+		report("combo_maker", "it builds a combo that does not help this hive")
+	end
+	Config.State.combo_good_only = false
+	run_task("auto_combo")
+	if table.concat(swapped, " ") ~= "Blue One" then
+		report("combo_maker", `without the switch it swapped "{table.concat(swapped, " ")}"`)
+	end
+	Config.State.combo_auto = false
+	for name, fn in combos_before do
+		Combos[name] = fn
+	end
+	State.Notify = notify_before
+	stand(stood)
+
 	-- codes: each one once
 	Config.State.promo_codes = "abc  38217,abc"
 	table.clear(sent)

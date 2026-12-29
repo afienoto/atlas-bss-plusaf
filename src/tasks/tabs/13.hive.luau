@@ -30,9 +30,9 @@ const function read(): ({ string }, string)
 	const ok, combos = pcall(Combos.Summarize)
 	if ok and combos then
 		active = if #combos.Active > 0 then `Combos: {table.concat(combos.Active, ", ")}` else "No Hive Combo active"
-		const plan = combos.Plans[1]
+		const plan = combos.Suggested[1]
 		if plan then
-			table.insert(advice, `Closest Hive Combo: {Describe(plan)}`)
+			table.insert(advice, `Best Hive Combo to build: {Describe(plan)}`)
 		end
 	end
 	set_label("hive_combos", active)

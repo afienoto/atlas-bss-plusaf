@@ -25,8 +25,8 @@ const function read_hive()
 	set_label("home_tip", if advice[1] then `{summary.Color} hive. {advice[1]}` else `{summary.Color} hive, looks good`)
 
 	const fine, combos = pcall(Combos.Summarize)
-	const plan = if fine and combos then combos.Plans[1] else nil
-	set_label("home_combo", if plan then `Closest combo: {Describe(plan)}` else "")
+	const plan = if fine and combos then combos.Suggested[1] else nil
+	set_label("home_combo", if plan then `Best combo: {Describe(plan)}` else "")
 end
 
 Tasks.Add("home_lines", function()

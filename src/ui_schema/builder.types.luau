@@ -15,6 +15,7 @@ export type SchemaItem =
 	| SchemaSlider
 	| SchemaTextBox
 	| SchemaColorPicker
+	| SchemaHiveMap
 
 export type SchemaTab = {
 	read Kind: "tab",
@@ -166,4 +167,9 @@ export type SchemaColorPicker = {
 	read ID: string,
 	read Default: string?,
 	read Options: ColorPickerOptions?,
+}
+
+export type SchemaHiveMap = {
+	read Kind: "hivemap",
+	read ID: string,
 }

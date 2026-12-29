@@ -3,6 +3,10 @@ const Remotes = require("@s/remotes")
 const Services = require("@s/services")
 const GameModule = require("@s/features/beesmas/game_module")
 const Core = require("@s/features/beesmas/combos_core")
+const Value = require("@s/features/beesmas/combo_value")
+const Tips: { [string]: { Types.ComboTip }? } = require("@s/utils/constants/combo_tips") :: any
+const StateConfig = require("@s/core/config").State
+const HiveSummary = require("@s/features/hive").Read
 
 const ReplicatedStorage = Services.ReplicatedStorage
 const Player = Services.LocalPlayer
@@ -23,10 +27,15 @@ export type ComboSummary = {
 	Total: number,
 	Known: number,
 	Active: { string },
+	--- The closest first
 	Plans: { Types.ComboPlan },
+	--- The best for this hive first
+	Suggested: { Types.ComboPlan },
 }
 
 const HiveCombos = GameModule(ReplicatedStorage:FindFirstChild("HiveCombos"))
+const HiveComboText = GameModule(ReplicatedStorage:FindFirstChild("HiveComboText"))
+const StatModifiers = GameModule(ReplicatedStorage:FindFirstChild("StatModifiers"))
 const SlotSwapper = GameModule(ReplicatedStorage:FindFirstChild("SlotSwapper"))
 const BeeStats = ReplicatedStorage:FindFirstChild("BeeStats")
 const BeeMutations = GameModule(if BeeStats then BeeStats:FindFirstChild("BeeMutations") else nil)
@@ -121,6 +130,74 @@ const function Version(): number?
 	return if HiveCombos then HiveCombos.GetVersion() else nil
 end
 
+--- What a stat is now and the sum before its multipliers, by the rules of the game
+const function stat_now(kind: string, params: { [string]: any }?): (number?, number?)
+	if not StatModifiers then
+		return nil, nil
+	end
+	const ok, value, sum = pcall(function(): (any, any)
+		return StatModifiers.Resolve(Remotes.Cache(), nil, kind, StatModifiers.ParamsTag(params))
+	end)
+	if not ok or type(value) ~= "number" then
+		return nil, nil
+	end
+	return value, if type(sum) == "number" then sum else nil
+end
+
+const function find_def(name: string): any
+	for _, combo in if HiveCombos then HiveCombos.GetAll() else {} do
+		if not combo.Hidden and (combo.PlainName or combo.Name) == name then
+			return combo
+		end
+	end
+	return nil
+end
+
+--- The color of the hive is asked for once in a while only, it needs every bee
+local hive_color, hive_bees, color_at = "Mixed", 25, -math.huge
+const function read_color()
+	if os.clock() - color_at < 20 then
+		return
+	end
+	color_at = os.clock()
+	const ok, hive = pcall(HiveSummary)
+	if ok then
+		hive_color, hive_bees = hive.Color, hive.Bees
+	end
+end
+
+--- About how much a discovered combo helps this hive
+const function Score(name: string): number
+	const def = find_def(name)
+	if not def then
+		return 0
+	end
+	read_color()
+	return Value.Score(def, {
+		Color = hive_color,
+		Field = StateConfig.field,
+		Bees = hive_bees,
+		Slots = #def.Slots,
+		Now = stat_now,
+	})
+end
+
+--- What a discovered combo gives, in the words of the game
+const function Gives(name: string): { string }
+	const def = find_def(name)
+	if not def or not HiveComboText then
+		return {}
+	end
+	const ok, lines = pcall(HiveComboText.GetLines, def, false)
+	const texts = {}
+	for _, line in if ok and type(lines) == "table" then lines else {} do
+		if type(line.Text) == "string" then
+			table.insert(texts, (string.gsub(line.Text, "^%[Hive Bonus%] ", "")))
+		end
+	end
+	return texts
+end
+
 --- What runs now and which discovered combos are closest. Costs a few milliseconds, so do not call it each frame.
 const function Summarize(): ComboSummary?
 	if not HiveCombos then
@@ -152,11 +229,13 @@ const function Summarize(): ComboSummary?
 		end
 	end
 
+	const plans = Core.PlanAll(read_hive(honeycomb), known, busy, active)
 	return {
 		Total = #all,
 		Known = #known,
 		Active = active_names,
-		Plans = Core.PlanAll(read_hive(honeycomb), known, busy, active),
+		Plans = plans,
+		Suggested = Value.Order(plans, Score),
 	}
 end
 
@@ -182,6 +261,46 @@ const function copy_hive(honeycomb: any): any
 		copy[column] = if type(rows) == "table" then table.clone(rows) else rows
 	end
 	return copy
+end
+
+--- The cells of the hive picture, with the swaps of a plan
+const function Picture(plan: Types.ComboPlan?)
+	const cache: any = Remotes.Cache()
+	const unlocked = if type(cache.UnlockedCells) == "number" then cache.UnlockedCells else COLUMNS * ROWS
+	return Core.Picture(read_hive(cache.Honeycomb), plan, function(bee)
+		const info: any = Remotes.BeeTypes:Get(bee)
+		const color = if info then info.ColorType else nil
+		return if color == "Red" or color == "Blue" then color else "White"
+	end, function(x, y)
+		return (y - 1) * COLUMNS + x > unlocked
+	end)
+end
+
+export type TipLine = { Name: string, Missing: { string }, Tip: Types.ComboTip }
+
+--- Combos from guides that are not discovered yet, and what is missing for them
+const function Undiscovered(): { TipLine }
+	read_color()
+	const count, gifted = {}, {}
+	for _, bee in read_hive((Remotes.Cache() :: any).Honeycomb) do
+		count[bee.Type] = (count[bee.Type] or 0) + 1
+		if bee.Gifted then
+			gifted[bee.Type] = (gifted[bee.Type] or 0) + 1
+		end
+	end
+	const lines = {}
+	for _, tip in Tips[hive_color] or {} do
+		if not find_def(tip.Name) then
+			table.insert(lines, {
+				Name = tip.Name,
+				Missing = Value.TipMissing(tip, function(bee, need_gifted)
+					return (if need_gifted then gifted else count)[bee] or 0
+				end),
+				Tip = tip,
+			})
+		end
+	end
+	return lines
 end
 
 --- Goes through the swaps with the game's own rules, so nothing is spent on a plan that would stop halfway
@@ -273,6 +392,10 @@ return {
 	Summarize = Summarize,
 	Swappers = Swappers,
 	Names = Names,
+	Score = Score,
+	Gives = Gives,
+	Picture = Picture,
+	Undiscovered = Undiscovered,
 	CanFinish = CanFinish,
 	Swap = Swap,
 	ShareWith = ShareWith,

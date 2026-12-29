@@ -34,6 +34,7 @@ While it starts, a small box on the screen says what it is doing. If it can't st
 - **Honey Per Day** on Home, kept between sessions.
 - **Auto Avoid Mobs**: stays out of reach of the mobs in the field while the bees fight them (did nothing in Atlas).
 - **Journal**: the console tells what happened, with filters. *Show All Options* off gives a shorter list of options.
+- **Combo Suggestions and Combo Maker**: puts discovered Hive Combos in order by what they do for the color of your hive, shows the swaps on a picture of the hive and builds the one you pick, inside your limits for Slot Swappers. Lists red combos worth discovering.
 - **Stick Bug Challenge**: joins the ten minutes whoever started them, follows him from field to field, keeps its distance, breaks Defense Totems when that pays, and starts the free entry when it can get up his mushroom.
 - **Boost Mode**: one button on Home for a whole boost, in three levels (Red Extract, Purple Potion, Super Smoothie). It never uses an item that a stronger drink already covers, never goes below the amounts you keep, and tells what it earned and used.
 - **Precise targets on phones**: targets are only done when the server confirms them, missed ones are walked to again. In a simulation with the delay of a phone, complete groups go from 31-47% to 55-91% (`tests/field.luau`).

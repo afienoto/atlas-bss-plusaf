@@ -74,6 +74,9 @@ end)
 Load("tabs/27.boost_mode", function()
 	return require("@s/tasks/tabs/27.boost_mode")
 end)
+Load("tabs/28.combos", function()
+	return require("@s/tasks/tabs/28.combos")
+end)
 
 -- main
 Load("main/2.menus", function()

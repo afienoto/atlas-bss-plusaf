@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "v1.3.0-plus.17",
+		Changes = {
+			"Hive Combos moved from Beesmas to the Hive tab, with their own page",
+			"Combo Suggestions: the best for the color of your hive first, from the real bonuses of each combo and your own stats",
+			"Combo Maker: pick a combo, see on a picture of your hive which bees move where, and build it",
+			"Worth Discovering: red combos that guides recommend, with their bees and what you still miss",
+			"Auto Build Combos skips combos that do nothing for your hive (can be turned off)",
+			"Home shows the best combo to build instead of the closest one",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.16",
 		Changes = {
 			"New: Stick Bug Challenge (Combat tab). Joins it whoever started it, follows Stick Bug through the fields and stays out of his reach",
