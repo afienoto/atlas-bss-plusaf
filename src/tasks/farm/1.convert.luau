@@ -10,6 +10,7 @@ const Materials = require("@s/features/materials").Run
 const FindField = require("@s/movement/field").Find
 const Equip = require("@s/features/equipment").Equip
 const Boosts = require("@s/features/boosts")
+const Balloon = require("@s/features/balloon")
 const Movement = require("@s/movement")
 const Move = Movement.Move
 const FarmParticle = Movement.FarmParticle
@@ -160,6 +161,10 @@ const function prepare_balloon(instant: boolean?, character: Model, times: Types
 	return "balloon"
 end
 
+--- When it was decided to convert the balloon. From then on it is converted until it is empty.
+local balloon_since: number?
+const BALLOON_MAX_SECONDS = 1500
+
 const function should_convert(instant: boolean?, converting: boolean?): ("honey" | "balloon" | "wreath" | "restart")?
 	if Context.Cancelled or Context.Cancelled2 then
 		return nil
@@ -198,12 +203,11 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 		and (
 			Remotes.GetBuffInfo("Festive Blessing")
 			or not blocked
-				and (
-					StateConfig.pop_star
-						and (Remotes.GetBuffInfo("Pop Star Aura") or Remotes.GetBuffInfo("Tidal Surge"))
-					or StateConfig.scorching and Remotes.GetBuffInfo("Scorching Star Aura")
-					or StateConfig.gummy_star and Remotes.GetBuffInfo("Gummy Star Aura")
-				)
+				and (StateConfig.pop_star and (Remotes.GetBuffInfo("Pop Star Aura") or Remotes.GetBuffInfo(
+					"Tidal Surge"
+				)) or StateConfig.scorching and Remotes.GetBuffInfo("Scorching Star Aura") or StateConfig.gummy_star and Remotes.GetBuffInfo(
+					"Gummy Star Aura"
+				))
 		)
 	then
 		return nil
@@ -227,22 +231,27 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 		return "honey"
 	end
 
+	const balloon = if StateConfig.convert_balloon then Cache().HiveBalloon else nil
+	if not balloon or balloon_since and os.clock() - balloon_since > BALLOON_MAX_SECONDS then
+		balloon_since = nil
+	end
+	--a balloon that is left before it is empty gives no blessing
+	if converting and balloon_since then
+		return "balloon"
+	end
+
 	--the bag is empty and the field is still boosted: the balloon can wait
 	if converting and Boosts.DelayConvert() then
 		return nil
 	end
 
-	const balloon = if StateConfig.convert_balloon then Cache().HiveBalloon else nil
-
 	if converting and balloon and should_convert_balloon_with_bag() then
 		return "balloon"
 	end
 
-	if balloon then
-		const start = Remotes.GetBuffInfo("Balloon Blessing")
-		if not start or 3600 - (now - start) <= StateConfig.convert_balloon_at * 60 then
-			return prepare_balloon(instant, character, times)
-		end
+	if balloon and (balloon_since or Balloon.Wanted()) then
+		balloon_since = balloon_since or os.clock()
+		return prepare_balloon(instant, character, times)
 	end
 
 	if StateConfig.convert_wait and (not lastfull or os.clock() - lastfull < StateConfig.convert_wait_time) then

@@ -225,16 +225,50 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 		}, { Enabled = true }),
 
 		UI.Folder("Balloon Settings", {
-			UI.Switch("Convert Hive Balloon", "convert_balloon", false),
-			UI.Slider("Convert Balloon At (blessing minutes)", "convert_balloon_at", 5, 55, 30),
-			UI.Switch("Use Enzymes For Converting Balloon", "convert_enzymes", false),
-
-			UI.Switch("Convert Balloon When Bag Full", "convert_balloon_bag", false),
+			UI.Label("Balloon: reading...", "balloon_now"),
+			UI.Label("", "balloon_blessing"),
+			UI.Label("", "balloon_next"),
+			UI.Label("", "balloon_last"),
+			UI.Switch("Convert Hive Balloon", "convert_balloon", false, {
+				Tooltip = "A fully converted balloon gives Balloon Blessing for an hour: up to x4 capacity and x2.5 honey at hive",
+			}),
+			UI.Dropdown("When", "convert_balloon_when", {
+				"Smart",
+				"Blessing Timer",
+				"Every N Minutes",
+				"Balloon Size",
+			}, "Smart", { Width = 200, ShowIf = { Id = "convert_balloon" } }),
+			UI.Label("Smart: before the blessing ends, or for 8 more stacks.", nil, {
+				ShowIf = { Id = "convert_balloon_when", Value = "Smart", Also = "convert_balloon" },
+			}),
+			UI.Slider("Blessing Minutes Left", "convert_balloon_at", 5, 55, 30, {
+				Indent = true,
+				ShowIf = { Id = "convert_balloon_when", Value = "Blessing Timer", Also = "convert_balloon" },
+			}),
+			UI.Slider("Minutes Between Balloons", "convert_balloon_every", 5, 60, 30, {
+				Indent = true,
+				ShowIf = { Id = "convert_balloon_when", Value = "Every N Minutes", Also = "convert_balloon" },
+			}),
+			UI.TextBox("Pollen In The Balloon", "convert_balloon_size", "1T", {
+				Width = 200,
+				ShowIf = { Id = "convert_balloon_when", Value = "Balloon Size", Also = "convert_balloon" },
+			}),
+			UI.TextBox("Ignore Balloons Under", "convert_balloon_least", "0", {
+				Width = 200,
+				ShowIf = { Id = "convert_balloon" },
+			}),
+			UI.Switch("Not During A Star Or x2 Boost", "convert_balloon_hold", true, {
+				Tooltip = "Waits until it is over, unless the blessing would end before",
+				ShowIf = { Id = "convert_balloon" },
+			}),
+			UI.Switch("Also Whenever The Bag Is Converted", "convert_balloon_bag", false, {
+				ShowIf = { Id = "convert_balloon" },
+			}),
 			UI.Switch("Require Max Bubble Bloat", "convert_balloon_bloat", false, {
 				Indent = true,
 				ShowIf = { Id = "convert_balloon_bag" },
 			}),
-
+			UI.Switch("Use Enzymes For Converting Balloon", "convert_enzymes", false),
 			UI.Switch("Auto Honey Mask For Balloon", "convert_honey_mask", false),
 			UI.Switch("Auto Honey Mask For Honey Wreath", "convert_honey_mask_wreath", false, {
 				Tooltip = "Instant Convert also needs to be enabled with Honey Wreath selected",

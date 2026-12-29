@@ -8,11 +8,14 @@ const Field = require("@s/movement/field")
 const Core = require("@s/features/journal_core")
 const Format = require("@s/utils/format")
 const Errors = require("@s/core/errors")
+const Items = require("@s/listeners/state").Items
 const Player = require("@s/services").LocalPlayer
 
 const LOOK_SECONDS = 0.5
 const SUMMARY_SECONDS = 600
 const PRECISION_STACKS = 10
+--- The star grows near flames, from x2 to x5 red pollen
+const STAR_STACKS = 250
 const FULL_BOOST = 1
 
 const FormatNum, FormatTime = Format.FormatNum, Format.FormatTime
@@ -36,6 +39,9 @@ const boosted: { [string]: number? } = {}
 local summary_at = os.clock() + SUMMARY_SECONDS
 local summary_honey = stats.Honey.Value
 local seconds: Core.Shares = { Farm = 0, Convert = 0, Way = 0 }
+--- Precise targets of the last minutes, true for the ones that were stepped on
+local targets: { [any]: boolean } = {}
+local precision_sum, precision_seconds = 0, 0
 
 const function look_at_buffs()
 	const _, stacks = Remotes.GetBuffInfo("Precision")
@@ -51,7 +57,13 @@ const function look_at_buffs()
 		star_most = score or 0
 		write("Farm", "Scorching Star started")
 	elseif star == "down" then
-		write("Farm", `Scorching Star ended at {FormatNum(star_most)}`)
+		write(
+			"Farm",
+			`Scorching Star ended at {star_most} of {STAR_STACKS}, x{string.format(
+				"%.1f",
+				2 + 3 * star_most / STAR_STACKS
+			)} red pollen`
+		)
 	end
 
 	const running = Boosts.Running()
@@ -123,10 +135,25 @@ const function look(passed: number)
 		seconds.Way += passed
 	end
 
+	const _, stacks = Remotes.GetBuffInfo("Precision")
+	precision_sum += (stacks or 0) * passed
+	precision_seconds += passed
+	for id, data in Items.Precise do
+		if data.Field == State.FieldName then
+			targets[id] = targets[id] or data.Touched == true or Items.PreciseCollected[id] == true
+		end
+	end
+
 	if now >= summary_at then
 		const honey = stats.Honey.Value
 		const gained = math.max(honey - summary_honey, 0)
 		write("Farm", `10 minutes: {FormatNum(gained)} honey, {Core.ShareText(seconds)}`)
+		const text = Core.PrecisionText(targets, precision_sum / math.max(precision_seconds, 1))
+		if text then
+			write("Farm", text)
+		end
+		table.clear(targets)
+		precision_sum, precision_seconds = 0, 0
 		summary_at = now + SUMMARY_SECONDS
 		summary_honey = honey
 		seconds = { Farm = 0, Convert = 0, Way = 0 }

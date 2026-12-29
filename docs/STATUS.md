@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.11`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.12`.
 
 ## Ce este verificat
 
@@ -22,7 +22,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 **plus.9 a mers în jocul real, în Delta pe telefon (29 decembrie 2026):** pornește, farmează Rose Field cu circa 450B miere pe oră, iar meniul, caseta de status și consola se deschid. Restul funcțiilor nu sunt confirmate încă. Utilizatorul are stup roșu, nivel 21, și vrea Pepper Patch.
 
-Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 configul Red, plus.13 mersul pe câmp, plus.14 Boost Mode (Easy / Medium / Max), plus.15 Stick Bug, plus.16 combouri, apoi 5 runde libere.
+Planul în lucru: plus.10 reparații din capturi (gata), plus.11 meniu simplu și jurnal (gata), plus.12 interfața Atlas și balonul (gata, cerute după primul jurnal), plus.13 configul Red, plus.14 mersul pe câmp, plus.15 Boost Mode (Easy / Medium / Max), plus.16 Stick Bug, plus.17 combouri, apoi 5 runde libere.
 
 Cauze găsite și reparate în plus.5:
 
@@ -88,6 +88,9 @@ De încercat, în ordinea asta:
 - Razele din `src/features/mob_radius.luau` sunt raza de atac din codul jocului plus 3 studs.
 - Opțiunile anti-lag (`src/utils/constants/session_options.luau`) nu se încarcă din config la pornire, doar cu *Keep These After A Restart*. Utilizatorul a cerut asta: *Phone Mode* le salva pe toate, inclusiv *Destroy Flowers* și *Destroy Textures*. Configul *Red* nu are voie să le pornească.
 - Vederea simplă e o listă de id-uri în `src/utils/constants/advanced.luau`. O opțiune ascunsă funcționează în continuare.
+- **Interfața trebuie să arate ca Atlas** (`.github/assets/thumbnail.png`): două coloane și pe telefon, roșu, toate opțiunile. Utilizatorul a respins vederea simplă ca implicită („now is too simple and with less features”).
+- Primul jurnal din joc: Scorching Star ține 45 s și a ajuns la 241 de trepte. Maximul calculat din codul jocului e 250 (x5 polen roșu), deci steaua e folosită aproape perfect. Precision nu a ajuns la x10 în 2 minute; de urmărit în rezumatul de 10 minute.
+- Balonul (`src/features/balloon_core.luau`): x100 la 10T polen (wiki), x50 la 165B (jucători, vechi). Formula exactă nu e în codul clientului, deci scriptul învață din baloanele convertite pe cont (`atlas/_balloon_<id>.json`).
 
 ## Ce urmează
 

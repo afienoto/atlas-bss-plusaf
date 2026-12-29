@@ -41,7 +41,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 	}, { Enabled = true }),
 
 	UI.Folder("User Interface", {
-		UI.Switch("Show All Options", "show_all", not IS_PHONE, {
+		UI.Switch("Show All Options", "show_all", true, {
 			Tooltip = "Off: only the options most players need. Hidden ones keep working",
 		}),
 		UI.Switch("Show Unfinished Options", "show_unfinished", false, {

@@ -10,19 +10,21 @@ end
 
 -- a phone like the one of the first screenshots, a small one, a tablet and a computer
 for _, screen in { { 805, 370 }, { 640, 330 }, { 1180, 820 }, { 1920, 1080 } } do
-	local x, y = Layout.WindowPosition(screen[1], screen[2], 450, 280)
-	assert(inside(x, y, 450, 280, screen), `the window is off a screen of {screen[1]}`)
+	local width, height = Layout.WindowSize(screen[1], screen[2])
+	local x, y = Layout.WindowPosition(screen[1], screen[2], width, height)
+	assert(inside(x, y, width, height, screen), `the window is off a screen of {screen[1]}`)
+	assert(Layout.TwoColumns(width, height), "two columns like in Atlas, on every screen")
+	assert(y >= Layout.TopBar or screen[2] < 350, "the buttons of Roblox cover the title")
 	for _, spot in { { -500, -500 }, { 5000, 40 }, { 300, 5000 }, { 700, 100 } } do
 		local left, top = Layout.Clamp({ X = spot[1], Y = spot[2], Width = 230, Height = 44 }, screen[1], screen[2])
 		assert(inside(left, top, 230, 44, screen), `the status is off a screen of {screen[1]}`)
 	end
 
 	assert(Layout.StatusWidth(screen[1], nil) == 230)
-	local width = Layout.StatusWidth(screen[1], x + 450)
-	assert(not width or x + 450 + width < screen[1], "the status covers the window")
+	local status = Layout.StatusWidth(screen[1], x + width)
+	assert(not status or x + width + status < screen[1], "the status covers the window")
 end
-local _, top = Layout.WindowPosition(805, 370, 450, 280)
-assert(top >= Layout.TopBar, "the buttons of Roblox cover the title")
+assert(Layout.WindowSize(1920, 1080) == 750 and select(2, Layout.WindowSize(1920, 1080)) == 407, "the size of Atlas")
 assert(Layout.StatusWidth(805, 628) and not Layout.StatusWidth(640, 545))
 
 -- Roblox writes "Button" on a TextButton until something else is set

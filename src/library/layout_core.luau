@@ -29,6 +29,21 @@ const function WindowPosition(
 	)
 end
 
+const ATLAS_WIDTH, ATLAS_HEIGHT = 750, 407
+const LEAST_WINDOW_WIDTH, LEAST_WINDOW_HEIGHT = 450, 280
+const COLUMNS_WIDTH, COLUMNS_HEIGHT = 600, 240
+
+--- The size of the Atlas window, or what fits below the buttons of Roblox on a phone
+const function WindowSize(screen_width: number, screen_height: number): (number, number)
+	return math.clamp(screen_width - 4 * MARGIN, LEAST_WINDOW_WIDTH, ATLAS_WIDTH),
+		math.clamp(screen_height - TOP_BAR - 2 * MARGIN, LEAST_WINDOW_HEIGHT, ATLAS_HEIGHT)
+end
+
+--- Whether folders go in two columns
+const function TwoColumns(width: number, height: number): boolean
+	return width >= COLUMNS_WIDTH and height >= COLUMNS_HEIGHT
+end
+
 const FULL_WIDTH = 230
 const LEAST_WIDTH = 150
 
@@ -41,4 +56,11 @@ const function StatusWidth(screen_width: number, window_right: number?): number?
 	return if room < LEAST_WIDTH then nil else math.min(room, FULL_WIDTH)
 end
 
-return { Clamp = Clamp, WindowPosition = WindowPosition, StatusWidth = StatusWidth, TopBar = TOP_BAR }
+return {
+	WindowSize = WindowSize,
+	TwoColumns = TwoColumns,
+	Clamp = Clamp,
+	WindowPosition = WindowPosition,
+	StatusWidth = StatusWidth,
+	TopBar = TOP_BAR,
+}

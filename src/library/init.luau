@@ -50,10 +50,9 @@ return function(title_text: string): Types.UI
 	end
 	_G.atlas = screen
 
-	const desktop = screen.AbsoluteSize.X >= 850 and screen.AbsoluteSize.Y >= 500
-	State.Desktop = desktop
+	const initial_size = Vector2.new(Layout.WindowSize(screen.AbsoluteSize.X, screen.AbsoluteSize.Y))
+	State.Desktop = Layout.TwoColumns(initial_size.X, initial_size.Y)
 
-	const initial_size = if desktop then Vector2.new(750, 407) else Vector2.new(450, 280)
 	const tabs: { Types.Tab? } = {}
 
 	export type UIMainFrame = Frame & {
@@ -91,7 +90,7 @@ return function(title_text: string): Types.UI
 	tab_buttons.Parent = tabs_frame
 
 	const function update_layout_mode(size: Vector2)
-		const new_desktop = size.X >= 700 and size.Y >= 350
+		const new_desktop = Layout.TwoColumns(size.X, size.Y)
 
 		if new_desktop ~= State.Desktop then
 			State.Desktop = new_desktop

@@ -1158,6 +1158,55 @@ if MODE == "leftovers" then
 	Config.State.hide_flowers, Config.State.hide_textures, Config.State.antilag_keep = false, false, false
 	rawset(http, "JSONDecode", nil)
 
+	-- the hive balloon: once it is started it is converted until it is empty, whatever the blessing says by then
+	local convert
+	for _, entry in Manager.Fallback do
+		convert = if entry.Name == "convert" then entry else convert
+	end
+	local me = import("@s/services").LocalPlayer
+	local my_hive = me.Honeycomb.Value
+	local phase = my_hive.Phase
+	rawset(phase, "Value", "Making")
+	rawset(State.Root, "Position", me.SpawnPos.Value.Position)
+	rawset(me.CoreStats.Pollen, "Value", 0)
+	for _, id in { "convert_balloon", "convert_balloon_hold", "convert_after_boost", "convert_festive_gift" } do
+		Config.State[id] = id == "convert_balloon"
+	end
+	Config.State.convert_balloon_when, Config.State.convert_balloon_least = "Smart", "0"
+	cache.HiveBalloon = { Pollen = 1e12, LastDecayUpdate = 0, PollenReached = 1e12 }
+	buff_tiles["Balloon Blessing"] = nil
+	clock += 5
+	State.Task2 = convert
+	local job = coroutine.create(function()
+		return convert.FN({})
+	end)
+	local function steps(amount)
+		for _ = 1, amount do
+			if coroutine.status(job) == "dead" then
+				return
+			end
+			local ok, message = coroutine.resume(job)
+			if not ok then
+				report("balloon", message)
+				return
+			end
+		end
+	end
+	table.clear(State.Context)
+	steps(400)
+	buff_tiles["Balloon Blessing"] = { TimerStart = clock, TimerDur = 3600, Combo = 70, Obj = make("tile") }
+	steps(400)
+	if coroutine.status(job) == "dead" then
+		report("balloon", "left the hive before the balloon was empty")
+	end
+	cache.HiveBalloon = nil
+	rawset(phase, "Value", "Idle")
+	steps(2000)
+	if coroutine.status(job) ~= "dead" then
+		report("balloon", "still at the hive although the balloon is gone")
+	end
+	rawset(State.Root, "Position", root_before)
+
 	-- codes: each one once
 	Config.State.promo_codes = "abc  38217,abc"
 	table.clear(sent)

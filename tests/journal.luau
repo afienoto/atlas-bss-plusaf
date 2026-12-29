@@ -30,4 +30,6 @@ assert(watch(nil, 10) == nil and watch(9, 10) == nil and watch(10, 10) == "up" a
 assert(watch(3, 10) == "down" and watch(nil, 10) == nil)
 assert(Core.ShareText({ Farm = 450, Convert = 90, Way = 60 }) == "75% in the field, 15% converting, 10% on the way")
 assert(Core.ShareText({ Farm = 0, Convert = 0, Way = 0 }) == "no time measured")
+assert(Core.PrecisionText({ a = true, b = false, c = true }, 7.44) == "Precision x7.4 on average, 2 of 3 targets hit")
+assert(Core.PrecisionText({}, 0) == nil)
 print("Journal tests passed")

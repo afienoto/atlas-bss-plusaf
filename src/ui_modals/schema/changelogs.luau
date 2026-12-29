@@ -1,5 +1,15 @@
 return {
 	{
+		Version = "v1.3.0-plus.12",
+		Changes = {
+			"The window looks like Atlas again: two columns on phones too, its red color, and every option visible",
+			"Home has everything: farm, session, your hive, balloon, next up and honey per day",
+			"New balloon settings: Smart, Blessing Timer, Every N Minutes or Balloon Size, with the balloon, blessing and plan shown live",
+			"A balloon that was started is converted until it is empty, leaving earlier gives no blessing",
+			"The journal tells how good a Scorching Star was, the average Precision and how many Precise targets were hit",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.11",
 		Changes = {
 			"New Home: one big Start/Stop button, what is being done, honey per hour and today, advice for your hive",

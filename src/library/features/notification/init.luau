@@ -1,9 +1,8 @@
 const Prefabs = require("@s/library/features/notification/prefabs")
 const RunService = require("@s/services").RunService
-const Utils = require("@s/library/utils")
 
 const COLORS = {
-	info = Utils.OriginalColor,
+	info = Color3.fromRGB(86, 140, 214),
 	success = Color3.fromRGB(94, 196, 139),
 	warning = Color3.fromRGB(240, 177, 79),
 	error = Color3.fromRGB(234, 107, 112),

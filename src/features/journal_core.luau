@@ -88,4 +88,25 @@ const function ShareText(seconds: Shares): string
 	return `{part(seconds.Farm)} in the field, {part(seconds.Convert)} converting, {part(seconds.Way)} on the way`
 end
 
-return { Add = Add, KindOf = KindOf, Shown = Shown, Line = Line, Watch = Watch, ShareText = ShareText }
+--- How well the Precise targets went, nil without any
+const function PrecisionText(targets: { [any]: boolean }, average: number): string?
+	local seen, hit = 0, 0
+	for _, touched in targets do
+		seen += 1
+		hit += if touched then 1 else 0
+	end
+	if seen == 0 then
+		return nil
+	end
+	return string.format("Precision x%.1f on average, %d of %d targets hit", average, hit, seen)
+end
+
+return {
+	PrecisionText = PrecisionText,
+	Add = Add,
+	KindOf = KindOf,
+	Shown = Shown,
+	Line = Line,
+	Watch = Watch,
+	ShareText = ShareText,
+}

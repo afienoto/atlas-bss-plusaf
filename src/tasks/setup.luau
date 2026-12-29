@@ -68,6 +68,9 @@ end)
 Load("tabs/25.home", function()
 	return require("@s/tasks/tabs/25.home")
 end)
+Load("tabs/26.balloon", function()
+	return require("@s/tasks/tabs/26.balloon")
+end)
 
 -- main
 Load("main/2.menus", function()
