@@ -88,6 +88,31 @@ const function Find(pos: Vector3): string?
 	return nil
 end
 
+const function add_search(name: string)
+	const field = flower_zones[name]
+	const half = field.Size * 0.5 + (HALF[name] or DEFAULT_HALF)
+	const pos = field.Position
+
+	-- stylua: ignore
+	table.insert(FieldSearch, {
+		name = name,
+		min = pos - half,
+		max = pos + half,
+	})
+end
+
+--- Makes `Find` know a field that is not farmed normally, like the one of the Ant Challenge
+const function Include(name: string)
+	for _, known in FieldSearch do
+		if known.name == name then
+			return
+		end
+	end
+	if flower_zones:FindFirstChild(name) then
+		add_search(name)
+	end
+end
+
 const function Load()
 	table.clear(FieldSearch)
 	table.clear(AllFields)
@@ -127,16 +152,7 @@ const function Load()
 	end
 
 	for name in FieldNames do
-		const field = flower_zones[name]
-		const half = field.Size * 0.5 + (HALF[name] or DEFAULT_HALF)
-		const pos = field.Position
-
-		-- stylua: ignore
-		table.insert(FieldSearch, {
-			name = name,
-			min = pos - half,
-			max = pos + half,
-		})
+		add_search(name)
 	end
 end
 
@@ -149,6 +165,7 @@ return {
 	Set = Set,
 	Find = Find,
 	Load = Load,
+	Include = Include,
 
 	-- stylua: ignore start
 	List = function() return FieldNames end,

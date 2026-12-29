@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.3`.
+Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.4`.
 
 ## Ce este verificat
 
@@ -20,7 +20,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**Nimic din plus.3 nu a fost rulat în joc.** Utilizatorul a spus că plus.2 „dă câteva erori”, fără textul lor. De cerut rezultatul de la *Copy Errors*.
+**Nimic din plus.3 și plus.4 nu a fost rulat în joc.** Utilizatorul a spus că plus.2 „dă câteva erori”, fără textul lor. De cerut rezultatul de la *Copy Errors*.
 
 De încercat, în ordinea asta:
 
@@ -32,7 +32,12 @@ De încercat, în ordinea asta:
 6. *Auto Kill King Beetle*. Apoi *Coconut Crab*, *Stump Snail*, *Windy Bee*.
 7. *Tunnel Bear* la urmă: o lovitură omoară, iar tunelul ajunge pentru circa 17 secunde de retragere.
 8. *Auto Rejoin*: merge complet doar cu repo-ul public sau cu scriptul în autoexec.
-9. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
+9. *Ant Challenge*: cum intri în câmp după pornire și dacă furnicile sunt ocolite.
+10. *Craft Items*: dacă Blender acceptă comanda de la distanța platformei și dacă obiectele vin la colectare.
+11. *Use Royal Jelly* cu un quest de 1 bucată, apoi *Level Up Bees*.
+12. *Snowbear*, *Robo Party*, *Collect Festive Blessing* (doar de Beesmas).
+13. O amuletă nouă, cu *Auto Ant Amulet* pornit.
+14. Din plus.2: *Auto Activate Runes*, *Farm Anomalies*, *Build One Now*, o rundă RBC, *Use Items*, *Feed Bees*.
 
 ## Decizii
 
@@ -42,6 +47,9 @@ De încercat, în ordinea asta:
 - Jurnalul de erori nu conține numele contului și nu se trimite nicăieri.
 - Boșii, badge-urile, rejoin-ul și Auto Best Field sunt oprite implicit. Două morți opresc un boss pentru o oră.
 - Presetul de hive nu pornește nimic care consumă obiecte și salvează întâi setările vechi.
+- Royal Jelly se folosește doar pe cele 10 tipuri simple permise, niciodată pe o albină gifted, cu mutație sau dintr-un combo activ. Nu pornește deloc dacă Auto-Jelly e activ în joc, pentru că ar putea consuma tot.
+- O amuletă se schimbă singură doar dacă e clar mai bună. Pierderea unei pasive nu se decide niciodată automat, decât dacă noua amuletă e de rang mai mare.
+- Craft folosește doar rețete ieftine și păstrează o rezervă din fiecare ingredient.
 - Auto Rejoin nu reintră după kick sau ban.
 - Auto Combo cere confirmare și simulează toate mutările înainte de prima.
 - Nu se lucrează la ascunderea de anti-cheat.
@@ -50,7 +58,7 @@ De încercat, în ordinea asta:
 ## Ce urmează
 
 1. Reparat ce apare în *Copy Errors* din joc.
-2. *Collect Festive Blessing* la conversie: în codul clientului nu se vede unde cad cadourile, trebuie văzut în joc.
-3. Questurile *Craft*, *Royal Jelly*, *Level Bees* și furnicile.
-4. Restul din `src/utils/constants/unfinished.luau`: Ant Challenge, Robo Party, Snowbear, amulete, Gummy Beacon.
+2. Restul din `src/utils/constants/unfinished.luau`: Gummy Beacon, Nectar Condenser, Sticker Stacker, Dapper Bear, câmpuri cu vânt, recompensele lunare la plantere, Baby Love la boși.
+3. Cumpărat Treats pentru *Level Up Bees*: nu se vede în cod de unde cere serverul cumpărarea.
+4. Prioritatea între urși la questuri și ferestrele *Configure Amulet*.
 5. Anomalia Bamboo cere sărituri pe lăstari; acum scriptul doar farmează câmpul.

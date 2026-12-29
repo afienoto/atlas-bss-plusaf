@@ -6,17 +6,7 @@ local luau = require("@lune/luau")
 local unfinished = luau.load(fs.readFile("src/utils/constants/unfinished.luau"))()
 
 -- Reads that lead nowhere yet: the task or the branch they are for does not exist.
-local known = {
-	["src/listeners/events/flowers.luau"] = { ant = true, quest_ants = true },
-	["src/tasks/farm/1.convert.luau"] = { convert_festive_gift = true },
-	["src/tasks/main/37.quests.luau"] = { quest_ants = true },
-	["src/features/quests.luau"] = {
-		quest_ants = true,
-		quest_craft = true,
-		quest_level_bees = true,
-		quest_rj = true,
-	},
-}
+local known: { [string]: { [string]: boolean } } = {}
 
 local schema = {}
 local problems = {}

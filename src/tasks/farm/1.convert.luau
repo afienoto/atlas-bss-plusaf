@@ -10,7 +10,11 @@ const Materials = require("@s/features/materials").Run
 const FindField = require("@s/movement/field").Find
 const Equip = require("@s/features/equipment").Equip
 const Boosts = require("@s/features/boosts")
-const Move = require("@s/movement").Move
+const Movement = require("@s/movement")
+const Move = Movement.Move
+const FarmParticle = Movement.FarmParticle
+const HasObstacle = require("@s/movement/pathfinding/find_nodes").HasObstacle
+const Items = require("@s/listeners/state").Items
 const WreathReady = require("@s/tasks/main/25.wreath").Ready
 
 const State = require("@s/state")
@@ -275,6 +279,33 @@ const function should_convert(instant: boolean?, converting: boolean?): ("honey"
 	return nil
 end
 
+const GIFT_RANGE = 70
+
+--- Gets a Festive Gift token that is in plain sight of the hive. Its blessing converts everything at once.
+--- Returns false when it was cancelled.
+const function collect_festive_gift(): boolean
+	const from = State.Root.Position
+	for id, pos in Items.FestiveGift do
+		const token = Items.TokensIdMap[id]
+		const distance = (pos - from).Magnitude
+		if not token or token.End < os.clock() then
+			Items.FestiveGift[id] = nil
+			continue
+		elseif distance > GIFT_RANGE or token.End - os.clock() < distance / State.Humanoid.WalkSpeed + 0.5 then
+			continue
+		elseif math.abs(pos.Y - from.Y) > 8 or HasObstacle(from, pos) then
+			continue
+		end
+
+		const console = assert(State.Console)
+		console.Status(true, "Collecting a Festive Gift")
+		FarmParticle(pos, 3, token.Bucket1, id, true)
+		Items.FestiveGift[id] = nil
+		return not Context.Cancelled and not Context.Cancelled2
+	end
+	return true
+end
+
 local hive: typeof(workspace.Honeycombs.Hive1)?
 
 Manager.Add("convert", function(context, rbc: boolean?)
@@ -339,8 +370,8 @@ Manager.Add("convert", function(context, rbc: boolean?)
 			end
 		end
 
-		if StateConfig.convert_festive_gift then
-			--todo use raycasts to check if can collect token
+		if StateConfig.convert_festive_gift and not collect_festive_gift() then
+			return false
 		end
 
 		WaitWhile(function()

@@ -25,11 +25,13 @@ This only works while the repository is public. Otherwise run the contents of [s
 - **Planters**: time left from the measured growth, hours of every nectar, the next planter, a notification when one is ready.
 - **Paths**: a blocked route is planned again from where the character is.
 - **Bosses**: King Beetle, Tunnel Bear, Coconut Crab, Stump Snail, Windy Bee, and Guiding Star fields.
+- **Ant Challenge, Snowbear, Robo Party**: starts them and fights, off by default.
+- **Amulets**: a new Ant, King Beetle, Shell or Cog Amulet is only equipped when it is clearly better. When it is better in some lines and worse in others you are asked.
 - **Badges, Auto Rejoin, Webhook**: claims and farms badges, joins again after a lost connection (not after a kick or ban), sends planters, items and disconnects.
 - **Auto Combo**: swaps bees with Slot Swappers until a Hive Combo is active. Checks every swap with the game's rules first, never breaks a running combo, and keeps as many Slot Swappers as you want.
 - **Mobs**: timers for every kind of mob, a notification when a boss is ready, and routes with the most kills for the time.
 - **Robo Bear Challenge**: live status, a field that helps several tasks at once, quests with less walking, bees that complete a Hive Combo, boosters, and no fixed waits.
-- **Quests**: do and claim them from everyone, farm where the most quests progress at once. *Use Tools*, *Use Toys*, *Do Memory Match*, *Use Items*, *Feed Bees*, *Share Jelly Beans*, *Farm Rage Tokens* and *Do Wind Shrine* work.
+- **Quests**: do and claim them from everyone, farm where the most quests progress at once. *Use Tools*, *Use Toys*, *Do Memory Match*, *Use Items*, *Feed Bees*, *Share Jelly Beans*, *Farm Rage Tokens*, *Do Wind Shrine*, *Craft Items*, *Use Royal Jelly*, *Level Up Bees* and *Farm Ants* work.
 - **UI**: options that do nothing yet are hidden. *Settings > Show Unfinished Options* shows them.
 - **Performance**: route searches with the cannon on take about a third of the time (`tests/pathfinding.luau` measures it).
 - **23 community pull requests**: listed with their authors in [docs/CREDITS.md](docs/CREDITS.md).

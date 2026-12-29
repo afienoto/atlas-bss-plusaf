@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "v1.3.0-plus.4",
+		Changes = {
+			"Quests: Craft Items with the Blender, Use Royal Jelly, Level Up Bees, Farm Ants",
+			"Ant Challenge, with passes from tickets if you want",
+			"Beesmas: Snowbear, Robo Party, Collect Festive Blessing while converting",
+			"Ant, King Beetle, Shell and Cog Amulets: takes the better one, or always keeps the old",
+		},
+	},
+	{
 		Version = "v1.3.0-plus.3",
 		Changes = {
 			"One broken part no longer stops the rest. Settings > Copy Errors and Run Self Check",

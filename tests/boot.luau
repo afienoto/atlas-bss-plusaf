@@ -13,7 +13,7 @@ local MODE = process.args[1]
 if not MODE then
 	-- every part starts from a fresh game
 	local failed = false
-	for _, mode in { "tasks", "farm", "options", "background", "bosses" } do
+	for _, mode in { "tasks", "farm", "options", "background", "bosses", "leftovers" } do
 		local result = process.exec("lune", { "run", "tests/boot.luau", mode })
 		for line in result.stdout:gmatch("[^\n]+") do
 			print(line)
@@ -659,6 +659,104 @@ elseif MODE == "bosses" then
 			return find_task(name).FN(State.Context)
 		end, 300)
 	end
+end
+
+if MODE == "leftovers" then
+	-- things that only run when the game asks for them
+	all_on()
+	local Quests = import("@s/features/quests")
+	local sent = {}
+	local real_event = import("@s/remotes").Event
+	import("@s/remotes").Event = setmetatable({}, {
+		__index = function(_, name)
+			return function(...)
+				table.insert(sent, `{name} {table.concat({ ... }, " ", 1, if type((...)) == "string" then 1 else 0)}`)
+				if name == "ConstructHiveCellFromEgg" then
+					return 1, true, hive, {}, {}
+				elseif name == "GetBondToLevel" then
+					return 500, 1
+				elseif name == "BlenderCommand" then
+					return { Recipe = "Gumdrops", Count = 1, StartTime = 0 }
+				end
+				return real_event[name](...)
+			end
+		end,
+	})
+	local function was_sent(what)
+		local found = table.find(sent, what)
+		if not found then
+			report(what, `was not sent, only: {table.concat(sent, ", ")}`)
+		end
+		table.clear(sent)
+	end
+	local function run_task(name)
+		table.clear(State.Context)
+		clock += 5000
+		State.Bees = 40
+		State.Task1 = find_task(name)
+		return select(
+			2,
+			run(name, function()
+				return find_task(name).FN(State.Context)
+			end, 6000)
+		)
+	end
+
+	Quests.Refresh = nothing
+	hive.x1.y1.Lvl, hive.x1.y1.Mutas = 3, {}
+	cache.Eggs.RoyalJelly, cache.Eggs.Treat, cache.Eggs.AntPass = 5, 5000, 1
+	Config.State.quest_treats_keep, Config.State.quest_rj_keep, Config.State.quest_craft_keep = 0, 0, 0
+	Config.State.quest_rj_bee_bl = {}
+	Quests.State.Priority = { { Type = "RJ", Left = 1, Item = "RoyalJelly" } }
+	run_task("quest_items")
+	was_sent("ConstructHiveCellFromEgg ")
+	cache.Settings.RollToGifted = true
+	run_task("quest_items")
+	if table.find(sent, "ConstructHiveCellFromEgg ") then
+		report("quest_items", "a Royal Jelly was used although Auto-Jelly is on")
+	end
+	cache.Settings.RollToGifted = nil
+	Quests.State.Priority = { { Type = "Level", Left = 1, Level = 6 } }
+	run_task("quest_items")
+	was_sent("ConstructHiveCellFromEgg ")
+
+	Quests.State.Priority = { { Type = "Ant" } }
+	run_task("ants")
+	buff_tiles["Ant Challenge"] = { TimerStart = clock, TimerDur = 300, Obj = make("tile") }
+	--every field is at the same place here, so forget the others
+	local search = import("@s/movement/field").FieldSearch
+	local others = table.clone(search)
+	table.clear(search)
+	Items.AntFire[make("flower")] = true
+	local result = run_task("ants")
+	if result ~= "farm" then
+		report("ants", `the challenge runs but the task returned {result}`)
+	end
+	buff_tiles["Ant Challenge"] = nil
+	table.clear(search)
+	table.move(others, 1, #others, 1, search)
+
+	Items.Snowbear[make("Snowbear (Lvl 1)")] = nil
+	run_task("snowbear")
+
+	local robot = make("Party Cogmower")
+	rawset(robot, "Name", "Party Cogmower")
+	rawset(robot, "PrimaryPart", make("robot part"))
+	rawset(robot.PrimaryPart, "Position", State.FieldPosition)
+	rawset(world, "GetChildren", function()
+		return { robot }
+	end)
+	import("@s/movement/field").Set("Rose Field", true, true)
+	result = run_task("roboparty")
+	if result ~= "farm" then
+		report("roboparty", `a party runs but the task returned {result}`)
+	end
+
+	for _, id in { 1, 2 } do
+		Items.FestiveGift[id] = vector3(8, 3, 8)
+		Items.TokensIdMap[id] = { End = clock + 50, Bucket1 = { [id] = vector3(8, 3, 8) } }
+	end
+	run("amulets", import("@s/features/amulets").Answer, 60)
 end
 
 -- parts of the game that are missing here on purpose

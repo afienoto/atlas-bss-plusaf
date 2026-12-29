@@ -43,6 +43,8 @@ export type TokensState = {
 	TokensIdMap: { [number]: Token? },
 	Field: { [string]: FieldBucket? },
 	Rare: { [number]: Vector3? },
+	--- Tokens that give everyone gifts and Festive Blessing
+	FestiveGift: { [number]: Vector3? },
 }
 
 const function create_field_bucket(): FieldBucket
@@ -67,4 +69,5 @@ return function(items: Types.ItemsState)
 	items.Field = fields
 	items.TokensIdMap = {}
 	items.Rare = {}
+	items.FestiveGift = {}
 end

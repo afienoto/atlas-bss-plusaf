@@ -58,6 +58,10 @@ const function on_event(name: string, t: unknown): ...unknown
 				icon_id_cache[icon] = asset_id
 			end
 
+			if asset_id == Core.ICONS["Festive Gift"] then
+				Items.FestiveGift[id] = pos
+			end
+
 			local bucket1: Types.TokenBucket
 			local bucket2: Types.TokenBucket?
 
@@ -130,6 +134,7 @@ const function on_event(name: string, t: unknown): ...unknown
 		const id = data.ID
 		const token = TokensIdMap[id]
 
+		Items.FestiveGift[id] = nil
 		if token then
 			TokensIdMap[id] = nil
 			token.Bucket1[id] = nil

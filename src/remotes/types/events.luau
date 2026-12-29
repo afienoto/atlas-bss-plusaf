@@ -31,6 +31,11 @@ export type Events = {
 	PlayerSettingsEvent: (setting: string, value: boolean) -> (),
 	PlanterModelCollect: (actor_id: number) -> (),
 	WindShrineTrigger: () -> (),
+	BlenderCommand: (action: "PlaceOrder" | "StopOrder", order: { Recipe: string, Count: number }?) -> unknown,
+	ClientAcceptAmulet: (group: string, amulet: string, description: string) -> (),
+	ClientRejectAmulet: (group: string, amulet: string) -> (),
+	--- Bond missing for the next level, and what the bond of a treat is multiplied with
+	GetBondToLevel: (x: number, y: number, item: string) -> (number?, number?),
 	BadgeEvent: (action: "Collect", badge: string) -> (),
 
 	RoboBearQuestSelect: (option: number) -> (),

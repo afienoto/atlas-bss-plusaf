@@ -40,6 +40,24 @@ const function get_arena(place: ArenaPlace): Core.Arena
 	return arena
 end
 
+const START_LIMIT = 60
+
+--- A place around any position of the map
+const function PlaceNear(position: Vector3, radius: number, walk_speed: number): ArenaPlace
+	local best, best_distance = 1, math.huge
+	for id, point in Waypoints do
+		const distance = (point - position).Magnitude
+		if distance < best_distance then
+			best = id
+			best_distance = distance
+		end
+	end
+	if best_distance > START_LIMIT then
+		warn("Atlas BSS Plus: no known ground near the fight")
+	end
+	return { Start = best, Radius = radius, WalkSpeed = walk_speed }
+end
+
 --- The place to wait for the boss: inside, but not next to where it appears
 const function Entrance(place: ArenaPlace, spawner: Vector3, distance: number): Vector3
 	const arena = get_arena(place)
@@ -150,6 +168,7 @@ const function LootAround(position: Vector3)
 end
 
 return {
+	PlaceNear = PlaceNear,
 	Entrance = Entrance,
 	Fight = Fight,
 	LootAround = LootAround,

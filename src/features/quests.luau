@@ -28,6 +28,8 @@ export type QuestData = {
 	Toy: string?,
 	Planter: string?,
 	Item: string?,
+	--- Level the bees have to reach
+	Level: number?,
 	--- How much of the task is left
 	Left: number?,
 	NectarType: string?,
@@ -338,7 +340,9 @@ const function Refresh()
 						or quest_type == "Share"
 						or quest_type == "RJ"
 						or quest_type == "Donate"
+						or quest_type == "Level"
 					then
+						quest.Level = task_info.Level
 						quest.Progress = task_prog
 						quest.Item = task_info.Item
 						quest.Left = Core.Left(task_prog)

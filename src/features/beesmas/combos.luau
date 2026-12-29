@@ -254,7 +254,21 @@ const function ShareWith(active_bees: any): (any) -> number
 	end
 end
 
+--- Slots that belong to a combo that is running
+const function BusySlots(): { [number]: boolean? }
+	const busy: { [number]: boolean? } = {}
+	if HiveCombos then
+		for _, combo in running((Remotes.Cache() :: any).Honeycomb) do
+			for _, slot in combo.Slots do
+				busy[Core.Key(slot[1], slot[2])] = true
+			end
+		end
+	end
+	return busy
+end
+
 return {
+	BusySlots = BusySlots,
 	Version = Version,
 	Summarize = Summarize,
 	Swappers = Swappers,

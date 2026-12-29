@@ -2,30 +2,17 @@
 -- tests/unfinished.luau fails when code starts to read one that is still listed.
 return {
 	-- Combat
-	amulet_ant = true,
-	amulet_ant_old = true,
 	amulet_ant_open = true,
-	amulet_kb = true,
-	amulet_kb_old = true,
 	amulet_kb_open = true,
-	amulet_snail = true,
-	amulet_snail_old = true,
 	amulet_snail_open = true,
-	ant = true,
-	ant_buy_pass = true,
 	baby_love = true,
 	baby_love_farm = true,
 	mondo_prep = true,
 	mondo_prep_time = true,
-	roboparty = true,
-	roboparty_mobs_bl = true,
-	roboparty_spawn = true,
-	snowbear = true,
 	vials_donate = true,
 	vials_min = true,
 	windy_degrade = true,
 	-- Farming
-	convert_festive_gift = true,
 	-- Planters
 	planters_rewards_caustic = true,
 	planters_rewards_caustic_p = true,
@@ -35,17 +22,10 @@ return {
 	planters_rewards_swirled = true,
 	planters_rewards_swirled_p = true,
 	-- Quests
-	quest_ants = true,
 	quest_bear_priority = true,
 	quest_bear_priority_open = true,
-	quest_craft = true,
-	quest_level_bees = true,
-	quest_rj = true,
-	quest_rj_bee_bl = true,
 	quest_treats = true,
 	-- RBC
-	amulet_cog = true,
-	amulet_cog_old = true,
 	amulet_cog_open = true,
 	rbc_beepriority_open = true,
 	rbc_materials = true,

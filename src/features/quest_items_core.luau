@@ -77,7 +77,58 @@ const function PickBee(bees: { FeedBee }, mutates: boolean): FeedBee?
 	return best
 end
 
+export type JellyBee = FeedBee & { Type: string, Gifted: boolean, Busy: boolean }
+
+--- The bee a Royal Jelly costs least on. Only types in `allowed`, never a gifted or mutated one, and none
+--- that is part of a running Hive Combo.
+const function PickJelly(bees: { JellyBee }, allowed: { [string]: boolean? }): JellyBee?
+	local best: JellyBee?
+	for _, bee in bees do
+		if not allowed[bee.Type] or bee.Gifted or bee.Mutated or bee.Busy then
+			continue
+		end
+		if
+			not best
+			or bee.Level < best.Level
+			or bee.Level == best.Level and (bee.Y < best.Y or bee.Y == best.Y and bee.X < best.X)
+		then
+			best = bee
+		end
+	end
+	return best
+end
+
+--- The bee that is closest to `level` without having it. It needs the least food.
+const function PickLevel(bees: { FeedBee }, level: number): FeedBee?
+	local best: FeedBee?
+	for _, bee in bees do
+		if
+			bee.Level < level
+			and (
+				not best
+				or bee.Level > best.Level
+				or bee.Level == best.Level and (bee.Y < best.Y or bee.Y == best.Y and bee.X < best.X)
+			)
+		then
+			best = bee
+		end
+	end
+	return best
+end
+
+--- Treats for the next level, never more than `have` minus the ones to keep
+const function TreatsFor(bond: number?, multiplier: number?, value: number, have: number, keep: number): number
+	const spare = math.max(have - keep, 0)
+	if not bond or bond <= 0 or value <= 0 then
+		return 0
+	end
+	return math.min(math.ceil(bond / (value * (multiplier or 1))), spare)
+end
+
 return {
+	PickJelly = PickJelly,
+	PickLevel = PickLevel,
+	TreatsFor = TreatsFor,
 	Next = Next,
 	PickBee = PickBee,
 }

@@ -1,0 +1,97 @@
+-- Run from the repo root with lune run tests/leftovers.luau
+-- Blender, amulets, Royal Jelly, bee levels and Robo Party.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local function load(name)
+	return luau.load(fs.readFile(`src/features/{name}.luau`))()
+end
+
+-- Blender
+do
+	local core = load("blender_core")
+	local function part(name, amount)
+		return { Category = "Eggs", Type = name, Amount = amount }
+	end
+	local recipes = {
+		Gumdrops = { Time = 300, Ingredients = { part("Blueberry", 3), part("Strawberry", 3), part("Pineapple", 3) } },
+		RedExtract = { Time = 300, Ingredients = { part("Strawberry", 50), part("RoyalJelly", 10) } },
+	}
+	local function get(name)
+		return recipes[name]
+	end
+	local eggs = { Blueberry = 130, Strawberry = 500, Pineapple = 112, RoyalJelly = 200 }
+	local name, count = core.Choose(get, eggs, 4, 100)
+	assert(name == "Gumdrops" and count == 4, "the cheapest when it is enough")
+	name, count = core.Choose(get, eggs, 10, 100)
+	assert(name == "RedExtract" and count == 8, `{name} {count}`)
+	name, count = core.Choose(get, eggs, 500, 0)
+	assert(name == "Gumdrops" and count == 24, "never an endless order")
+	assert(core.Choose(get, { Blueberry = 99 }, 5, 100) == nil, "the ones to keep are kept")
+	local order = { Recipe = "Gumdrops", Count = 5, StartTime = 1000 }
+	assert(core.Done(order, recipes.Gumdrops, 1000 + 299) == 0 and core.Done(order, recipes.Gumdrops, 1000 + 601) == 2)
+	assert(core.Done(order, recipes.Gumdrops, 99999) == 5 and core.Done(order, nil, 99999) == 0)
+
+	-- every recipe in the list exists in the game, when its code is around
+	local game_file = "bss/scripts/ReplicatedStorage/BlenderRecipes.luau"
+	if fs.isFile(game_file) then
+		local real = luau.load(fs.readFile(game_file))()
+		for listed in fs.readFile("src/features/blender_core.luau"):match("RECIPES = {(.-)}"):gmatch('"(%w+)"') do
+			assert(real.Get(listed), listed)
+		end
+	end
+end
+
+-- Amulets
+do
+	local compare = load("amulets_core").Compare
+	local gold, silver = "Gold Ant Amulet", "Silver Ant Amulet"
+	assert(compare(silver, "\n+5% Pollen", nil, "None") == "new", "the first one")
+	assert(compare(gold, "\n+10% Pollen\n+3% Capacity", silver, "\n+5% Pollen\n+3% Capacity") == "new")
+	assert(compare(gold, "\n+4% Pollen", gold, "\n+5% Pollen\n+3% Capacity") == "old")
+	assert(compare(gold, "\n+5% Pollen", gold, "\n+5% Pollen") == "old", "the same is no reason to change")
+	assert(compare(gold, "\n+9% Pollen\n+1% Capacity", silver, "\n+5% Pollen\n+3% Capacity") == "new", "a higher tier")
+	assert(compare(silver, "\n+9% Pollen\n+1% Capacity", gold, "\n+5% Pollen\n+3% Capacity") == "old")
+	assert(compare(gold, "\n+9% Pollen\n+1% Capacity", gold, "\n+5% Pollen\n+3% Capacity") == "ask")
+	local passive = "\n+5% Pollen\nPassive: Something"
+	assert(compare(gold, "\n+9% Pollen", gold, passive) == "ask", "losing a passive is never decided alone")
+	assert(compare(gold, "\n+1,200 Capacity", gold, "\n+900 Capacity") == "new")
+end
+
+-- Royal Jelly and levels
+do
+	local core = load("quest_items_core")
+	local function bee(x, type, level, extra)
+		local entry = { X = x, Y = 1, Type = type, Level = level, Gifted = false, Mutated = false, Busy = false }
+		for key, value in extra or {} do
+			entry[key] = value
+		end
+		return entry
+	end
+	local allowed = { Bomber = true, Cool = true, Rad = true }
+	local bees = {
+		bee(1, "Tadpole", 1),
+		bee(2, "Bomber", 2, { Gifted = true }),
+		bee(3, "Cool", 2, { Mutated = true }),
+		bee(4, "Cool", 3, { Busy = true }),
+		bee(5, "Rad", 7),
+		bee(6, "Bomber", 5),
+	}
+	assert(core.PickJelly(bees, allowed).X == 6, "never a gifted, mutated or combo bee, nor another type")
+	assert(core.PickJelly(bees, {}) == nil)
+	assert(core.PickLevel(bees, 7).X == 6 and core.PickLevel(bees, 1) == nil, "the one closest to the level")
+	assert(core.TreatsFor(1000, 2, 10, 500, 100) == 50 and core.TreatsFor(100000, 1, 10, 500, 100) == 400)
+	assert(core.TreatsFor(nil, 1, 10, 500, 0) == 0 and core.TreatsFor(5, nil, 10, 50, 100) == 0)
+end
+
+-- Robo Party
+do
+	local choose = load("party_core").Choose
+	local function mob(field, distance)
+		return { Name = "Party Cogmower", Field = field, Distance = distance }
+	end
+	assert(choose({}, "Rose") == nil)
+	assert(choose({ mob("Rose", 400), mob("Clover", 20) }, nil) == "Clover")
+	assert(choose({ mob("Rose", 5), mob("Clover", 60) }, "Rose") == "Rose")
+	assert(choose({ mob("Clover", 200), mob("Clover", 200), mob("Clover", 210), mob("Rose", 300) }, nil) == "Clover")
+end
+print("Leftover tests passed")

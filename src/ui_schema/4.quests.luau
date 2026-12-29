@@ -68,7 +68,13 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 		UI.Switch("Do Wind Shrine", "quest_windshrine", false),
 		UI.Switch("Do Memory Match", "quest_memory_match", true),
 		UI.Switch("Share Jelly Beans", "quest_share_beans", false),
-		UI.Switch("Craft Items", "quest_craft", false),
+		UI.Switch("Craft Items", "quest_craft", false, {
+			Tooltip = "Uses the Blender for quests that ask for it, with the cheapest recipe you can make",
+		}),
+		UI.Slider("Keep Of Each Ingredient", "quest_craft_keep", 0, 1000, 100, {
+			Indent = true,
+			ShowIf = { Id = "quest_craft" },
+		}),
 		UI.Switch("Use Items", "quest_items", false, {
 			Tooltip = "Uses items you have for quests that ask for it. Never uses Magic Beans, Loaded Dice, Star Jellies or wax",
 		}),
@@ -117,9 +123,19 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 		UI.Switch("Feed Bees", "quest_feed_bees", false, {
 			Tooltip = "Feeds the treats a quest asks for to your lowest level bee",
 		}),
-		UI.Switch("Level Up Bees", "quest_level_bees", false),
+		UI.Switch("Level Up Bees", "quest_level_bees", false, {
+			Tooltip = "Feeds plain Treats to the bee that is closest to the level a quest asks for",
+		}),
+		UI.Slider("Keep Treats", "quest_treats_keep", 0, 10000, 500, {
+			Indent = true,
+			ShowIf = { Id = "quest_level_bees" },
+		}),
 		UI.Switch("Purchase Treats To Level Up", "quest_treats", false),
-		UI.Switch("Use Royal Jelly", "quest_rj", false),
+		UI.Switch("Use Royal Jelly", "quest_rj", false, {
+			Confirm = "A Royal Jelly turns a bee into another one. Only the types below are used, never a gifted or mutated bee",
+			ConfirmOn = "Enable",
+		}),
+		UI.Slider("Keep Royal Jelly", "quest_rj_keep", 0, 1000, 0, { Indent = true, ShowIf = { Id = "quest_rj" } }),
 
 		UI.Dropdown("Allowed Bees To RJ", "quest_rj_bee_bl", {
 			"BasicBee",
