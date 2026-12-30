@@ -24,11 +24,16 @@ local REMOVED = "[private line removed]"
 local privateKeys = {
 	"authorization[:=]", "cookie[:=]", "webhook[:=]", "password[:=]", "token[:=]",
 	"apikey[:=]", "secret[:=]", "sessionid[:=]", "roblosecurity[:=]",
+	"sessionkey[:=]", "accesskey[:=]",
 }
 
 -- Check the complete line before shortening it. A private marker can be past the byte limit.
-local function classifyLine(line)
+local function classifyLine(line, pending)
 	local lower = string.lower(line)
+	-- A folded authorization header can span a label, a scheme and a value.
+	if pending and string.find(lower, "^%s*basic%s*$") then
+		return REMOVED, true
+	end
 	if string.find(lower, "\\/", 1, true) then
 		lower = string.gsub(lower, "\\/", "/")
 	end
@@ -37,7 +42,11 @@ local function classifyLine(line)
 		local sensitive = false
 		for _, pattern in ipairs(privateKeys) do
 			if string.find(key, pattern) then
-				if string.find(key, pattern .. "$") or string.find(key, pattern .. "bearer$") then
+				if
+					string.find(key, pattern .. "$")
+					or string.find(key, pattern .. "bearer$")
+					or string.find(key, pattern .. "basic$")
+				then
 					return REMOVED, true
 				end
 				sensitive = true
@@ -74,7 +83,7 @@ local function newRedactor()
 			return line
 		end
 		local hide = pending
-		local result, continues = classifyLine(line)
+		local result, continues = classifyLine(line, pending)
 		pending = continues
 		return hide and REMOVED or result
 	end

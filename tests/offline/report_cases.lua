@@ -23,6 +23,7 @@ end
 for _, key in ipairs({
 	"API-Key:", "Authorization: Bearer", "token=", "Session-ID = ", ".ROBLOSECURITY=",
 	"https://example.invalid/ api_key=", "secret=first password:", "  Bearer ",
+	"Authorization: Basic", "X-Access-Key:", "x_session_key = ",
 }) do
 	equal(redactLines(key .. "\r\n  \nvalue\nok"), removed .. "\r\n  \n" .. removed .. "\nok")
 	equal(shortText(key .. "\r\n  \nvalue\nok", 260), removed .. " < " .. removed .. " < ok")
@@ -38,6 +39,10 @@ end
 equal(redactLines("cookie=value==\nordinary"), removed .. "\nordinary")
 equal(redactLines("Authorization:\nBearer\nvalue\nok"), string.rep(removed .. "\n", 3) .. "ok")
 equal(shortText("Authorization:\nBearer\nvalue", 260), table.concat({removed, removed, removed}, " < "))
+equal(redactLines("Authorization:\r\n  Basic \nvalue\nok"), removed .. "\r\n" .. removed .. "\n" .. removed .. "\nok")
+equal(shortText("Authorization:\n BASIC\nvalue", 260), table.concat({removed, removed, removed}, " < "))
+equal(redactLines("Basic\nregular line"), "Basic\nregular line")
+equal(redactLines("Authorization: Basic value==\nordinary"), removed .. "\nordinary")
 equal(redactLines("basic http status 204\nbEaReR value"), "basic http status 204\n" .. removed)
 equal(shortText("A" .. string.rep(" ", 65536) .. "API-KEY: value", 260), removed)
 equal(shortText(" \r\n x\rstack traceback:\r  y \t\nz\nignored", 260), "x < y < z")

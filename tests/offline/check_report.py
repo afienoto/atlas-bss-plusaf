@@ -9,7 +9,7 @@ import tempfile
 
 TESTS = Path(__file__).resolve().parent
 MODULE = TESTS.parents[1] / "src/core/errors_core.luau"
-REVIEWED = "ec515da6998b978f809374cc03d7aa218dc3a42101e5dd447f43671bc101f0c3"
+REVIEWED = "88b880f8cf3fa09a9e635a8e2add7f4a4fa12a75dad76af69420378bc3390d98"
 
 
 def helpers():

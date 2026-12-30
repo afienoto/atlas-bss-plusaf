@@ -27,7 +27,7 @@ Obiectivul este să reducem variațiile mari de timp la formatarea textului, să
 
 [Remedierea](https://github.com/afienoto/atlas-bss-plusaf/commit/c12335447d207842099325f4e73c5123b0cc36ef) pornește căutarea de la primul caracter diferit de spațiu. Expresia anterioară încerca repetat să trateze spațiile din interior drept spații de la final. Această diferență explică întârzierea reprodusă la formatare. Nu am stabilit cauza vreunei întârzieri pe telefon.
 
-Filtrul verifică întreaga linie înainte să o scurteze. O cheie sensibilă fără valoare ascunde și următoarea linie nevidă din același mesaj. Verificarea se aplică și orei stocate. Sunt acoperite adresele uzuale HTTP și WebSocket, inclusiv unele reprezentări JSON, și câmpurile de autentificare testate. Filtrul poate omite formate necunoscute. Verifică manual orice text înainte de a-l distribui.
+Filtrul verifică întreaga linie înainte să o scurteze. O cheie sensibilă fără valoare ascunde și următoarea linie nevidă din același mesaj. Pentru `Authorization`, schema `Basic` sau `Bearer` poate fi pe o linie separată de valoare. Am verificat și chei de acces, chei de sesiune, adrese HTTP și WebSocket, inclusiv unele reprezentări JSON. Verificarea se aplică și orei stocate. Filtrul poate omite formate necunoscute. Verifică manual orice text înainte de a-l distribui.
 
 ### Timp de procesor în milisecunde
 
@@ -35,14 +35,14 @@ Filtrul verifică întreaga linie înainte să o scurteze. O cheie sensibilă f�
 
 | Interpretor | Operație | Mediană | P95 | Maxim |
 |---|---|---:|---:|---:|
-| Lua 5.3 | Curățare inițială | 401,152 | 448,271 | 467,053 |
-| Lua 5.3 | Curățare actuală | 0,016 | 0,029 | 0,037 |
-| Lua 5.3 | Rezumat actual cu filtrare și limitare | 0,060 | 1,039 | 2,183 |
-| Lua 5.4 | Curățare inițială | 422,032 | 515,006 | 536,841 |
-| Lua 5.4 | Curățare actuală | 0,014 | 0,033 | 0,059 |
-| Lua 5.4 | Rezumat actual cu filtrare și limitare | 0,051 | 0,095 | 0,613 |
+| Lua 5.3 | Curățare inițială | 383,855 | 441,936 | 453,278 |
+| Lua 5.3 | Curățare actuală | 0,037 | 0,108 | 0,131 |
+| Lua 5.3 | Rezumat actual cu filtrare și limitare | 0,049 | 0,162 | 0,473 |
+| Lua 5.4 | Curățare inițială | 376,280 | 412,050 | 497,481 |
+| Lua 5.4 | Curățare actuală | 0,014 | 0,022 | 0,045 |
+| Lua 5.4 | Rezumat actual cu filtrare și limitare | 0,047 | 0,064 | 0,081 |
 
-Comparația directă este între cele două operații de curățare. La 512, 1.024, 2.048 și 4.096 de spații, medianele vechi în Lua 5.3 au fost 2,219, 10,011, 32,449 și 118,606 ms. Cele actuale au fost 0,001, 0,002, 0,004 și 0,011 ms. Pentru 262.144 de spații am rulat doar varianta nouă. Rezumatul complet a atins 4,805 ms în Lua 5.3 și 2,604 ms în Lua 5.4. Timpii variază cu mediul și intrarea.
+Comparația directă este între cele două operații de curățare. La 512, 1.024, 2.048 și 4.096 de spații, medianele vechi în Lua 5.3 au fost 1,572, 5,009, 26,809 și 97,370 ms. Cele actuale au fost 0,001, 0,002, 0,005 și 0,007 ms. Pentru 262.144 de spații am rulat doar varianta nouă. Rezumatul complet a atins 3,689 ms în Lua 5.3 și 3,769 ms în Lua 5.4. Timpii variază cu mediul și intrarea.
 
 ### Reproducere offline
 
@@ -59,8 +59,10 @@ python3 -I -B tests/offline/test_manual_report.py
 
 | Tură | [Verificări de text](../tests/offline/report_cases.lua) pentru fiecare interpretor | [Raport local](../tests/offline/test_manual_report.py) |
 |---|---|---|
-| 1 | 279 trecute, din care 20 în bucla de repetare | 10 teste trecute, inclusiv un lot de 6.000 de rânduri |
-| 2 | 10.259 trecute, din care 10.000 în 5.000 de repetări cu câte 400 de linii | 10 teste repetate și verificare separată pe 86.400 de rânduri |
+| 1 | 295 trecute, din care 20 în bucla de repetare | 10 teste trecute, inclusiv un lot de 6.000 de rânduri |
+| 2 | 10.275 trecute, din care 10.000 în 5.000 de repetări cu câte 400 de linii | 10 teste repetate și verificare separată pe 86.400 de rânduri |
+
+Pentru verificarea independentă a calculelor am comparat valorile din fișa salvată și din raportul local pe șapte seturi de date controlate. Au trecut 252 de comparații. Am verificat separat că amprenta greșită a blocului de text oprește testul înainte de evaluare. Nici fișa personală, nici datele reale ale utilizatorului nu sunt incluse în proiect.
 
 Acestea sunt verificări de funcții și date locale. Nu acoperă aplicația completă, o noapte de funcționare, conexiunile sau execuția în Roblox. Testele Luau din `tests/errors.luau` rămân de rulat într-un mediu cu Lune. Nu s-au construit pachete pentru joc.
 
