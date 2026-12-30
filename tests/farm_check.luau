@@ -3,7 +3,7 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local source = fs.readFile("src/features/farm_check_core.luau")
-local Core = luau.load(source)()
+local Core = require("../src/features/farm_check_core")
 
 local function session(changes)
 	local m = Core.New()
@@ -94,7 +94,16 @@ for _, part in
 do
 	assert(lines:find(part, 1, true), `"{part}" is not in: {lines}`)
 end
-assert(#Core.Numbers(Core.New(), tostring) == 5, "no division by zero")
+local blank = Core.Numbers(Core.New(), tostring)
+assert(#blank == 5 and blank[2] == "no time measured")
+assert(blank[1] == "time unavailable, hourly rate unavailable")
+local invalid = Core.Numbers(session({ Farm = -1 }), tostring)
+assert(invalid[2] == "invalid time data" and not table.concat(invalid):find("%%"))
+local partial = Core.Numbers(session({ Farm = 0.25, Convert = 0, Way = 0, Own = 0 }), tostring)
+assert(partial[1] == "under 1 second, hourly rate unavailable")
+local split = Core.Numbers(session({ Farm = 1, Convert = 1, Way = 1, Errands = { other = 5 }, Own = 1 }), tostring)
+assert(split[1]:find("8 seconds,", 1, true))
+assert(split[2] == "13% field, 12% converting, 13% estimated travel, 62% other | selected field 13% (overlaps)")
 
 -- every option it names is really called that
 local menus = ""

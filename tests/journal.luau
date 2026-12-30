@@ -1,7 +1,5 @@
 -- Run from the repo root with lune run tests/journal.luau
-local fs = require("@lune/fs")
-local luau = require("@lune/luau")
-local Core = luau.load(fs.readFile("src/features/journal_core.luau"))()
+local Core = require("../src/features/journal_core")
 
 local entries = {}
 local entry, new = Core.Add(entries, "Farm", "1:00", "Converted")
@@ -33,6 +31,11 @@ assert(
 		== "75% in the field, 15% converting, 10% travel and other activities"
 )
 assert(Core.ShareText({ Farm = 0, Convert = 0, Way = 0 }) == "no time measured")
+assert(Core.ShareText({ Farm = -1, Convert = 1, Way = 1 }) == "invalid time data")
+assert(
+	Core.ShareText({ Farm = 1, Convert = 1, Way = 1 })
+		== "33% in the field, 34% converting, 33% travel and other activities"
+)
 assert(Core.PrecisionText({ a = true, b = false, c = true }, 7.44) == "Precision x7.4 on average, 2 of 3 targets hit")
 assert(Core.PrecisionText({}, 0) == nil)
 assert(Core.GroupText({}) == nil)

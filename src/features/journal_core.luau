@@ -1,6 +1,8 @@
 --!strict
 -- What the console keeps and what it says about the farming, with no Roblox access.
 
+const ReportTime = require("@s/utils/report_time")
+
 export type Kind = "Farm" | "Boost" | "Fight" | "Info" | "Warn" | "Error"
 export type Entry = { Kind: Kind, Time: string, Text: string, Count: number }
 export type Filter = "All" | "Farm" | "Boost" | "Fights" | "Errors"
@@ -78,14 +80,7 @@ export type Shares = { Farm: number, Convert: number, Way: number }
 
 --- How the time was spent, in words
 const function ShareText(seconds: Shares): string
-	const total = seconds.Farm + seconds.Convert + seconds.Way
-	if total <= 0 then
-		return "no time measured"
-	end
-	const function part(value: number): string
-		return `{math.floor(value / total * 100 + 0.5)}%`
-	end
-	return `{part(seconds.Farm)} in the field, {part(seconds.Convert)} converting, {part(seconds.Way)} travel and other activities`
+	return ReportTime.Summary(seconds.Farm, seconds.Convert, seconds.Way)
 end
 
 --- How well the Precise targets went, nil without any
