@@ -8,16 +8,55 @@ const MESSAGE_LIMIT = 1500
 
 const SHORT_LIMIT = 260
 
+-- Diagnostic text only. Keep the helpers independent of the runtime and game state.
+local function safePrefix(text, limit)
+	local prefix = string.sub(text, 1, limit)
+	local length, invalid = utf8.len(prefix)
+	if not length and invalid then
+		return string.sub(prefix, 1, invalid - 1)
+	end
+	return prefix
+end
+
+local privateKeys = { "authorization", "cookie", "webhook", "password", "token", "apikey", "secret" }
+local function redactLine(line)
+	local lower = string.lower(line)
+	if
+		string.find(lower, "https?://")
+		or string.find(lower, "wss?://")
+		or string.find(lower, "bearer%s+%S")
+		or string.find(lower, ".roblosecurity", 1, true)
+	then
+		return "[private line removed]"
+	end
+	if string.find(lower, "[:=]") then
+		local key = string.gsub(lower, "[%s\"'_-]", "")
+		for _, name in ipairs(privateKeys) do
+			if string.find(key, name .. "[:=]") then
+				return "[private line removed]"
+			end
+		end
+	end
+	return line
+end
+
+local function redactLines(text)
+	return (string.gsub(text, "[^\r\n]+", redactLine))
+end
+
 --- One line of an error with its traceback, for the console: what went wrong and where
 const function Short(message: string): string
 	const lines: { string } = {}
 	for line in string.gmatch(message, "[^\n]+") do
 		const text = string.match(line, "^%s*(.-)%s*$") or line
-		if text ~= "" and not string.find(text, "^stack traceback", 1) and #lines < 3 then
-			table.insert(lines, text)
+		if text ~= "" and not string.find(text, "^stack traceback", 1) then
+			table.insert(lines, redactLine(text))
+			if #lines == 3 then
+				break
+			end
 		end
 	end
-	return string.sub(table.concat(lines, " < "), 1, SHORT_LIMIT)
+	return safePrefix(table.concat(lines, " < "), SHORT_LIMIT)
 end
 
 const FAILURES = 5
@@ -32,6 +71,7 @@ const function NewLog(hide: { string }?)
 
 	--- Takes out the words to hide, whatever the length
 	function self.Clean(text: string): string
+		text = redactLines(text)
 		for _, word in hide or {} do
 			if #word > 2 then
 				const pattern = string.gsub(word, "%W", "%%%0")
@@ -42,7 +82,7 @@ const function NewLog(hide: { string }?)
 	end
 
 	const function clean(text: string): string
-		return string.sub(self.Clean(text), 1, MESSAGE_LIMIT)
+		return safePrefix(self.Clean(text), MESSAGE_LIMIT)
 	end
 
 	--- True when this error was not in the log yet
@@ -72,7 +112,7 @@ const function NewLog(hide: { string }?)
 
 	--- Newest first
 	function self.Text(header: string): string
-		const lines = { header, `{#entries} different errors` }
+		const lines = { self.Clean(header), `{#entries} different errors (warnings not included)` }
 		for i = #entries, 1, -1 do
 			const entry = entries[i]
 			table.insert(lines, "")
