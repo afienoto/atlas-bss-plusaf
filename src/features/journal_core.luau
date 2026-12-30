@@ -85,7 +85,7 @@ const function ShareText(seconds: Shares): string
 	const function part(value: number): string
 		return `{math.floor(value / total * 100 + 0.5)}%`
 	end
-	return `{part(seconds.Farm)} in the field, {part(seconds.Convert)} converting, {part(seconds.Way)} on the way`
+	return `{part(seconds.Farm)} in the field, {part(seconds.Convert)} converting, {part(seconds.Way)} travel and other activities`
 end
 
 --- How well the Precise targets went, nil without any
@@ -126,7 +126,7 @@ const function GroupText(seen: { [any]: TargetSeen }): string?
 		complete += if group.Hit >= 3 then 1 else 0
 	end
 	return string.format(
-		"Precise: all 3 targets %d of %d times, %.0f studs away on average, walking speed %.0f",
+		"Precise: groups with at least 3 hits %d of %d, %.0f studs away on average, walking speed %.0f",
 		complete,
 		total,
 		away / count,

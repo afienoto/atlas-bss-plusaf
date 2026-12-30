@@ -28,7 +28,10 @@ assert(shown("Info", "Farm") and not shown("Boost", "Farm") and shown("Fight", "
 local watch = Core.Watch()
 assert(watch(nil, 10) == nil and watch(9, 10) == nil and watch(10, 10) == "up" and watch(10, 10) == nil)
 assert(watch(3, 10) == "down" and watch(nil, 10) == nil)
-assert(Core.ShareText({ Farm = 450, Convert = 90, Way = 60 }) == "75% in the field, 15% converting, 10% on the way")
+assert(
+	Core.ShareText({ Farm = 450, Convert = 90, Way = 60 })
+		== "75% in the field, 15% converting, 10% travel and other activities"
+)
 assert(Core.ShareText({ Farm = 0, Convert = 0, Way = 0 }) == "no time measured")
 assert(Core.PrecisionText({ a = true, b = false, c = true }, 7.44) == "Precision x7.4 on average, 2 of 3 targets hit")
 assert(Core.PrecisionText({}, 0) == nil)
@@ -38,6 +41,10 @@ local function seen(group, hit)
 end
 assert(
 	Core.GroupText({ seen(1, true), seen(1, true), seen(1, true), seen(2, true), seen(2, false), seen(2, true) })
-		== "Precise: all 3 targets 1 of 2 times, 20 studs away on average, walking speed 40"
+		== "Precise: groups with at least 3 hits 1 of 2, 20 studs away on average, walking speed 40"
+)
+assert(
+	Core.GroupText({ seen(1, true), seen(1, true), seen(1, true), seen(1, false) })
+		== "Precise: groups with at least 3 hits 1 of 1, 20 studs away on average, walking speed 40"
 )
 print("Journal tests passed")
