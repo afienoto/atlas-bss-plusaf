@@ -1,6 +1,6 @@
 # PlusAF · plan pentru diagnostic și rapoarte
 
-30 decembrie 2026 · [Baza analizată](https://github.com/afienoto/atlas-bss-plusaf/tree/afcf178d28d2ec31ec7ac8469e333c881c3f94fe)
+30 decembrie 2026 UTC · [Baza analizată](https://github.com/afienoto/atlas-bss-plusaf/tree/afcf178d28d2ec31ec7ac8469e333c881c3f94fe) · [Rezultate](#rezultatele-verificărilor) · [Raport Red Hive 21](#raport-red-hive-21)
 
 Obiectivul este să reducem variațiile mari de timp la formatarea textului, să evităm expunerea informațiilor private și să putem interpreta corect o sesiune notată manual. Un vârf de timp în formatare și o întrerupere într-o activitate sunt incidente distincte. Fiecare are nevoie de o măsurătoare proprie.
 
@@ -22,6 +22,73 @@ Obiectivul este să reducem variațiile mari de timp la formatarea textului, să
 - O observație neconfirmată rămâne neconfirmată. O avertizare nu este echivalentă cu o excepție. Jurnalele, identificatorii și configurațiile personale nu intră în istoric.
 - Profilul pentru raportare trebuie să reducă riscul unei comparații greșite între sesiuni cu durate, costuri sau contexte diferite. Nu emite comenzi și nu se importă în joc.
 - Nu schimbăm fișierele de lansare sau versiunea publică. Nu schimbăm conexiunile, controalele jocului, prioritățile activităților ori comportamentul automatizării.
+
+## Rezultatele verificărilor
+
+[Remedierea](https://github.com/afienoto/atlas-bss-plusaf/commit/c12335447d207842099325f4e73c5123b0cc36ef) pornește căutarea de la primul caracter diferit de spațiu. Expresia anterioară încerca repetat să trateze spațiile din interior drept spații de la final. Această diferență explică întârzierea reprodusă la formatare. Nu am stabilit cauza vreunei întârzieri pe telefon.
+
+Filtrul verifică întreaga linie înainte să o scurteze. O cheie sensibilă fără valoare ascunde și următoarea linie nevidă din același mesaj. Verificarea se aplică și orei stocate. Sunt acoperite adresele uzuale HTTP și WebSocket, inclusiv unele reprezentări JSON, și câmpurile de autentificare testate. Filtrul poate omite formate necunoscute. Verifică manual orice text înainte de a-l distribui.
+
+### Timp de procesor în milisecunde
+
+[Testul de timp](../tests/offline/report_benchmark.lua) folosește două litere separate de 8.192 de spații, cu spații și taburi la margini. Fiecare serie are o încălzire și 21 de apeluri individuale. Mediana este valoarea a 11-a, P95 a 20-a și maximul a 21-a după sortare.
+
+| Interpretor | Operație | Mediană | P95 | Maxim |
+|---|---|---:|---:|---:|
+| Lua 5.3 | Curățare inițială | 401,152 | 448,271 | 467,053 |
+| Lua 5.3 | Curățare actuală | 0,016 | 0,029 | 0,037 |
+| Lua 5.3 | Rezumat actual cu filtrare și limitare | 0,060 | 1,039 | 2,183 |
+| Lua 5.4 | Curățare inițială | 422,032 | 515,006 | 536,841 |
+| Lua 5.4 | Curățare actuală | 0,014 | 0,033 | 0,059 |
+| Lua 5.4 | Rezumat actual cu filtrare și limitare | 0,051 | 0,095 | 0,613 |
+
+Comparația directă este între cele două operații de curățare. La 512, 1.024, 2.048 și 4.096 de spații, medianele vechi în Lua 5.3 au fost 2,219, 10,011, 32,449 și 118,606 ms. Cele actuale au fost 0,001, 0,002, 0,004 și 0,011 ms. Pentru 262.144 de spații am rulat doar varianta nouă. Rezumatul complet a atins 4,805 ms în Lua 5.3 și 2,604 ms în Lua 5.4. Timpii variază cu mediul și intrarea.
+
+### Reproducere offline
+
+Din rădăcina proiectului, cu Python 3 și `texlua` disponibile, se pot rula comenzile de mai jos.
+
+```sh
+python3 -I -B tests/offline/check_report.py
+python3 -I -B tests/offline/check_report.py --stress
+python3 -I -B tests/offline/check_report.py --benchmark
+python3 -I -B tests/offline/test_manual_report.py
+```
+
+[Verificatorul](../tests/offline/check_report.py) extrage numai blocul de formatare analizat și îi verifică amprenta SHA-256 înainte de rulare. O modificare a blocului necesită o nouă inspecție. Parametrul `--engine lua5.4` cere un executabil instalat. În această verificare, pentru Lua 5.3 am folosit `texlua --safer`, iar pentru Lua 5.4 am încărcat același bloc și aceleași teste prin biblioteca locală `liblua5.4.so.0`.
+
+| Tură | [Verificări de text](../tests/offline/report_cases.lua) pentru fiecare interpretor | [Raport local](../tests/offline/test_manual_report.py) |
+|---|---|---|
+| 1 | 279 trecute, din care 20 în bucla de repetare | 10 teste trecute, inclusiv un lot de 6.000 de rânduri |
+| 2 | 10.259 trecute, din care 10.000 în 5.000 de repetări cu câte 400 de linii | 10 teste repetate și verificare separată pe 86.400 de rânduri |
+
+Acestea sunt verificări de funcții și date locale. Nu acoperă aplicația completă, o noapte de funcționare, conexiunile sau execuția în Roblox. Testele Luau din `tests/errors.luau` rămân de rulat într-un mediu cu Lune. Nu s-au construit pachete pentru joc.
+
+## Raport Red Hive 21
+
+[Profilul](red-hive-21.report.json) furnizează categoriile pentru comparație. [Instrumentul local](../offline/manual_report.py) citește prin intrarea standard rândurile copiate din coloanele A–G ale foii `Jurnal` și scrie un rezumat JSON. Nu citește fișiere ale jocului, nu scrie istoricul și nu transmite date. Fișa păstrează etichetele de la generare. Editarea JSON nu schimbă retroactiv o fișă deja salvată.
+
+În foaia `Jurnal`, completează celulele galbene. Pentru instrumentul local, folosește un fișier UTF-8 fără antet, cu câmpuri separate prin taburi, și păstrează-l în afara proiectului.
+
+| Coloană | Ce se completează |
+|---|---|
+| A · Jucărie | `Fără jucării`, o jucărie din profil, `Mai multe`, `Alta` sau `Necunoscută` |
+| B · Minute | Durata totală pozitivă, inclusiv pauzele |
+| C · Brut | Mierea înainte de costuri, în miliarde (B) |
+| D · Cost | Mierea cheltuită, în B. Lasă gol dacă suma este necunoscută. Scrie zero doar dacă nu a existat cost. |
+| E · Material | `Red Extract` pentru comparația dedicată sau o altă categorie din profil |
+| F · Context | `Comparabilă` pentru condiții similare ori activitatea observată |
+| G · Pauze | Secunde măsurate, de la zero până la durata sesiunii. Lasă gol dacă nu ai măsurat. |
+
+```sh
+python3 -I -B offline/manual_report.py < /cale/catre/sesiuni.tsv
+```
+
+Folosește numere fără sufix și fără separatori de mii. În fișierul text poți scrie zecimalele cu punct sau virgulă. 1 T este 1.000 B și se introduce ca `1000`. Rezultatul păstrează zecimalele sub formă de text și valorile necunoscute ca `null`.
+
+- **Totalul** cuprinde toate sesiunile cu durată, brut și cost valide. O pierdere rămâne vizibilă. Pauzele valide contribuie la mediana și maximul ponderii timpului întrerupt chiar când nu cunoști costul.
+- **Comparația** cuprinde doar sesiunile marcate comparabile, cu Red Extract și o singură jucărie identificată sau fără jucării. Sesiunile cu Robo Bear Challenge, Puffshrooms, Stick Bug ori mai multe jucării rămân în total când au date complete.
+- **Ritmul net** este `60 × suma(brut − cost) / suma(minute)`. Maximul observat apare de la două grupe cu date, la două zecimale. Grupele goale se exclud chiar când maximul este zero. Dacă reperul fără jucării lipsește ori nu este pozitiv, procentul diferenței rămâne necunoscut. O asociere observată nu demonstrează efectul unei jucării.
 
 ## Dacă reapare un vârf
 
