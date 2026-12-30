@@ -1,6 +1,6 @@
 # PlusAF · plan pentru diagnostic și rapoarte
 
-30 decembrie 2026 UTC · [Baza analizată](https://github.com/afienoto/atlas-bss-plusaf/tree/afcf178d28d2ec31ec7ac8469e333c881c3f94fe) · [Rezultate](#rezultatele-verificărilor) · [Raport Red Hive 21](#raport-red-hive-21)
+30 decembrie 2026 UTC · [Baza analizată](https://github.com/afienoto/atlas-bss-plusaf/tree/afcf178d28d2ec31ec7ac8469e333c881c3f94fe) · [Rezultate](#rezultatele-verificărilor) · [Timpul de deplasare](#timpul-de-deplasare) · [Raport Red Hive 21](#raport-red-hive-21)
 
 Obiectivul este să reducem variațiile mari de timp la formatarea textului, să evităm expunerea informațiilor private și să putem interpreta corect o sesiune notată manual. Un vârf de timp în formatare și o întrerupere într-o activitate sunt incidente distincte. Fiecare are nevoie de o măsurătoare proprie.
 
@@ -65,6 +65,26 @@ python3 -I -B tests/offline/test_manual_report.py
 Pentru verificarea independentă a calculelor am comparat valorile din fișa salvată și din raportul local pe șapte seturi de date controlate. Au trecut 252 de comparații. Am verificat separat că amprenta greșită a blocului de text oprește testul înainte de evaluare. Nici fișa personală, nici datele reale ale utilizatorului nu sunt incluse în proiect.
 
 Acestea sunt verificări de funcții și date locale. Nu acoperă aplicația completă, o noapte de funcționare, conexiunile sau execuția în Roblox. Testele Luau din `tests/errors.luau` rămân de rulat într-un mediu cu Lune. Nu s-au construit pachete pentru joc.
+
+## Timpul de deplasare
+
+Cele două rezumate folosesc categorii diferite. Compară doar intervale cu același început și sfârșit.
+
+| Afișaj | Ce înseamnă |
+|---|---|
+| [Jurnal](../src/tasks/tabs/24.journal.luau#L159-L170) | `travel and other activities` include tot timpul rămas după activitatea în câmp și conversie. Eticheta veche `on the way` putea sugera că tot acest timp era petrecut în mișcare. |
+| [Raport detaliat](../src/features/farm_check.luau#L70-L83) | `estimated travel` și `other` împart acest rest în două categorii. Deplasarea este o estimare. Din aceste date nu putem afla traseul, distanța sau durata unui blocaj. |
+| `selected field` | Timpul în câmpul selectat se poate suprapune cu activitatea și conversia. Este afișat separat și nu se adună cu cele patru procente. |
+
+[Formatarea comună](../src/utils/report_time.luau) rotunjește punctele de separare dintre categorii și scade valorile consecutive. De exemplu, pentru 1, 1, 1 și 5 secunde, rotunjirea separată dădea 13% + 13% + 13% + 63% = 102%. Afișajul actual arată 13% + 12% + 13% + 62% = 100%. Jurnalul prezintă aceleași valori ca 13%, 12% și 75%. Nicio secundă măsurată nu se redistribuie între activități.
+
+Raportul detaliat arată minutele și secundele întregi. O durată sub o secundă nu permite afișarea ratei orare. O durată nulă sau nevalidă nu produce procente. Calculele din interfață nu modifică sursele de date sau comportamentul jocului.
+
+### Verificare
+
+[Testele](../tests/offline/time_cases.lua) acoperă toate cele 28.560 de combinații nenule cu patru durate întregi de la 0 la 12 secunde. La calculul anterior, 4.644 de combinații dădeau 99%, 4.932 dădeau 101% și 42 dădeau 102%. Toate dau acum 100%. Aceasta este o verificare aritmetică pe date controlate. Frecvența acestor cazuri în sesiuni reale este necunoscută.
+
+Primele două comenzi din secțiunea de reproducere verifică și această grilă, plus 200 de cazuri cu fracțiuni de secundă în prima tură și 100.000 în tura de stres, separat pe Lua 5.3 și Lua 5.4. Au fost testate și limitele numerice, lipsa datelor și suprapunerea categoriilor. Integrarea Luau a fost inspectată static. Testele Lune și rularea pe telefon nu au fost efectuate.
 
 ## Raport Red Hive 21
 
