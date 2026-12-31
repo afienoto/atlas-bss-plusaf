@@ -112,26 +112,31 @@ def summarize(lines, profile):
     }
 
 
-STAMP = re.compile(r"([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])\s+(.+)")
+CLOCK = re.compile(r"([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])")
+RECORD = re.compile(
+    r"(?:(?P<clock>\S+)\s+)?"
+    r"(?:(?P<mark>Started farming|Stopped farming)(?:\s+x(?P<count>\S*))?"
+    r"|(?P<flag>\[after stop\] )?(?P<summary>10 minutes:.*))"
+)
 WINDOW = re.compile(
     r"10 minutes: ([0-9]{1,3}(?:\.[0-9]{1,2})?)([A-Za-z]{0,2}) honey, "
     r"([0-9]{1,3})% in the field, ([0-9]{1,3})% converting, "
-    r"([0-9]{1,3})% (?:on the way|travel and other activities)"
+    r"([0-9]{1,3})% (on the way|travel and other activities)"
 )
 # Display units from src/utils/format.luau, expressed as powers of ten relative to B.
 UNITS = ("", "k", "M", "B", "T", "Qd", "Qn", "Sx", "Sp", "O", "N")
 EXPONENT = {unit: i * 3 - 9 for i, unit in enumerate(UNITS)}
 BOUNDARIES = {"Started farming": "started", "Stopped farming": "stopped"}
-AFTER_STOP = "[after stop] "
 
 
 def parse_window(text):
     window = WINDOW.fullmatch(text)
     if not window or window[2] not in EXPONENT:
         return None
-    shares = tuple(map(int, window.groups()[2:]))
-    # Older summaries rounded three categories independently.
-    if max(shares) > 100 or not 99 <= sum(shares) <= 101:
+    shares = tuple(map(int, window.groups()[2:5]))
+    # Only the older format rounded the three categories independently.
+    tolerance = 1 if window[6] == "on the way" else 0
+    if max(shares) > 100 or abs(sum(shares) - 100) > tolerance:
         return None
     return Decimal(window[1]).scaleb(EXPONENT[window[2]]), shares
 
@@ -146,29 +151,40 @@ def journal_report(lines):
     windows, markers = {}, set()
     total = Decimal(0)
     accepted = duplicates = excluded = invalid = 0
-    first = last = last_window = None
+    first = previous = last = last_window = None
     boundary = None
     for line in lines:
-        match = STAMP.fullmatch(line.strip())
-        if not match:
+        if "10 minutes:" not in line and " farming" not in line:
             continue
-        h, m, s, text = match.groups()
-        mark = BOUNDARIES.get(text)
-        flagged = text.startswith(AFTER_STOP)
-        if flagged:
-            text = text[len(AFTER_STOP):]
-        if not mark and not text.startswith("10 minutes:"):
+        # An excerpt pasted twice can include a second UTF-8 signature mid-file.
+        record = RECORD.fullmatch(line.strip().lstrip("\ufeff"))
+        if not record:
             continue
-        stamp = int(h) * 3600 + int(m) * 60 + int(s)
+        clock = CLOCK.fullmatch(record["clock"] or "")
+        mark = BOUNDARIES.get(record["mark"])
         if mark:
-            if (stamp, mark) in markers:
+            # Journal.Line compresses identical entries. A repeated boundary still applies once.
+            count = record["count"]
+            if not clock or (count is not None and not re.fullmatch(r"[2-9]|[1-9][0-9]+", count)):
+                raise ValueError("Invalid session boundary")
+        else:
+            window = parse_window(record["summary"])
+            if not clock or window is None:
+                invalid += 1
+                continue
+            flagged = bool(record["flag"])
+        h, m, s = map(int, clock.groups())
+        stamp = h * 3600 + m * 60 + s
+        if first is None:
+            first = stamp
+        elapsed = (stamp - first) % 86400
+        if mark:
+            # An older pasted marker is a duplicate. Within one second retain the original
+            # sequence, including start/stop/start, even if the first and last labels match.
+            if elapsed != last and (stamp, mark) in markers:
                 continue
             markers.add((stamp, mark))
         else:
-            window = parse_window(text)
-            if window is None:
-                invalid += 1
-                continue
             if stamp in windows:
                 if windows[stamp] != (window, flagged):
                     raise ValueError("Conflicting reports at the same time")
@@ -176,14 +192,11 @@ def journal_report(lines):
                 continue
             windows[stamp] = window, flagged
 
-        if first is None:
-            first = stamp
         # Clock times carry no date. Allow midnight but reject a short backward jump
         # that would otherwise look like more than half a day of missing data.
-        elapsed = (stamp - first) % 86400
-        if last is not None and (elapsed < last or (stamp < first and elapsed - last > 43200)):
+        if last is not None and (elapsed < last or (stamp < previous and elapsed - last > 43200)):
             raise ValueError("Ambiguous log order")
-        last = elapsed
+        previous, last = stamp, elapsed
         if mark:
             boundary = mark
         elif flagged or boundary == "stopped":
@@ -221,7 +234,7 @@ if __name__ == "__main__":
             result = summarize(sys.stdin, profile)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         if args.journal:
-            raise SystemExit("Check UTF-8, the order of the log and conflicting or overlapping windows.") from None
+            raise SystemExit("Check UTF-8, timestamps, session boundaries and overlapping or conflicting windows.") from None
         raise SystemExit("Check the local report profile and UTF-8 input.") from None
     # Decimal strings keep the output exact. Unknowns stay null and input text is never echoed.
     print(json.dumps(result, ensure_ascii=False, default=str, indent=2))

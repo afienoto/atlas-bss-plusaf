@@ -140,6 +140,55 @@ class JournalReport(unittest.TestCase):
         self.assertEqual(data["skippedDuplicates"], 4)
         self.assertEqual(data["lastExplicitMarker"], "started")
 
+    def test_compressed_markers_and_pasted_copy(self):
+        lines = ["12:00:00  Stopped farming  x2", window("12:10:00", "70B"),
+                 "12:10:01  Started farming  x10", window("12:20:01", "2B")]
+        data = run_report(lines * 2, "--journal")
+        self.assertEqual(data["lastExplicitMarker"], "started")
+        self.assertEqual(data["displayedHoneyB"], "2")
+        self.assertEqual((data["skippedAfterStop"], data["skippedDuplicates"]), (1, 2))
+
+    def test_mobile_copy_spacing_and_utf8_signatures(self):
+        lines = ["\ufeff12:00:00  Stopped farming x3", window("12:10:00", "5B"),
+                 "12:10:01\tStarted farming\tx12", window("12:20:01", "8B")]
+        data = run_report(lines + ["  " + lines[0]] + lines[1:], "--journal")
+        self.assertEqual((data["skippedAfterStop"], data["skippedDuplicates"]), (1, 2))
+        self.assertEqual(data["displayedHoneyB"], "8")
+
+    def test_boundaries_in_the_same_second_keep_input_order(self):
+        start, stop = "12:00:00  Started farming", "12:00:00  Stopped farming"
+        for marks, value in (([start, stop, start], "3"), ([stop, start, stop], None)):
+            with self.subTest(marks=marks):
+                data = run_report((marks + [window("12:10:00", "3B")]) * 2, "--journal")
+                self.assertEqual(data["displayedHoneyB"], value)
+                self.assertEqual(data["skippedDuplicates"], 1)
+
+    def test_long_forward_gap_after_midnight(self):
+        lines = [window("23:45:00", "1B"), window("00:01:00", "2B"), window("13:00:00", "3B")]
+        data = run_report(lines, "--journal")
+        self.assertEqual(data["displayedHoneyB"], "6")
+        self.assertEqual(data["reportedMinutes"], 30)
+
+    def test_unusable_boundary_never_returns_partial_data(self):
+        for marker in ("Stopped farming", "25:00:00  Stopped farming",
+                       "12:60:00  Started farming", "12:00:00  Stopped farming  x0",
+                       "12:00:00  Started farming  x1", "12:00:00  Stopped farming x?",
+                       "12:00:00  Stopped farming x", "private-text  Stopped farming"):
+            with self.subTest(marker=marker):
+                with self.assertRaises(subprocess.CalledProcessError) as err:
+                    run_report([window("11:50:00", "2B"), marker, window("12:10:00", "7B")], "--journal")
+                self.assertEqual(err.exception.stdout, "")
+                self.assertNotIn("private-text", err.exception.stderr)
+
+    def test_invalid_clock_new_rounding_and_compressed_reports(self):
+        lines = [window("24:00:00", "3B"), window("00:30:60", "4B"),
+                 window("00:50:00", "9B", shares=(33, 33, 33)),
+                 window("01:00:00", "2B", shares=(34, 33, 34)),
+                 window("01:10:00", "4B") + "  x2", window("01:20:00", "10B")]
+        data = run_report(lines, "--journal")
+        self.assertEqual(data["invalidSummaries"], 5)
+        self.assertEqual(data["displayedHoneyB"], "10")
+
     def test_no_totals_without_windows(self):
         raw = window("10:00:00", "1B").replace("  10 minutes", "  [after stop] 10 minutes")
         data = run_report([raw, "10:05:00  private-text"], "--journal")
