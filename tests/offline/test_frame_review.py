@@ -76,6 +76,7 @@ def fixtures(folder):
     encode("gaps", "color=size=64x64:rate=60:duration=21", *h264, "-bf", "0",
            "-vf", "select='not(eq(mod(n,5),3))'", "-fps_mode", "vfr")
     encode("one", pattern + "0.01", *h264, "-frames:v", "1")
+    encode("part2", pattern + "1", "-c:v", "mpeg4", "-bf", "0")
     encode("fragmented", pattern + "1", *h264, "-movflags", "+frag_keyframe+empty_moov")
     encode("audio", "anullsrc=r=8000:cl=mono", "-t", "0.2", "-c:a", "aac")
     encode("signed", pattern + "1", *h264, "-bf", "3", "-movflags", "+negative_cts_offsets")
@@ -109,14 +110,29 @@ class BrowserTests(unittest.TestCase):
         cls.addClassCleanup(cls.directory.cleanup)
         cls.folder = Path(cls.directory.name)
         fixtures(cls.folder)
-        browser = shutil.which("chromium") or shutil.which("google-chrome")
-        if not browser:
-            raise RuntimeError("Chromium or Chrome is required for offline browser tests")
         manager = sync_playwright().start()
         cls.addClassCleanup(manager.stop)
-        cls.browser = manager.chromium.launch(executable_path=browser, headless=True,
-                                              args=["--disable-dev-shm-usage"])
-        cls.addClassCleanup(cls.browser.close)
+        # The runner can contain both a Chromium build without H.264 and full
+        # Chrome. Select on codec support, then require a real successful seek.
+        for name in ("chromium", "google-chrome"):
+            executable = shutil.which(name)
+            if not executable:
+                continue
+            candidate = manager.chromium.launch(executable_path=executable, headless=True,
+                                                args=["--disable-dev-shm-usage"])
+            probe_page = candidate.new_page(offline=True)
+            support = probe_page.evaluate(
+                "(type) => document.createElement('video').canPlayType(type)", 'video/mp4; codecs="avc1.64000b"'
+            )
+            print(f"\n{name} {candidate.version} H.264 support = {support or 'unavailable'}", flush=True)
+            probe_page.close()
+            if support:
+                cls.browser = candidate
+                cls.addClassCleanup(candidate.close)
+                break
+            candidate.close()
+        else:
+            raise RuntimeError("The playback checks require Chrome or Chromium with H.264 support")
 
     def setUp(self):
         self.context = self.browser.new_context(
@@ -223,6 +239,10 @@ class BrowserTests(unittest.TestCase):
         expect(self.loc("#clip")).not_to_have_js_property("readyState", 0)
         self.loc("#list button").last.tap()
         expect(self.loc("#clip")).to_have_js_property("seeking", False)
+        expect(self.loc("#clip")).to_have_js_property("videoWidth", 160)
+        state, playback = self.loc("#clip").evaluate("video => [video.readyState, video.currentTime]")
+        self.assertGreaterEqual(state, 2)
+        self.assertAlmostEqual(playback, 118 / 60, delta=0.003)
         expect(self.loc("#time")).to_have_text("00:01.967")
         self.loc("#mark").tap()
         self.loc("#previous").tap()
@@ -324,6 +344,22 @@ class BrowserTests(unittest.TestCase):
         print(f"\n{count} cancellations and {count} completed imports, no active workers")
 
     def test_file_replacement_and_bounds(self):
+        # Even an unsupported codec must leave timestamps, navigation and export usable.
+        other = self.clip("part2")
+        self.load(other)
+        supported = self.loc("#clip").evaluate(
+            "(video, type) => video.canPlayType(type)", 'video/mp4; codecs="mp4v.20.9"'
+        )
+        if supported:
+            expect(self.loc("#clip")).not_to_have_js_property("readyState", 0)
+        else:
+            expect(self.loc("#unplayable")).to_be_visible()
+            expect(self.loc("#clip")).to_be_hidden()
+        self.page.click("#next")
+        self.page.click("#mark")
+        expected, pts, unit = probe(other)
+        expected["marks"] = [{"frame": 2, "offsetMs": float((pts[1] - pts[0]) * unit)}]
+        self.check_values(self.download(), expected)
         self.load(self.clip("variable"))
         self.page.click("#mark")
         self.load(self.clip("constant"))
