@@ -56,14 +56,15 @@ python3 -I -B tests/offline/check_report.py --stress
 python3 -I -B tests/offline/check_report.py --benchmark
 python3 -I -B tests/offline/check_report.py --journal-benchmark
 python3 -I -B tests/offline/test_manual_report.py
+python3 -I -B tests/offline/measure_manual_report.py
 ```
 
 [Verificatorul](../tests/offline/check_report.py) izolează funcțiile de text, timp și jurnal și le verifică amprentele SHA-256 înainte de rulare. Orice modificare necesită o nouă inspecție. Parametrul `--engine lua5.4` cere un executabil instalat. Pentru Lua 5.3 am folosit `texlua --safer`, iar pentru Lua 5.4 am încărcat aceleași funcții și teste prin biblioteca locală `liblua5.4.so.0`.
 
 | Tură | [Verificări de text](../tests/offline/report_cases.lua) pentru fiecare interpretor | [Raport local](../tests/offline/test_manual_report.py) |
 |---|---|---|
-| 1 | 339 trecute, din care 20 în bucla de repetare | 24 de teste trecute, inclusiv un lot de 6.000 de rânduri |
-| 2 | 10.319 trecute, din care 10.000 în 5.000 de repetări cu câte 400 de linii | 24 de teste repetate și verificare separată pe 120.288 de linii de jurnal |
+| 1 | 339 trecute, din care 20 în bucla de repetare | 35 de teste trecute, inclusiv un lot de 40.040 de rânduri |
+| 2 | 10.319 trecute, din care 10.000 în 5.000 de repetări cu câte 400 de linii | 35 de teste repetate și verificare separată pe 120.288 de linii de jurnal |
 
 Pentru verificarea independentă a calculelor am comparat valorile din fișa salvată și din raportul local pe șapte seturi de date controlate. Au trecut 252 de comparații. Am verificat separat că amprenta greșită a blocului de text oprește testul înainte de evaluare. Nici fișa personală, nici datele reale ale utilizatorului nu sunt incluse în proiect.
 
@@ -96,6 +97,30 @@ Raportul adună o singură dată fiecare rezumat valid de zece minute. `displaye
 - Mesajele de pornire sau oprire repetate cu `x2` sau mai mult au efect o singură dată. La pornire, oprire și repornire în aceeași secundă contează ordinea liniilor. Copiile repetate ale unui extras păstrează totalul inițial.
 - Dacă ora unui mesaj de pornire sau oprire este invalidă, calculul se oprește fără rezultat parțial. Un rezumat cu oră invalidă crește contorul `invalidSummaries`. Același lucru se întâmplă la un rezumat comprimat cu `x2`, pentru care lipsesc orele individuale.
 - Formatul vechi `on the way` admite un total între 99% și 101% din cauza rotunjirii. Formatul `travel and other activities` necesită exact 100%. O pauză de peste 12 ore este acceptată dacă ceasul avansează după trecerea peste miezul nopții.
+- Copierea de pe telefon poate transforma spațiile dintre cuvinte în taburi sau spații Unicode. Importul recunoaște aceste variante inclusiv în mesajele de oprire și repornire.
+
+### Cât timp acoperă un raport
+
+Pentru a vedea și perioadele fără măsurători, folosește opțiunea `--coverage` cu un jurnal salvat local.
+
+```sh
+python3 -I -B offline/manual_report.py --journal --coverage < /cale/catre/extras.txt
+```
+
+Rezultatul adaugă obiectul `coverage`. Comanda obișnuită `--journal` păstrează structura JSON anterioară.
+
+| Câmp | Interpretare |
+|---|---|
+| `windows` | Numărul intervalelor complete acceptate, după eliminarea copiilor. |
+| `betweenWindowGapSeconds` | Suma secundelor dintre intervalele acceptate, dacă există cel puțin două. O diferență de o secundă poate ține de momentul afișării. |
+| `lastReportToStopSeconds` | Timpul de la ultimul raport acceptat până la ultima oprire, dacă aceasta este ultimul marcaj de sesiune. |
+| `lastStopToLastEntrySeconds` | Timpul de la oprirea finală până la ultimul mesaj cu oră, indiferent de conținut. Ordinea ambiguă dă `null`. Mesajele ulterioare pot apărea fără reluarea sesiunii. |
+| `lastStopTimerHours` | Durata indicată de un mesaj de temporizator din aceeași secundă cu oprirea finală. Lipsa mesajului sau o contradicție dă `null`. |
+| `matchedFrameWindows` | Numărul intervalelor acceptate cu un contor de blocări coerent în aceeași secundă. |
+| `conflictingFrameWindows` | Numărul intervalelor în care acele contoare se contrazic. Copiile identice se numără o dată. |
+| `reportedFreezes` | Suma blocărilor din intervalele cu contoare coerente. Fără date utilizabile apare `null`. Zero se aplică exclusiv intervalelor acoperite. |
+
+O perioadă fără raport nu dovedește o blocare. Un mesaj de performanță cu o secundă mai devreme sau mai târziu rămâne neasociat. Nu se estimează câștiguri în perioadele lipsă. La verificarea separată a 2.000 de cronologii controlate, cu 31.081 de intervale, activarea diagnosticului a păstrat toate totalurile.
 
 ### Măsurători pentru gruparea observațiilor
 
@@ -138,6 +163,8 @@ Primele două comenzi din secțiunea de reproducere verifică și această gril�
 
 În foaia `Jurnal`, completează celulele galbene. Pentru instrumentul local, folosește un fișier UTF-8 fără antet, cu câmpuri separate prin taburi, și păstrează-l în afara proiectului.
 
+Compararea etichetelor acceptă forme Unicode echivalente ale diacriticelor românești, diferențe între litere mari și mici și spații speciale între cuvinte. Etichetele din rezultatul JSON păstrează forma stabilită în profil. Cheile JSON repetate, câmpurile de tip greșit, etichetele goale și categoriile care se confundă după normalizare opresc calculul fără a rescrie profilul.
+
 | Coloană | Ce se completează |
 |---|---|
 | A · Jucărie | `Fără jucării`, o jucărie din profil, `Mai multe`, `Alta` sau `Necunoscută` |
@@ -157,6 +184,20 @@ Folosește numere fără sufix și fără separatori de mii. În fișierul text 
 - **Totalul** cuprinde toate sesiunile cu durată, brut și cost valide. O pierdere rămâne vizibilă. Pauzele valide contribuie la mediana și maximul ponderii timpului întrerupt chiar când nu cunoști costul.
 - **Comparația** cuprinde doar sesiunile marcate comparabile, cu Red Extract și o singură jucărie identificată sau fără jucării. Sesiunile cu Robo Bear Challenge, Puffshrooms, Stick Bug ori mai multe jucării rămân în total când au date complete.
 - **Ritmul net** este `60 × suma(brut − cost) / suma(minute)`. Maximul observat apare de la două grupe cu date, la două zecimale. Grupele goale se exclud chiar când maximul este zero. Dacă reperul fără jucării lipsește ori nu este pozitiv, procentul diferenței rămâne necunoscut. O asociere observată nu demonstrează efectul unei jucării.
+
+### Memoria necesară pentru pauze
+
+Raportul afișează procentele pauzelor la o zecimală. Acum păstrează cel mult 1.001 grupe, de la 0,0% la 100,0%. În fiecare grupă reține numărul de observații și valorile extreme înainte de rotunjire. Dacă cele două valori centrale se află în grupe diferite, calculul folosește maximul grupei inferioare și minimul celei superioare. Astfel, media lor se rotunjește o singură dată.
+
+[Verificarea independentă](../tests/offline/measure_manual_report.py) compară mediana și maximul cu un calcul pe fracții exacte. În ambele ture au trecut 4.000 de seturi cu 121.600 de măsurători. Testul citește rânduri generate pe rând și măsoară separat timpul de procesor și vârful alocărilor Python prin `tracemalloc`.
+
+| Rânduri TSV | [Versiunea anterioară](https://github.com/afienoto/atlas-bss-plusaf/blob/8913921ab7883bfef8ee3818dd6e6e9592f11056/offline/manual_report.py) | Versiunea actuală |
+|---:|---:|---:|
+| 1.000 | 128,83 KiB | 193,72 KiB |
+| 30.000 | 3.645,12 KiB | 366,56 KiB |
+| 120.001 | 14.589,91 KiB | 366,47 KiB |
+
+Pe lotul mic, grupele folosesc mai multă memorie. Pe lotul mare, vârful a scăzut cu aproximativ 97,5%. Măsurarea folosește Python 3.12.14 și exclude memoria pentru stocarea fișierului de intrare. Cifrele descriu instrumentul local de raportare.
 
 ## Dacă reapare un vârf
 
