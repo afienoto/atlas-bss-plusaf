@@ -4,6 +4,8 @@
 
 Obiectivul este să reducem variațiile mari de timp la formatarea textului, să evităm expunerea informațiilor private și să putem interpreta corect o sesiune notată manual. Un vârf de timp în formatare și o întrerupere într-o activitate sunt incidente distincte. Fiecare are nevoie de o măsurătoare proprie.
 
+**Ce ajunge pe telefon.** Această actualizare vizează sursele rapoartelor, instrumentul offline, documentația și testele. Fișierul public `script.lua` rămâne cel din [versiunea v1.3.0-plus.30](https://github.com/afienoto/atlas-bss-plusaf/tree/9d05a8c722550ba6d654c432ebece7c36fbd64a7). Citirea acestui fișier nu aplică automat modificările din `src/`. Nu există o versiune nouă pentru telefon în această actualizare.
+
 ## Ordinea de lucru
 
 | Pas | Ce vrem să aflăm | Ce verificăm înainte de a continua |
@@ -27,7 +29,7 @@ Obiectivul este să reducem variațiile mari de timp la formatarea textului, să
 
 [Remedierea](https://github.com/afienoto/atlas-bss-plusaf/commit/c12335447d207842099325f4e73c5123b0cc36ef) pornește căutarea de la primul caracter diferit de spațiu. Expresia anterioară încerca repetat să trateze spațiile din interior drept spații de la final. Această diferență explică întârzierea reprodusă la formatare. Nu am stabilit cauza vreunei întârzieri pe telefon.
 
-Filtrul verifică întreaga linie înainte să o scurteze. O cheie sensibilă fără valoare ascunde și următoarea linie nevidă din același mesaj. Pentru `Authorization`, schema `Basic` sau `Bearer` poate fi pe o linie separată de valoare. Am verificat și chei de acces, chei de sesiune, adrese HTTP și WebSocket, inclusiv unele reprezentări JSON. Verificarea se aplică și orei stocate. Filtrul poate omite formate necunoscute. Verifică manual orice text înainte de a-l distribui.
+Filtrul verifică întreaga linie înainte să o scurteze. O cheie sensibilă fără valoare ascunde și următoarea linie nevidă din același mesaj. Pentru `Authorization`, schema `Basic` sau `Bearer` poate fi pe o linie separată de valoare. Am verificat și chei de acces, chei de sesiune, adrese HTTP și WebSocket, inclusiv unele reprezentări JSON. Am extins filtrul pentru `accessKeyId`, `webhook_url`, `Auth`, `private-key` și `passwd`, inclusiv în mesajele pe mai multe linii. Verificarea se aplică și orei stocate. Filtrul poate omite formate necunoscute. Verifică manual orice text înainte de a-l distribui.
 
 ### Timp de procesor în milisecunde
 
@@ -35,14 +37,14 @@ Filtrul verifică întreaga linie înainte să o scurteze. O cheie sensibilă f�
 
 | Interpretor | Operație | Mediană | P95 | Maxim |
 |---|---|---:|---:|---:|
-| Lua 5.3 | Curățare inițială | 383,855 | 441,936 | 453,278 |
-| Lua 5.3 | Curățare actuală | 0,037 | 0,108 | 0,131 |
-| Lua 5.3 | Rezumat actual cu filtrare și limitare | 0,049 | 0,162 | 0,473 |
-| Lua 5.4 | Curățare inițială | 376,280 | 412,050 | 497,481 |
-| Lua 5.4 | Curățare actuală | 0,014 | 0,022 | 0,045 |
-| Lua 5.4 | Rezumat actual cu filtrare și limitare | 0,047 | 0,064 | 0,081 |
+| Lua 5.3 | Curățare inițială | 421,509 | 495,711 | 497,782 |
+| Lua 5.3 | Curățare actuală | 0,019 | 0,155 | 0,469 |
+| Lua 5.3 | Rezumat actual cu filtrare și limitare | 0,055 | 0,484 | 0,694 |
+| Lua 5.4 | Curățare inițială | 389,720 | 517,897 | 534,781 |
+| Lua 5.4 | Curățare actuală | 0,014 | 0,044 | 0,167 |
+| Lua 5.4 | Rezumat actual cu filtrare și limitare | 0,053 | 0,236 | 1,261 |
 
-Comparația directă este între cele două operații de curățare. La 512, 1.024, 2.048 și 4.096 de spații, medianele vechi în Lua 5.3 au fost 1,572, 5,009, 26,809 și 97,370 ms. Cele actuale au fost 0,001, 0,002, 0,005 și 0,007 ms. Pentru 262.144 de spații am rulat doar varianta nouă. Rezumatul complet a atins 3,689 ms în Lua 5.3 și 3,769 ms în Lua 5.4. Timpii variază cu mediul și intrarea.
+Comparația directă este între cele două operații de curățare. La 512, 1.024, 2.048 și 4.096 de spații, medianele vechi în Lua 5.3 au fost 1,986, 10,690, 24,837 și 99,625 ms. Cele actuale au fost 0,001, 0,002, 0,005 și 0,006 ms. Pentru 262.144 de spații am rulat doar varianta nouă. Rezumatul complet a atins 3,644 ms în Lua 5.3 și 2,403 ms în Lua 5.4. Timpii variază cu mediul și intrarea.
 
 ### Reproducere offline
 
@@ -60,8 +62,8 @@ python3 -I -B tests/offline/test_manual_report.py
 
 | Tură | [Verificări de text](../tests/offline/report_cases.lua) pentru fiecare interpretor | [Raport local](../tests/offline/test_manual_report.py) |
 |---|---|---|
-| 1 | 295 trecute, din care 20 în bucla de repetare | 18 teste trecute, inclusiv un lot de 6.000 de rânduri |
-| 2 | 10.275 trecute, din care 10.000 în 5.000 de repetări cu câte 400 de linii | 18 teste repetate și verificare separată pe 120.288 de linii de jurnal |
+| 1 | 339 trecute, din care 20 în bucla de repetare | 24 de teste trecute, inclusiv un lot de 6.000 de rânduri |
+| 2 | 10.319 trecute, din care 10.000 în 5.000 de repetări cu câte 400 de linii | 24 de teste repetate și verificare separată pe 120.288 de linii de jurnal |
 
 Pentru verificarea independentă a calculelor am comparat valorile din fișa salvată și din raportul local pe șapte seturi de date controlate. Au trecut 252 de comparații. Am verificat separat că amprenta greșită a blocului de text oprește testul înainte de evaluare. Nici fișa personală, nici datele reale ale utilizatorului nu sunt incluse în proiect.
 
@@ -91,20 +93,24 @@ Raportul adună o singură dată fiecare rezumat valid de zece minute. `displaye
 
 `lastExplicitMarker` indică ultimul mesaj de pornire sau oprire din extras. Rezultatul include contoare pentru duplicate, rezumate excluse după oprire și rezumate invalide. Nu conține textul original, orele sau locațiile. Comanda fără `--journal` folosește în continuare tabelul manual cu costuri.
 
+- Mesajele de pornire sau oprire repetate cu `x2` sau mai mult au efect o singură dată. La pornire, oprire și repornire în aceeași secundă contează ordinea liniilor. Copiile repetate ale unui extras păstrează totalul inițial.
+- Dacă ora unui mesaj de pornire sau oprire este invalidă, calculul se oprește fără rezultat parțial. Un rezumat cu oră invalidă crește contorul `invalidSummaries`. Același lucru se întâmplă la un rezumat comprimat cu `x2`, pentru care lipsesc orele individuale.
+- Formatul vechi `on the way` admite un total între 99% și 101% din cauza rotunjirii. Formatul `travel and other activities` necesită exact 100%. O pauză de peste 12 ore este acceptată dacă ceasul avansează după trecerea peste miezul nopții.
+
 ### Măsurători pentru gruparea observațiilor
 
-Calculul numără o grupă o singură dată la a treia reușită. O grupă fără reușite rămâne inclusă în total. [Testul comparativ](../tests/offline/journal_benchmark.lua) verifică egalitatea textului înainte și după schimbare. În seria de mai jos, fiecare apel a primit 24.000 de observații în 6.000 de grupe.
+Calculul numără o grupă o singură dată la a treia reușită. O grupă fără reușite rămâne inclusă în total. Numărul curent rămâne într-o variabilă locală până la schimbarea grupei. Datele incomplete, valorile nefinite, distanțele sau vitezele negative și rezultatele care nu sunt booleene produc mesajul `Group data unavailable`. [Testul comparativ](../tests/offline/journal_benchmark.lua) verifică egalitatea textului pentru date valide. În seria de mai jos, fiecare apel a primit 24.000 de observații în 6.000 de grupe.
 
 | Interpretor | Variantă | Mediană CPU (ms) | P95 (ms) | Maxim (ms) | Memorie temporară Lua (KiB) |
 |---|---|---:|---:|---:|---:|
-| Lua 5.3 | Anterioară | 4,266 | 6,810 | 7,247 | 959,4 |
-| Lua 5.3 | Actuală | 3,103 | 5,119 | 6,727 | 256,2 |
-| Lua 5.4 | Anterioară | 3,941 | 7,357 | 9,832 | 801,6 |
-| Lua 5.4 | Actuală | 2,516 | 3,327 | 6,536 | 192,2 |
+| Lua 5.3 | Anterioară | 3,734 | 7,108 | 8,568 | 959,4 |
+| Lua 5.3 | Actuală | 3,534 | 6,494 | 10,619 | 258,3 |
+| Lua 5.4 | Anterioară | 3,565 | 5,125 | 9,404 | 801,6 |
+| Lua 5.4 | Actuală | 2,678 | 3,628 | 3,904 | 192,3 |
 
-Am alternat ordinea variantelor în 61 de probe cu gestionarea automată a memoriei activă. Memoria reprezintă mediana a cinci diferențe de memorie Lua măsurate separat, cu recuperarea memoriei oprită doar pe durata unui apel. Timpii mediani și P95 au scăzut în toate cele cinci serii pe fiecare interpretor. În Lua 5.3, maximul a crescut în două serii, de la 0,915 la 1,254 ms pentru 2.400 de observații în 600 de grupe și de la 8,639 la 10,714 ms pentru 24.000 de observații într-o singură grupă. Aceste măsurători locale nu prezic FPS-ul pe telefon.
+Am alternat ordinea variantelor în 61 de probe cu gestionarea automată a memoriei activă. Memoria reprezintă mediana a cinci diferențe de memorie Lua măsurate separat, cu recuperarea memoriei oprită doar pe durata unui apel. Timpii mediani și P95 au scăzut în toate cele cinci serii pe fiecare interpretor în această rulare. Unele maxime au crescut, inclusiv cel din tabel pe Lua 5.3. În seria cu o singură grupă, consumul temporar în Lua 5.3 a crescut de la 0,312 la 2,305 KiB. Aceste măsurători locale nu prezic FPS-ul pe telefon.
 
-[Testele jurnalului](../tests/offline/journal_cases.lua) au trecut 1.970 de verificări în prima tură și 11.950 în a doua, pentru fiecare interpretor. A doua tură a procesat 1.200.000 de observații în bucla de repetare. Au fost verificate și cele 256 de combinații de reușite pentru două grupe de câte patru observații.
+[Testele jurnalului](../tests/offline/journal_cases.lua) au trecut 67.544 de verificări în prima tură și 77.524 în a doua, pentru fiecare interpretor. A doua tură a procesat 1.200.000 de observații în bucla de repetare. Au fost verificate și 65.536 de combinații de apartenență la două grupe și rezultate pentru opt observații, plus cele 256 de combinații de rezultate pentru două grupe intercalate de câte patru observații.
 
 ## Timpul de deplasare
 
