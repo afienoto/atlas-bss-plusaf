@@ -13,6 +13,7 @@ for _, value in ipairs({
 	"Authorization: Bearer value", "api_KEY = value", '{"access_token":"value"}', "Bearer data",
 	"password: word", "WEBHOOK = hidden", ".RobloSecurity", "X-API-Key: value",
 	"Secret = value", "refresh-token=value", "Set-Cookie: value", "session_id = value",
+	"accessKeyId=value", "Webhook_URL: value", "AUTH=value", "private-key=value", "passwd: value",
 }) do
 	equal(redactLines(value), removed)
 	equal(redactLines(before .. value .. after), before .. removed .. after)
@@ -24,6 +25,7 @@ for _, key in ipairs({
 	"API-Key:", "Authorization: Bearer", "token=", "Session-ID = ", ".ROBLOSECURITY=",
 	"https://example.invalid/ api_key=", "secret=first password:", "  Bearer ",
 	"Authorization: Basic", "X-Access-Key:", "x_session_key = ",
+	"ACCESS_KEY_ID =", "webhook-url:", "Auth: Basic", "private_key=", "PASSWD:",
 }) do
 	equal(redactLines(key .. "\r\n  \nvalue\nok"), removed .. "\r\n  \n" .. removed .. "\nok")
 	equal(shortText(key .. "\r\n  \nvalue\nok", 260), removed .. " < " .. removed .. " < ok")
@@ -33,6 +35,7 @@ end
 for _, value in ipairs({
 	"", "12:04:32  4 tokens", "întrerupere", "ordinary message", "Token count: 15",
 	"first\r\nlast\n", "date 2026-12-30", "0 different errors (warnings not included)",
+	"12:34:56  00:12:34", "10 minutes: 1B", "authentication failed", "auth status: pending",
 }) do
 	equal(redactLines(value), value)
 end

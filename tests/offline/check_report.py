@@ -9,11 +9,11 @@ import tempfile
 
 TESTS = Path(__file__).resolve().parent
 MODULE = TESTS.parents[1] / "src/core/errors_core.luau"
-REVIEWED = "88b880f8cf3fa09a9e635a8e2add7f4a4fa12a75dad76af69420378bc3390d98"
+REVIEWED = "dcf85f880cca7e0463ef383734072483406926731451cc59b1b1a53955273781"
 TIME_MODULE = TESTS.parents[1] / "src/utils/report_time.luau"
 TIME_REVIEWED = "aa4c26af93135e78dede773f8a2e39aa4a763a661b4537e56e7046bab221d757"
 JOURNAL_MODULE = TESTS.parents[1] / "src/utils/report_journal.luau"
-JOURNAL_REVIEWED = "97b298ef507a12de473897b476822626e1126de0aca64f61a7664bd7bda2145b"
+JOURNAL_REVIEWED = "81f76e7d5c1c7cb447d0b5913ae7aa0249b4c1840da12ab5410a2cbc4080885b"
 
 
 def helpers():

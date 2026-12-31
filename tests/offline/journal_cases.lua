@@ -92,6 +92,33 @@ equal(Journal.GroupText({ observation(0/0, true) }), "Group data unavailable")
 equal(Journal.GroupText({ observation(nil, true) }), "Group data unavailable")
 equal(Journal.GroupText({ { Group = 1, Away = 0/0, Speed = 10, Hit = false } }), "Group data unavailable")
 equal(Journal.GroupText({ { Group = 1, Away = 30, Speed = math.huge, Hit = true } }), "Group data unavailable")
+local unavailable = "Group data unavailable"
+equal(Journal.GroupText(nil), unavailable)
+equal(Journal.GroupText(false), unavailable)
+equal(Journal.GroupText({ "missing" }), unavailable)
+equal(Journal.GroupText({ false }), unavailable)
+local function invalidRow(key, value)
+	local row = observation(1, true)
+	row[key] = value
+	equal(Journal.GroupText({ observation(1, true), observation(1, true), row }), unavailable)
+end
+for _, key in ipairs({ "Group", "Away", "Speed", "Hit" }) do
+	invalidRow(key, nil)
+	for _, bad in ipairs({ "1", {}, 0/0, math.huge, -math.huge }) do
+		invalidRow(key, bad)
+	end
+end
+invalidRow("Hit", "false")
+invalidRow("Hit", 0)
+invalidRow("Hit", 1)
+for _, key in ipairs({ "Away", "Speed" }) do
+	invalidRow(key, -1)
+	invalidRow(key, false)
+	local row = observation(1, false)
+	row[key] = 1e308
+	equal(Journal.GroupText({ row, row }), unavailable)
+end
+equal(Journal.GroupText({ observation(1, false) }), expected(0, 1))
 -- Every hit/miss arrangement for two interleaved groups of four observations.
 for mask = 0, 255 do
 	local records = {}
@@ -106,6 +133,27 @@ for mask = 0, 255 do
 	end
 	local complete = (counts[1] >= 3 and 1 or 0) + (counts[2] >= 3 and 1 or 0)
 	equal(Journal.GroupText(records), expected(complete, 2))
+end
+
+-- Exercise every run length, group switch and hit combination for eight ordered rows.
+-- Include group zero, missing groups, and a group that resumes after several rows.
+for layout = 0, 255 do
+	local records = {}
+	for i = 0, 7 do
+		records[i + 1] = observation(math.floor(layout / 2 ^ i) % 2, false)
+	end
+	local total = (layout == 0 or layout == 255) and 1 or 2
+	for mask = 0, 255 do
+		local counts = { [0] = 0, [1] = 0 }
+		for i, record in ipairs(records) do
+			record.Hit = math.floor(mask / 2 ^ (i - 1)) % 2 == 1
+			if record.Hit then
+				counts[record.Group] = counts[record.Group] + 1
+			end
+		end
+		local complete = (counts[0] >= 3 and 1 or 0) + (counts[1] >= 3 and 1 or 0)
+		equal(Journal.GroupText(records), expected(complete, total))
+	end
 end
 
 local startCount = #history

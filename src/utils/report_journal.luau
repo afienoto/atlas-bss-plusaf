@@ -64,41 +64,68 @@ local function HitText(hit, seen)
 	return string.format("%.0f of %.0f targets hit (%.1f%%)", hit, seen, hit / seen * 100)
 end
 
+local UNAVAILABLE = "Group data unavailable"
+
 -- A zero records a group with only misses. Only the third hit counts towards complete.
-local function GroupText(seen)
+local function summarizeGroups(seen)
 	local hits = {}
 	local total, complete, count, away, speed = 0, 0, 0, 0.0, 0.0
+	local low, high = -math.huge, math.huge
+	local group, n = nil, 0
 	for _, target in pairs(seen) do
-		local id = target.Group
-		if id == nil or id ~= id then
-			return "Group data unavailable"
+		local id, hit, distance, pace = target.Group, target.Hit, target.Away, target.Speed
+		-- Only write a count back to the table when the group changes.
+		if id ~= group or count == 0 then
+			if not (id > low and id < high) then
+				return UNAVAILABLE
+			end
+			if group then
+				hits[group] = n
+			end
+			group = id
+			n = hits[id]
+			if n == nil then
+				total = total + 1
+				n = 0
+			end
 		end
-		local n = hits[id]
-		if n == nil then
-			total = total + 1
-			n = 0
-		end
-		if target.Hit then
+		if hit == true then
 			n = n + 1
 			if n == 3 then
 				complete = complete + 1
 			end
+		elseif hit ~= false then
+			return UNAVAILABLE
 		end
-		hits[id] = n
+		-- A positive value in the next row must not cancel a negative one.
+		if distance < 0 or pace < 0 then
+			return UNAVAILABLE
+		end
 		count = count + 1
-		away = away + target.Away
-		speed = speed + target.Speed
+		away = away + distance
+		speed = speed + pace
 	end
 	if count == 0 then
 		return nil
 	end
-	if not (away >= 0 and away < math.huge and speed >= 0 and speed < math.huge) then
-		return "Group data unavailable"
+	-- Even a sum of finite values can overflow.
+	if not (away < high and speed < high) then
+		return UNAVAILABLE
 	end
 	return string.format(
 		"Precise: groups with at least 3 hits %d of %d, %.0f studs away on average, walking speed %.0f",
 		complete, total, away / count, speed / count
 	)
+end
+
+-- A missing or wrongly typed field can fail a numeric comparison. Protect the whole
+-- read-only summary once, so an incomplete row cannot leave a partial result.
+local function GroupText(seen)
+	local ok, text = pcall(summarizeGroups, seen)
+	if not ok then
+		return UNAVAILABLE
+	end
+	return text
 end
 
 return { Add = Add, Line = Line, HitText = HitText, GroupText = GroupText }

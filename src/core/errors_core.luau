@@ -24,8 +24,32 @@ local REMOVED = "[private line removed]"
 local privateKeys = {
 	"authorization[:=]", "cookie[:=]", "webhook[:=]", "password[:=]", "token[:=]",
 	"apikey[:=]", "secret[:=]", "sessionid[:=]", "roblosecurity[:=]",
-	"sessionkey[:=]", "accesskey[:=]",
+	"sessionkey[:=]", "accesskey[:=]", "accesskeyid[:=]", "webhookurl[:=]",
+	"auth[:=]", "privatekey[:=]", "passwd[:=]",
 }
+
+-- A timestamp contains colons but has no letter before the separator. Avoid testing
+-- every private key for those lines. A second key may still need a continuation.
+local function privateAssignment(line)
+	local key = string.gsub(line, "[%s\"'_-]+", "")
+	if not string.find(key, "%a[:=]") then
+		return nil
+	end
+	local pending = nil
+	for _, pattern in ipairs(privateKeys) do
+		if string.find(key, pattern) then
+			if
+				string.find(key, pattern .. "$")
+				or string.find(key, pattern .. "bearer$")
+				or string.find(key, pattern .. "basic$")
+			then
+				return true
+			end
+			pending = false
+		end
+	end
+	return pending
+end
 
 -- Check the complete line before shortening it. A private marker can be past the byte limit.
 local function classifyLine(line, pending)
@@ -38,22 +62,9 @@ local function classifyLine(line, pending)
 		lower = string.gsub(lower, "\\/", "/")
 	end
 	if string.find(lower, ":", 1, true) or string.find(lower, "=", 1, true) then
-		local key = string.gsub(lower, "[%s\"'_-]+", "")
-		local sensitive = false
-		for _, pattern in ipairs(privateKeys) do
-			if string.find(key, pattern) then
-				if
-					string.find(key, pattern .. "$")
-					or string.find(key, pattern .. "bearer$")
-					or string.find(key, pattern .. "basic$")
-				then
-					return REMOVED, true
-				end
-				sensitive = true
-			end
-		end
-		if sensitive then
-			return REMOVED, false
+		local continues = privateAssignment(lower)
+		if continues ~= nil then
+			return REMOVED, continues
 		end
 	end
 	if string.find(lower, "bearer", 1, true) then
