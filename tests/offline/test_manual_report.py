@@ -2,6 +2,7 @@
 import json
 from decimal import Decimal
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -142,6 +143,9 @@ class ManualReport(unittest.TestCase):
             script.parent.mkdir()
             profile.parent.mkdir()
             script.write_bytes((ROOT / "offline/manual_report.py").read_bytes())
+
+            shutil.copytree(ROOT / "offline/plusaf_reports", script.parent / "plusaf_reports",
+                            ignore=shutil.ignore_patterns("__pycache__"))
 
             def read(text):
                 profile.write_bytes(text.encode("utf-8"))
