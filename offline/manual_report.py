@@ -5,8 +5,8 @@ from decimal import Decimal, ROUND_HALF_UP, getcontext
 import json
 from pathlib import Path
 import re
-from statistics import median
 import sys
+import unicodedata
 
 
 PROFILE = Path(__file__).resolve().parents[1] / "docs/red-hive-21.report.json"
@@ -47,22 +47,113 @@ class Total:
         }
 
 
-def summarize(lines, profile):
+@dataclass
+class PauseBand:
+    low: Decimal
+    high: Decimal
+    count: int = 1
+
+
+class Pauses:
+    """At most 1,001 bands, one for each displayed tenth of a percent."""
+
+    def __init__(self):
+        self.bands = {}
+        self.measured = self.invalid = 0
+
+    def add(self, minutes, seconds):
+        duration = minutes * 60 if minutes else None
+        if not duration or seconds is None or seconds > duration:
+            self.invalid += 1
+            return
+        value = seconds * 1000 / duration
+        index = int(value.to_integral_value(rounding=ROUND_HALF_UP))
+        self.measured += 1
+        band = self.bands.get(index)
+        if band is None:
+            self.bands[index] = PauseBand(value, value)
+        else:
+            band.count += 1
+            if value < band.low:
+                band.low = value
+            elif value > band.high:
+                band.high = value
+
+    def median_pct(self):
+        # If the middle pair straddles two bands, average the unrounded values at
+        # their touching edges. Inside one band every possible midpoint rounds alike.
+        remaining = self.measured
+        indices = iter(sorted(self.bands))
+        for index in indices:
+            band = self.bands[index]
+            remaining -= 2 * band.count
+            if remaining < 0:
+                return Decimal(index).scaleb(-1)
+            if remaining == 0:
+                other = self.bands[next(indices)]
+                return rounded((band.high + other.low) / 20, "0.1")
+        return None
+
+    def report(self):
+        return {
+            "measured": self.measured, "invalid": self.invalid,
+            "medianPct": self.median_pct(),
+            "maxPct": Decimal(max(self.bands)).scaleb(-1) if self.measured else None,
+        }
+
+
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate profile field")
+    return fields
+
+
+def label_key(text):
+    return unicodedata.normalize("NFC", " ".join(text.split())).casefold()
+
+
+def checked_label(text):
+    if (not isinstance(text, str) or not text or text != text.strip()
+            or any(not c.isprintable() and unicodedata.category(c) != "Zs" for c in text)):
+        raise ValueError("Invalid profile label")
+    return label_key(text)
+
+
+def profile_groups(profile):
     if profile["reportFormat"] != "plusaf.manual-session.v1" or profile["observationUnits"] != {
         "earnedAndSpent": "B", "sessionDuration": "minutesIncludingPauses",
         "measuredPauses": "seconds", "netRate": "B/hour",
     }:
         raise ValueError("Unsupported reporting profile")
+    checked_label(profile["profileLabel"])
+    toys = profile["singleToyLabels"]
+    if not isinstance(toys, list):
+        raise ValueError("Expected a list of labels")
+    # A label excluded by the profile must never double as an eligible group.
+    for included, extra in (
+        ([profile["referenceLabel"], *toys], "otherToyLabels"),
+        ([profile["comparisonMaterial"]], "otherMaterialLabels"),
+        ([profile["comparableContext"]], "otherContextLabels"),
+    ):
+        other = profile.get(extra, [])
+        if not isinstance(other, list):
+            raise ValueError("Expected a list of labels")
+        labels = included + other
+        if len({checked_label(name) for name in labels}) != len(labels):
+            raise ValueError("Duplicate profile label")
+    return {label_key(name): name for name in [profile["referenceLabel"], *toys]}
+
+
+def summarize(lines, profile):
+    canonical = profile_groups(profile)
     reference = profile["referenceLabel"]
-    names = [reference, *profile["singleToyLabels"]]
-    canonical = {name.casefold(): name for name in names}
-    if len(canonical) != len(names):
-        raise ValueError("Duplicate group label")
-    groups = {name: Total() for name in names}
-    target = profile["comparisonMaterial"].casefold(), profile["comparableContext"].casefold()
+    groups = {name: Total() for name in canonical.values()}
+    target = profile["comparisonMaterial"], profile["comparableContext"]
+    normalized = tuple(map(label_key, target))
     complete, comparable = Total(), Total()
-    invalid = missing = bad_pauses = 0
-    pauses = []
+    invalid = missing = 0
+    pauses = Pauses()
     for line in lines:
         if not line.strip():
             continue
@@ -73,11 +164,7 @@ def summarize(lines, profile):
         toy, duration, gross, cost, material, context, stopped = row + [""] * (7 - len(row))
         minutes, earned, spent = map(amount, (duration, gross, cost))
         if stopped:
-            seconds = amount(stopped)
-            if minutes and seconds is not None and seconds <= 60 * minutes:
-                pauses.append(seconds / (60 * minutes))
-            else:
-                bad_pauses += 1
+            pauses.add(minutes, amount(stopped))
         if not cost:
             missing += 1
         elif not minutes or earned is None or spent is None:
@@ -85,8 +172,8 @@ def summarize(lines, profile):
         else:
             net = earned - spent
             complete.add(minutes, net)
-            label = canonical.get(toy.casefold())
-            if label and (material.casefold(), context.casefold()) == target:
+            label = toy if toy in groups else canonical.get(label_key(toy))
+            if label and ((material, context) == target or (label_key(material), label_key(context)) == normalized):
                 groups[label].add(minutes, net)
                 comparable.add(minutes, net)
 
@@ -104,15 +191,15 @@ def summarize(lines, profile):
         "groups": {name: group.report() for name, group in groups.items()},
         "highestObserved": [name for name, rate in rates.items() if rate == best],
         "versusReferencePct": gain,
-        "pauses": {
-            "measured": len(pauses), "invalid": bad_pauses,
-            "medianPct": rounded(100 * median(pauses), "0.1") if pauses else None,
-            "maxPct": rounded(100 * max(pauses), "0.1") if pauses else None,
-        },
+        "pauses": pauses.report(),
     }
 
 
 CLOCK = re.compile(r"([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])")
+DAY = 24 * 60 * 60
+PERIOD = 10 * 60
+TIMER = re.compile(r"Stopped after ([0-9]{1,6}) hours?, like you chose on Home")
+FRAMES = re.compile(r"[0-9]{1,5} FPS, froze ([0-9]{1,9}) times?")
 RECORD = re.compile(
     r"(?:(?P<clock>\S+)\s+)?"
     r"(?:(?P<mark>Started farming|Stopped farming)(?:\s+x(?P<count>\S*))?"
@@ -146,18 +233,90 @@ def billions(value):
     return format(rounded(value, "0.000000001"), "f").rstrip("0").rstrip(".")
 
 
-def journal_report(lines):
+def clock_seconds(clock):
+    h, m, s = map(int, clock.groups())
+    return h * 3600 + m * 60 + s
+
+
+def out_of_order(first, previous, stamp):
+    old, new = (previous - first) % DAY, (stamp - first) % DAY
+    # No date is recorded. A short backward jump could be a gap over 12 hours.
+    return new < old or (stamp < previous and new - old > DAY // 2)
+
+
+class Coverage:
+    """Optional timing evidence only. Never retain or echo original messages."""
+
+    def __init__(self):
+        self.first = self.latest = None
+        self.ordered = True
+        self.seen = bytearray(DAY)
+        self.timers, self.freezes = {}, {}
+
+    def observe(self, line):
+        fields = line.split(maxsplit=1)
+        if len(fields) != 2:
+            return
+        clock = CLOCK.fullmatch(fields[0])
+        if not clock:
+            return
+        stamp = clock_seconds(clock)
+        if not self.seen[stamp]:
+            self.seen[stamp] = 1
+            if self.first is None:
+                self.first = stamp
+            elif out_of_order(self.first, self.latest, stamp):
+                self.ordered = False
+            self.latest = stamp
+
+        # A same-second match is evidence. Never attach a nearby event by guessing.
+        if "froze" in line:
+            pattern, values = FRAMES, self.freezes
+        elif "Stopped" in line and "after" in line:
+            pattern, values = TIMER, self.timers
+        else:
+            return
+        match = pattern.fullmatch(" ".join(fields[1].split(maxsplit=12)))
+        if match:
+            value = int(match[1])
+            if values.setdefault(stamp, value) != value:
+                values[stamp] = None
+
+    def report(self, ends, stop):
+        matched = [self.freezes[t] for t in ends if t in self.freezes]
+        known = [count for count in matched if count is not None]
+        gaps = None
+        if len(ends) >= 2:
+            gaps = (ends[-1] - ends[0]) % DAY - PERIOD * (len(ends) - 1)
+        return {
+            "windows": len(ends),
+            "betweenWindowGapSeconds": gaps,
+            "lastReportToStopSeconds": (stop - ends[-1]) % DAY if stop is not None and ends else None,
+            "lastStopToLastEntrySeconds": (self.latest - stop) % DAY if stop is not None and self.ordered else None,
+            "lastStopTimerHours": self.timers.get(stop),
+            "matchedFrameWindows": len(known),
+            "conflictingFrameWindows": len(matched) - len(known),
+            "reportedFreezes": sum(known) if known else None,
+        }
+
+
+def journal_report(lines, coverage=False):
     """One chronological excerpt under 24 hours. Store only numeric windows and boundary times."""
     windows, markers = {}, set()
     total = Decimal(0)
-    accepted = duplicates = excluded = invalid = 0
-    first = previous = last = last_window = None
-    boundary = None
+    duplicates = excluded = invalid = 0
+    first = previous = boundary = stop = None
+    ends = []
+    details = Coverage() if coverage else None
     for line in lines:
-        if "10 minutes:" not in line and " farming" not in line:
+        if details:
+            details.observe(line.strip().lstrip("\ufeff"))
+        if "minutes:" not in line and "farming" not in line:
             continue
-        # An excerpt pasted twice can include a second UTF-8 signature mid-file.
-        record = RECORD.fullmatch(line.strip().lstrip("\ufeff"))
+        # Mobile copy/paste may insert nonbreaking spaces, tabs or a new UTF-8 signature.
+        # Bound the split even for malformed input. A valid record has fewer than 24 words.
+        normalized = " ".join(line.strip().lstrip("\ufeff").split(maxsplit=24))
+        record = RECORD.fullmatch(normalized)
         if not record:
             continue
         clock = CLOCK.fullmatch(record["clock"] or "")
@@ -173,15 +332,13 @@ def journal_report(lines):
                 invalid += 1
                 continue
             flagged = bool(record["flag"])
-        h, m, s = map(int, clock.groups())
-        stamp = h * 3600 + m * 60 + s
+        stamp = clock_seconds(clock)
         if first is None:
             first = stamp
-        elapsed = (stamp - first) % 86400
         if mark:
             # An older pasted marker is a duplicate. Within one second retain the original
             # sequence, including start/stop/start, even if the first and last labels match.
-            if elapsed != last and (stamp, mark) in markers:
+            if stamp != previous and (stamp, mark) in markers:
                 continue
             markers.add((stamp, mark))
         else:
@@ -192,23 +349,22 @@ def journal_report(lines):
                 continue
             windows[stamp] = window, flagged
 
-        # Clock times carry no date. Allow midnight but reject a short backward jump
-        # that would otherwise look like more than half a day of missing data.
-        if last is not None and (elapsed < last or (stamp < previous and elapsed - last > 43200)):
+        if previous is not None and out_of_order(first, previous, stamp):
             raise ValueError("Ambiguous log order")
-        previous, last = stamp, elapsed
+        previous = stamp
         if mark:
             boundary = mark
+            stop = stamp if mark == "stopped" else None
         elif flagged or boundary == "stopped":
             excluded += 1
         else:
-            if last_window is not None and elapsed - last_window < 600:
+            if ends and (stamp - ends[-1]) % DAY < PERIOD:
                 raise ValueError("Overlapping reports")
-            last_window = elapsed
-            accepted += 1
+            ends.append(stamp)
             total += window[0]
 
-    return {
+    accepted = len(ends)
+    result = {
         "reportedMinutes": accepted * 10,
         "displayedHoneyB": billions(total) if accepted else None,
         "nominalBPerHour": billions(total * 6 / accepted) if accepted else None,
@@ -217,22 +373,28 @@ def journal_report(lines):
         "skippedAfterStop": excluded,
         "invalidSummaries": invalid,
     }
+    if details:
+        result["coverage"] = details.report(ends, stop)
+    return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--journal", action="store_true", help="Read a saved journal instead of TSV rows")
+    parser.add_argument("--coverage", action="store_true", help="With --journal, include gaps and freeze counts")
     args = parser.parse_args()
+    if args.coverage and not args.journal:
+        parser.error("--coverage requires --journal")
     getcontext().prec = 56
     sys.stdin.reconfigure(encoding="utf-8-sig")
     sys.stdout.reconfigure(encoding="utf-8")
     try:
         if args.journal:
-            result = journal_report(sys.stdin)
+            result = journal_report(sys.stdin, coverage=args.coverage)
         else:
-            profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+            profile = json.loads(PROFILE.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
             result = summarize(sys.stdin, profile)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
         if args.journal:
             raise SystemExit("Check UTF-8, timestamps, session boundaries and overlapping or conflicting windows.") from None
         raise SystemExit("Check the local report profile and UTF-8 input.") from None

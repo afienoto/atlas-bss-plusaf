@@ -4,6 +4,8 @@ from decimal import Decimal
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
+import unicodedata
 import unittest
 
 
@@ -67,6 +69,29 @@ class ManualReport(unittest.TestCase):
         })
         self.assertEqual(data["complete"]["sessions"], 0)
 
+    def test_pause_median_before_rounding(self):
+        # At one minute, 0.036 seconds and 0 seconds give 0.03% on average.
+        # Averaging rounded percentages would incorrectly show 0.1%.
+        for values, expected in (
+            (["0", "0.036"], "0.0"),
+            (["0", "0.060"], "0.1"),
+            (["0.030"], "0.1"),
+            (["0.055", "0.060", "0.066", "0.070"], "0.1"),
+            (["60", "59.99", "0.01", "0"], "50.0"),
+            (["0.03", "59.97", "59.999"], "100.0"),
+        ):
+            with self.subTest(values=values):
+                data = run_report([row(BASE, 1, 0, 0, pause=value) for value in values])
+                self.assertEqual(data["pauses"]["medianPct"], expected)
+
+    def test_all_pause_bands_and_high_volume(self):
+        # All tenths from 0.0% through 100.0%, in unsorted order with repeated values.
+        rows = [row(BASE, 100, 0, 0, pause=6 * ((29 * i) % 1001)) for i in range(1001)]
+        stats = run_report(rows * 40)["pauses"]
+        self.assertEqual(stats, {
+            "measured": 40040, "invalid": 0, "medianPct": "50.0", "maxPct": "100.0",
+        })
+
     def test_zero_and_ties(self):
         rows = [row(TOYS[0], 1, 0, 1), row(TOYS[1], 1, 0, 0)]
         self.assertEqual(run_report(rows)["highestObserved"], [TOYS[1]])
@@ -99,6 +124,54 @@ class ManualReport(unittest.TestCase):
     def test_comparison(self):
         data = run_report(["\ufeff" + row(BASE, 60, 100, 0), row(TOYS[0].lower(), 30, 60, 0)])
         self.assertEqual(data["versusReferencePct"], "20.0")
+
+    def test_equivalent_unicode_and_mobile_spaces(self):
+        entry = row(BASE, 60, 100, 0)
+        copied = unicodedata.normalize("NFD", entry.upper().replace(" ", "\u00a0"))
+        toy = row(TOYS[0].replace(" ", "\u202f"), 30, 60, 0)
+        data = run_report([entry, copied, toy])
+        self.assertEqual(data["comparable"]["sessions"], 3)
+        self.assertEqual(data["groups"][BASE]["sessions"], 2)
+        self.assertEqual(data["versusReferencePct"], "20.0")
+
+    def test_profile_validation_and_no_overwrite(self):
+        # Exercise the real command and its relative profile path in an isolated directory.
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "offline/manual_report.py"
+            profile = Path(folder) / "docs/red-hive-21.report.json"
+            script.parent.mkdir()
+            profile.parent.mkdir()
+            script.write_bytes((ROOT / "offline/manual_report.py").read_bytes())
+
+            def read(text):
+                profile.write_bytes(text.encode("utf-8"))
+                result = subprocess.run([sys.executable, "-I", "-B", str(script)],
+                                        input=row(BASE, 60, 10, 0), capture_output=True,
+                                        text=True, encoding="utf-8", timeout=15)
+                self.assertEqual(profile.read_bytes(), text.encode("utf-8"))
+                return result
+
+            text = json.dumps(PROFILE, ensure_ascii=False)
+            ok = read("\ufeff" + text)
+            self.assertEqual(ok.returncode, 0)
+            self.assertEqual(json.loads(ok.stdout)["comparable"]["sessions"], 1)
+            invalid = [
+                {"singleToyLabels": "private-text"}, {"profileLabel": None},
+                {"referenceLabel": " "}, {"comparisonMaterial": ""},
+                {"singleToyLabels": [unicodedata.normalize("NFD", BASE)]},
+                {"otherToyLabels": [TOYS[0].upper()]},
+                {"otherMaterialLabels": ["red\u00a0extract"]},
+                {"otherContextLabels": [PROFILE["comparableContext"]]},
+                {"comparableContext": "private-text\nmore"},
+            ]
+            cases = [json.dumps(dict(PROFILE, **patch)) for patch in invalid]
+            cases.extend(['{"profileLabel": "private-text",' + text[1:], text[:-1], "[]"])
+            for case in cases:
+                result = read(case)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+                self.assertNotIn("private-text", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
 
     def test_bad_encoding_stops_without_partial_summary(self):
         result = subprocess.run(
@@ -154,6 +227,16 @@ class JournalReport(unittest.TestCase):
         data = run_report(lines + ["  " + lines[0]] + lines[1:], "--journal")
         self.assertEqual((data["skippedAfterStop"], data["skippedDuplicates"]), (1, 2))
         self.assertEqual(data["displayedHoneyB"], "8")
+
+    def test_spacing_inside_pasted_messages(self):
+        lines = ["10:00:00  Stopped\u00a0farming", window("10:10:00", "70B"),
+                 "10:10:01\tStarted\tfarming", window("10:20:01", "2B").replace(" ", "\u202f"),
+                 "10:21:00  Stopped   farming  x3", window("10:31:00", "9B"),
+                 "10:32:00  Started\u2009farming", window("10:42:00", "1B").replace(" ", " \t ")]
+        data = run_report(lines * 2, "--journal")
+        self.assertEqual((data["skippedAfterStop"], data["skippedDuplicates"]), (2, 4))
+        self.assertEqual(data["displayedHoneyB"], "3")
+        self.assertEqual(data["reportedMinutes"], 20)
 
     def test_boundaries_in_the_same_second_keep_input_order(self):
         start, stop = "12:00:00  Started farming", "12:00:00  Stopped farming"
@@ -242,6 +325,90 @@ class JournalReport(unittest.TestCase):
                                 window(second, "2B")], "--journal")
                 self.assertEqual(err.exception.stdout, "")
                 self.assertNotIn("private-text", err.exception.stderr)
+
+
+class JournalCoverage(unittest.TestCase):
+    def details(self, lines):
+        return run_report(lines, "--journal", "--coverage")["coverage"]
+
+    def test_optional_only_and_no_raw_content(self):
+        lines = [
+            "20:00:00  Started farming",
+            window("20:10:00", "6B"), "20:10:00  54 FPS, froze 3 times",
+            "20:20:05  60 FPS, froze 0 times", window("20:20:05", "7B"),
+            "20:25:00  Stopped after 2 hours, like you chose on Home",
+            "20:25:00  Stopped farming", "22:20:00  private-text",
+        ]
+        for copies in (1, 3):
+            data = run_report(lines * copies, "--journal", "--coverage")
+            self.assertNotIn("private-text", json.dumps(data))
+            self.assertNotIn("20:10:00", json.dumps(data))
+            self.assertEqual(data.pop("coverage"), {
+                "windows": 2, "betweenWindowGapSeconds": 5,
+                "lastReportToStopSeconds": 295, "lastStopToLastEntrySeconds": 6900,
+                "lastStopTimerHours": 2, "matchedFrameWindows": 2,
+                "conflictingFrameWindows": 0, "reportedFreezes": 3,
+            })
+            self.assertEqual(data, run_report(lines * copies, "--journal"))
+
+    def test_no_data_means_unknown(self):
+        for lines in ([], ["no timestamp"], ["10:11:12  60 FPS, froze 0 times"]):
+            self.assertEqual(self.details(lines), {
+                "windows": 0, "betweenWindowGapSeconds": None,
+                "lastReportToStopSeconds": None, "lastStopToLastEntrySeconds": None,
+                "lastStopTimerHours": None, "matchedFrameWindows": 0,
+                "conflictingFrameWindows": 0, "reportedFreezes": None,
+            })
+
+    def test_frame_conflicts_and_nonmatching_timestamps(self):
+        lines = [
+            window("13:10:00", "8B"), "13:10:01  60 FPS, froze 8 times",
+            window("13:20:00", "5B"), "13:20:00  60 FPS, froze 1 time",
+            "13:20:00  60 FPS, froze 2 times", "13:20:00  60 FPS, froze 1 time",
+            "13:21:00  Stopped farming", window("13:30:00", "5B"),
+            "13:30:00  60 FPS, froze 5 times",
+        ]
+        coverage = self.details(lines)
+        self.assertEqual(coverage["windows"], 2)
+        self.assertEqual(coverage["conflictingFrameWindows"], 1)
+        self.assertEqual(coverage["matchedFrameWindows"], 0)
+        self.assertIsNone(coverage["reportedFreezes"])
+        coverage = self.details(["13:10:00  45 FPS, froze 0 times", *lines])
+        self.assertEqual(coverage["matchedFrameWindows"], 1)
+        self.assertEqual(coverage["reportedFreezes"], 0)
+
+    def test_midnight_stop_and_restart(self):
+        lines = [
+            window("23:40:00", "4B"), window("23:50:02", "7B"),
+            "00:00:00  Stopped after 1 hour, like you chose on Home",
+            "00:00:00  Stopped farming", "00:11:02  other activity",
+        ]
+        coverage = self.details(lines * 2)
+        self.assertEqual(coverage["betweenWindowGapSeconds"], 2)
+        self.assertEqual(coverage["lastReportToStopSeconds"], 598)
+        self.assertEqual(coverage["lastStopToLastEntrySeconds"], 662)
+        self.assertEqual(coverage["lastStopTimerHours"], 1)
+        lines += ["00:12:00  Started farming", window("00:22:00", "1B")]
+        coverage = self.details(lines)
+        self.assertIsNone(coverage["lastStopTimerHours"])
+        self.assertIsNone(coverage["lastReportToStopSeconds"])
+        self.assertIsNone(coverage["lastStopToLastEntrySeconds"])
+
+    def test_unreliable_tail_and_timer_evidence(self):
+        timer = "14:30:00  Stopped after 2 hours, like you chose on Home"
+        stop = "14:30:00  Stopped farming"
+        for lines in ([timer], [timer, "14:30:01  Stopped farming"],
+                      [timer, timer.replace("2 hours", "3 hours"), stop]):
+            self.assertIsNone(self.details(lines)["lastStopTimerHours"])
+        self.assertEqual(self.details([stop])["lastStopToLastEntrySeconds"], 0)
+        tail = self.details([stop, "14:29:59  private-text"])
+        self.assertIsNone(tail["lastStopToLastEntrySeconds"])
+
+    def test_coverage_requires_a_journal(self):
+        with self.assertRaises(subprocess.CalledProcessError) as err:
+            run_report(["private-text"], "--coverage")
+        self.assertEqual(err.exception.stdout, "")
+        self.assertNotIn("private-text", err.exception.stderr)
 
 
 if __name__ == "__main__":
