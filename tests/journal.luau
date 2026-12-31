@@ -12,6 +12,15 @@ for i = 1, 500 do
 	Core.Add(entries, "Info", "2:00", `line {i}`)
 end
 assert(#entries == 200 and entries[200].Text == "line 500")
+local history = {}
+Core.Add(history, "Info", "1:00", "Stopped farming")
+Core.Add(history, "Info", "1:01", "Waiting")
+local passive = Core.Add(history, "Farm", "1:02", "Scorching Star started")
+assert(Core.Line(passive) == "1:02  [after stop] Scorching Star started")
+Core.Add(history, "Info", "1:03", "Started farming")
+local resumed = Core.Add(history, "Farm", "1:04", "Scorching Star started")
+assert(Core.Line(resumed) == "1:04  Scorching Star started")
+assert(Core.Line(passive) == "1:02  [after stop] Scorching Star started")
 
 assert(Core.KindOf("mobs") == "Fight" and Core.KindOf("huntwindy") == "Fight" and Core.KindOf("bosses") == "Fight")
 assert(Core.KindOf("dice") == "Boost" and Core.KindOf("boostfirst") == "Boost")
@@ -36,7 +45,10 @@ assert(
 	Core.ShareText({ Farm = 1, Convert = 1, Way = 1 })
 		== "33% in the field, 34% converting, 33% travel and other activities"
 )
-assert(Core.PrecisionText({ a = true, b = false, c = true }, 7.44) == "Precision x7.4 on average, 2 of 3 targets hit")
+local precision = Core.PrecisionText({ a = true, b = false, c = true }, 7.44)
+assert(precision == "Precision x7.4 on average, 2 of 3 targets hit (66.7%)")
+local line = Core.Add(history, "Farm", "1:05", precision .. ", 100% at the first try")
+assert(Core.Line(line) == "1:05  Precision x7.4 on average, 2 of 3 targets hit (66.7%), 100% first-try confirmations")
 assert(Core.PrecisionText({}, 0) == nil)
 assert(Core.GroupText({}) == nil)
 local function seen(group, hit)

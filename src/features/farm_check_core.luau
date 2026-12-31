@@ -3,6 +3,7 @@
 -- about an option or a bee the player can change. It never changes anything itself.
 
 const ReportTime = require("@s/utils/report_time")
+const Journal = require("@s/utils/report_journal")
 
 export type FarmMeasure = {
 	Farm: number,
@@ -272,7 +273,7 @@ const function Numbers(m: FarmMeasure, format: (number) -> string): { string }
 			else `{ReportTime.Duration(measured)}, hourly rate unavailable`,
 		breakdown,
 		`{math.floor(m.Frames / total + 0.5)} FPS, {m.Trips} bags at the hive, bag full {percent(m.Full / farm)}`,
-		string.format("Precision x%.1f, %d of %d targets hit", m.PrecisionSum / farm, m.Hit, m.Targets),
+		string.format("Precision x%.1f, %s", m.PrecisionSum / farm, Journal.HitText(m.Hit, m.Targets)),
 		`{m.Stars} stars, {if m.Stars > 0 then math.floor(m.StarSum / m.Stars) else 0} of 250 on average, Flame Heat {percent(
 			m.Heat / farm
 		)}`,

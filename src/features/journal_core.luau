@@ -2,12 +2,11 @@
 -- What the console keeps and what it says about the farming, with no Roblox access.
 
 const ReportTime = require("@s/utils/report_time")
+const Journal = require("@s/utils/report_journal")
 
 export type Kind = "Farm" | "Boost" | "Fight" | "Info" | "Warn" | "Error"
-export type Entry = { Kind: Kind, Time: string, Text: string, Count: number }
+export type Entry = { Kind: Kind, Time: string, Text: string, Count: number, AfterStop: boolean? }
 export type Filter = "All" | "Farm" | "Boost" | "Fights" | "Errors"
-
-const KEPT = 200
 
 --- Tasks whose messages are about fights or boosts, by a part of their name
 const FIGHTS =
@@ -37,18 +36,7 @@ end
 
 --- Adds a line, or counts it when it is the same as the last one. Returns the entry and whether it is new.
 const function Add(entries: { Entry }, kind: Kind, time: string, text: string): (Entry, boolean)
-	const last = entries[#entries]
-	if last and last.Kind == kind and last.Text == text then
-		last.Count += 1
-		last.Time = time
-		return last, false
-	end
-	const entry: Entry = { Kind = kind, Time = time, Text = text, Count = 1 }
-	table.insert(entries, entry)
-	while #entries > KEPT do
-		table.remove(entries, 1)
-	end
-	return entry, true
+	return Journal.Add(entries, kind, time, text)
 end
 
 const function Shown(entry: Entry, filter: Filter): boolean
@@ -60,7 +48,7 @@ const function Shown(entry: Entry, filter: Filter): boolean
 end
 
 const function Line(entry: Entry): string
-	return if entry.Count > 1 then `{entry.Time}  {entry.Text}  x{entry.Count}` else `{entry.Time}  {entry.Text}`
+	return Journal.Line(entry)
 end
 
 --- Tells when a value crosses a limit, and only then. Used for stars and stacks.
@@ -93,40 +81,14 @@ const function PrecisionText(targets: { [any]: boolean }, average: number): stri
 	if seen == 0 then
 		return nil
 	end
-	return string.format("Precision x%.1f on average, %d of %d targets hit", average, hit, seen)
+	return string.format("Precision x%.1f on average, %s", average, Journal.HitText(hit, seen))
 end
 
 export type TargetSeen = { Group: number, Away: number, Speed: number, Hit: boolean }
 
---- Why Precision is low: how many times all targets of a bee were stepped on, how far away they appeared and how fast
---- the player walked. nil without any.
+--- Count groups with at least three hits. No recorded targets means no line.
 const function GroupText(seen: { [any]: TargetSeen }): string?
-	const groups: { [number]: { Count: number, Hit: number } } = {}
-	local count, away, speed = 0, 0, 0
-	for _, target in seen do
-		const group = groups[target.Group] or { Count = 0, Hit = 0 }
-		groups[target.Group] = group
-		group.Count += 1
-		group.Hit += if target.Hit then 1 else 0
-		count += 1
-		away += target.Away
-		speed += target.Speed
-	end
-	if count == 0 then
-		return nil
-	end
-	local total, complete = 0, 0
-	for _, group in groups do
-		total += 1
-		complete += if group.Hit >= 3 then 1 else 0
-	end
-	return string.format(
-		"Precise: groups with at least 3 hits %d of %d, %.0f studs away on average, walking speed %.0f",
-		complete,
-		total,
-		away / count,
-		speed / count
-	)
+	return Journal.GroupText(seen)
 end
 
 return {

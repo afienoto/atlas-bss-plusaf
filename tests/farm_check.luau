@@ -104,6 +104,8 @@ assert(partial[1] == "under 1 second, hourly rate unavailable")
 local split = Core.Numbers(session({ Farm = 1, Convert = 1, Way = 1, Errands = { other = 5 }, Own = 1 }), tostring)
 assert(split[1]:find("8 seconds,", 1, true))
 assert(split[2] == "13% field, 12% converting, 13% estimated travel, 62% other | selected field 13% (overlaps)")
+assert(split[4]:find("80 of 90 targets hit (88.9%)", 1, true))
+assert(Core.Numbers(session({ Hit = 0, Targets = 0 }), tostring)[4]:find("no targets recorded", 1, true))
 
 -- every option it names is really called that
 local menus = ""
