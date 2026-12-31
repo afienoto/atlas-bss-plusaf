@@ -1,6 +1,6 @@
 # PlusAF · plan pentru diagnostic și rapoarte
 
-30 decembrie 2026 UTC · [Baza analizată](https://github.com/afienoto/atlas-bss-plusaf/tree/afcf178d28d2ec31ec7ac8469e333c881c3f94fe) · [Rezultate](#rezultatele-verificărilor) · [Timpul de deplasare](#timpul-de-deplasare) · [Raport Red Hive 21](#raport-red-hive-21)
+31 decembrie 2026 UTC · [Baza analizată](https://github.com/afienoto/atlas-bss-plusaf/tree/afcf178d28d2ec31ec7ac8469e333c881c3f94fe) · [Rezultate](#rezultatele-verificărilor) · [Jurnal](#jurnalul-după-oprire) · [Timpul de deplasare](#timpul-de-deplasare) · [Raport Red Hive 21](#raport-red-hive-21)
 
 Obiectivul este să reducem variațiile mari de timp la formatarea textului, să evităm expunerea informațiilor private și să putem interpreta corect o sesiune notată manual. Un vârf de timp în formatare și o întrerupere într-o activitate sunt incidente distincte. Fiecare are nevoie de o măsurătoare proprie.
 
@@ -52,19 +52,59 @@ Din rădăcina proiectului, cu Python 3 și `texlua` disponibile, se pot rula co
 python3 -I -B tests/offline/check_report.py
 python3 -I -B tests/offline/check_report.py --stress
 python3 -I -B tests/offline/check_report.py --benchmark
+python3 -I -B tests/offline/check_report.py --journal-benchmark
 python3 -I -B tests/offline/test_manual_report.py
 ```
 
-[Verificatorul](../tests/offline/check_report.py) extrage numai blocul de formatare analizat și îi verifică amprenta SHA-256 înainte de rulare. O modificare a blocului necesită o nouă inspecție. Parametrul `--engine lua5.4` cere un executabil instalat. În această verificare, pentru Lua 5.3 am folosit `texlua --safer`, iar pentru Lua 5.4 am încărcat același bloc și aceleași teste prin biblioteca locală `liblua5.4.so.0`.
+[Verificatorul](../tests/offline/check_report.py) izolează funcțiile de text, timp și jurnal și le verifică amprentele SHA-256 înainte de rulare. Orice modificare necesită o nouă inspecție. Parametrul `--engine lua5.4` cere un executabil instalat. Pentru Lua 5.3 am folosit `texlua --safer`, iar pentru Lua 5.4 am încărcat aceleași funcții și teste prin biblioteca locală `liblua5.4.so.0`.
 
 | Tură | [Verificări de text](../tests/offline/report_cases.lua) pentru fiecare interpretor | [Raport local](../tests/offline/test_manual_report.py) |
 |---|---|---|
-| 1 | 295 trecute, din care 20 în bucla de repetare | 10 teste trecute, inclusiv un lot de 6.000 de rânduri |
-| 2 | 10.275 trecute, din care 10.000 în 5.000 de repetări cu câte 400 de linii | 10 teste repetate și verificare separată pe 86.400 de rânduri |
+| 1 | 295 trecute, din care 20 în bucla de repetare | 18 teste trecute, inclusiv un lot de 6.000 de rânduri |
+| 2 | 10.275 trecute, din care 10.000 în 5.000 de repetări cu câte 400 de linii | 18 teste repetate și verificare separată pe 120.288 de linii de jurnal |
 
 Pentru verificarea independentă a calculelor am comparat valorile din fișa salvată și din raportul local pe șapte seturi de date controlate. Au trecut 252 de comparații. Am verificat separat că amprenta greșită a blocului de text oprește testul înainte de evaluare. Nici fișa personală, nici datele reale ale utilizatorului nu sunt incluse în proiect.
 
 Acestea sunt verificări de funcții și date locale. Nu acoperă aplicația completă, o noapte de funcționare, conexiunile sau execuția în Roblox. Testele Luau din `tests/errors.luau` rămân de rulat într-un mediu cu Lune. Nu s-au construit pachete pentru joc.
+
+## Jurnalul după oprire
+
+Modificarea PlusAF din 31 decembrie 2026 separă afișarea și gruparea din [modulul anterior](https://github.com/afienoto/atlas-bss-plusaf/blob/06481c98722ee7ac5e909b4736269c017895d6e9/src/features/journal_core.luau). Rămân aplicabile [licența AGPL-3.0](../LICENSE) și [atribuirea proiectului Atlas BSS](CREDITS.md).
+
+În [versiunea analizată](https://github.com/afienoto/atlas-bss-plusaf/blob/06481c98722ee7ac5e909b4736269c017895d6e9/src/tasks/tabs/24.journal.luau#L141-L146), pot apărea mesaje despre efecte și după încheierea unei sesiuni. Ele nu confirmă o reluare.
+
+- [Jurnalul](../src/utils/report_journal.luau) marchează rândurile `Farm` ulterioare unui mesaj `Stopped farming` cu `[after stop]`. Marcajul persistă când rândul de oprire iese din ultimele 200 de mesaje. Un mesaj explicit `Started farming` îl încheie. Un istoric gol pornește cu stare necunoscută.
+- Procentul de ținte atinse se calculează din numărul de reușite și numărul total. Confirmările la prima încercare au o etichetă separată. Pentru zero observații nu se afișează un procent fictiv.
+- O repetare actualizează ora și numărul de apariții. O listă supradimensionată se restrânge la ultimele 200 de rânduri cu o singură mutare. Ordinea și identitatea intrărilor păstrate rămân intacte.
+
+### Analiza locală a unui extras salvat
+
+Comanda următoare citește numai textul furnizat manual. Păstrează fișierul cu jurnalul în afara proiectului. Nu este nevoie să trimiți date de cont.
+
+```sh
+python3 -I -B offline/manual_report.py --journal < /cale/catre/extras.txt
+```
+
+Folosește un singur extras UTF-8 ordonat cronologic, mai scurt de 24 de ore, cu ore în formatul `HH:MM:SS`. Se acceptă trecerea peste miezul nopții. Când ceasul merge înapoi și interpretarea ar presupune o pauză de peste 12 ore, ora fără dată este ambiguă. În acest caz și la intervale suprapuse ori contradictorii, instrumentul refuză totalul.
+
+Raportul adună o singură dată fiecare rezumat valid de zece minute. `displayedHoneyB` este suma valorilor afișate în miliarde. `nominalBPerHour` este echivalentul orar pentru ferestrele acceptate. Mesajele izolate, intervalele incomplete și rezumatele de după oprire nu contribuie la calcul. Fără ferestre eligibile, rezultatele sunt `null`. Cifrele nu reprezintă venitul net sau întreaga durată a unei nopți.
+
+`lastExplicitMarker` indică ultimul mesaj de pornire sau oprire din extras. Rezultatul include contoare pentru duplicate, rezumate excluse după oprire și rezumate invalide. Nu conține textul original, orele sau locațiile. Comanda fără `--journal` folosește în continuare tabelul manual cu costuri.
+
+### Măsurători pentru gruparea observațiilor
+
+Calculul numără o grupă o singură dată la a treia reușită. O grupă fără reușite rămâne inclusă în total. [Testul comparativ](../tests/offline/journal_benchmark.lua) verifică egalitatea textului înainte și după schimbare. În seria de mai jos, fiecare apel a primit 24.000 de observații în 6.000 de grupe.
+
+| Interpretor | Variantă | Mediană CPU (ms) | P95 (ms) | Maxim (ms) | Memorie temporară Lua (KiB) |
+|---|---|---:|---:|---:|---:|
+| Lua 5.3 | Anterioară | 4,266 | 6,810 | 7,247 | 959,4 |
+| Lua 5.3 | Actuală | 3,103 | 5,119 | 6,727 | 256,2 |
+| Lua 5.4 | Anterioară | 3,941 | 7,357 | 9,832 | 801,6 |
+| Lua 5.4 | Actuală | 2,516 | 3,327 | 6,536 | 192,2 |
+
+Am alternat ordinea variantelor în 61 de probe cu gestionarea automată a memoriei activă. Memoria reprezintă mediana a cinci diferențe de memorie Lua măsurate separat, cu recuperarea memoriei oprită doar pe durata unui apel. Timpii mediani și P95 au scăzut în toate cele cinci serii pe fiecare interpretor. În Lua 5.3, maximul a crescut în două serii, de la 0,915 la 1,254 ms pentru 2.400 de observații în 600 de grupe și de la 8,639 la 10,714 ms pentru 24.000 de observații într-o singură grupă. Aceste măsurători locale nu prezic FPS-ul pe telefon.
+
+[Testele jurnalului](../tests/offline/journal_cases.lua) au trecut 1.970 de verificări în prima tură și 11.950 în a doua, pentru fiecare interpretor. A doua tură a procesat 1.200.000 de observații în bucla de repetare. Au fost verificate și cele 256 de combinații de reușite pentru două grupe de câte patru observații.
 
 ## Timpul de deplasare
 
