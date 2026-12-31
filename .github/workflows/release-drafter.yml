@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'offline/**'
+      - 'tests/offline/**'
+      - 'docs/**'
+      - '*.md'
+      - '.gitignore'
+      - '.github/workflows/offline.yml'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/release-drafter.yml'
 
 permissions:
   contents: write
