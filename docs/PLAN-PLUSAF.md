@@ -1,5 +1,7 @@
 # PlusAF · plan pentru diagnostic și rapoarte
 
+**Implementare offline din 31 decembrie.** [Ghidul actual](OFFLINE.md) explică analiza cadrelor pe telefon, validarea și recuperarea profilurilor, precum și verificările pentru jurnale. Măsurătorile de mai jos descriu etapele anterioare.
+
 31 decembrie 2026 UTC · [Baza analizată](https://github.com/afienoto/atlas-bss-plusaf/tree/afcf178d28d2ec31ec7ac8469e333c881c3f94fe) · [Rezultate](#rezultatele-verificărilor) · [Jurnal](#jurnalul-după-oprire) · [Timpul de deplasare](#timpul-de-deplasare) · [Raport Red Hive 21](#raport-red-hive-21)
 
 Obiectivul este să reducem variațiile mari de timp la formatarea textului, să evităm expunerea informațiilor private și să putem interpreta corect o sesiune notată manual. Un vârf de timp în formatare și o întrerupere într-o activitate sunt incidente distincte. Fiecare are nevoie de o măsurătoare proprie.

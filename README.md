@@ -1,5 +1,13 @@
 # Atlas BSS Plus
 
+## Offline diagnostics
+
+Download [Frame review](offline/frame-review.html) and open the saved HTML in a modern browser. Choose a local MP4, tap a long interval or the clock, and mark frames for review. Language options include English and Romanian. The tool runs locally without an app install, account, or upload. Its JSON export contains timing data and manual marks only.
+
+See the [offline guide](docs/OFFLINE.md) for limitations, private profile recovery, saved journal reports, and test commands. These tools are independent of the game. The public game bundle and loader are unchanged by this update.
+
+## Project background
+
 A fork of [Atlas BSS](https://github.com/Chris12089/atlasbss) by Chris12089, based on its development version 1.3 (`src/`, commit `bad4e80`, December 2026).
 It adds the open community pull requests, support for the Beesmas 2026 update, fixes and tests. It is not made or supported by the author of Atlas.
 

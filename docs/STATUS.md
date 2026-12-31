@@ -1,6 +1,8 @@
 # Stadiul proiectului
 
-Ultima actualizare: 29 decembrie 2026, versiunea `v1.3.0-plus.30`.
+La 31 decembrie 2026 am adăugat [instrumente de diagnostic offline](OFFLINE.md) pentru înregistrări, profiluri și jurnale. Verificările lor sunt separate de cele din joc.
+
+Secțiunile de mai jos păstrează rezultatele istorice din 29 decembrie 2026 pentru versiunea `v1.3.0-plus.30`. Această actualizare nu schimbă versiunea publică a scriptului.
 
 ## Ce este verificat
 
