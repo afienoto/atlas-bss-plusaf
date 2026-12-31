@@ -1,4 +1,4 @@
-"""Exercise the reviewed text and time formatters on Lua 5.3 or 5.4."""
+"""Exercise the reviewed text, time and journal formatters on Lua 5.3 or 5.4."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -12,6 +12,8 @@ MODULE = TESTS.parents[1] / "src/core/errors_core.luau"
 REVIEWED = "88b880f8cf3fa09a9e635a8e2add7f4a4fa12a75dad76af69420378bc3390d98"
 TIME_MODULE = TESTS.parents[1] / "src/utils/report_time.luau"
 TIME_REVIEWED = "aa4c26af93135e78dede773f8a2e39aa4a763a661b4537e56e7046bab221d757"
+JOURNAL_MODULE = TESTS.parents[1] / "src/utils/report_journal.luau"
+JOURNAL_REVIEWED = "97b298ef507a12de473897b476822626e1126de0aca64f61a7664bd7bda2145b"
 
 
 def helpers():
@@ -24,17 +26,25 @@ def helpers():
     return block
 
 
-def program(rounds, benchmark=False):
+def suite(name, module, digest, cases):
+    source = module.read_text(encoding="utf-8")
+    if hashlib.sha256(source.encode()).hexdigest() != digest:
+        raise SystemExit(f"{name} changed. Review the module before updating its checksum.")
+    tests = (TESTS / cases).read_text(encoding="utf-8")
+    return f"do\nlocal {name} = (function()\n{source}\nend)()\n{tests}\nend\n"
+
+
+def program(rounds, benchmark=False, journal_benchmark=False):
     preamble = f"local ROUNDS = {rounds}\n"
     if benchmark:
         return preamble + helpers() + (TESTS / "report_benchmark.lua").read_text(encoding="utf-8")
-    clock = TIME_MODULE.read_text(encoding="utf-8")
-    if hashlib.sha256(clock.encode()).hexdigest() != TIME_REVIEWED:
-        raise SystemExit("Time formatter changed. Review it before updating TIME_REVIEWED.")
+    journal = suite("Journal", JOURNAL_MODULE, JOURNAL_REVIEWED,
+                    "journal_benchmark.lua" if journal_benchmark else "journal_cases.lua")
+    if journal_benchmark:
+        return preamble + journal
     text_tests = (TESTS / "report_cases.lua").read_text(encoding="utf-8")
-    time_tests = (TESTS / "time_cases.lua").read_text(encoding="utf-8")
-    return (preamble + "do\n" + helpers() + text_tests + "\nend\n"
-            + "local ReportTime = (function()\n" + clock + "\nend)()\n" + time_tests)
+    clock = suite("ReportTime", TIME_MODULE, TIME_REVIEWED, "time_cases.lua")
+    return preamble + "do\n" + helpers() + text_tests + "\nend\n" + clock + journal
 
 
 def main():
@@ -43,13 +53,14 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--stress", action="store_true", help="Repeat the report checks 5,000 times")
     mode.add_argument("--benchmark", action="store_true", help="Compare trim and summary CPU times")
+    mode.add_argument("--journal-benchmark", action="store_true", help="Compare journal grouping CPU and heap")
     args = parser.parse_args()
     binary = shutil.which(args.engine)
     if not binary:
         raise SystemExit(f"{args.engine} unavailable")
     flags = ["--safer"] if args.engine == "texlua" else ["-E"]
     rounds = 5000 if args.stress else 10
-    source = program(rounds, args.benchmark)
+    source = program(rounds, args.benchmark, args.journal_benchmark)
     with tempfile.TemporaryDirectory(prefix="plusaf-report-") as directory:
         test = Path(directory) / "check.lua"
         test.write_text(source, encoding="utf-8")
