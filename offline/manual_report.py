@@ -1,4 +1,5 @@
-"""Summarize manually recorded sessions pasted as tab-separated Jurnal columns A:G."""
+"""Summarize pasted Jurnal columns A:G or completed ten-minute reports from a saved log."""
+import argparse
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP, getcontext
 import json
@@ -111,14 +112,116 @@ def summarize(lines, profile):
     }
 
 
+STAMP = re.compile(r"([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])\s+(.+)")
+WINDOW = re.compile(
+    r"10 minutes: ([0-9]{1,3}(?:\.[0-9]{1,2})?)([A-Za-z]{0,2}) honey, "
+    r"([0-9]{1,3})% in the field, ([0-9]{1,3})% converting, "
+    r"([0-9]{1,3})% (?:on the way|travel and other activities)"
+)
+# Display units from src/utils/format.luau, expressed as powers of ten relative to B.
+UNITS = ("", "k", "M", "B", "T", "Qd", "Qn", "Sx", "Sp", "O", "N")
+EXPONENT = {unit: i * 3 - 9 for i, unit in enumerate(UNITS)}
+BOUNDARIES = {"Started farming": "started", "Stopped farming": "stopped"}
+AFTER_STOP = "[after stop] "
+
+
+def parse_window(text):
+    window = WINDOW.fullmatch(text)
+    if not window or window[2] not in EXPONENT:
+        return None
+    shares = tuple(map(int, window.groups()[2:]))
+    # Older summaries rounded three categories independently.
+    if max(shares) > 100 or not 99 <= sum(shares) <= 101:
+        return None
+    return Decimal(window[1]).scaleb(EXPONENT[window[2]]), shares
+
+
+def billions(value):
+    # Keep even a single unit visible, without scientific notation.
+    return format(rounded(value, "0.000000001"), "f").rstrip("0").rstrip(".")
+
+
+def journal_report(lines):
+    """One chronological excerpt under 24 hours. Store only numeric windows and boundary times."""
+    windows, markers = {}, set()
+    total = Decimal(0)
+    accepted = duplicates = excluded = invalid = 0
+    first = last = last_window = None
+    boundary = None
+    for line in lines:
+        match = STAMP.fullmatch(line.strip())
+        if not match:
+            continue
+        h, m, s, text = match.groups()
+        mark = BOUNDARIES.get(text)
+        flagged = text.startswith(AFTER_STOP)
+        if flagged:
+            text = text[len(AFTER_STOP):]
+        if not mark and not text.startswith("10 minutes:"):
+            continue
+        stamp = int(h) * 3600 + int(m) * 60 + int(s)
+        if mark:
+            if (stamp, mark) in markers:
+                continue
+            markers.add((stamp, mark))
+        else:
+            window = parse_window(text)
+            if window is None:
+                invalid += 1
+                continue
+            if stamp in windows:
+                if windows[stamp] != (window, flagged):
+                    raise ValueError("Conflicting reports at the same time")
+                duplicates += 1
+                continue
+            windows[stamp] = window, flagged
+
+        if first is None:
+            first = stamp
+        # Clock times carry no date. Allow midnight but reject a short backward jump
+        # that would otherwise look like more than half a day of missing data.
+        elapsed = (stamp - first) % 86400
+        if last is not None and (elapsed < last or (stamp < first and elapsed - last > 43200)):
+            raise ValueError("Ambiguous log order")
+        last = elapsed
+        if mark:
+            boundary = mark
+        elif flagged or boundary == "stopped":
+            excluded += 1
+        else:
+            if last_window is not None and elapsed - last_window < 600:
+                raise ValueError("Overlapping reports")
+            last_window = elapsed
+            accepted += 1
+            total += window[0]
+
+    return {
+        "reportedMinutes": accepted * 10,
+        "displayedHoneyB": billions(total) if accepted else None,
+        "nominalBPerHour": billions(total * 6 / accepted) if accepted else None,
+        "lastExplicitMarker": boundary,
+        "skippedDuplicates": duplicates,
+        "skippedAfterStop": excluded,
+        "invalidSummaries": invalid,
+    }
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--journal", action="store_true", help="Read a saved journal instead of TSV rows")
+    args = parser.parse_args()
     getcontext().prec = 56
     sys.stdin.reconfigure(encoding="utf-8-sig")
     sys.stdout.reconfigure(encoding="utf-8")
     try:
-        profile = json.loads(PROFILE.read_text(encoding="utf-8"))
-        result = summarize(sys.stdin, profile)
+        if args.journal:
+            result = journal_report(sys.stdin)
+        else:
+            profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+            result = summarize(sys.stdin, profile)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        if args.journal:
+            raise SystemExit("Check UTF-8, the order of the log and conflicting or overlapping windows.") from None
         raise SystemExit("Check the local report profile and UTF-8 input.") from None
     # Decimal strings keep the output exact. Unknowns stay null and input text is never echoed.
     print(json.dumps(result, ensure_ascii=False, default=str, indent=2))

@@ -1,5 +1,6 @@
-"""Run the real local report command against deterministic tab-separated rows."""
+"""Run the local command against tab-separated rows and journal excerpts."""
 import json
+from decimal import Decimal
 from pathlib import Path
 import subprocess
 import sys
@@ -16,9 +17,9 @@ def row(toy, minutes, gross, cost, material="Red Extract", context="Comparabilă
     return "\t".join(map(str, (toy, minutes, gross, cost, material, context, pause)))
 
 
-def run_report(rows):
+def run_report(rows, *args):
     result = subprocess.run(
-        [sys.executable, "-I", "-B", str(ROOT / "offline/manual_report.py")],
+        [sys.executable, "-I", "-B", str(ROOT / "offline/manual_report.py"), *args],
         input="\r\n".join(rows), text=True, encoding="utf-8",
         capture_output=True, timeout=15, check=True,
     )
@@ -108,6 +109,90 @@ class ManualReport(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, b"")
         self.assertNotIn(b"private-text", result.stderr)
+
+
+def window(time, amount, label="travel and other activities", shares=(60, 10, 30)):
+    a, b, c = shares
+    return (f"{time}  10 minutes: {amount} honey, "
+            f"{a}% in the field, {b}% converting, {c}% {label}")
+
+
+class JournalReport(unittest.TestCase):
+    def test_marker_and_passive_events(self):
+        lines = [window("12:10:00", "8B"), "12:10:33  Stopped farming",
+                 "12:11:00  Scorching Star started", "12:12:00  [after stop] Precision x10",
+                 window("12:20:00", "70B")]
+        data = run_report(lines, "--journal")
+        self.assertEqual(data, {
+            "reportedMinutes": 10, "displayedHoneyB": "8", "nominalBPerHour": "48",
+            "lastExplicitMarker": "stopped", "skippedDuplicates": 0,
+            "skippedAfterStop": 1, "invalidSummaries": 0,
+        })
+
+    def test_restart_and_midnight(self):
+        lines = ["\ufeff23:31:00  Started farming", window("23:41:00", "250M", "on the way"),
+                 "23:44:00  Stopped farming", "23:57:00  Started farming",
+                 window("00:07:01", "1.2T")]
+        data = run_report(lines * 3, "--journal")
+        self.assertEqual(data["reportedMinutes"], 20)
+        self.assertEqual(data["displayedHoneyB"], "1200.25")
+        self.assertEqual(data["nominalBPerHour"], "3600.75")
+        self.assertEqual(data["skippedDuplicates"], 4)
+        self.assertEqual(data["lastExplicitMarker"], "started")
+
+    def test_no_totals_without_windows(self):
+        raw = window("10:00:00", "1B").replace("  10 minutes", "  [after stop] 10 minutes")
+        data = run_report([raw, "10:05:00  private-text"], "--journal")
+        self.assertEqual(data["skippedAfterStop"], 1)
+        self.assertIsNone(data["displayedHoneyB"])
+        self.assertIsNone(data["nominalBPerHour"])
+        self.assertIsNone(data["lastExplicitMarker"])
+        self.assertNotIn("private-text", json.dumps(data))
+
+    def test_legacy_rounding_and_invalid_values(self):
+        lines = [window("08:00:00", "3B", "on the way", (33, 33, 33)),
+                 window("08:10:00", "4B", "on the way", (17, 17, 67)),
+                 window("08:20:00", "5B", shares=(101, 0, 0)),
+                 window("08:30:00", "6B", shares=(0, 12, 0)),
+                 window("08:40:00", "1Z"), window("08:50:00", "-8B"),
+                 "09:00:00  10 minutes: private-text"]
+        data = run_report(lines, "--journal")
+        self.assertEqual(data["invalidSummaries"], 5)
+        self.assertEqual(data["displayedHoneyB"], "7")
+        self.assertEqual(data["nominalBPerHour"], "21")
+        self.assertNotIn("private-text", json.dumps(data))
+
+    def test_reported_zero_and_small_amounts(self):
+        zero = run_report([window("10:00:00", "0")], "--journal")
+        self.assertEqual(zero["displayedHoneyB"], "0")
+        tiny = run_report([window("10:00:00", "1"), window("10:10:00", "1k")], "--journal")
+        self.assertEqual(tiny["nominalBPerHour"], "0.000003003")
+
+    def test_all_display_units(self):
+        units = ("", "k", "M", "B", "T", "Qd", "Qn", "Sx", "Sp", "O", "N")
+        for i, suffix in enumerate(units):
+            with self.subTest(unit=suffix):
+                data = run_report([window("09:10:00", "1" + suffix)], "--journal")
+                value = Decimal(1000) ** (i - 3)
+                self.assertEqual(Decimal(data["displayedHoneyB"]), value)
+                self.assertEqual(Decimal(data["nominalBPerHour"]), 6 * value)
+
+    def test_repeated_paste_and_unknown_start(self):
+        lines = [window(f"{i // 6:02}:{(i % 6) * 10:02}:00", "2B") for i in range(144)]
+        data = run_report(lines * 3, "--journal")
+        self.assertEqual(data["skippedDuplicates"], 288)
+        self.assertEqual(data["reportedMinutes"], 1440)
+        self.assertEqual(data["displayedHoneyB"], "288")
+        self.assertIsNone(data["lastExplicitMarker"])
+
+    def test_conflicting_or_overlapping_windows(self):
+        for second in ("08:00:00", "08:05:00", "07:59:00"):
+            with self.subTest(second=second):
+                with self.assertRaises(subprocess.CalledProcessError) as err:
+                    run_report(["private-text", window("08:00:00", "1B"),
+                                window(second, "2B")], "--journal")
+                self.assertEqual(err.exception.stdout, "")
+                self.assertNotIn("private-text", err.exception.stderr)
 
 
 if __name__ == "__main__":
