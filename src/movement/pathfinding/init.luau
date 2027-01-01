@@ -32,8 +32,10 @@ export type Path = { Waypoint }
 export type Connections = { [number]: { [number]: string? } }
 export type Waypoints = { Vector3 }
 
-const Waypoints: Waypoints = require("@s/movement/pathfinding/mesh_data/waypoints")
-const Connections = require("@s/movement/pathfinding/mesh_data/connections") :: Connections
+--packed by .vscode/pack_mesh.luau: as tables they are half of the script
+const Map = require("@s/plus/map")
+const Waypoints: Waypoints = Map.Waypoints
+const Connections: Connections = Map.Connections
 const EdgeRules = require("@s/movement/pathfinding/mesh_data/edge_rules") :: Types.EdgeRules
 const NodeRules = require("@s/movement/pathfinding/mesh_data/node_rules") :: Types.NodeRules
 const CannonLinks = require("@s/movement/pathfinding/mesh_data/cannonlinks") :: Connections

@@ -48,7 +48,6 @@ const setups: { [string]: HiveSetup } = {
 			convert_honey_at = 100,
 			convert_after_boost = true,
 			boosters_first = true,
-			stuck_recovery = true,
 			amulet_prefer = { ["Red Pollen"] = true },
 			--what helps a red hive the most when two lobs land at the same time
 			lobs = true,

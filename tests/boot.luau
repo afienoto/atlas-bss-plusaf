@@ -99,7 +99,12 @@ local VALUES = {
 	Raycast = constant(nil),
 	GetAttribute = constant(nil),
 	GetFocusedTextBox = constant(nil),
-	JSONEncode = constant("{}"),
+	JSONEncode = function(_, value)
+		return require("@lune/serde").encode("json", value)
+	end,
+	JSONDecode = function(_, text)
+		return require("@lune/serde").decode("json", text)
+	end,
 	GetTextSize = constant(vector2(50, 20)),
 	GetMouseLocation = constant(vector2(1, 1)),
 }
@@ -114,7 +119,10 @@ local SCREEN = {
 for _, key in SCREEN do
 	VALUES[key] = vector2(900, 500)
 end
-local EMPTY_LISTS = { GetChildren = true, GetDescendants = true, GetPlayers = true, GetTags = true, JSONDecode = true }
+local EMPTY_LISTS = { GetChildren = true, GetDescendants = true, GetPlayers = true, GetTags = true }
+
+--- What the script wrote, by path
+local files = {}
 
 --- What functions of the game answer, by their name
 local ANSWERS = {
@@ -472,9 +480,27 @@ env = {
 	end,
 	getthreadidentity = constant(2),
 	isfunctionhooked = constant(false),
-	isfile = constant(false),
+	isfile = function(path)
+		return files[path] ~= nil
+	end,
 	isfolder = constant(true),
-	readfile = constant(""),
+	readfile = function(path)
+		return files[path] or error("no such file")
+	end,
+	writefile = function(path, text)
+		files[path] = text
+	end,
+	delfile = function(path)
+		files[path] = nil
+	end,
+	listfiles = function()
+		local list = {}
+		for path in files do
+			table.insert(list, path)
+		end
+		table.sort(list)
+		return list
+	end,
 	identifyexecutor = constant("Test"),
 	getcustomasset = constant(""),
 	loadstring = function(...)
@@ -494,7 +520,6 @@ for _, name in
 		"restorefunction",
 		"setthreadidentity",
 		"setfenv",
-		"writefile",
 		"makefolder",
 		"setclipboard",
 		"firesignal",
@@ -659,7 +684,6 @@ if MODE == "world" then
 		minutes = tonumber(process.args[2]) or 20,
 		seed = tonumber(process.args[3]) or 1,
 		everything = process.args[4] == "all",
-		stick = process.args[4] == "stick",
 		chaos = process.args[4] == "chaos",
 		anomaly = process.args[4] == "anomaly",
 		busy = process.args[4] == "busy",

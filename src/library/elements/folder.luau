@@ -25,6 +25,7 @@ const function clone_folder()
 
 		const header = Instance.new("TextButton")
 		header.AutoButtonColor = false
+		header.Text = ""
 		header.BackgroundColor3 = Utils.FolderColor
 		header.BorderSizePixel = 0
 		header.ClipsDescendants = true

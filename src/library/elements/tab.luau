@@ -127,6 +127,7 @@ const function clone_nav_button(): TextButton
 	button.BackgroundColor3 = Utils.FolderColor
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold
+	button.Text = ""
 	button.TextColor3 = Color3.fromRGB(237, 237, 237)
 	button.TextSize = 12
 	button.Size = UDim2.fromOffset(0, NAV_HEIGHT)

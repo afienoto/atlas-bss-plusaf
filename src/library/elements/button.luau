@@ -19,6 +19,7 @@ return function(parent: Instance, title: string, id: string?, options: Types.But
 		button_instance = button
 
 		button.AutoButtonColor = false
+		button.Text = ""
 		button.BorderSizePixel = 0
 		button.ClipsDescendants = true
 		button.Font = Enum.Font.GothamBold

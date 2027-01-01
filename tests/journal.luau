@@ -1,0 +1,43 @@
+-- Run from the repo root with lune run tests/journal.luau
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local Core = luau.load(fs.readFile("src/plus/journal_core.luau"))()
+
+local entries = {}
+local entry, new = Core.Add(entries, "Farm", "1:00", "Converted")
+assert(new and Core.Line(entry) == "1:00  Converted")
+entry, new = Core.Add(entries, "Farm", "1:05", "Converted")
+assert(not new and #entries == 1 and Core.Line(entry) == "1:05  Converted  x2", "the same line is counted")
+entry, new = Core.Add(entries, "Warn", "1:06", "Converted")
+assert(new and #entries == 2, "a warning is another line")
+for i = 1, 500 do
+	Core.Add(entries, "Info", "2:00", `line {i}`)
+end
+assert(#entries == 200 and entries[200].Text == "line 500")
+
+assert(Core.KindOf("mobs") == "Fight" and Core.KindOf("huntwindy") == "Fight" and Core.KindOf("bosses") == "Fight")
+assert(Core.KindOf("dice") == "Boost" and Core.KindOf("boostfirst") == "Boost")
+assert(Core.KindOf("quests") == "Info" and Core.KindOf(nil) == "Info")
+
+local function shown(kind, filter)
+	return Core.Shown({ Kind = kind, Text = "", Time = "", Count = 1 }, filter)
+end
+assert(shown("Error", "All") and shown("Warn", "Errors") and not shown("Farm", "Errors"))
+assert(shown("Info", "Farm") and not shown("Boost", "Farm") and shown("Fight", "Fights"))
+
+local watch = Core.Watch()
+assert(watch(nil, 10) == nil and watch(9, 10) == nil and watch(10, 10) == "up" and watch(10, 10) == nil)
+assert(watch(3, 10) == "down" and watch(nil, 10) == nil)
+assert(Core.ShareText({ Farm = 450, Convert = 90, Way = 60 }) == "75% in the field, 15% converting, 10% on the way")
+assert(Core.ShareText({ Farm = 0, Convert = 0, Way = 0 }) == "no time measured")
+assert(Core.PrecisionText({ a = true, b = false, c = true }, 7.44) == "Precision x7.4 on average, 2 of 3 targets hit")
+assert(Core.PrecisionText({}, 0) == nil)
+assert(Core.GroupText({}) == nil)
+local function seen(group, hit)
+	return { Group = group, Away = 20, Speed = 40, Hit = hit }
+end
+assert(
+	Core.GroupText({ seen(1, true), seen(1, true), seen(1, true), seen(2, true), seen(2, false), seen(2, true) })
+		== "Precise: all 3 targets 1 of 2 times, 20 studs away on average, walking speed 40"
+)
+print("Journal tests passed")

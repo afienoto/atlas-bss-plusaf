@@ -15,8 +15,9 @@ const presets: { [string]: { NectarPreset }? } = {
 	Red = {
 		{ Name = "Invigorating", Minimum = 18 },
 		{ Name = "Refreshing", Minimum = 18 },
-		{ Name = "Motivating", Minimum = 18 },
-		{ Name = "Satisfying", Minimum = 15 },
+		--gives red bees x2 convert rate, Motivating gives every bee x1.5
+		{ Name = "Satisfying", Minimum = 18 },
+		{ Name = "Motivating", Minimum = 15 },
 		{ Name = "Comforting", Minimum = 10 },
 	},
 	White = {

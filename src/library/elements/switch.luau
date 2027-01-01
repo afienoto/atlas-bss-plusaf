@@ -31,6 +31,7 @@ const function clone_switch()
 
 	const switch = Instance.new("TextButton")
 	switch.AutoButtonColor = false
+	switch.Text = ""
 	switch.BackgroundTransparency = 0.4
 	switch.BorderSizePixel = 0
 	switch.Font = Enum.Font.SourceSans

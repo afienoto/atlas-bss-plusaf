@@ -1,0 +1,308 @@
+-- Run from the repo root with lune run tests/boost.luau
+-- Boost Mode: what it uses, what it never uses, and whether its order is better than others.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local Core = luau.load(fs.readFile("src/plus/boost_core.luau"))()
+
+local ALL_DICE = { ["Field Dice"] = true, ["Smooth Dice"] = true, ["Loaded Dice"] = true }
+local function options(changes)
+	local result = {
+		Length = 900,
+		DiceAllowed = ALL_DICE,
+		MostDice = 10,
+		DrinkFrom = 0,
+		MostStingers = 30,
+		Beans = false,
+		Marshmallow = false,
+	}
+	for key, value in changes or {} do
+		result[key] = value
+	end
+	return result
+end
+local PLENTY = {}
+for _, item in
+	{
+		"Red Extract",
+		"Blue Extract",
+		"Purple Potion",
+		"Super Smoothie",
+		"Glue",
+		"Enzymes",
+		"Oil",
+		"Tropical Drink",
+		"Glitter",
+		"Field Dice",
+		"Smooth Dice",
+		"Loaded Dice",
+		"Stinger",
+		"Jelly Beans",
+		"Marshmallow Bee",
+	}
+do
+	PLENTY[item] = 500
+end
+
+-- The rules of the server: what is refused, what a stronger drink ends, how stacks run
+local ENDS = {
+	["Purple Potion"] = { "Red Extract", "Blue Extract", "Glue" },
+	["Super Smoothie"] = { "Red Extract", "Blue Extract", "Glue", "Enzymes", "Oil", "Purple Potion", "Tropical Drink" },
+}
+local function play(level, settings, have, seed, choose)
+	have = table.clone(have)
+	local start = table.clone(have)
+	local buffs, last, used, refused = {}, {}, {}, {}
+	local stacks, stacks_end = 0, 0
+	local total, field_sum = 0, 0
+	local function roll()
+		seed = (seed * 1103515245 + 12345) % 2147483648
+		return (seed // 65536 % 10000) / 10000
+	end
+	local STEP = 1
+	-- everybody gets the same minutes, so time that is lost before the boost counts too
+	local window = settings.Length + 60
+	local boost_from
+	for step = 0, window / STEP - 1 do
+		local now = step * STEP
+		local star = now % 110 >= 65
+		local look = {
+			Left = settings.Length - (if boost_from then now - boost_from else 0),
+			Buffs = {},
+			Have = have,
+			Stacks = if stacks_end > now then stacks else 0,
+			StacksLeft = math.max(stacks_end - now, 0),
+			InField = true,
+			Since = {},
+			Used = used,
+			Failed = {},
+			Star = star,
+			Saw = true,
+		}
+		for name, ends in buffs do
+			look.Buffs[name] = if ends > now then ends - now else nil
+		end
+		for name, at in last do
+			look.Since[name] = now - at
+		end
+		if not boost_from and (choose or not Core.Rolling(level, look, settings)) then
+			boost_from = now
+		end
+		local item = if look.Left > 0 then (choose or Core.Next)(level, look, settings) else nil
+		if item then
+			assert((have[item] or 0) > 0, `{item} is used up`)
+			last[item] = now
+			used[item] = (used[item] or 0) + 1
+			have[item] -= 1
+			local die = Core.Dice[item]
+			if die then
+				local fields = 17
+				for _ = 1, die.Fields do
+					if roll() < 1 / fields then
+						stacks = math.min((if stacks_end > now then stacks else 0) + die.Stacks, 4)
+						stacks_end = now + 900
+						break
+					end
+					fields -= 1
+				end
+			elseif item == "Glitter" then
+				stacks = math.min((if stacks_end > now then stacks else 0) + 1, 4)
+				stacks_end = now + 900
+			elseif Core.Seconds[item] then
+				for strong, weak in ENDS do
+					if table.find(weak, item) and (buffs[strong] or 0) > now then
+						table.insert(refused, item)
+					end
+				end
+				for _, weak in ENDS[item] or {} do
+					if (buffs[weak] or 0) > now + 1 then
+						table.insert(refused, `{weak} ended by {item}`)
+					end
+					buffs[weak] = nil
+				end
+				buffs[item] = now + Core.Seconds[item]
+			end
+		end
+		local function on(name)
+			return (buffs[name] or 0) > now
+		end
+		local drink = if on("Super Smoothie")
+			then 1.6
+			elseif on("Purple Potion") then 1.5
+			elseif on("Red Extract") then 1.25
+			else 1
+		local field = 1 + (if stacks_end > now then stacks else 0)
+		total += field * drink * STEP / window
+		field_sum += (field - 1) * STEP / window
+	end
+	for item, count in used do
+		assert(start[item] - count == have[item])
+	end
+	return total, field_sum, used, refused
+end
+
+for _, level in Core.Names do
+	local total, field, sums = 0, 0, {}
+	for seed = 1, 60 do
+		local gain, stacks, used, refused = play(level, options(), PLENTY, seed * 7919)
+		assert(#refused == 0, `{level} wastes {refused[1]}`)
+		total += gain / 60
+		field += stacks / 60
+		for item, count in used do
+			sums[item] = (sums[item] or 0) + count / 60
+		end
+		local rolls = 0
+		for die in Core.Dice do
+			rolls += used[die] or 0
+		end
+		assert(rolls <= 10 and (used.Glitter or 0) <= 1 and (used.Stinger or 0) <= 30)
+		assert((used[Core.DrinkOf(level)] or 0) >= 1, `{level} without its drink`)
+		-- the preview is the most that can be used
+		local most = {}
+		for _, line in Core.Preview(level, PLENTY, options(), true) do
+			most[line.Item] = line.Most
+		end
+		for item, count in used do
+			assert(
+				rolls <= 10 and count <= (most[item] or 0) or Core.Dice[item],
+				`{level} uses more {item} than it says`
+			)
+		end
+	end
+	local list = {}
+	for item, count in sums do
+		table.insert(list, string.format("%.1f %s", count, item))
+	end
+	table.sort(list)
+	print(
+		string.format("%-7s x%.2f red pollen, field boost %.1f, uses %s", level, total, field, table.concat(list, ", "))
+	)
+end
+
+-- the order: Glitter, dice, drink. Against the drink first, and Glitter last.
+local function order(first)
+	return function(level, look, settings)
+		local rule = Core.Levels[level]
+		if first == "Drink" and not look.Used[rule.Drink] then
+			return rule.Drink
+		elseif first == "Dice" and not look.Used.Glitter then
+			local have = table.clone(look.Have)
+			have.Glitter = 0
+			local without = setmetatable({ Have = have, Stacks = look.Stacks + 1 }, { __index = look })
+			if Core.Rolling(level, without, settings) then
+				return Core.Next(level, without, settings)
+			end
+			return "Glitter"
+		end
+		return Core.Next(level, look, settings)
+	end
+end
+local GAMES = 150
+for _, level in { "Medium", "Max" } do
+	for _, length in { 900, 1200, 1800 } do
+		local ours, drink, last = 0, 0, 0
+		for seed = 1, GAMES do
+			local settings = options({ Length = length })
+			ours += play(level, settings, PLENTY, seed * 7919) / GAMES
+			drink += play(level, settings, PLENTY, seed * 7919, order("Drink")) / GAMES
+			last += play(level, settings, PLENTY, seed * 7919, order("Dice")) / GAMES
+		end
+		print(
+			string.format(
+				"%s for %d min: ours x%.3f, drink first x%.3f, Glitter last x%.3f",
+				level,
+				length / 60,
+				ours,
+				drink,
+				last
+			)
+		)
+		assert(ours >= drink * 0.99 and ours >= last * 0.99, "another order earns more")
+	end
+end
+
+-- limits
+local few = table.clone(PLENTY)
+few["Smooth Dice"], few["Field Dice"], few["Purple Potion"] = 2, 0, 1
+local _, _, used = play("Medium", options({ Length = 3600 }), few, 5)
+assert(used["Purple Potion"] == 1 and (used["Smooth Dice"] or 0) <= 2 and not used["Field Dice"])
+_, _, used = play("Max", options({ DiceAllowed = {}, MostStingers = 0 }), PLENTY, 5)
+assert(not used["Loaded Dice"] and not used.Stinger and used.Glitter == 1)
+_, _, used = play("Max", options({ DrinkFrom = 4, DiceAllowed = {} }), PLENTY, 5)
+assert(not used["Super Smoothie"], "the drink did not wait for the field")
+_, _, used = play("Easy", options({ Blue = true }), PLENTY, 5)
+assert(used["Blue Extract"] == 2 and not used["Red Extract"] and not used.Glitter)
+_, _, used = play("Max", options({ Beans = true, Marshmallow = true }), PLENTY, 5)
+assert(used["Marshmallow Bee"] == 1 and used["Jelly Beans"] >= 5)
+assert(not play("Medium", options(), few, 5, function(level, look, settings)
+	look.Failed["Purple Potion"] = 3
+	assert(Core.Next(level, look, settings) ~= "Purple Potion", "a drink that does not work is tried forever")
+	return nil
+end) == false)
+
+-- nothing that a drink from before already covers
+for _, level in { "Easy", "Medium" } do
+	local view = {
+		Left = 900,
+		Buffs = { ["Super Smoothie"] = 900 },
+		Have = PLENTY,
+		Stacks = 2,
+		StacksLeft = 900,
+		InField = true,
+		Since = {},
+		Used = {},
+		Failed = {},
+		Star = true,
+		Saw = true,
+	}
+	assert(Core.Next(level, view, options()) == nil, `{level} uses items below a Super Smoothie`)
+	view.Buffs = { ["Purple Potion"] = 900 }
+	assert(Core.Next(level, view, options()) == "Enzymes")
+end
+
+-- something is missing
+local drink, lower = Core.Missing("Max", { ["Red Extract"] = 1 })
+assert(drink == "Super Smoothie" and lower == "Easy")
+drink, lower = Core.Missing("Max", { ["Purple Potion"] = 1 })
+assert(drink == "Super Smoothie" and lower == "Medium")
+drink, lower = Core.Missing("Easy", {})
+assert(drink == "Red Extract" and lower == nil)
+assert(Core.Missing("Medium", PLENTY) == nil)
+
+-- odds
+local toy, chance = Core.BoosterOf("Pepper Patch")
+assert(toy == "Red Field Booster" and math.abs(chance - 1 / 6) < 1e-9)
+assert(Core.BoosterOf("Coconut Field") == nil)
+assert(math.abs(Core.DiceChance({ ["Smooth Dice"] = 1 }) - 2 / 17) < 1e-9 and Core.DiceChance({}) == 0)
+
+-- every phase ends, and nothing starts far from the field
+local function look(changes)
+	local result = {
+		Since = 0,
+		Bag = 0.5,
+		BoosterDone = false,
+		InField = false,
+		Sprinklers = false,
+		Ready = false,
+		Rolling = false,
+		Star = false,
+	}
+	for key, value in changes do
+		result[key] = value
+	end
+	return result
+end
+assert(Core.NextPhase("Convert", look({}), 900, 90) == "Convert")
+assert(Core.NextPhase("Convert", look({ Bag = 0 }), 900, 90) == "Booster")
+assert(Core.NextPhase("Convert", look({ Since = 500 }), 900, 90) == "Booster")
+assert(Core.NextPhase("Booster", look({ BoosterDone = true }), 900, 90) == "Prepare")
+assert(Core.NextPhase("Prepare", look({ InField = true, Sprinklers = true, Ready = true }), 900, 90) == "Dice")
+assert(Core.NextPhase("Prepare", look({ InField = true, Since = 200 }), 900, 90) == "Dice")
+assert(Core.NextPhase("Dice", look({ Rolling = true }), 900, 90) == "Dice")
+assert(Core.NextPhase("Dice", look({}), 900, 90) == "Boost")
+assert(Core.NextPhase("Prepare", look({ Since = 2000 }), 900, 90) == "Prepare")
+assert(Core.NextPhase("Boost", look({ Since = 899 }), 900, 90) == "Boost")
+assert(Core.NextPhase("Boost", look({ Since = 900 }), 900, 90) == "Finish")
+assert(Core.NextPhase("Finish", look({ Bag = 0, Star = true }), 900, 90) == "Finish")
+assert(Core.NextPhase("Finish", look({ Bag = 0 }), 900, 90) == nil)
+assert(Core.NextPhase("Finish", look({ Since = 301 }), 900, 90) == nil)
+print("Boost tests passed")

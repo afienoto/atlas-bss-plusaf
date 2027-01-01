@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const State = require("@s/state")
+const Heuristic = require("@s/plus/heuristic")
 const ShortcutCost = require("@s/movement/pathfinding/shortcut_cost")
 
 type SearchNode = {
@@ -155,6 +156,9 @@ return function(
 	const goal = waypoints[goal_serial]
 	const walk_speed = if shortcuts and State.Humanoid then math.max(State.Humanoid.WalkSpeed, 16) else 16
 
+	--with cannons the straight line is no lower bound, this one is, so the search can still aim at the goal
+	const estimate = if shortcuts then Heuristic(waypoints, shortcuts, goal, walk_speed) else nil
+
 	const first: SearchNode = {
 		Serial = start_serial,
 		Cost = 0,
@@ -216,7 +220,7 @@ return function(
 				known.Label = label
 				move_up(open_set, known)
 			else
-				const heuristic = if shortcuts then 0 else (target - goal).Magnitude
+				const heuristic = if estimate then estimate(target) else (target - goal).Magnitude
 
 				const node: SearchNode = {
 					Serial = neighbor,

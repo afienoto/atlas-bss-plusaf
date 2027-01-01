@@ -73,6 +73,7 @@ const function clone_dropdown()
 
 		const button = Instance.new("TextButton")
 		button.AutoButtonColor = false
+		button.Text = ""
 		button.BackgroundColor3 = Utils.ObjectColor
 		button.BorderSizePixel = 0
 		button.Font = Enum.Font.GothamBold
@@ -180,6 +181,7 @@ const function clone_option()
 
 	const button = Instance.new("TextButton")
 	button.AutoButtonColor = false
+	button.Text = ""
 	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.Font = Enum.Font.GothamBold

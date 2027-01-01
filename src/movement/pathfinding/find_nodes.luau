@@ -1,7 +1,7 @@
 const Types = require("@s/types")
 const BuildNearestIndex = require("@s/movement/pathfinding/nearest")
 
-const Waypoints: Types.Waypoints = require("@s/movement/pathfinding/mesh_data/waypoints")
+const Waypoints: Types.Waypoints = require("@s/plus/map").Waypoints
 local nearest_index: typeof(BuildNearestIndex(Waypoints))?
 
 const filter: { Instance } = {

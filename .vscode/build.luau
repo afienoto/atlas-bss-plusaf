@@ -38,6 +38,7 @@ run("lune", {
 	"src/plus/ui/pages/config.luau",
 })
 
+run("lune", { "run", ".vscode/pack_mesh.luau" })
 run("lune", { "run", ".vscode/gen_task_requires.luau" })
 run("lune", { "run", ".vscode/gen_types.luau" })
 
@@ -79,5 +80,6 @@ for _, path in outputs do
 	fs.writeFile(path, code)
 end
 
+fs.writeFile("version.txt", (fs.readFile("src/build_title.luau"):match('"(.-)"')) .. "\n")
 --the file the loadstring in the readme downloads
 fs.writeFile("script.lua", fs.readFile("dist/script.luau"))
