@@ -16,6 +16,7 @@ local function setting(name, default)
 	return tonumber(process.env[name]) or default
 end
 local TARGET_SECONDS, SPREAD = setting("WORLD_TARGETS", 4), setting("WORLD_SPREAD", 26)
+local REACH_SQ = setting("WORLD_REACH", 4.25) ^ 2
 local TICK = 1 / setting("WORLD_FPS", 20)
 -- in frames: how often the server looks at the player, and how far behind it is
 local SERVER_EVERY, SERVER_LAG = math.max(math.round(0.2 / TICK), 1), math.max(math.round(0.15 / TICK), 1)
@@ -743,7 +744,7 @@ return function(game)
 						)
 					end
 					targets[id] = nil
-				elseif not target.Touched and (target.Pos.X - old[1]) ^ 2 + (target.Pos.Z - old[2]) ^ 2 < 18 then
+				elseif not target.Touched and (target.Pos.X - old[1]) ^ 2 + (target.Pos.Z - old[2]) ^ 2 < REACH_SQ then
 					target.Touched = true
 					group_hits[target.Group] = group_hits[target.Group] or {}
 					group_hits[target.Group][id] = true
