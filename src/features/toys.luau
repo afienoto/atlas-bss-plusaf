@@ -6,6 +6,8 @@ const Context = State.Context
 const StateConfig = require("@s/core/config").State
 
 const Remotes = require("@s/remotes")
+const Reach = require("@s/plus/reach")
+const Boosts = require("@s/plus/boosts")
 const WindShrine = require("@s/features/wind_shrine")
 
 const Items = require("@s/listeners/state").Items
@@ -289,7 +291,10 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	console.Status(true, "Doing", name)
 
 	if not Movement.Move(toy.Position, name, waypoints, true) then
-		return false
+		--a short cannon flight or a bump ends the walk, so find a new way from here
+		if Context.Cancelled or not Reach(toy.Position, name) then
+			return false
+		end
 	end
 
 	const data = Remotes.Cache()
@@ -326,6 +331,9 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 		end
 	end
 
+	const booster = name:find("Field Booster", 1, true) ~= nil
+	const boosts_before = if booster then Boosts.Signature() else ""
+
 	console.Status(nil, "Doing", name)
 	Remotes.Button("Toys", false, Player, instance)
 
@@ -343,7 +351,19 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	end
 
 	if not activated then
-		return true
+		--the game did not accept it, whatever its button says. Coming back every few minutes would not change that
+		const text = Remotes.Button("Toys", true, Player, instance)
+		console.Warn(`{name} does not work now: "{text or "no button"}"`)
+		return false
+	end
+	console.Log("Used", name)
+
+	if booster then
+		--the boost shows up a moment later; leaving before that means walking to the wrong field
+		WaitWhile(function()
+			return not Context.Cancelled and Boosts.Signature() == boosts_before
+		end, 4)
+		return not Context.Cancelled
 	end
 
 	if toy_loot[name] then

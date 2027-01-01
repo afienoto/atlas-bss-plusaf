@@ -15,6 +15,8 @@ const Services = require("@s/services")
 const Player = Services.LocalPlayer
 const WaitWhile = Services.WaitWhile
 
+const MayUseMicro = require("@s/plus/instant_core").MayUseMicro
+
 const INSTANT_RETRY = 60
 const instant_retry_at: { [string]: number? } = {}
 
@@ -90,7 +92,17 @@ const function Run(cache: Types.ClientStatCache, now: number): ("used" | "restar
 		return "restart"
 	end
 
-	if allowed["Micro Converter"] and (eggs["Micro-Converter"] or 0) > 0 and in_field() then
+	--Boost Mode has its own limit
+	const boost_micros = State.BoostMicros
+	const may_use = MayUseMicro(StateConfig.convert_micro_boost, boost_micros, StateConfig.boost_micros_most)
+
+	if
+		allowed["Micro Converter"]
+		and may_use
+		and (eggs["Micro-Converter"] or 0) > StateConfig.convert_micro_keep
+		and in_field()
+	then
+		State.BoostMicros = if boost_micros then boost_micros + 1 else nil
 		Remotes.Event.PlayerActivesCommand({ Name = "Micro-Converter" })
 		cache.PlayerActiveTimes["Micro-Converter"] = now
 		return "used"

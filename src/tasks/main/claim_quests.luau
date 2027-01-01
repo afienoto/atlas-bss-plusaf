@@ -212,7 +212,7 @@ Manager.Add("claim_quests", function(context)
 
 	next_check = os.clock() + CHECK_INTERVAL
 	return true
-end, { "Passive" })
+end, { "Passive", "Stay" })
 
 const function refresh()
 	table.clear(retry_at)

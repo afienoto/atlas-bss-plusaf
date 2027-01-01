@@ -2,6 +2,8 @@ const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
 const Field = require("@s/movement/field")
+const Errands = require("@s/plus/errands")
+const Boosts = require("@s/plus/boosts")
 const IsMobReady = require("@s/remotes").IsMobReady
 
 const Config = require("@s/core/config")
@@ -10,6 +12,15 @@ const StateConfig = Config.State
 Manager.Add("set_field", function()
 	local field = StateConfig.field
 	const console = assert(State.Console)
+
+	--coming this far means that quests have nothing to do in other fields
+	Errands.Home()
+	const boosted = Boosts.FarmField()
+	if boosted and boosted ~= field then
+		Field.Farm(boosted)
+		console.Status(true, `Farming boosted {boosted}`)
+		return "farm"
+	end
 
 	local reason: string?
 	if field == "Coconut Field" and IsMobReady("CoconutCrab") then
@@ -29,9 +40,7 @@ Manager.Add("set_field", function()
 		console.Log(`Switched from {previous} to {field} ({reason})`)
 	end
 
-	if field ~= State.FieldName then
-		Field.Set(field, true, true)
-	end
+	Field.Farm(field)
 
 	console.Status(true, `Farming {field}`)
 	return "farm"

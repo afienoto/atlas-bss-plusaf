@@ -688,7 +688,8 @@ elseif MODE == "tasks" then
 			report("wiring", `{id} has a callback in {table.concat(modules, " and ")}, only the last one runs`)
 		end
 	end
-	local known = {}
+	--Atlas did not publish this one, and its option is not in the menu
+	local known = { combo_field = true }
 	for _, list in { Manager.Queue, Manager.Fallback } do
 		for _, entry in list do
 			known[entry.Name] = true
@@ -770,7 +771,7 @@ elseif MODE == "farm" then
 				Items.PreciseGroup[i] = 9
 				Items.Flame[pos] = { Active = true, Position = pos, End = clock + 99, Field = "Rose Field" }
 				local bucket = Items.Field["Rose Field"]
-				for _, kind in { "Token", "TreatToken", "PriorityToken", "TokenLink", "PriorityTokenLoot" } do
+				for _, kind in { "Token", "TreatToken", "PriorityToken", "TokenLink", "ItemToken", "Sticker" } do
 					bucket[kind][kind .. i] = pos
 					Items.TokensIdMap[kind .. i] = { End = clock + 60, Bucket1 = bucket[kind] }
 				end
@@ -831,7 +832,7 @@ elseif MODE == "background" then
 		end
 	end
 	-- the journal has to pass on what it sees
-	local farm_check = import("@s/features/farm_check")
+	local farm_check = import("@s/plus/farm_check")
 	run("farming check", function()
 		assert(farm_check.Wait() < 300, "the Farming Check measured nothing")
 		assert(#farm_check.Text() > 50)

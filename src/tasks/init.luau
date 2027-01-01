@@ -14,6 +14,9 @@ const IsPlayerFrozen = require("@s/remotes").IsPlayerFrozen
 const RunService = require("@s/services").RunService
 
 const Errors = require("@s/plus/errors")
+const Errands = require("@s/plus/errands")
+--- When the loop gets to this one, there was nothing to do elsewhere
+const AFTER_ERRANDS = "field_winds"
 const Breaker = require("@s/plus/errors_core").NewBreaker()
 --farming is not possible without these
 const NEVER_PAUSED: { [string]: boolean? } = { menus = true, set_field = true, move_to_field = true }
@@ -127,11 +130,15 @@ const function Start()
 					if not running() then
 						break
 					end
+					--in a star they were not even asked
+					if data.Name == AFTER_ERRANDS and not Context.Passive then
+						Errands.Passed()
+					end
 
 					if
 						EnabledTasks[data.Name]
 						and not Breaker.Paused(data.Name, os.clock())
-						and (data.Name == "menus" or not IsPlayerFrozen())
+						and (data.Name == "menus" or data.Name == "rbc" or not IsPlayerFrozen())
 						and not (data.SkipConditions and should_skip(data.SkipConditions))
 					then
 						-- stylua: ignore start

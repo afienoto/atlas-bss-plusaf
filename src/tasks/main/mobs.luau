@@ -182,7 +182,7 @@ Manager.Add("mobs", function()
 	end
 
 	return false
-end, { "Passive" })
+end, { "Passive", "Stay" })
 
 const function refresh()
 	table.clear(skipped_until)

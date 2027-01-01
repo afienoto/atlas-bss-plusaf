@@ -14,6 +14,7 @@ const Move = require("@s/movement").Move
 const InstantConvert = require("@s/features/instant_convert")
 const Materials = require("@s/features/materials").Run
 const Equip = require("@s/features/equipment").Equip
+const Boosts = require("@s/plus/boosts")
 
 const State = require("@s/state")
 const Context = State.Context
@@ -24,6 +25,8 @@ const RunService = Services.RunService
 const Player = Services.LocalPlayer
 
 local lastfull: number?
+--- True when the bag takes no more pollen: then a field boost earns nothing
+const bag_blocked = Boosts.BagWatch()
 const function clear_wait()
 	lastfull = nil
 end
@@ -192,8 +195,15 @@ const function should_convert(
 		return nil
 	end
 
+	const stats = Player.CoreStats
+	--only in a field, because the capacity shown elsewhere is many times smaller
+	const blocked = StateConfig.convert_after_boost
+		and FindField(root.Position) ~= nil
+		and bag_blocked(stats.Pollen.Value, stats.Capacity.Value, os.clock())
+
 	if
 		instant
+		and not blocked
 		and (
 			StateConfig.pop_star and (Remotes.GetBuffInfo("Pop Star Aura") or Remotes.GetBuffInfo("Tidal Surge"))
 			or StateConfig.scorching and Remotes.GetBuffInfo("Scorching Star Aura")
@@ -201,6 +211,19 @@ const function should_convert(
 			or Remotes.GetBuffInfo("Festive Blessing")
 		)
 	then
+		return nil
+	end
+
+	--Boost Mode starts with an empty bag, and empties it when it is over
+	if instant and not converting and State.ConvertNow and bag_percentage > 5 then
+		const result = if cache and StateConfig.convert_instant then InstantConvert.Run(cache, now) else nil
+		if result then
+			return if result == "restart" then "restart" else nil
+		end
+		return "honey"
+	end
+
+	if instant and not rbc and not blocked and Boosts.DelayConvert() then
 		return nil
 	end
 
@@ -272,7 +295,10 @@ Manager.Add("convert", function(context, rbc: boolean?)
 		hive = Player.Honeycomb.Value
 	end
 
-	if not hive or (not rbc and not StateConfig.convert_honey and not StateConfig.convert_balloon) then
+	if
+		not hive
+		or (not rbc and not StateConfig.convert_honey and not StateConfig.convert_balloon and not State.ConvertNow)
+	then
 		return true
 	end
 

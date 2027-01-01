@@ -147,7 +147,7 @@ const function LootAround(position: Vector3)
 
 		const sources: { Types.TokenSource } = {}
 		for _, field in Items.Field do
-			for _, name in { "Token", "TreatToken", "BuffToken", "PriorityToken", "PriorityTokenLoot", "TokenLink" } do
+			for _, name in { "Token", "TreatToken", "BuffToken", "PriorityToken", "ItemToken", "Sticker", "TokenLink" } do
 				table.insert(sources, { Bucket = (field :: any)[name], Value = 1 })
 			end
 		end

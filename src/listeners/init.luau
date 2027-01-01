@@ -1,4 +1,5 @@
 --one that breaks does not take the rest with it
+--darklua breaks when a module is called without a name for it
 const Load = require("@s/plus/errors").Load
 
 Load("listeners/expire_items", function()
@@ -15,12 +16,14 @@ Load("listeners/events/particles", function()
 end)
 
 Load("listeners/events/clouds", function()
-	require("@s/listeners/events/clouds")()
+	const start = require("@s/listeners/events/clouds")
+	start()
 	return nil
 end)
 
 Load("listeners/events/passives", function()
-	require("@s/listeners/events/passives")()
+	const start = require("@s/listeners/events/passives")
+	start()
 	return nil
 end)
 
@@ -41,17 +44,20 @@ Load("listeners/hooks/tokens", function()
 end)
 
 Load("listeners/hooks/marks", function()
-	require("@s/listeners/hooks/marks")()
+	const start = require("@s/listeners/hooks/marks")
+	start()
 	return nil
 end)
 
 Load("listeners/hooks/duped", function()
-	require("@s/listeners/hooks/duped")()
+	const start = require("@s/listeners/hooks/duped")
+	start()
 	return nil
 end)
 
 Load("integrations/websocket", function()
-	require("@s/integrations/websocket").Connect()
+	const start = require("@s/integrations/websocket").Connect
+	start()
 	return nil
 end)
 return nil

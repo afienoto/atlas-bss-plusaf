@@ -89,7 +89,10 @@ Manager.Add("windy", function(context)
 	end
 	loot_field = nil
 
-	const windy = if now >= paused_until and Daily.Count() < StateConfig.windy_max_kills then find() else nil
+	const windy = if now >= paused_until
+			and not (StateConfig.windy_degrade and Daily.Count() >= StateConfig.windy_max_kills)
+		then find()
+		else nil
 	if not windy then
 		fighting = nil
 		context.SkipConvert = nil

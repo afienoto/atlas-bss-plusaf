@@ -12,7 +12,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Switch("Anonymous Mode", "anonymous", false, {
 			Tooltip = "This hides names at hives and alerts (client side)",
 		}),
-		UI.Switch("Enable Websocket", "enable_websocket", true, {
+		UI.Switch("Enable Websocket", "enable_websocket", false, {
 			Confirm = "This will disable graphs and live field updates when following other atlas players.",
 			ConfirmOn = "Disable",
 		}),
@@ -34,8 +34,8 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 		UI.Switch("Start Minimized", "start_minimized", false, { Indent = true, ShowIf = { Id = "mobile_toggle" } }),
 
 		UI.TextBox("Window Title", "window_title", ""),
-		UI.TextBox("Window Background", "window_background", ""),
-		UI.TextBox("Window Scale", "window_scale", nil, { Number = true }),
+		UI.TextBox("Window Background (image ID)", "window_background", ""),
+		UI.Slider("Window Scale (%)", "window_scale", 50, 200, 100),
 		UI.ColorPicker("Configure Color", "color", `#{Utils.OriginalColor:ToHex()}`),
 	}, { Enabled_D = true }),
 

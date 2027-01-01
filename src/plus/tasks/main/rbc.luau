@@ -302,7 +302,7 @@ const function buy_pass(data: Types.ClientStatCache): boolean
 end
 
 const drive_times: { [string]: number? } = {}
-const function buy_drive(data: Types.ClientStatCache): boolean
+const function buy_drive(data: Types.PlusCache): boolean
 	const honey = Player.CoreStats.Honey.Value
 
 	for _, name in { "Glitched", "Blue", "Red", "White" } do

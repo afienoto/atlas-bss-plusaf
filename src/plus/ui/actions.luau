@@ -124,6 +124,7 @@ end)
 return {
 	Schemas = Schemas,
 	Setup = function(library: Types.UI)
+		require("@s/plus/ui/window_look")(library)
 		for id, open in Modals do
 			OnChange(id, function()
 				open(library)

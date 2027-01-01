@@ -69,16 +69,22 @@ return function(
 	drag.ResponseStyle = Enum.UIDragDetectorResponseStyle.CustomOffset
 	drag.Parent = resize
 
+	--Window Scale puts a UIScale in, see plus/ui/window_look
+	const function scale(): number
+		const ui_scale = window:FindFirstChildOfClass("UIScale")
+		return if ui_scale then ui_scale.Scale else 1
+	end
+
 	local drag_start: Vector2
 	local size_start: Vector2
 
 	drag.DragStart:Connect(function(position: Vector2)
 		drag_start = position
-		size_start = window.AbsoluteSize
+		size_start = window.AbsoluteSize / scale()
 	end)
 
 	drag.DragContinue:Connect(function(position: Vector2)
-		const size = size_start + (position - drag_start)
+		const size = size_start + (position - drag_start) / scale()
 		SetSize(size.X, size.Y)
 	end)
 
