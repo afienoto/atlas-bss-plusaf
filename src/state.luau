@@ -26,21 +26,20 @@ export type AvoidMap = {
 }
 
 export type TaskSkipCondition =
-	"ComboField"
-	| "Loot"
-	| "NoWait"
-	| "IgnoreConvert"
-	| "IgnoreSprinklers"
-	| "IgnoreField"
-	| "IgnoreFlower"
+	"NoFarm"
+	| "NoField"
+	| "IgnoreTokenLink"
 	| "IgnorePrio"
-	| "IgnoreMask"
-	| "IgnoreMats"
-	| "IgnoreAvoidMobs"
-	| "IgnoreStatus"
+	| "NoWait"
+	| "SkipConvert"
+	| "SkipSprinklers"
+	| "SkipFlower"
+	| "SkipMask"
+	| "SkipMats"
+	| "SkipAvoidMobs"
+	| "SkipStatus"
+	| "ComboField"
 	| "Passive"
-	--- Errands wait, the own field is farmed
-	| "Stay"
 	| "Avoid"
 	| "Origin"
 	| "Range"
@@ -49,23 +48,26 @@ export type TaskCancelKey = "Cancelled" | "Cancelled2"
 
 export type Context = {
 	[TaskSkipCondition | TaskCancelKey]: boolean?,
-	Priority: number?,
-	Arriving: boolean?,
-
-	Gumdrops: boolean?,
-	--- The round of the Robo Bear Challenge that is being played
-	RoundRBC: number?,
-	IgnoreHeight: boolean?,
-	OneSprinkler: boolean?,
-	XFlame: boolean?,
-	Range: number?,
-	Origin: Vector3?,
-	Loot2: boolean?,
 	Avoid: AvoidMap?,
-	--- A mob that walks around: a walk that would come too close to it is given up.
-	AvoidMob: BasePart?,
-	--- How close, when it is not the usual distance
-	AvoidMobRange: number?,
+	AvoidMobs: boolean?,
+
+	Origin: Vector3?,
+	Range: number?,
+
+	Priority: number?,
+	XFlame: boolean?,
+
+	--materials
+	Gumdrops: boolean?,
+
+	--puffs
+	OneSprinkler: Vector3?,
+
+	--tokens
+	IgnorePrioBuff: boolean?,
+	IgnoreHeight: boolean?,
+	LootOnly: boolean?,
+	LootTreats: boolean?,
 
 	Precise: {
 		ID: number,
@@ -117,23 +119,13 @@ export type State = {
 	FarmingField: BasePart?,
 	FarmingFieldName: string?,
 	SprinklersField: string?,
+	SprinklersSpot: Vector3?,
 
 	StopDig: boolean?,
-	--- The level of the boost that runs now, see boost_mode
-	Boosting: string?,
-	--- Micro-Converters used in this boost, nil without one
-	BoostMicros: number?,
-	--- Empty the bag now, however full it is
-	ConvertNow: boolean?,
 	Gyro: BodyGyro?,
 
 	Console: Types.Console?,
 	Notify: Types.Notify?,
-	Window: GuiObject?,
-	--- What the console shows as current
-	StatusText: string?,
-	--- The last lines of the console, oldest first
-	Log: { string },
 }
 
 const character = Player.Character or Player.CharacterAdded:Wait() :: Model
@@ -142,7 +134,6 @@ const root = character:WaitForChild("HumanoidRootPart") :: RootPart
 
 const State: State = {
 	Context = {},
-	Log = {},
 	Active = true,
 	Bees = 0,
 
@@ -161,6 +152,7 @@ const State: State = {
 
 const function died()
 	State.SprinklersField = nil
+	State.SprinklersSpot = nil
 	State.Context.Cancelled = true
 end
 

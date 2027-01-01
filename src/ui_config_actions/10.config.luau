@@ -3,8 +3,8 @@ const Config = require("@s/core/config")
 const GetUpdateEvent = Config.GetUpdateEvent
 const OnChange = Config.OnChange
 
-const Autoload = require("@s/utils/autoload")
-const Utils = require("@s/utils/config")
+const Autoload = require("@s/features/config/autoload")
+const Utils = require("@s/features/config/files")
 
 const function update_config_labels()
 	Config.Set("config_select", State.SelectedConfig, true)
@@ -124,24 +124,6 @@ register_input_action("config_import", "Config Imported", function(value)
 end, {
 	Message = "Imported config from JSON",
 	SkipRefresh = true,
-})
-
-const Preset = require("@s/features/preset_config")
-const function loaded_text(): string
-	const more = if Preset.IsOld() then ". There are new settings: Make Red 21 New Again" else ""
-	return `{Preset.Name} is on. Farming {Preset.FieldText()}{more}`
-end
-
-register_action("preset_red_load", "Red 21", function()
-	return Preset.Load()
-end, { Message = loaded_text })
-
-register_action("preset_red_new", "Red 21", function()
-	return Preset.Load(true)
-end, { Message = loaded_text })
-
-register_action("preset_red_start", "Red 21", Preset.StartWith, {
-	Message = "Used from the next start on. Load it to use it now",
 })
 
 register_input_action("profile_select", "Profile Selected", Autoload.Select)

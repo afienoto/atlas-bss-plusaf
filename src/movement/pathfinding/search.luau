@@ -1,7 +1,6 @@
 const Types = require("@s/types")
 const State = require("@s/state")
 const ShortcutCost = require("@s/movement/pathfinding/shortcut_cost")
-const Heuristic = require("@s/movement/pathfinding/heuristic")
 
 type SearchNode = {
 	Serial: number,
@@ -91,8 +90,10 @@ const function build_path(
 		const point = {
 			Position = waypoints[serial],
 			Label = node.Label,
-			Id = serial,
 		}
+		if _G.dev then
+			point.Id = serial
+		end
 
 		serial = parent
 		node = nodes[serial]
@@ -108,8 +109,11 @@ const function build_path(
 	const point = {
 		Position = destination,
 		Label = "",
-		Id = goal,
 	}
+
+	if _G.dev then
+		point.Id = goal
+	end
 
 	path[count + 1] = point
 
@@ -118,8 +122,11 @@ const function build_path(
 		const start_point = {
 			Position = waypoints[start_serial],
 			Label = "",
-			Id = start_serial,
 		}
+
+		if _G.dev then
+			start_point.Id = start_serial
+		end
 
 		table.insert(path, 1, start_point)
 	end
@@ -147,7 +154,6 @@ return function(
 
 	const goal = waypoints[goal_serial]
 	const walk_speed = if shortcuts and State.Humanoid then math.max(State.Humanoid.WalkSpeed, 16) else 16
-	const estimate = if shortcuts then Heuristic(waypoints, shortcuts, goal, walk_speed) else nil
 
 	const first: SearchNode = {
 		Serial = start_serial,
@@ -210,7 +216,7 @@ return function(
 				known.Label = label
 				move_up(open_set, known)
 			else
-				const heuristic = if estimate then estimate(target) else (target - goal).Magnitude
+				const heuristic = if shortcuts then 0 else (target - goal).Magnitude
 
 				const node: SearchNode = {
 					Serial = neighbor,

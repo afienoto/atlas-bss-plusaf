@@ -1,7 +1,5 @@
 const Types = require("@s/types")
 const State = require("@s/state")
-const Own = require("@s/core/identity").Own
-const Errors = require("@s/core/errors")
 const HttpService = require("@s/services").HttpService
 
 export type ConfigValue = boolean | number | string | { [string]: boolean? }
@@ -9,7 +7,7 @@ export type ActionCallback = (new: ConfigValue?, old: ConfigValue?, loaded: bool
 
 export type ConfigEvents = {
 	Update: ((value: ConfigValue) -> ())?,
-	Listeners: { (value: ConfigValue, silent: boolean?) -> ()? },
+	Listeners: { (value: ConfigValue) -> ()? },
 	DropdownClose: (() -> ())?,
 }
 
@@ -18,6 +16,20 @@ const Defaults: { [string]: ConfigValue? } = {}
 const Sliders: { [string]: Types.SchemaSlider? } = {}
 const Actions: { [string]: ActionCallback? } = {}
 const Events: { [string]: ConfigEvents? } = {}
+
+const PRIVATE_FIELDS: { [string]: boolean? } = {
+	private_server_link = true,
+	webhook_url = true,
+	webhook_graph_url = true,
+	webhook_disconnect_id = true,
+	dashboard_key = true,
+	stacker_discard = true,
+	discard_stickers = true,
+}
+
+const function IsPrivate(id: string): boolean
+	return PRIVATE_FIELDS[id] == true
+end
 
 const function values_equal(a: ConfigValue?, b: ConfigValue?): boolean
 	if a == b then
@@ -102,29 +114,13 @@ const function GenerateDefaults(schema: Types.Schema)
 	end
 end
 
-const local_fields: { [string]: boolean? } = {
-	webhook = true,
-	webhook_url = true,
-	webhook_interval = true,
-	webhook_graph = true,
-	webhook_graph_url = true,
-	webhook_graph_interval = true,
-	webhook_disconnect_id = true,
-	dashboard = true,
-	dashboard_key = true,
-}
-
-const function IsLocal(id: string): boolean
-	return local_fields[id] == true
-end
-
-const function Export(include_local: boolean?)
+const function Export(include_private: boolean?): string
 	const config = {}
 
 	for id, default in Defaults do
 		const current = StateConfig[id]
 
-		if (include_local or not IsLocal(id)) and not values_equal(current, default) then
+		if (include_private or not IsPrivate(id)) and not values_equal(current, default) then
 			config[id] = current
 		end
 	end
@@ -188,7 +184,6 @@ const function run_action(id: string, value: ConfigValue?, old: ConfigValue?, lo
 	const ok, err = pcall(action, value, old, loaded)
 
 	if not ok then
-		Errors.Record(`option {id}`, tostring(err))
 		const notify = State.Notify
 		if notify then
 			notify(`Action Failed: {id}`, tostring(err), { Type = "error" })
@@ -224,7 +219,7 @@ const function Set(id: string, value: ConfigValue, silent: boolean?): boolean
 		-- stylua: ignore end
 
 		for _, listener in events_map.Listeners do
-			listener(value, silent)
+			listener(value)
 		end
 	end
 
@@ -256,7 +251,7 @@ end
 
 const function BindUpdate(instance: Instance, id: string, update: (ConfigValue) -> ())
 	const events = GetEvents(id)
-	events.Update = Own(update)
+	events.Update = update
 
 	instance.Destroying:Once(function()
 		events.Update = nil
@@ -267,8 +262,7 @@ const function OnChange(id: string, fn: ActionCallback)
 	Actions[id] = fn
 end
 
---- `silent` is true when a config was loaded, and not when the player changed the option
-const function Subscribe(id: string, fn: (value: ConfigValue, silent: boolean?) -> ())
+const function Subscribe(id: string, fn: (value: ConfigValue) -> ())
 	const listeners = GetEvents(id).Listeners
 	table.insert(listeners, fn)
 
@@ -287,12 +281,12 @@ return {
 	Sliders = Sliders,
 	Events = Events,
 
+	IsPrivate = IsPrivate,
 	GenerateDefaults = GenerateDefaults,
 	GetSliderValue = GetSliderValue,
 	SaveConfig = SaveConfig,
 	WriteConfig = WriteConfig,
 	Export = Export,
-	IsLocal = IsLocal,
 
 	RunAction = RunAction,
 	RunLoadedAction = RunLoadedAction,

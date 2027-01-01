@@ -5,18 +5,34 @@ const State = require("@s/state")
 const Context = State.Context
 
 const Remotes = require("@s/remotes")
-const ShopMap = require("@s/features/tool_shops").ShopMap
+const Shops = require("@s/movement/shops")
 const Move = require("@s/movement").Move
 
-local failed_end_time: number?
---- Returns false if context is cancelled. Retries are already handled
+const ShopMap = {
+	["Gummy Mask"] = Shops.GummyBearShop,
+	["Gummyballer"] = Shops.GummyBearShop,
+	["Bubble Mask"] = Shops.BlueHQ,
+	["Tide Popper"] = Shops.BlueHQ,
+	["Fire Mask"] = Shops.RedHQ,
+	["Dark Scythe"] = Shops.RedHQ,
+	["Diamond Mask"] = Shops.DiamondMaskShop,
+	["Demon Mask"] = Shops.LavaShop,
+	["Honey Mask"] = Shops.MasterRoomShop,
+	["Petal Wand"] = Shops["Petal Shop"],
+}
+
+const failed_end_times: {
+	[string]: number?,
+} = {}
+
 const function Equip(item: string, silent: boolean?): boolean
+	const failed_end_time = failed_end_times[item]
 	if failed_end_time then
 		if os.clock() < failed_end_time then
 			return true
 		end
 
-		failed_end_time = nil
+		failed_end_times[item] = nil
 	end
 
 	const shop = ShopMap[item]
@@ -47,7 +63,7 @@ const function Equip(item: string, silent: boolean?): boolean
 	end
 
 	for i = 1, 4 do
-		if Move(shop, item) then
+		if Move(ShopMap[item], item) then
 			task.wait(0.25)
 			break
 		end
@@ -57,7 +73,7 @@ const function Equip(item: string, silent: boolean?): boolean
 		end
 
 		if i == 4 then
-			failed_end_time = os.clock() + 60
+			failed_end_times[item] = os.clock() + 60
 			return true
 		end
 	end
@@ -74,7 +90,7 @@ const function Equip(item: string, silent: boolean?): boolean
 		const console = assert(State.Console)
 		console.Error("Failed to equip", item)
 
-		failed_end_time = os.clock() + 60
+		failed_end_times[item] = os.clock() + 60
 		return true
 	end
 end

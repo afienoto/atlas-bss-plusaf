@@ -1,6 +1,5 @@
 const UI = require("@s/ui_schema/builder")
 const Field = require("@s/movement/field")
-const Tokens = require("@s/listeners/functions/tokens_core")
 const IsBeesmas = require("@s/remotes").IsBeesmas
 
 const Services = require("@s/services")
@@ -25,35 +24,6 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				Values = Field.List,
 			}),
 			UI.Switch("Autofarm", "autofarm", false),
-		}, { Enabled = true }),
-
-		UI.Folder("Stay In The Field", {
-			UI.Label("Toys, mobs, planters and quests in one trip"),
-			UI.Slider("Stay For (minutes)", "errands_stay", 0, 60, 15),
-			UI.Slider("Then Quest Fields For (min)", "errands_quests", 1, 60, 5),
-			UI.Label("0 minutes: go as soon as something is ready"),
-			UI.Label("", "errands_line"),
-			UI.Button("Start A Trip Now", "errands_go"),
-		}, { Enabled = true }),
-
-		UI.Folder("Field Report", {
-			UI.Label("Pollen and honey per minute, without boosts:"),
-			UI.Label("", "field_report1"),
-			UI.Label("", "field_report2"),
-			UI.Label("", "field_report3"),
-			UI.Label("", "field_report4"),
-			UI.Label("", "field_report5"),
-			UI.Switch("Auto Best Field", "best_field", false, {
-				Tooltip = "Tries every field below for 5 minutes, then farms the one that earns most",
-			}),
-			UI.Dropdown("Fields To Compare", "best_fields", Field.AllFields, nil, {
-				Field = true,
-				Multiple = true,
-				Width = 250,
-				Indent = true,
-				ShowIf = { Id = "best_field" },
-			}),
-			UI.Button("Clear Field Report", "field_report_clear", { Confirm = "Forget what was measured?" }),
 		}, { Enabled = true }),
 
 		UI.Folder("Face Settings", {
@@ -126,17 +96,18 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 			UI.Switch("Farm Digital Duped Tokens", "duped_tokens", false, { Settings = "duped_tokens_open" }),
 
 			UI.Switch("Farm Honey Tokens", "honey_tokens", false),
-			UI.Dropdown("Priority Tokens", "priority_tokens", Tokens.Names(), nil, { Multiple = true }),
+			UI.Button("Priority Tokens", "priority_tokens_open"),
 		}, { Enabled = true }),
 
 		UI.Folder("Farm Settings", {
+			UI.Button("Farming Priorities", "farm_priorities_open"),
 			UI.Switch("Auto Gummy Star", "gummy_star", true),
 
 			UI.Switch("Farm Blooms", "blooms", false, { Settings = "blooms_open" }),
 			UI.Switch("Farm Petals", "petals", true, { Settings = "petals_open" }),
 			UI.Switch("Farm Lobs", "lobs", true, { Settings = "lobs_open" }),
 
-			UI.Switch("Farm Fuzz Bombs", "fuzzbombs", false),
+			UI.Switch("Farm Fuzz Bombs", "fuzz_bombs", false),
 			UI.Switch("Farm Leaves", "leaves", false),
 			UI.Switch("Farm Marks", "marks", false),
 
@@ -177,6 +148,7 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 
 		UI.Folder("Coconuts & Showers", {
 			UI.Switch("Farm Combo Coconuts", "combo", true),
+			UI.Switch("Change Field (Alt)", "combo_field", false, { Indent = true }),
 			UI.Slider("Maximum Combo Amount", "combo_amount", 1, 100, 100),
 			UI.Label("Set this to 100 to always farm"),
 
@@ -225,72 +197,31 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				"Micro Converter",
 				"Ticket Converters",
 				"Whirligig",
-			}, nil, { Multiple = true, Width = 250, ShowIf = { Id = "convert_instant" } }),
-			UI.Slider("Keep Micro-Converters", "convert_micro_keep", 0, 15, 2, {
-				Indent = true,
-				ShowIf = { Id = "convert_instant" },
-			}),
-			UI.Switch("Micro-Converters Only In Boost Mode", "convert_micro_boost", false, {
-				Indent = true,
-				ShowIf = { Id = "convert_instant" },
-				Tooltip = "The rest of the time the hive converts. Toys > Boost Mode has the most per boost",
-			}),
-			UI.Slider("Keep Tickets For Other Things", "convert_ticket_keep", 0, 5000, 500, {
-				Indent = true,
-				ShowIf = { Id = "convert_instant" },
-			}),
+			}, nil, { Multiple = true, Width = 250, Indent = true, ShowIf = { Id = "convert_instant" } }),
 
 			UI.Switch("Collect Festive Blessing", "convert_festive_gift", false),
 			UI.Switch("Convert Only When In Field", "convert_field", false),
-			UI.Switch("Convert After Field Boost", "convert_after_boost", false),
 			UI.Switch("Reset When Converting", "convert_reset", false),
 		}, { Enabled = true }),
 
 		UI.Folder("Balloon Settings", {
-			UI.Label("Balloon: reading...", "balloon_now"),
-			UI.Label("", "balloon_blessing"),
-			UI.Label("", "balloon_next"),
-			UI.Label("", "balloon_last"),
-			UI.Switch("Convert Hive Balloon", "convert_balloon", false, {
-				Tooltip = "A fully converted balloon gives Balloon Blessing for an hour: up to x4 capacity and x2.5 honey at hive",
-			}),
-			UI.Dropdown("When", "convert_balloon_when", {
-				"Smart",
-				"Blessing Timer",
-				"Every N Minutes",
-				"Balloon Size",
-			}, "Smart", { Width = 200, ShowIf = { Id = "convert_balloon" } }),
-			UI.Label("Smart: before the blessing ends, or for 8 more stacks.", nil, {
-				ShowIf = { Id = "convert_balloon_when", Value = "Smart", Also = "convert_balloon" },
-			}),
-			UI.Slider("Blessing Minutes Left", "convert_balloon_at", 5, 55, 30, {
-				Indent = true,
-				ShowIf = { Id = "convert_balloon_when", Value = "Blessing Timer", Also = "convert_balloon" },
-			}),
-			UI.Slider("Minutes Between Balloons", "convert_balloon_every", 5, 60, 30, {
-				Indent = true,
-				ShowIf = { Id = "convert_balloon_when", Value = "Every N Minutes", Also = "convert_balloon" },
-			}),
-			UI.TextBox("Pollen In The Balloon", "convert_balloon_size", "1T", {
-				Width = 200,
-				ShowIf = { Id = "convert_balloon_when", Value = "Balloon Size", Also = "convert_balloon" },
-			}),
-			UI.TextBox("Ignore Balloons Under", "convert_balloon_least", "0", {
-				Width = 200,
-				ShowIf = { Id = "convert_balloon" },
-			}),
-			UI.Switch("Not During A Star Or x2 Boost", "convert_balloon_hold", true, {
-				Tooltip = "Waits until it is over, unless the blessing would end before",
-				ShowIf = { Id = "convert_balloon" },
-			}),
-			UI.Switch("Also Whenever The Bag Is Converted", "convert_balloon_bag", false, {
-				ShowIf = { Id = "convert_balloon" },
-			}),
+			UI.Switch("Convert Hive Balloon", "convert_balloon", false),
+			UI.Slider(
+				"Convert Balloon At (blessing minutes)",
+				"convert_balloon_at",
+				5,
+				55,
+				30,
+				{ Indent = true, ShowIf = { Id = "convert_balloon" } }
+			),
+			UI.Switch("Use Enzymes For Converting Balloon", "convert_enzymes", false),
+
+			UI.Switch("Convert Balloon When Bag Full", "convert_balloon_bag", false),
 			UI.Switch("Require Max Bubble Bloat", "convert_balloon_bloat", false, {
 				Indent = true,
 				ShowIf = { Id = "convert_balloon_bag" },
 			}),
-			UI.Switch("Use Enzymes For Converting Balloon", "convert_enzymes", false),
+
 			UI.Switch("Auto Honey Mask For Balloon", "convert_honey_mask", false),
 			UI.Switch("Auto Honey Mask For Honey Wreath", "convert_honey_mask_wreath", false, {
 				Tooltip = "Instant Convert also needs to be enabled with Honey Wreath selected",
@@ -354,8 +285,8 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 			UI.Switch("Farm Puffshrooms", "puffs_enabled", false),
 			UI.Switch("High Level Priority", "puffs_high_lvl_priority", false),
 			UI.Switch("Maintain 100x Blessing", "puffs_maintain", false),
-			UI.Slider("Minimum Level", "puffs_min_lvl", 1, 35, 1),
-			UI.Slider("Maximum Level", "puffs_max_lvl", 1, 35, 15),
+			UI.Slider("Minimum Level", "puffs_min_lvl", 1, 30, 1),
+			UI.Slider("Maximum Level", "puffs_max_lvl", 1, 30, 15),
 			UI.Slider("Minimum Time (seconds)", "puffs_min_time", 1, 60, 30),
 
 			UI.Dropdown("Minimum Rarity", "puffs_min_rarity", {
@@ -364,36 +295,19 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				"Epic",
 			}, "Common"),
 
-			UI.Dropdown("Field Priority", "puffs_field_prio", {
-				"None",
-				"Blue",
-				"Red",
-				"White",
-				"Custom",
-			}, "None"),
-
-			UI.Dropdown("Priority Fields", "puffs_priority_fields", Field.AllFields, nil, {
-				Field = true,
-				Multiple = true,
-				Indent = true,
-				ShowIf = { Id = "puffs_field_prio", Value = "Custom" },
-			}),
-
-			UI.Dropdown("Rare Hunt Rarity", "puffs_hunt_rarity", {
-				"Rare",
-				"Epic",
-				"Legendary",
-				"Mythic",
-			}, "Epic"),
-
-			UI.Slider("Hunt Rare After (breaks)", "puffs_hunt_after", 0, 30, 0),
-
 			UI.Dropdown(
 				"Allowed Fields",
 				"puffs_fields_bl",
 				Field.AllFields,
 				nil,
 				{ Field = true, Multiple = true, Blacklist = true }
+			),
+			UI.Dropdown(
+				"Priority Fields",
+				"puffs_priority_fields",
+				Field.AllFields,
+				nil,
+				{ Field = true, Multiple = true }
 			),
 		}, { Right = true, Enabled_D = true }),
 	}),

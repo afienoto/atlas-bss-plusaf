@@ -1,8 +1,8 @@
 const UI = require("@s/ui_schema/builder")
 const State = require("@s/state")
 
-const Autoload = require("@s/utils/autoload")
-const Utils = require("@s/utils/config")
+const Autoload = require("@s/features/config/autoload")
+const Utils = require("@s/features/config/files")
 
 return UI.Tab("Config", "rbxassetid://10747372167", {
 	UI.Folder("Config", {
@@ -19,21 +19,6 @@ return UI.Tab("Config", "rbxassetid://10747372167", {
 			Confirm = function()
 				return `Press again to delete {State.SelectedConfig}`
 			end,
-		}),
-	}, { Enabled = true }),
-
-	UI.Folder("Ready-Made: Red 21", {
-		UI.Label("For red hives with bees around level 21."),
-		UI.Label("Pepper Patch, Precise, Scorching Star, X-Flame,"),
-		UI.Label("red nectars with your planters, smart balloon."),
-		UI.Label("Every 20 minutes a trip: free toys, Memory Match,"),
-		UI.Label("an Ant Challenge, and one RBC a day."),
-		UI.Label("Uses items only in Boost Mode, and buys nothing."),
-		UI.Label("Your own config stays as it is."),
-		UI.Button("Load Red 21", "preset_red_load"),
-		UI.Button("Start With Red 21 Every Time", "preset_red_start"),
-		UI.Button("Make Red 21 New Again", "preset_red_new", {
-			Confirm = "Undo what you changed in Red 21 and load it?",
 		}),
 	}, { Enabled = true }),
 
@@ -55,8 +40,8 @@ return UI.Tab("Config", "rbxassetid://10747372167", {
 	}, { Right = true, Enabled_D = true }),
 
 	UI.Folder("Import & Export", {
-		UI.Label("Not shared on export/import:"),
-		UI.Label("- Webhook and dashboard connection settings"),
+		UI.Label("Not saved/imported:"),
+		UI.Label("- Webhook URL, Dashboard API key"),
 		UI.Label("- Sticker discard and bq discard"),
 		UI.Button("Export config to clipboard", "config_export"),
 		UI.Label("This will replace your loaded config"),

@@ -9,29 +9,23 @@ const RunService = Services.RunService
 const Player = Services.LocalPlayer
 const WaitWhile = Services.WaitWhile
 
-const Stride = require("@s/movement/stride")
 const Remotes = require("@s/remotes")
 const Shops = require("@s/movement/shops")
 
 const Pathfind = require("@s/movement/pathfinding").Pathfind
+const Hit = require("@s/tasks/farm/utils/hit")
+
 const Walk = require("@s/movement/walk")
-const Closest = require("@s/features/keep_away_core").Closest
 const Stopped = Walk.Stopped
 
-const MenuTask = require("@s/tasks/main/2.menus")
-const DoDialog = MenuTask.DoDialog
-const Dialog = MenuTask.Dialog
+const Dialog = require("@s/features/dialog")
+const DoDialog = Dialog.Run
 
 const CAVE_RANGE = 500
-const ARRIVING_RANGE_SQ = 10 * 10
-
--- At a low frame rate 0.1 seconds is one or two frames, too few to call the character stuck.
-const STUCK_FRAMES = 6
 const JUMP_POS = Vector3.new(-2, 0, 8)
 
 const params = RaycastParams.new()
-params.FilterDescendantsInstances = { workspace.Cave }
-params.FilterType = Enum.RaycastFilterType.Include
+params.IncludeInstances = { workspace.Cave }
 
 local GummyLeave: () -> boolean
 local MoveToGlueDispenser: (Vector3) -> boolean
@@ -138,7 +132,7 @@ GummyLeave = function(): boolean
 
 		-- stylua: ignore start
 		Remotes.Button("NPCs", nil, Player, npc)
-		const visible = WaitWhile(function() return not Dialog.Visible end, 4)
+		const visible = WaitWhile(function() return not Dialog.Gui.Visible end, 4)
 		-- stylua: ignore end
 
 		if not visible then
@@ -168,9 +162,6 @@ GummyLeave = function(): boolean
 	return not Context.Cancelled
 end
 
---a hit of Mondo Chick lands at about 12 studs
-const MOB_RANGE = 28
-
 const CLOUD_BOOSTS = {
 	"Cloud Boost",
 	"Cloud Boost+",
@@ -193,9 +184,7 @@ const function FarmParticle<K, V>(
 	const start = os.clock()
 
 	local last, walking = root.Position, nil
-	local stuck, stuck_frames = 0, 0
-	local reached_at: number?
-	local frame = 1 / 60
+	local stuck = 0
 
 	while true do
 		if Context.Cancelled or Context.Cancelled2 or bucket and id and not bucket[id] then
@@ -203,14 +192,13 @@ const function FarmParticle<K, V>(
 		end
 
 		const player_pos = root.Position
-		const pos = if moving then target.Position else target
+		const pos = if moving then target.Position else target :: Vector3
 
 		const dx = pos.X - player_pos.X
 		const dz = pos.Z - player_pos.Z
 		const distance = dx * dx + dz * dz
 
-		const particle: any = if collect and bucket and id then bucket[id] else nil
-		if distance < range_sq or particle and particle.Touched then
+		if distance < range_sq then
 			if cloud then
 				const now = workspace:GetServerTimeNow()
 				for _, v in CLOUD_BOOSTS do
@@ -228,17 +216,7 @@ const function FarmParticle<K, V>(
 				end
 			else
 				if collect and id then
-					if particle and not particle.Touched then
-						--the server may not have seen it yet: stay on it for a moment when that happens often
-						const now = os.clock()
-						reached_at = reached_at or now
-						if now - reached_at < Items.PreciseConfirm.Stay() then
-							humanoid:Move(if distance > 0.25 then Vector3.new(dx, 0, dz).Unit else Vector3.zero, false)
-							RunService.PreRender:Wait()
-							continue
-						end
-						Items.PreciseConfirm.Reached(id, now)
-					end
+					Items.PreciseCollected[id] = true
 				elseif remove and bucket and id then
 					bucket[id] = nil
 				end
@@ -247,29 +225,23 @@ const function FarmParticle<K, V>(
 			end
 		end
 
-		--the mob may have walked into the way since the target was chosen
-		const mob = Context.AvoidMob
-		if mob and mob.Parent and Closest(player_pos, pos, mob.Position) < (Context.AvoidMobRange or MOB_RANGE) then
+		const avoid = if Context.AvoidMobs then Context.Avoid else nil
+		if avoid and Hit(avoid, player_pos, pos) then
 			return false
 		end
-		-- don't let new particles cancel a token that is almost reached
-		Context.Arriving = remove and distance < ARRIVING_RANGE_SQ or nil
 
 		walking = true
-		humanoid:Move(Vector3.new(dx, 0, dz).Unit * Stride(distance, humanoid.WalkSpeed, frame), false)
+		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
 		const dt = RunService.PreRender:Wait()
-		frame = dt
 
 		if os.clock() - start > 0.2 and (root.Position - last).Magnitude < 0.1 then
 			stuck += dt
-			stuck_frames += 1
-
-			if stuck > 0.1 and stuck_frames >= STUCK_FRAMES then
+			if stuck > 0.1 then
 				return false
 			end
 		else
 			last = root.Position
-			stuck, stuck_frames = 0, 0
+			stuck = 0
 		end
 	end
 end

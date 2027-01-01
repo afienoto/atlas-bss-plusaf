@@ -1,6 +1,5 @@
 const Types = require("@s/types")
 const StateCofig = require("@s/core/config").Values
-const Items = require("@s/listeners/state").Items
 
 const State = require("@s/state")
 const Context = State.Context
@@ -9,16 +8,14 @@ const Planters = require("@s/features/planters")
 const PlantersState = Planters.State
 const RetryAt = Planters.RetryAt
 
-const Services = require("@s/services")
-const Heartbeat = Services.RunService.Heartbeat
-const WaitWhile = Services.WaitWhile
+const WaitWhile = require("@s/services").WaitWhile
 
 const Remotes = require("@s/remotes")
 const PlanterTypes = Remotes.PlanterTypes
 
 const Field = require("@s/movement/field")
 const Move = require("@s/movement").Move
-const Farm = require("@s/tasks").Farm
+const Loot = require("@s/features/loot")
 
 const FULLY_GROWN_ONLY: { [string]: boolean? } = {
 	Ticket = true,
@@ -87,19 +84,6 @@ const function CanHarvest(planter: Types.Planter, config: HarvestConfig): boolea
 	return true
 end
 
-const function has_loot(field: string): boolean
-	const bucket = Items.Field[field]
-
-	return bucket ~= nil
-		and (
-			next(bucket.Token) ~= nil
-			or next(bucket.TreatToken) ~= nil
-			or next(bucket.BuffToken) ~= nil
-			or next(bucket.PriorityToken) ~= nil
-			or next(bucket.PriorityTokenLoot) ~= nil
-		)
-end
-
 const function Harvest(planter: Types.Planter): boolean
 	if Context.Cancelled or os.clock() < (RetryAt[planter.ActorID] or 0) then
 		return false
@@ -148,7 +132,7 @@ const function Harvest(planter: Types.Planter): boolean
 	end
 
 	PlantersState.LastFields[name] = field
-	PlantersState.UsedAt[field] = os.time()
+	PlantersState.QuestFields[planter.Type] = nil
 	const nectar = Planters.GetNectar(field)
 
 	if nectar then
@@ -156,31 +140,7 @@ const function Harvest(planter: Types.Planter): boolean
 	end
 
 	Planters.SaveState()
-	Field.Set(field)
-
-	const options: Types.Context = {
-		Loot = true,
-		Loot2 = true,
-		IgnoreFlower = true,
-		IgnoreMask = true,
-		IgnoreMats = true,
-		IgnoreConvert = true,
-		IgnoreStatus = true,
-	}
-
-	const end_time = os.clock() + 8
-	local last_loot: number?
-
-	while not Context.Cancelled and os.clock() < end_time do
-		if has_loot(field) then
-			last_loot = os.clock()
-		elseif last_loot and os.clock() - last_loot > 0.5 then
-			break
-		end
-
-		Farm(options)
-		Heartbeat:Wait()
-	end
+	Loot(field, 8)
 
 	--todo webhook.stats["Total Planters"] += 1
 	return true

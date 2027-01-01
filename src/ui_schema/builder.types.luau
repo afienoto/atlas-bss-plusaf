@@ -2,8 +2,6 @@ export type Schema = { read SchemaTab? }
 export type ShowIf = {
 	read Id: string | boolean,
 	read Value: (string | boolean)?,
-	--- Switches that must be on as well
-	read Also: (string | { string })?,
 }
 
 export type SchemaItem =
@@ -15,8 +13,6 @@ export type SchemaItem =
 	| SchemaSlider
 	| SchemaTextBox
 	| SchemaColorPicker
-	| SchemaHiveMap
-	| SchemaGraph
 
 export type SchemaTab = {
 	read Kind: "tab",
@@ -66,8 +62,6 @@ export type Confirm = string | (() -> string)
 
 export type ButtonOptions = {
 	read Confirm: Confirm?,
-	read Big: boolean?,
-	read Color: Color3?,
 	read ShowIf: ShowIf?,
 }
 
@@ -126,6 +120,7 @@ export type SchemaDropdown = {
 
 export type SliderOptions = {
 	read NoTextBox: boolean?,
+	read Release: boolean?,
 	read Scale: boolean?,
 	read Step: number?,
 	read Indent: boolean?,
@@ -168,14 +163,4 @@ export type SchemaColorPicker = {
 	read ID: string,
 	read Default: string?,
 	read Options: ColorPickerOptions?,
-}
-
-export type SchemaGraph = {
-	read Kind: "graph",
-	read ID: string,
-}
-
-export type SchemaHiveMap = {
-	read Kind: "hivemap",
-	read ID: string,
 }

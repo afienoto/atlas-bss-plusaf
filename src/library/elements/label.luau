@@ -15,7 +15,6 @@ return function(parent: Instance, text: string, id: string?, options: Types.Labe
 		label.TextColor3 = Color3.new(1, 1, 1)
 		label.TextSize = 13
 		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.TextTruncate = Enum.TextTruncate.AtEnd
 		label.Size = UDim2.new(1, 0, 0, 17)
 	end
 

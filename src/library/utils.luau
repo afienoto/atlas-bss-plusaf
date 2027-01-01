@@ -1,9 +1,9 @@
+const Types = require("@s/types")
 const INDICATOR = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420&assetId=4731371541"
 const SETTINGS_ICON = "rbxassetid://10734950309"
 const INDENT_ICON = "rbxassetid://10709812485"
 
---the red of the Atlas window
-local MAIN_COLOR = Color3.fromRGB(125, 5, 0)
+local MAIN_COLOR = Color3.fromRGB(41, 74, 122)
 const ORIGINAL_COLOR = MAIN_COLOR
 
 const BACKGROUND_COLOR = Color3.fromRGB(21, 22, 23)
@@ -46,6 +46,19 @@ const function AddPadding(parent: Instance, values: PaddingValues)
 	if values.Right then  padding.PaddingRight = UDim.new(0, values.Right) end
 	padding.Parent = parent
 	return padding
+end
+
+const function AddSwitchIcon(switch: Types.SwitchInstance, image: string): ImageLabel
+	const icon = Instance.new("ImageLabel")
+	icon.BackgroundTransparency = 1
+	icon.Image = image
+	icon.Position = UDim2.fromOffset(25, 0)
+	icon.Size = UDim2.fromOffset(20, 20)
+	icon.Parent = switch
+
+	const label = switch.TextButton.TextLabel
+	label.Position = UDim2.fromOffset(50, 0)
+	return icon
 end
 
 -- stylua: ignore
@@ -103,6 +116,7 @@ return {
 	AddCorner = AddCorner,
 	AddListLayout = AddListLayout,
 	AddPadding = AddPadding,
+	AddSwitchIcon = AddSwitchIcon,
 	CenteredPosition = CenteredPosition,
 
 	Tween08 = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),

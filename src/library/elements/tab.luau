@@ -122,7 +122,6 @@ const function clone_nav_button(): TextButton
 	end
 
 	const button = Instance.new("TextButton")
-	button.Text = ""
 	button.AutoButtonColor = false
 	button.AutomaticSize = Enum.AutomaticSize.X
 	button.BackgroundColor3 = Utils.FolderColor

@@ -1,9 +1,8 @@
 const Types = require("@s/types")
 const BuildNearestIndex = require("@s/movement/pathfinding/nearest")
 
-const Waypoints: Types.Waypoints = require("@s/movement/pathfinding/map").Waypoints
---built while loading, so that the first walk after Start does not freeze a phone
-const Nearest = BuildNearestIndex(Waypoints)
+const Waypoints: Types.Waypoints = require("@s/movement/pathfinding/mesh_data/waypoints")
+local nearest_index: typeof(BuildNearestIndex(Waypoints))?
 
 const filter: { Instance } = {
 	workspace.Map,
@@ -11,15 +10,12 @@ const filter: { Instance } = {
 	workspace:FindFirstChild("Leaderboards"),
 }
 
-for _, v in workspace.Decorations:GetDescendants() do
-	if v:IsA("Model") then
-		table.insert(filter, v)
-	end
+for _, decoration in workspace.Decorations:QueryDescendants("Model") do
+	table.insert(filter, decoration)
 end
 
 const params = RaycastParams.new()
-params.FilterDescendantsInstances = filter
-params.FilterType = Enum.RaycastFilterType.Include
+params.IncludeInstances = filter
 params.RespectCanCollide = true
 
 const START_LIMIT = 100
@@ -32,8 +28,11 @@ const function FindNodes(
 	blocked_nodes: Types.BlockedNodes?
 ): (number?, number?)
 	if points == Waypoints then
-		const from = Nearest(start, START_LIMIT, params, blocked_nodes)
-		return from, if from and destination then Nearest(destination, nil, nil, blocked_nodes) else nil
+		const nearest = nearest_index or BuildNearestIndex(Waypoints)
+		nearest_index = nearest
+
+		const from = nearest(start, START_LIMIT, params, blocked_nodes)
+		return from, if from and destination then nearest(destination, nil, nil, blocked_nodes) else nil
 	end
 
 	local start_serial: number?

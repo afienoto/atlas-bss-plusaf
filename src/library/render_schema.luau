@@ -6,8 +6,6 @@ const Highlight = require("@s/library/features/search/highlight")
 const CreateTab = require("@s/library/elements/tab")
 const CreateFolder = require("@s/library/elements/folder")
 const CreateSpace = require("@s/library/elements/space")
-const CreateHiveMap = require("@s/library/elements/hive_map")
-const CreateGraph = require("@s/library/elements/graph")
 const CreateLabel = require("@s/library/elements/label")
 const CreateSwitch = require("@s/library/elements/switch")
 const CreateDropdown = require("@s/library/elements/dropdown")
@@ -25,6 +23,7 @@ const function create_search_item(
 	path: string,
 	kind: Types.SearchKind,
 	id: string?,
+	blacklist: boolean,
 	target: GuiObject,
 	tab: Types.Tab,
 	folder: Types.Folder2
@@ -60,6 +59,7 @@ const function create_search_item(
 		Path = path,
 		Kind = kind,
 		ID = id,
+		Blacklist = blacklist,
 		SearchText = string.lower(`{title}{id or ""}`),
 		IsAvailable = is_available,
 		NavigateTo = navigate_to,
@@ -132,18 +132,13 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 			for _, item in folder_data.Children do
 				local target: GuiObject
 				local kind: Types.SearchKind
+				local blacklist = false
 
 				if item.Kind == "label" then
 					CreateLabel(folder.Box, item.Text, item.ID, item.Options)
 					continue
 				elseif item.Kind == "space" then
 					CreateSpace(folder.Box, item.Height)
-					continue
-				elseif item.Kind == "hivemap" then
-					CreateHiveMap(folder.Box, item.ID)
-					continue
-				elseif item.Kind == "graph" then
-					CreateGraph(folder.Box, item.ID)
 					continue
 				elseif item.Kind == "button" then
 					target = CreateButton(folder.Box, item.Title, item.ID, item.Options)
@@ -160,6 +155,7 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 
 					const options = item.Options
 					const on_change = if options and options.Clear then Config.RunAction else set_value
+					blacklist = options ~= nil and options.Blacklist == true
 
 					local dropdown: Frame
 					dropdown = CreateDropdown(
@@ -223,7 +219,10 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 					continue
 				end
 
-				table.insert(search_items, create_search_item(item.Title, path, kind, item.ID, target, tab, folder))
+				table.insert(
+					search_items,
+					create_search_item(item.Title, path, kind, item.ID, blacklist, target, tab, folder)
+				)
 			end
 		end
 

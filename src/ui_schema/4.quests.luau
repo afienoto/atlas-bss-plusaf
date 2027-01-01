@@ -3,28 +3,9 @@ const Field = require("@s/movement/field")
 const QuestPlanters = require("@s/utils/constants/planters/quest_planters")
 const IsBeesmas = require("@s/remotes").IsBeesmas
 
-const QUEST_GIVERS = {
-	"Black Bear",
-	"Mother Bear",
-	"Panda Bear",
-	"Science Bear",
-	"Dapper Bear",
-	"Onett",
-	"Spirit Bear",
-	"Brown Bear",
-	"Bucko Bee",
-	"Riley Bee",
-	"Honey Bee",
-	"Polar Bear",
-}
-
 return UI.Tab("Quests", "rbxassetid://10709781824", {
 	UI.Folder("Quests", {
 		UI.Switch("Auto Complete Quests", "quest_enabled", false),
-		UI.Switch("Do Quests From Everyone", "quest_all_npcs", false, {
-			Tooltip = "Same as turning on every bear and bee below. Beesmas quests also need Do Xmas Quests",
-		}),
-		UI.Switch("Claim Quests From Everyone", "quest_claim_all", false),
 		UI.Dropdown("Auto Claim Quests", "quest_claim", {
 			"Bee Bear",
 			"Black Bear",
@@ -83,16 +64,8 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 		UI.Switch("Do Wind Shrine", "quest_windshrine", false),
 		UI.Switch("Do Memory Match", "quest_memory_match", true),
 		UI.Switch("Share Jelly Beans", "quest_share_beans", false),
-		UI.Switch("Craft Items", "quest_craft", false, {
-			Tooltip = "Uses the Blender for quests that ask for it, with the cheapest recipe you can make",
-		}),
-		UI.Slider("Keep Of Each Ingredient", "quest_craft_keep", 0, 1000, 100, {
-			Indent = true,
-			ShowIf = { Id = "quest_craft" },
-		}),
-		UI.Switch("Use Items", "quest_items", false, {
-			Tooltip = "Uses items you have for quests that ask for it. Never uses Magic Beans, Loaded Dice, Star Jellies or wax",
-		}),
+		UI.Switch("Craft Items", "quest_craft", false),
+		UI.Switch("Use Items", "quest_items", false),
 		UI.Switch("Use Toys", "quest_toys", false),
 		UI.Switch("Use Tools", "quest_tools", false),
 
@@ -107,11 +80,8 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 			ShowIf = { Id = "quest_planters" },
 		}),
 
-		UI.Switch("One Quest Giver First", "quest_bear_priority", false),
-		UI.Dropdown("First", "quest_first_bear", QUEST_GIVERS, "Brown Bear", {
-			Indent = true,
-			ShowIf = { Id = "quest_bear_priority" },
-		}),
+		UI.Switch("Prioritise Bears", "quest_bear_priority", false),
+		UI.Button("Configure Bear Priority", "quest_bear_priority_open"),
 	}, { Right = true, Enabled_D = true }),
 
 	UI.Folder("Main Quest Toggles", {
@@ -138,30 +108,10 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 	}),
 
 	UI.Folder("Feed Settings", {
-		UI.Switch("Feed Bees", "quest_feed_bees", false, {
-			Tooltip = "Feeds the treats a quest asks for to your lowest level bee",
-		}),
-		UI.Switch("Level Up Bees", "quest_level_bees", false, {
-			Tooltip = "Feeds plain Treats to the bee that is closest to the level a quest asks for",
-		}),
-		UI.Slider("Keep Treats", "quest_treats_keep", 0, 10000, 500, {
-			Indent = true,
-			ShowIf = { Id = "quest_level_bees" },
-		}),
-		UI.Switch("Purchase Treats To Level Up", "quest_treats", false, {
-			Tooltip = "10000 honey each, never for more than 5% of your honey at once",
-			Indent = true,
-			ShowIf = { Id = "quest_level_bees" },
-		}),
-		UI.Slider("Most Treats At Once", "quest_treats_most", 10, 10000, 1000, {
-			Indent = true,
-			ShowIf = { Id = "quest_treats" },
-		}),
-		UI.Switch("Use Royal Jelly", "quest_rj", false, {
-			Confirm = "A Royal Jelly turns a bee into another one. Only the types below are used, never a gifted or mutated bee",
-			ConfirmOn = "Enable",
-		}),
-		UI.Slider("Keep Royal Jelly", "quest_rj_keep", 0, 1000, 0, { Indent = true, ShowIf = { Id = "quest_rj" } }),
+		UI.Switch("Feed Bees", "quest_feed_bees", false),
+		UI.Switch("Level Up Bees", "quest_level_bees", false),
+		UI.Switch("Purchase Treats To Level Up", "quest_treats", false),
+		UI.Switch("Use Royal Jelly", "quest_rj", false),
 
 		UI.Dropdown("Allowed Bees To RJ", "quest_rj_bee_bl", {
 			"BasicBee",

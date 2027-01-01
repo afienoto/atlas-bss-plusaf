@@ -1,12 +1,9 @@
 const Types = require("@s/types")
-const NewConfirm = require("@s/features/red_core").NewConfirm
 
 --FX
 export type ShowerEventData = {
-	read Target: Player?,
+	read Target: Player,
 	read Pos: Vector3,
-	read Delay: number?,
-	read Dur: number?,
 }
 
 export type ShowerData = {
@@ -24,41 +21,19 @@ export type PetalEventData = {
 
 export type LobEventData = {
 	read Caught: number?,
-	--- The lob whose flight the server changed: from Pos on with Velocity and Gravity
-	read Bounce: number?,
-	read Pos: Vector3?,
-	read Velocity: Vector3?,
-	read Gravity: number?,
-
+	read Bounce: boolean?,
 	read ID: number?,
 	read Start: Vector3?,
 	read Goal: Vector3?,
 	read FlightTime: number?,
 	read StartTime: number?,
-	read PeakHeight: number?,
-	read FloorY: number?,
-	read TopY: number?,
-	read Size: number?,
 	read Icon: string?,
-	read IconColor: Color3?,
-	read Item: unknown,
-	--- The edges it bounces off, and how often it bounces off them and the ground
-	read Walls: unknown,
-	read WallBounces: number?,
-	read GroundBounces: number?,
 }
 
 export type LobData = {
-	End: number,
-	read Name: string,
+	read End: number,
 	read Pos: Vector3,
-	read Radius: number,
-	Walls: unknown,
-	WallBounces: number?,
-	Bounces: number,
-	Floor: number,
-	Top: number?,
-	Landings: { Types.LobLanding },
+	read Icon: string,
 	Field: string?,
 }
 
@@ -170,19 +145,7 @@ export type ParticlesState = {
 
 	Precise: { [number]: TargetData? },
 	PreciseGroup: { [number]: number? },
-	--- Usual seconds between two groups of targets
-	PreciseGap: number?,
-	--- How long the game shows a target
-	PreciseSeconds: number?,
-	--- Which targets the server confirmed, see red_core
-	PreciseConfirm: {
-		read Reached: (id: any, now: number) -> (),
-		read Touched: (id: any, now: number) -> (),
-		read Waiting: (id: any, now: number) -> boolean,
-		read Forget: (id: any) -> (),
-		read Stay: () -> number,
-		read Sure: () -> number,
-	},
+	PreciseCollected: { [number | Instance | Vector3]: boolean? },
 
 	Guiding: { [Instance]: GuidingStarData? },
 	Fuzzbomb: { [Instance]: FuzzbombData? },
@@ -204,7 +167,7 @@ return function(items: Types.ItemsState)
 
 	items.Precise = {}
 	items.PreciseGroup = {}
-	items.PreciseConfirm = NewConfirm()
+	items.PreciseCollected = {}
 
 	--Events
 	items.Guiding = {}

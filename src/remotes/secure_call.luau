@@ -5,7 +5,7 @@
 const LAYERS = 2
 const lines: { string } = {
 	"return function(__renv, __func, ...)",
-	"\tpcall(setfenv, 0, __renv)",
+	"\tsetfenv(0, __renv)",
 	`\tlocal function l{LAYERS}(...) return __func(...) end`,
 }
 for count = LAYERS - 1, 1, -1 do
@@ -34,20 +34,6 @@ local function buildArtifacts(mask: Instance, renv: { [any]: any })
 	return (loader :: (...any) -> ...any)()
 end
 
---- Without the functions for a real call stack the game functions still work, they are just called directly
-local function call_directly(func: (...any) -> ...any, ...: any): ...any
-	local level = getthreadidentity()
-	setthreadidentity(2)
-	local response = table.pack(pcall(func, ...))
-	setthreadidentity(level)
-	if not response[1] then
-		error(response[2], 3)
-	end
-	return table.unpack(response, 2, response.n)
-end
-
-local complete = type(getrenv) == "function" and type(setfenv) == "function" and type(loadstring) == "function"
-
 return function(func: (...any) -> ...any, mask: Instance, ...: any): ...any
 	assert(type(func) == "function", `invalid argument #1 to 'secure_call' (function expected, got {typeof(func)})`)
 	assert(
@@ -59,21 +45,12 @@ return function(func: (...any) -> ...any, mask: Instance, ...: any): ...any
 		`invalid argument #2 to 'secure_call' (LuaSourceContainer expected, got {typeof(mask)})`
 	)
 
-	if not complete then
-		return call_directly(func, ...)
-	end
-
 	local level: number = getthreadidentity()
 	local renv: { [any]: any } = getrenv()
 	local cached = cache[mask]
 
 	if not cached then
-		local ok, built = pcall(buildArtifacts, mask, renv)
-		if not ok or type(built) ~= "function" then
-			complete = false
-			return call_directly(func, ...)
-		end
-		cached = built
+		cached = buildArtifacts(mask, renv)
 		cache[mask] = cached
 	end
 

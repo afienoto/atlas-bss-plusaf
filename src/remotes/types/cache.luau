@@ -1,5 +1,11 @@
+const Types = require("@s/types")
 export type CacheNumberMap = { [string]: number? }
-export type CacheNumberMaps = { [string]: CacheNumberMap? }
+
+export type CacheTotals = {
+	GBCRem: number?,
+	Kills: CacheNumberMap,
+	QuestPoolCounts: { [string]: number },
+}
 
 export type HiveBalloonData = {
 	Pollen: number,
@@ -14,62 +20,37 @@ export type AbilityData = {
 	TriggerValues: { number },
 }
 
-export type RBCQuestTask = {
-	Type: string,
-	Zone: string?,
-	Color: string?,
-	MonsterType: string?,
-	Amount: number?,
+export type BeequipFile = {
+	T: Types.BeequipTypeName,
+	Q: number,
+	IDs: { number },
 }
 
-export type RBCQuest = {
-	Tasks: { RBCQuestTask },
-	Reward: number?,
-}
-
-export type RBCChallenge = {
-	Round: number,
-	RoundState: (string | boolean)?,
-	QuestRerolls: number?,
-	RoundBeeRerolls: number?,
-	RoundUpgradeRerolls: number?,
-	ActiveQuest: RBCQuest?,
-	ActiveUpgrades: { { any } }?,
-	ActiveBees: { [string | number]: { [string | number]: any } }?,
-}
-
-export type RBCUpgradeMod = {
-	read Type: string,
-	read Op: string?,
-	read Value: number?,
-	read MinValue: number?,
-	read MaxValue: number?,
-	read Params: { read Color: string?, read Tag: string?, read Zone: string? }?,
-}
-
-export type RBCUpgrade = {
-	read Rarity: string?,
-	read Description: string?,
-	read MaxStacks: number?,
-	read BuffMods: { RBCUpgradeMod }?,
-}
-
-export type BeeFile = {
-	Type: string,
-	Lvl: number?,
+export type BeequipEntry = BeequipFile & {
+	File: BeequipFile?,
 }
 
 export type ClientStatCache = {
-	RoboChallenges: { ActiveChallenge: RBCChallenge? }?,
 	Abilities: { [string]: AbilityData? },
 	Accessories: { string },
+	Beequips: {
+		Case: { BeequipEntry },
+		Storage: { BeequipEntry },
+		Inbox: { BeequipEntry },
+	},
 	Collectors: { string },
-	Eggs: CacheNumberMap,
-	EquippedCollector: string?,
+	Eggs: { [Types.EggTypeName]: number? },
 	EquippedParachute: string,
 	EquippedSprinkler: string,
 	Groups: { number },
 	HiveBalloon: HiveBalloonData?,
+	MiscInfo: {
+		DBDrives: { Counts: { number } }?,
+	},
+	MonsterHPs: {
+		["Stump Snail"]: number?,
+		["Commando Chick"]: number?,
+	}?,
 	MonsterTimes: CacheNumberMap,
 	PlayerActiveTimes: CacheNumberMap,
 	Quests: {
@@ -108,9 +89,9 @@ export type ClientStatCache = {
 			LastActivateTime: number,
 		},
 	},
-	Totals: { GBCRem: number?, Bundles: CacheNumberMap?, ToyUses: CacheNumberMap? },
+	Totals: CacheTotals,
 	SystemTimes: CacheNumberMap,
 	ToyTimes: CacheNumberMap,
 	ToyPlaytimes: CacheNumberMap?,
-	WindShrine: { Donations: CacheNumberMap }?,
+	WindShrine: { WindyFavor: number? }?,
 }

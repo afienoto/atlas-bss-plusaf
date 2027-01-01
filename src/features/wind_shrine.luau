@@ -1,26 +1,18 @@
-const State = require("@s/state")
-const Context = State.Context
+const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
 
-const Types = require("@s/types")
+const State = require("@s/state")
+const Context = State.Context
+
 const Remotes = require("@s/remotes")
-const FormatTime = require("@s/utils/format").FormatTime
-
-const Services = require("@s/services")
-const ShrineCooldown = Services.ReplicatedStorage:FindFirstChild("WindShrineCooldown")
-const WaitWhile = Services.WaitWhile
-
-local last_reply: string?
-
---- What a quest wants donated, goes before the player's own choice
-local request: { Item: string, Amount: number }?
+const WaitWhile = require("@s/services").WaitWhile
+const FormatNum = require("@s/utils/format").FormatNum
 
 const function normalize(name: string): string
 	return (string.gsub(string.lower(name), "%s", ""))
 end
 
---- Accepts the name shown in game (Cloud Vial, Cloud Vials) or the internal name (CloudVial)
-const function FindItem(): (string?, string?)
+const function FindItem(): (Types.EggTypeName?, string?)
 	const wanted = normalize(StateConfig.windshrine_item)
 
 	for name, item in Remotes.EggTypes do
@@ -39,25 +31,9 @@ const function FindItem(): (string?, string?)
 	return nil, nil
 end
 
---- The item to donate now, its shown name and how many
-const function choice(): (string?, string?, number)
-	const wanted = request
-	const quest_item = if wanted then Remotes.EggTypes[wanted.Item] else nil
-	if wanted and quest_item then
-		return wanted.Item, quest_item.DisplayName, wanted.Amount
-	end
-	const item, display_name = FindItem()
-	return item, display_name, math.floor(StateConfig.windshrine_amount)
-end
-
-const function Request(item: string?, amount: number?)
-	request = if item and amount and amount >= 1 then { Item = item, Amount = amount } else nil
-end
-
 const function time_left(data: Types.ClientStatCache): number
 	const last = data.SystemTimes.WindShrine
-	const cooldown = if ShrineCooldown and ShrineCooldown:IsA("ValueBase") then (ShrineCooldown :: any).Value else 3600
-	return if last then math.max(cooldown - (workspace:GetServerTimeNow() - last), 0) else 0
+	return if last then math.max(3600 - (workspace:GetServerTimeNow() - last), 0) else 0
 end
 
 const function GetCooldown(data: Types.ClientStatCache): number
@@ -66,61 +42,36 @@ const function GetCooldown(data: Types.ClientStatCache): number
 		return remaining
 	end
 
-	const item, _, amount = choice()
+	const item = FindItem()
+	const amount = math.floor(StateConfig.windshrine_amount)
+
 	const can_donate = item and amount >= 1 and (data.Eggs[item] or 0) >= amount
 	return if can_donate then 0 else 30
 end
 
---- Only call this when `GetCooldown` is 0
 const function Donate(): boolean
+	const item, display_name = FindItem()
+	const amount = math.floor(StateConfig.windshrine_amount)
+
 	const console = assert(State.Console)
-	const item, display_name, amount = choice()
+	console.Status(nil, `Donating {amount}x {display_name} to Wind Shrine`)
 
-	console.Status(nil, "Donating", amount, display_name, "to Wind Shrine")
-	const reply = Remotes.Event.WindShrineDonation(assert(item), amount)
-	--the game sends this when the dialog closes
+	Remotes.Event.WindShrineDonation(assert(item), amount)
 	Remotes.Event.WindShrineTrigger()
-
-	const lines = {}
-	for _, line in if type(reply) == "table" then reply else { reply } do
-		if type(line) == "string" then
-			table.insert(lines, line)
-		end
-	end
-
-	if #lines > 0 then
-		const text = table.concat(lines, " ")
-		last_reply = text
-		console.Log("Wind Shrine:", text)
-	end
 
 	return WaitWhile(function()
 		return not Context.Cancelled and time_left(Remotes.Cache()) <= 0
-	end, 5) and not Context.Cancelled
+	end, 4) and not Context.Cancelled
 end
 
---- The game never sends the favour value, only the donation counts and what the shrine says
 const function CheckFavour()
-	const data = Remotes.Cache()
-	const item, display_name = FindItem()
+	const shrine = Remotes.Cache().WindShrine
 	const notify = assert(State.Notify)
-
-	if not item then
-		notify("Wind Shrine", `"{StateConfig.windshrine_item}" can't be donated`, { Type = "error" })
-		return
-	end
-
-	const donated = if data.WindShrine then data.WindShrine.Donations[item] or 0 else 0
-	const remaining = time_left(data)
-	const next_donation = if remaining > 0 then `in {FormatTime(remaining)}` else "ready"
-	const reply = last_reply or "Nothing yet, donate first"
-
-	notify("Wind Shrine", `{display_name} donated: {donated}\nNext donation: {next_donation}\nLast reply: {reply}`)
+	notify("Wind Shrine", `Favour: {FormatNum(if shrine then shrine.WindyFavor or 0 else 0)}`)
 end
 
 return {
 	FindItem = FindItem,
-	Request = Request,
 	GetCooldown = GetCooldown,
 	Donate = Donate,
 	CheckFavour = CheckFavour,

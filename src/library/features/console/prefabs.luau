@@ -1,14 +1,13 @@
 const Utils = require("@s/library/utils")
 const CreateBarButton = require("@s/library/elements/button_bar")
 
-const FILTERS = { "All", "Farm", "Boost", "Fights", "Errors" }
 local log_label_instance: TextLabel?
 
-const function create_action_button(parent: GuiObject, name: string, position: UDim2, width: number): TextButton
-	const button = CreateBarButton(parent, name, position)
+const function create_action_button(parent: GuiObject, name: string, x: number): TextButton
+	const button = CreateBarButton(parent, name, UDim2.fromOffset(x, 2))
 	button.Name = name .. "Button"
 	button.BackgroundTransparency = 0
-	button.Size = UDim2.fromOffset(width, 20)
+	button.Size = UDim2.fromOffset(60, 20)
 	return button
 end
 
@@ -29,44 +28,25 @@ const function CreateConsole()
 	controls.Size = UDim2.new(1, -10, 0, 24)
 	controls.Parent = main
 
-	const status = Instance.new("TextLabel")
-	status.BackgroundTransparency = 1
-	status.Font = Enum.Font.GothamBold
-	status.Text = ""
-	status.TextColor3 = Color3.new(1, 1, 1)
-	status.TextSize = 13
-	status.TextTruncate = Enum.TextTruncate.AtEnd
-	status.TextXAlignment = Enum.TextXAlignment.Left
-	status.Position = UDim2.fromOffset(8, 55)
-	status.Size = UDim2.new(1, -16, 0, 18)
-	status.Parent = main
-
 	const box = Instance.new("ScrollingFrame")
-	box.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	box.AutomaticCanvasSize = Enum.AutomaticSize.XY
 	box.BackgroundTransparency = 1
 	box.BorderSizePixel = 0
 	box.CanvasSize = UDim2.new()
 	box.ElasticBehavior = Enum.ElasticBehavior.Never
 	box.ScrollBarThickness = 6
-	box.ScrollingDirection = Enum.ScrollingDirection.Y
-	box.Position = UDim2.fromOffset(8, 77)
-	box.Size = UDim2.new(1, -13, 1, -82)
+	box.ScrollingDirection = Enum.ScrollingDirection.XY
+	box.Position = UDim2.fromOffset(5, 58)
+	box.Size = UDim2.new(1, -10, 1, -63)
 	const layout = Utils.AddListLayout(box, 4)
 	box.Parent = main
-
-	const filters: { [string]: TextButton } = {}
-	for i, name in FILTERS do
-		filters[name] = create_action_button(controls, name, UDim2.fromOffset((i - 1) * 52, 2), 48)
-	end
 
 	return {
 		Main = main,
 		Box = box,
 		Layout = layout,
-		Status = status,
-		FilterButtons = filters,
-		CopyButton = create_action_button(controls, "Copy", UDim2.new(1, -96, 0, 2), 46),
-		ClearButton = create_action_button(controls, "Clear", UDim2.new(1, -46, 0, 2), 46),
+		CopyButton = create_action_button(controls, "Copy", 0),
+		ClearButton = create_action_button(controls, "Clear", 64),
 	}
 end
 
@@ -77,13 +57,13 @@ const function CloneLogLabel(): TextLabel
 	-- stylua: ignore end
 
 	const label = Instance.new("TextLabel")
-	label.AutomaticSize = Enum.AutomaticSize.Y
+	label.AutomaticSize = Enum.AutomaticSize.X
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.Ubuntu
-	label.TextWrapped = true
+	label.RichText = true
 	label.TextSize = 14
 	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.Size = UDim2.new(1, -10, 0, 15)
+	label.Size = UDim2.fromOffset(0, 15)
 
 	log_label_instance = label
 	return label:Clone()

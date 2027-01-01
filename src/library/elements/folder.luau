@@ -24,7 +24,6 @@ const function clone_folder()
 		AddCorner(folder, 4)
 
 		const header = Instance.new("TextButton")
-		header.Text = ""
 		header.AutoButtonColor = false
 		header.BackgroundColor3 = Utils.FolderColor
 		header.BorderSizePixel = 0

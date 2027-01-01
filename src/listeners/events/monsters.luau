@@ -10,7 +10,6 @@ const EnabledTasks = Manager.EnabledTasks
 
 const Player = require("@s/services").LocalPlayer
 const Listeners = require("@s/core/listeners")
-const MobRadius = require("@s/features/mob_radius")
 const FindField = require("@s/movement/field").Find
 
 const Mobs = Items.Mob
@@ -44,7 +43,7 @@ const function set_boss(key: BossKey, model: Model?)
 	Items[key] = model
 
 	if key == "StumpSnail" then
-		EnabledTasks.avoidsnail = if model then true else nil
+		EnabledTasks.avoid_snail = if model then true else nil
 	end
 end
 
@@ -56,7 +55,7 @@ const function added(instance: Instance)
 	const name = instance.Name
 	if name == "Mondo Chick (Lvl 8)" then
 		Items.Mondo = instance
-		EnabledTasks.avoidmondo = true
+		EnabledTasks.avoid_mondo = true
 
 		if State.Task1 and EnabledTasks.mondo then
 			Context.Cancelled = true
@@ -70,7 +69,7 @@ const function added(instance: Instance)
 	const key = boss_keys[name]
 	if key then
 		const target = instance:WaitForChild("Target", 2)
-		if not target or not target:IsA("ObjectValue") or not instance.Parent or not State.Active then
+		if not target or not target:IsA("ObjectValue") or not instance.Parent or not Listeners.Get("monsters1") then
 			return
 		end
 
@@ -97,7 +96,7 @@ const function added(instance: Instance)
 		end
 
 		const root = instance:WaitForChild("HumanoidRootPart", 2)
-		if not root or not root:IsA("BasePart") or not instance.Parent or not State.Active then
+		if not root or not root:IsA("BasePart") or not instance.Parent or not Listeners.Get("monsters1") then
 			return
 		end
 
@@ -115,29 +114,37 @@ const function added(instance: Instance)
 				Root = root,
 			}
 
-			EnabledTasks.avoidvicious = true
+			EnabledTasks.vicious = StateConfig.vicious
+			EnabledTasks.avoid_vicious = true
 		else
 			Items.Aphid[instance] = { Field = field, Root = root }
-			EnabledTasks.avoidaphid = true
+			EnabledTasks.avoid_aphid = true
 		end
 	else
 		Mobs[instance] = true
 		const t1 = State.Task1
 
-		--the way it is on may lead past the new ant
-		if t1 and t1.Name == "ants" then
-			Context.Cancelled2 = true
+		if t1 and t1.Name == "ant_challenge" then
+			Context.Cancelled = true
 		end
 
 		if
-			StateConfig.avoid_mobs and MobRadius(name)
+			StateConfig.avoid_mobs
+			and (
+				string.find(name, "Ladybug", 1, true)
+				or string.find(name, "Rhino", 1, true)
+				or name == "Spider (Lvl 4)"
+				or string.find(name, "Mantis", 1, true)
+				or string.find(name, "Scorpion", 1, true)
+				or name == "Werewolf (Lvl 7)"
+			)
 		then
 			const target = instance:WaitForChild("Target", 2)
-			if target and target:IsA("ObjectValue") and instance.Parent and State.Active then
+			if target and target:IsA("ObjectValue") and instance.Parent and Listeners.Get("monsters1") then
 				const value = target.Value
 
 				if value and value.Name == Player.Name then
-					Manager.Cancel("avoidmobs", true, State.Task2, "Cancelled2")
+					Manager.Cancel("avoid_mobs", true, State.Task2, "Cancelled2", true)
 				end
 			end
 		end
@@ -153,14 +160,15 @@ const function removed(instance: Instance)
 		set_boss(key, nil)
 	elseif Items.Mondo == instance then
 		Items.Mondo = nil
-		EnabledTasks.avoidmondo = nil
+		EnabledTasks.avoid_mondo = nil
 	elseif vicious and vicious.Instance == instance then
 		Items.Vicious = nil
-		EnabledTasks.avoidvicious = nil
+		EnabledTasks.avoid_vicious = nil
+		EnabledTasks.vicious = nil
 	elseif Items.Aphid[instance] then
 		Items.Aphid[instance] = nil
 		if not next(Items.Aphid) then
-			EnabledTasks.avoidaphid = nil
+			EnabledTasks.avoid_aphid = nil
 		end
 	elseif Mobs[instance] then
 		Mobs[instance] = nil
@@ -181,4 +189,4 @@ for _, instance in monsters:GetChildren() do
 	task.spawn(added, instance)
 end
 
-return true
+return nil

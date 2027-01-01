@@ -2,17 +2,8 @@ const UI = require("@s/ui_schema/builder")
 const Field = require("@s/movement/field")
 
 return UI.Tab("RBC", "rbxassetid://113324128574355", {
-	UI.Folder("Current Challenge", {
-		UI.Label("No challenge running", "rbc_status"),
-		UI.Label("", "rbc_task1"),
-		UI.Label("", "rbc_task2"),
-		UI.Label("", "rbc_task3"),
-		UI.Label("", "rbc_session"),
-	}, { Enabled = true }),
-
 	UI.Folder("Robo Bear Challenge", {
 		UI.Switch("Auto RBC", "rbc_enabled", false),
-		UI.Slider("Most A Day (0 = all passes)", "rbc_daily", 0, 10, 0),
 		UI.Dropdown("Preset", "rbc_preset", {
 			"Blue",
 			"Red",
@@ -40,10 +31,7 @@ return UI.Tab("RBC", "rbxassetid://113324128574355", {
 		UI.Slider("Maximum Rerolls (Bees)", "rbc_reroll_bees_max", 0, 5, 2),
 		UI.Switch("Kill Gold Cogmowers", "rbc_gold_cog", true),
 		UI.Slider("Maximum Round (Gold Cog)", "rbc_gold_cog_max", 1, 22, 6),
-		UI.Switch("Auto Use Materials", "rbc_materials", false, {
-			Tooltip = "Uses the materials and Drives you choose below in every round, instead of those of the Farming tab",
-		}),
-		UI.Slider("Minimum Round (Materials)", "rbc_materials_min", 1, 25, 10),
+		UI.Switch("Auto Use Materials", "rbc_materials", false),
 		UI.Button("Configure Materials (RBC)", "rbc_materials_open"),
 		UI.Button("Configure Bee Priority", "rbc_beepriority_open"),
 	}, { Enabled = true }),
@@ -52,11 +40,8 @@ return UI.Tab("RBC", "rbxassetid://113324128574355", {
 		UI.Switch("Auto Boosters", "rbc_boosters", false),
 		UI.Switch("Only Use Boosters During RBC", "rbc_booster_srbc", false, { Indent = true }), --todo check what this was
 		UI.Slider("Minimum Round (Boosters)", "rbc_boosters_round", 1, 25, 20),
-		UI.Switch("Auto Sticker Stacker", "rbc_stacker", false, {
-			Confirm = "Spend Tickets, and the stickers you chose in Toys > Stickers, for the Sticker Stack boost?",
-			ConfirmOn = "Enable",
-		}),
-		UI.Switch("Only Use Stacker During RBC", "rbc_stacker_rbc", false, { Indent = true }),
+		UI.Switch("Auto Sticker Stacker", "rbc_stacker", false),
+		UI.Switch("Only Use Stacker During RBC", "rbc_stacker_rbc", false, { Indent = true }), --todo check what this was
 		UI.Slider("Minimum Round (Stacker)", "rbc_stacker_round", 1, 25, 20),
 	}, { Enabled_D = true }),
 
@@ -153,5 +138,6 @@ return UI.Tab("RBC", "rbxassetid://113324128574355", {
 	UI.Folder("Amulet Settings", {
 		UI.Switch("Auto Cog Amulet", "amulet_cog", false),
 		UI.Switch("Auto Keep Old", "amulet_cog_old", false),
+		UI.Button("Configure Amulet (Cog)", "amulet_cog_open"),
 	}, { Right = true }),
 })

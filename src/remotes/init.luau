@@ -1,11 +1,10 @@
 const Types = require("@s/types")
 const Services = require("@s/services")
-const Errors = require("@s/core/errors")
 const SecureCall = require("@s/remotes/secure_call")
 
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
+const IsBeesmas = Services.ReplicatedFirst.IsBeesmas.Value
 const Activatables = ReplicatedStorage.Activatables
-const LocalAnimation = ReplicatedStorage.LocalAnimation
 
 const Events = ReplicatedStorage.Events
 const ClientCall = require(Events).ClientCall
@@ -16,23 +15,17 @@ const StatTools2 = require(ReplicatedStorage.StatTools)
 const BuffTile = require(ReplicatedStorage.Gui.TileDisplay.BuffTile)
 const ClientMonsterTools = require(ReplicatedStorage.ClientMonsterTools)
 const LocalPlanters = require(ReplicatedStorage.LocalPlanters).CheckForNearbyHarvestablePlanters
-const IsBeesmas = Services.ReplicatedFirst.IsBeesmas.Value
+const StickerModule = require(ReplicatedStorage.Stickers.StickerTypes)
 
 const CameraTools = require(ReplicatedStorage.CameraTools)
 const LocalFlyingEntity = require(ReplicatedStorage.LocalFlyingEntity).new
 
+const LocalAnimation = ReplicatedStorage.LocalAnimation
+const LocalBees = require(LocalAnimation.LocalBees) :: any
+
 const Quests = require(ReplicatedStorage.Quests)
 const NPCs = require(ReplicatedStorage.NPCs)
-
---- A part of the game only some features need. When it is gone the rest still has to start.
-const function optional(name: string, get: () -> any, fallback: any?): any
-	const ok, result = pcall(get)
-	if ok and result ~= nil then
-		return result
-	end
-	Errors.Record(`game {name}`, if ok then "it is empty" else tostring(result))
-	return fallback
-end
+const GateReqs = {}
 
 const activatables_fns = {
 	Hives = require(Activatables.Hives),
@@ -40,12 +33,6 @@ const activatables_fns = {
 	Shops = require(Activatables.Shops),
 	Toys = require(Activatables.Toys),
 }
-
---runes came with Beesmas 2026 and may leave the game again
-const runes_module = Activatables:FindFirstChild("Runes")
-if runes_module and runes_module:IsA("ModuleScript") then
-	(activatables_fns :: any).Runes = require(runes_module)
-end
 
 const Button: Types.ButtonFn = function(kind: string, text: boolean?, ...: unknown): ...unknown
 	const action = if text then "ButtonText" else "ButtonEffect"
@@ -99,48 +86,33 @@ const function IsPlayerFrozen(): boolean
 	return CameraTools.PlayerFrozen
 end
 
---- True when the player meets the "Requirements" of a gate or toy, or it has none.
-const function MeetsRequirements(instance: Instance, data: Types.ClientStatCache): boolean
-	--the December 2026 update renamed the module on gates from HideRequirements to Requirements
-	const module = instance:FindFirstChild("Requirements") or instance:FindFirstChild("HideRequirements")
-	if not module or not module:IsA("ModuleScript") then
-		return true
-	end
-	return StatTools.CheckReqs(data, require(module) :: { Types.StatReq })
-end
-
 const function IsGateOpen(gate_name: string, data: Types.ClientStatCache): boolean
-	const gate = workspace.Toys:FindFirstChild(gate_name)
-	return gate ~= nil and MeetsRequirements(gate, data)
-end
+	local reqs = GateReqs[gate_name]
+	if not reqs then
+		const gate = workspace.Toys:FindFirstChild(gate_name)
+		const module = if gate then gate:FindFirstChild("HideRequirements") else nil
 
---- Writes to the game's own copy of the stats, like its menus do after the server answered
-const function SetCache(path: string | { string }, value: unknown)
-	SecureCall((ClientStatCache :: any).Set, ReplicatedStorage.ClientStatTools, ClientStatCache, path, value)
-end
+		if module then
+			const stat_reqs = require(module) :: { Types.StatReq }
 
---- The cooldown of a spawner only depends on the badges and upgrades of the player, so ask rarely
-const spawner_cooldowns: { [string]: { Seconds: number?, At: number } } = {}
-const COOLDOWN_AGE = 300
-
-const function spawner_cooldown(mob: string): number?
-	const known = spawner_cooldowns[mob]
-	if known and os.clock() - known.At < COOLDOWN_AGE then
-		return known.Seconds
+			reqs = stat_reqs
+			GateReqs[gate_name] = stat_reqs
+		end
 	end
 
-	const seconds = SecureCall(
+	if reqs then
+		return StatTools.CheckReqs(data, reqs)
+	end
+	return false
+end
+
+const function GetMobCooldown(mob: string): number?
+	const cooldown = SecureCall(
 		ClientMonsterTools.GetSpawnerCooldown,
 		ReplicatedStorage.ClientScripts.Listeners.MonsterListener,
 		mob
 	)
-	spawner_cooldowns[mob] = { Seconds = seconds, At = os.clock() }
-	return seconds
-end
 
---- Seconds until a spawner is ready, 0 when it is, nil for one that is not in this map
-const function MobTimeLeft(mob: string): number?
-	const cooldown = spawner_cooldown(mob)
 	if not cooldown then
 		return nil
 	end
@@ -149,18 +121,21 @@ const function MobTimeLeft(mob: string): number?
 	if type(last) ~= "number" then
 		return 0
 	end
-	return math.max(cooldown - (workspace:GetServerTimeNow() - last), 0)
+
+	const now = workspace:GetServerTimeNow()
+	return math.max(0, cooldown - (now - last))
 end
 
 const function IsMobReady(mob: string): boolean
-	return MobTimeLeft(mob) == 0
+	const remaining = GetMobCooldown(mob)
+	return remaining ~= nil and remaining <= 0
 end
 
 const function QuestProgress(
-	tasks: index<Types.Quest, "Tasks"> | { Types.RBCQuestTask },
+	tasks: index<Types.Quest, "Tasks">,
 	data: Types.ClientStatCache,
-	start_values: { number }?,
-	name: string?
+	start_values: { number },
+	name: string
 ): { [number]: { number } }
 	return SecureCall(
 		Quests.GetProgression,
@@ -183,15 +158,6 @@ end
 
 const function GetPlanters(): { Types.Planter }
 	return debug.getupvalue(LocalPlanters, 1)
-end
-
---- What the claim button does after the remote
-const function CloseRBCPrompt()
-	const gui = ReplicatedStorage.Gui.RoboBearGui
-	SecureCall(require(gui).ClosePromptBox, gui)
-
-	const music = ReplicatedStorage.MusicPlayer
-	SecureCall(require(music).SetClientOverrideSong, music, nil)
 end
 
 const function CreateLocalFlyingEntity(
@@ -218,92 +184,61 @@ return {
 
 	IsPlayerFrozen = IsPlayerFrozen,
 	IsGateOpen = IsGateOpen,
-	MeetsRequirements = MeetsRequirements,
-	IsMobReady = IsMobReady,
-	MobTimeLeft = MobTimeLeft,
-	SetCache = SetCache,
 
-	--for rbc
-	CloseRBCPrompt = CloseRBCPrompt,
-	BeeTypes = require(ReplicatedStorage.BeeTypes) :: {
-		read Get: (self: any, name: string) -> { read ColorType: string? }?,
-	},
-	RBCUpgrades = optional("RBCUpgrades", function()
-		return require(ReplicatedStorage.RBCUpgrades)
-	end, {
-		GetUpgrades = function()
-			return {}
-		end,
-	}) :: {
-		read GetUpgrades: () -> { [string]: Types.RBCUpgrade? },
-	},
+	GetMobCooldown = GetMobCooldown,
+	IsMobReady = IsMobReady,
 
 	--for rbc mobs
 	LocalAnimation = LocalAnimation,
 	CreateLocalFlyingEntity = CreateLocalFlyingEntity,
-	FlyingEntitiesByID = optional("FlyingEntities", function()
-		return debug.getupvalue(require(ReplicatedStorage.LocalFlyingEntity).new, 1)
-	end, {}),
+	FlyingEntitiesByID = debug.getupvalue(require(ReplicatedStorage.LocalFlyingEntity).new, 1),
 
 	--for planters
 	GetPlanters = GetPlanters,
 	PlanterTypes = debug.getupvalue(require(ReplicatedStorage.PlanterTypes).GetTypes, 1) :: Types.PlanterTypes,
 
 	--for autodig
-	ClickManager = ReplicatedStorage.ClickManager,
 	LocalCollect = require(ReplicatedStorage.Collectors.LocalCollect),
 
 	--for .PlayerFrozen and .DisablePlayerMovement()
 	CameraTools = require(ReplicatedStorage.CameraTools),
 
 	--for getting scene upvalue
-	CameraCutScenes = optional("CameraCutScenes", function()
-		return require(ReplicatedStorage.CameraTools.CameraCutScenes).ZoomDisplay
-	end, nil),
+	CameraCutScenes = require(ReplicatedStorage.CameraTools.CameraCutScenes).ZoomDisplay,
 
 	--for getting game upvalue
-	MemoryMatchManager = optional("MemoryMatchManager", function()
-		return require(ReplicatedStorage.MemoryMatchManager).SetActiveGame
-	end, nil),
-	MemoryMatchGameTypes = optional("MemoryMatchGameTypes", function()
-		return require(ReplicatedStorage.MemoryMatchGameTypes)
-	end, {}),
+	MemoryMatchManager = require(ReplicatedStorage.MemoryMatchManager).SetActiveGame,
+	MemoryMatchGameTypes = require(ReplicatedStorage.MemoryMatchGameTypes),
 
 	--for stickers
-	StickerTypes = optional("StickerTypes", function()
-		return debug.getupvalue(require(ReplicatedStorage.Stickers.StickerTypes).GetTypes, 1)
-	end, {}) :: Types.Stickers,
+	StickerModule = StickerModule,
+	StickerTypes = debug.getupvalue(StickerModule.GetTypes, 1) :: Types.Stickers,
 
 	--for IsAnimating upvalue
-	StickerPrinterAnimator = optional("StickerPrinterAnimator", function()
-		return require(ReplicatedStorage.Stickers.StickerPrinters.StickerPrinterAnimator)
-	end, nil),
+	StickerPrinterAnimator = require(ReplicatedStorage.Stickers.StickerPrinters.StickerPrinterAnimator),
 
 	--for making types
 	--StatReqs = debug.getupvalue(require(ReplicatedStorage.StatReqs).Get, 1) :: Types.StatReqs,
 
-	--for wind shrine
 	EggTypes = debug.getupvalue(require(ReplicatedStorage.EggTypes).Get, 1) :: Types.EggTypes,
+
+	--for webhook
+	BeequipTypes = debug.getupvalue(require(ReplicatedStorage.Beequips.BeequipTypes).GetTypes, 1) :: Types.BeequipTypes,
+	CyclingShop = debug.getupvalue(require(ReplicatedStorage.ShopTools.CyclingShopTools).GetCache, 1) :: Types.CyclingShops,
 
 	--for quests
 	Collectors = debug.getupvalue(require(ReplicatedStorage.Collectors).Get, 1) :: Types.Collectors,
 	NPCData = debug.getupvalue(NPCs.Get, 1) :: Types.Npcs,
 	QuestData = debug.getupvalue(Quests.Get, 1) :: Types.Quests,
 
+	--for claiming quests
+	StickersTaken = require(ReplicatedStorage.Gui.StickerGiveWarning).StickersTaken,
+
 	GetNextEventPhase = GetNextEventPhase,
 	ResolveOverrideEvent = ResolveOverrideEvent,
 	QuestProgress = QuestProgress,
 
-	--for showing the real potential
-	SetBeequipFile = optional("BeequipInspector", function()
-		return (require(ReplicatedStorage.Gui.BeequipMenus.BeequipInspector) :: any).SetBeequipFile
-	end, function() end),
-
 	--for antilag
-	LocalBees = optional("LocalBees", function()
-		return (require(LocalAnimation.LocalBees) :: any).UpdateAppearance
-	end, function() end),
-	UpdateFieldBoostParticles = optional("LocalFlowerTools", function()
-		return require(ReplicatedStorage.LocalFlowerTools).UpdateFieldBoostParticles
-	end, function() end),
+	LocalBees = LocalBees,
+	UpdateFieldBoostParticles = require(ReplicatedStorage.LocalFlowerTools).UpdateFieldBoostParticles,
 }

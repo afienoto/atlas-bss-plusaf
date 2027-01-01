@@ -17,13 +17,12 @@ export type PlantersState = {
 	Cycle: number?,
 	CycleStarted: number?,
 	LastFields: { [string]: string? },
-	--- Unix time of the last harvest in a field
-	UsedAt: { [string]: number? },
+	QuestFields: { [string]: string? },
 }
 
 const PlantersState: PlantersState = {
 	LastFields = {},
-	UsedAt = {},
+	QuestFields = {},
 }
 
 const RetryAt: { [string | number]: number? } = {}
@@ -44,19 +43,18 @@ if isfile(SAVE_PATH) then
 			PlantersState.CycleStarted = started
 		end
 
-		const used_at = content.UsedAt
-		if type(used_at) == "table" then
-			for field, at in used_at do
-				if type(field) == "string" and type(at) == "number" then
-					PlantersState.UsedAt[field] = at
-				end
-			end
-		end
-
 		if type(last_fields) == "table" then
 			for key, field in last_fields do
 				if type(key) == "string" and type(field) == "string" then
 					PlantersState.LastFields[key] = field
+				end
+			end
+		end
+
+		if type(content.QuestFields) == "table" then
+			for key, field in content.QuestFields do
+				if type(key) == "string" and type(field) == "string" then
+					PlantersState.QuestFields[key] = field
 				end
 			end
 		end
@@ -94,7 +92,7 @@ const function GetNectarHours(nectar: string): number
 	return math.max(remaining, 0) / 3600
 end
 
-const function GrowthMultiplier(data: Types.PlanterType, field: string): number
+const function get_growth_multiplier(data: Types.PlanterType, field: string): number
 	const multipliers = data.GrowthMultipliers
 	const zone_multi = multipliers.Zones[field]
 
@@ -113,7 +111,7 @@ const function GetAvailable(allowed: { [string]: boolean? }): Types.PlanterTypes
 	const available: Types.PlanterTypes = {}
 
 	for name, data in PlanterTypes do
-		if allowed[data.DisplayName] and (eggs[`{name}Planter`] or 0) > 0 then
+		if allowed[data.DisplayName] and (eggs[`{name}Planter` :: Types.EggTypeName] or 0) > 0 then
 			available[name] = data
 		end
 	end
@@ -153,7 +151,7 @@ const function FindBest(
 		end
 
 		for name, data in available do
-			local score = GrowthMultiplier(data, field)
+			local score = get_growth_multiplier(data, field)
 			if nectar then
 				score *= data.NectarMultipliers[nectar] or 1
 			end
@@ -174,24 +172,12 @@ const function FindSpecific(name: string, field: string): (Types.PlanterTypeName
 	return FindBest(GetAvailable({ [name] = true }), { field })
 end
 
---- Nothing planted there and this planter not in use, since a plan was made
-const function IsFree(planter: Types.PlanterTypeName, field: string): boolean
-	for _, planted in Remotes.GetPlanters() do
-		if planted.Type == planter then
-			return false
-		end
-	end
-	return is_free(field)
-end
-
 return {
-	IsFree = IsFree,
 	State = PlantersState,
 	SaveState = SaveState,
 
 	GetNectar = GetNectar,
 	GetNectarHours = GetNectarHours,
-	GrowthMultiplier = GrowthMultiplier,
 
 	RetryAt = RetryAt,
 	GetAvailable = GetAvailable,

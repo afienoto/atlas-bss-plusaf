@@ -1,11 +1,7 @@
-const Utils = require("@s/library/utils")
-const Config = require("@s/core/config")
-const OnChange = Config.OnChange
-const State = require("@s/state")
-const Errors = require("@s/core/errors")
-const SelfCheck = require("@s/checks/self_check")
-const Listeners = require("@s/core/listeners")
+const OnChange = require("@s/core/config").OnChange
 const Hooks = require("@s/listeners/state").List
+const Listeners = require("@s/core/listeners")
+const Utils = require("@s/library/utils")
 
 const Services = require("@s/services")
 const Players = Services.Players
@@ -14,73 +10,13 @@ const RunService = Services.RunService
 const Lighting = Services.Lighting
 
 const Remotes = require("@s/remotes")
+const SecureCall = Remotes.SecureCall
+const Mask = require("@s/services").ReplicatedStorage.LocalBees
+
 const Websocket = require("@s/integrations/websocket")
-const RBCMobsToggle = require("@s/listeners/functions/rbc_mobs")
+const RBCMobsToggle = require("@s/listeners/hooks/rbc_mobs")
 
 OnChange("enable_websocket", Websocket.Connect)
-
-OnChange("errors_copy", function()
-	const notify = assert(State.Notify)
-	if Errors.Count() == 0 then
-		notify("Errors", "Nothing went wrong so far", { Type = "success" })
-		return
-	end
-	Errors.Save()
-	const ok = pcall(setclipboard, Errors.Text())
-	notify(
-		"Errors",
-		if ok
-			then "Copied, paste them where you ask for help"
-			else `Your executor can't copy. They are in {Errors.Path}`,
-		{ Type = if ok then "success" else "warning", Duration = 8 }
-	)
-end)
-
-const Updates = require("@s/features/updates")
-OnChange("update_ask", function()
-	Updates.Check(true)
-end)
-OnChange("update_now", Updates.UpdateNow)
-OnChange("report_copy", require("@s/features/report").Copy)
-OnChange("codes_redeem", require("@s/features/codes").Redeem)
-
-OnChange("self_check", function()
-	const lines, failed = SelfCheck()
-	const console = assert(State.Console)
-	for _, line in lines do
-		if line.OK then
-			console.Log("OK", line.Name)
-		else
-			console.Warn("MISSING", `{line.Name}: {line.Feature}`)
-			Errors.Record(`check {line.Name}`, `{line.Error or "missing"}. Needed for: {line.Feature}`)
-		end
-	end
-
-	const notify = assert(State.Notify)
-	notify(
-		"Self Check",
-		if failed == 0
-			then `All {#lines} checks passed`
-			else `{failed} of {#lines} checks failed, see the console or Copy Errors`,
-		{ Type = if failed == 0 then "success" else "warning", Duration = 10 }
-	)
-end)
-
---what helps on a phone and can be turned off again. Destroyed things only come back after a rejoin
-const PHONE_OPTIONS = {
-	"hide_particles",
-	"hide_duped_tokens",
-	"hide_blooms",
-	"hide_marks",
-}
-
-OnChange("phone_mode", function()
-	for _, id in PHONE_OPTIONS do
-		Config.Set(id, true)
-	end
-	const notify = assert(State.Notify)
-	notify("Phone Mode", "On until you leave the game. Nothing was destroyed", { Type = "success" })
-end)
 
 OnChange("color", function(value)
 	if type(value) == "string" then
@@ -91,7 +27,8 @@ end)
 do -- Anti Lag
 	OnChange("hide_bees", function(value)
 		RBCMobsToggle(value)
-		const fn = Remotes.LocalBees
+		const LocalBees = Remotes.LocalBees
+		const fn = LocalBees.UpdateAppearance
 
 		if value and not Listeners.Get("hide_bees") then
 			const conn = workspace.Bees.ChildAdded:Connect(function(v)
@@ -113,12 +50,10 @@ do -- Anti Lag
 				restorefunction(fn)
 				Hooks[fn] = nil
 
-				--the game only makes the models when a bee spawns
-				const LocalBees = (require :: any)((Remotes.LocalAnimation :: any).LocalBees)
-				for _, bees in LocalBees.GetOwnerBeeArrays() do
+				for _, bees in SecureCall(LocalBees.GetOwnerBeeArrays, Mask) do
 					for _, bee in bees do
 						if bee.Body and not bee.Body.Parent then
-							LocalBees.CreateBody(bee)
+							SecureCall(LocalBees.CreateBody, Mask, bee)
 						end
 					end
 				end
@@ -183,18 +118,53 @@ do -- Anti Lag
 		Player.PlayerGui.ScreenGui.Enabled = not value
 	end)
 
+	type Snapshot = {
+		Graphics: { [Instance]: { [string]: any } },
+		Quality: Enum.QualityLevel,
+		Popups: boolean,
+	}
+
 	OnChange("hide_main", function(value)
+		const saved: Snapshot? = _G.atlas_snapshot
+
 		if value and not Listeners.Get("hide_main") then
 			const data = Remotes.Cache()
-			data.Settings.PollenPopUps = false
+			const terrain = workspace.Terrain
 
-			Remotes.Event.PlayerSettingsEvent("PollenPopUps", false)
+			const popups = data.Settings.PollenPopUps ~= false
+
+			if not saved then
+				_G.atlas_snapshot = {
+					Graphics = {
+						[terrain] = {
+							WaterWaveSize = terrain.WaterWaveSize,
+							WaterWaveSpeed = terrain.WaterWaveSpeed,
+							WaterReflectance = terrain.WaterReflectance,
+							WaterTransparency = terrain.WaterTransparency,
+						},
+						[Lighting] = {
+							GlobalShadows = Lighting.GlobalShadows,
+							FogEnd = Lighting.FogEnd,
+							FogStart = Lighting.FogStart,
+							Brightness = Lighting.Brightness,
+						},
+					},
+					Quality = settings().Rendering.QualityLevel,
+					Popups = popups,
+				}
+			end
+
 			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
 
-			workspace.Terrain.WaterWaveSize = 0
-			workspace.Terrain.WaterWaveSpeed = 0
-			workspace.Terrain.WaterReflectance = 0
-			workspace.Terrain.WaterTransparency = 0
+			if popups then
+				data.Settings.PollenPopUps = false
+				Remotes.Event.PlayerSettingsEvent("PollenPopUps", false)
+			end
+
+			terrain.WaterWaveSize = 0
+			terrain.WaterWaveSpeed = 0
+			terrain.WaterReflectance = 0
+			terrain.WaterTransparency = 0
 
 			Lighting.GlobalShadows = false
 			Lighting.FogEnd = math.huge
@@ -208,7 +178,24 @@ do -- Anti Lag
 				Lighting.FogStart = math.huge
 				Lighting.Brightness = 0
 			end))
+		elseif not value and saved then
+			Listeners.Disconnect("hide_main")
+
+			for instance, properties in saved.Graphics do
+				for name, original in properties do
+					(instance :: any)[name] = original
+				end
+			end
+
+			_G.atlas_snapshot = nil
+			settings().Rendering.QualityLevel = saved.Quality
+
+			const data = Remotes.Cache()
+			if data.Settings.PollenPopUps ~= saved.Popups then
+				data.Settings.PollenPopUps = saved.Popups
+				Remotes.Event.PlayerSettingsEvent("PollenPopUps", saved.Popups)
+			end
 		end
 	end)
 end
-return true
+return nil

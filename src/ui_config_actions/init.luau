@@ -1,5 +1,4 @@
 require("@s/ui_config_actions/1.home")
-require("@s/ui_config_actions/quick_start")
 require("@s/ui_config_actions/2.farming")
 require("@s/ui_config_actions/3.combat")
 require("@s/ui_config_actions/5.planters")
