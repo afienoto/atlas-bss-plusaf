@@ -31,7 +31,6 @@ const options: { [string]: SpendingValue } = {
 	windshrine = false,
 	printer = false,
 	stacker = false,
-	stacker_discard = false,
 	condenser = false,
 	dapper = false,
 	--Robo Bear Challenge
@@ -41,7 +40,6 @@ const options: { [string]: SpendingValue } = {
 	rbc_buy_pass = false,
 	rbc_buy_drives = {},
 	--Beesmas and hive
-	catalog_buy = false,
 	combo_auto = false,
 	shards_use = false,
 }

@@ -97,6 +97,9 @@ end)
 Load("tasks/main/rare", function()
 	return require("@s/tasks/main/rare")
 end)
+Load("plus/tasks/main/snowbear", function()
+	return require("@s/plus/tasks/main/snowbear")
+end)
 Load("plus/tasks/main/roboparty", function()
 	return require("@s/plus/tasks/main/roboparty")
 end)
@@ -337,6 +340,7 @@ export type TaskName =
 	| "king_beetle"
 	| "bosses"
 	| "rare"
+	| "snowbear"
 	| "roboparty"
 	| "gummy"
 	| "boosters"

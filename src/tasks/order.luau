@@ -15,6 +15,7 @@ return {
 		"king_beetle",
 		"bosses",
 		"rare",
+		"snowbear",
 		"roboparty",
 		"gummy",
 		"boosters",

@@ -26,6 +26,8 @@ const Player = Services.LocalPlayer
 
 --- With less of the star left the bag empties itself soon enough
 const MICRO_WORTH = 8
+--- The balloon is being converted
+local on_balloon = false
 local lastfull: number?
 --- True when the bag takes no more pollen: then a field boost earns nothing
 const bag_blocked = Boosts.BagWatch()
@@ -180,6 +182,7 @@ const function should_convert(
 	const cache = if instant then Cache() else nil
 	const times = if cache then cache.PlayerActiveTimes else nil
 	const now = workspace:GetServerTimeNow()
+	InstantConvert.Watch()
 
 	if times then
 		const micro = times["Micro-Converter"]
@@ -257,15 +260,21 @@ const function should_convert(
 		return "honey"
 	end
 
-	const balloon = if StateConfig.convert_balloon then Cache().HiveBalloon else nil
+	--a balloon that is left before it is empty gives no blessing, so none is started in a boost
+	const balloon = if StateConfig.convert_balloon and (not State.Boosting or on_balloon)
+		then Cache().HiveBalloon
+		else nil
+	on_balloon = on_balloon and converting == true and balloon ~= nil
 
 	if converting and balloon and should_convert_balloon_with_bag() then
+		on_balloon = true
 		return "balloon"
 	end
 
 	if balloon then
 		const start = Remotes.GetBuffInfo("Balloon Blessing")
 		if not start or 3600 - (now - start) <= StateConfig.convert_balloon_at * 60 then
+			on_balloon = true
 			return prepare_balloon(instant, character, times)
 		end
 	end

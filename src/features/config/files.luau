@@ -5,6 +5,8 @@ const Autoload = require("@s/features/config/autoload")
 const FieldNames = require("@s/movement/field").FieldNames
 const HttpService = require("@s/services").HttpService
 
+const SessionOptions = require("@s/plus/constants/session_options")
+
 const StateConfig = Config.Values
 const Defaults = Config.Defaults
 const Sliders = Config.Sliders
@@ -180,6 +182,11 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 
 	for id, default in Defaults do
 		if not loaded_name and Config.IsPrivate(id) then
+			continue
+		end
+
+		--these are turned on by hand after every start, unless the player wants to keep them
+		if SessionOptions[id] and content.antilag_keep ~= true then
 			continue
 		end
 

@@ -14,7 +14,7 @@ if not MODE then
 	-- every part starts from a fresh game
 	local failed = false
 	for _, mode in
-		{ "tasks", "farm", "options", "background", "bundle" }
+		{ "tasks", "farm", "options", "background", "leftovers", "bundle", "weak" }
 	do
 		local result = process.exec("lune", { "run", "tests/boot.luau", mode })
 		for line in result.stdout:gmatch("[^\n]+") do
@@ -863,6 +863,1191 @@ elseif MODE == "background" then
 		farm_check.Reset()
 		assert(farm_check.Wait() == 300, "Measure Again did not start again")
 	end, 10)
+end
+
+if MODE == "leftovers" then
+	local FieldApi = import("@s/movement/field")
+	-- things that only run when the game asks for them
+	all_on()
+	local Quests = import("@s/features/quests")
+	local sent = {}
+	local real_event = import("@s/remotes").Event
+	import("@s/remotes").Event = setmetatable({}, {
+		__index = function(_, name)
+			return function(...)
+				table.insert(sent, `{name} {table.concat({ ... }, " ", 1, if type((...)) == "string" then 1 else 0)}`)
+				if name == "ConstructHiveCellFromEgg" then
+					return 1, true, hive, {}, {}
+				elseif name == "GetBondToLevel" then
+					return 500, 1
+				elseif name == "BlenderCommand" then
+					return { Recipe = "Gumdrops", Count = 1, StartTime = 0 }
+				end
+				return real_event[name](...)
+			end
+		end,
+	})
+	local function stand(pos)
+		rawset(State.Root, "Position", pos)
+	end
+	local function was_sent(what)
+		local found = table.find(sent, what)
+		if not found then
+			report(what, `was not sent, only: {table.concat(sent, ", ")}`)
+		end
+		table.clear(sent)
+	end
+	local function run_task(name)
+		table.clear(State.Context)
+		clock += 5000
+		State.Bees = 40
+		State.Task1 = find_task(name)
+		return select(
+			2,
+			run(name, function()
+				return find_task(name).FN(State.Context)
+			end, 6000)
+		)
+	end
+
+	Quests.Refresh = nothing
+	hive.x1.y1.Lvl, hive.x1.y1.Mutas = 3, {}
+	cache.Eggs.RoyalJelly, cache.Eggs.Treat, cache.Eggs.AntPass = 5, 5000, 1
+	Config.State.quest_treats_keep, Config.State.quest_rj_keep, Config.State.quest_craft_keep = 0, 0, 0
+	Config.State.quest_rj_bee_bl = {}
+	Quests.State.Priority = { { Type = "RJ", Left = 1, Item = "RoyalJelly" } }
+	run_task("quest_items")
+	was_sent("ConstructHiveCellFromEgg ")
+	cache.Settings.RollToGifted = true
+	run_task("quest_items")
+	if table.find(sent, "ConstructHiveCellFromEgg ") then
+		report("quest_items", "a Royal Jelly was used although Auto-Jelly is on")
+	end
+	cache.Settings.RollToGifted = nil
+	Quests.State.Priority = { { Type = "Level", Left = 1, Level = 6 } }
+	run_task("quest_items")
+	was_sent("ConstructHiveCellFromEgg ")
+
+	Quests.State.Priority = { { Type = "Ant" } }
+	run_task("ant_challenge")
+	buff_tiles["Ant Challenge"] = { TimerStart = clock, TimerDur = 300, Obj = make("tile") }
+	--every field is at the same place here, so forget the others
+	local search = import("@s/movement/field").FieldSearch
+	local others = table.clone(search)
+	table.clear(search)
+	Items.AntFire[make("flower")] = true
+	local result = run_task("ant_challenge")
+	if result ~= "farm" then
+		report("ants", `the challenge runs but the task returned {result}`)
+	end
+	buff_tiles["Ant Challenge"] = nil
+	table.clear(search)
+	table.move(others, 1, #others, 1, search)
+
+	local robot = make("Party Cogmower")
+	rawset(robot, "Name", "Party Cogmower")
+	rawset(robot, "PrimaryPart", make("robot part"))
+	rawset(robot.PrimaryPart, "Position", State.FieldPosition)
+	rawset(world, "GetChildren", function()
+		return { robot }
+	end)
+	FieldApi.Set("Rose Field", true, true)
+	result = run_task("roboparty")
+	if result ~= "farm" then
+		report("roboparty", `a party runs but the task returned {result}`)
+	end
+
+	-- a slime in a field is fought there, one in a blocked field is not
+	local slime = make("Slime (Lvl 5)")
+	rawset(slime, "Name", "Slime (Lvl 5)")
+	rawset(slime, "Parent", world)
+	local slime_root = make("HumanoidRootPart")
+	rawset(slime_root, "Position", State.FieldPosition)
+	rawset(slime, "HumanoidRootPart", slime_root)
+	Items.Mob[slime] = true
+	Config.State.gummy_beacon, Config.State.gummy_beacon_activate = true, false
+	Config.State.gummy_beacon_fields_bl = {}
+	result = run_task("gummy")
+	if result ~= "farm" then
+		report("gummy", `a slime is in the field but the task returned {result}`)
+	end
+	local blocked = {}
+	for field in import("@s/movement/field").FieldNames do
+		blocked[field] = true
+	end
+	Config.State.gummy_beacon_fields_bl = blocked
+	result = run_task("gummy")
+	if result ~= true then
+		report("gummy", `every field is blocked but the task returned {result}`)
+	end
+	Items.Mob[slime] = nil
+
+	-- treats: only bought when allowed, and never for more than a small part of the honey
+	local honey = import("@s/services").LocalPlayer.CoreStats.Honey
+	local had = honey.Value
+	-- nobody walks here, so the shop is next to the hive
+	local shop = import("@s/movement/shops").TreatShop
+	local spawn = import("@s/services").LocalPlayer.SpawnPos
+	local spawn_was, root_was = spawn.Value, State.Root.Position
+	rawset(spawn, "Value", roblox.CFrame.new(shop.X, shop.Y, shop.Z))
+	rawset(State.Root, "Position", shop)
+	cache.Eggs.Treat = 0
+	hive.x1.y1.Lvl = 3
+	Quests.State.Priority = { { Type = "Level", Left = 1, Level = 6 } }
+	Config.State.quest_treats, Config.State.quest_treats_most = true, 1000
+	rawset(honey, "Value", 100000)
+	table.clear(sent)
+	run_task("quest_items")
+	if table.find(sent, "ItemPackageEvent Purchase") then
+		report("quest_items", "bought treats without enough honey")
+	end
+	rawset(honey, "Value", 1e12)
+	run_task("quest_items")
+	was_sent("ItemPackageEvent Purchase")
+	rawset(honey, "Value", 1e12)
+	Config.State.quest_treats = false
+	run_task("quest_items")
+	if table.find(sent, "ItemPackageEvent Purchase") then
+		report("quest_items", "bought treats although it is off")
+	end
+	rawset(honey, "Value", had)
+	rawset(spawn, "Value", spawn_was)
+	rawset(State.Root, "Position", root_was)
+
+	-- Dapper Bear: bought once, not again after the answer
+	local shops = import("@s/movement/shops")
+	local dapper = import("@s/plus/dapper")
+	local real_offers = dapper.Offers
+	dapper.Offers = function()
+		local cost = { { Category = "Eggs", Type = "Ticket", Amount = 10 } }
+		return { { Bundle = "Dapper Bundle 1", Beequip = "Thimble", Cost = cost, Key = "one" } }
+	end
+	local root_before = State.Root.Position
+	rawset(State.Root, "Position", shops.DapperBeequipShop)
+	cache.Eggs.Ticket = 100
+	Config.State.dapper, Config.State.dapper_keep_tickets = true, 95
+	Config.State.dapper_beequips = { Thimble = true }
+	table.clear(sent)
+	run_task("dapper_shop")
+	if #sent > 0 then
+		report("dapper", "spent tickets that should be kept")
+	end
+	Config.State.dapper_keep_tickets = 0
+	run_task("dapper_shop")
+	was_sent("ItemPackageEvent Purchase")
+	run_task("dapper_shop")
+	if #sent > 0 then
+		report("dapper", "bought the same offer twice")
+	end
+	dapper.Offers = real_offers
+	rawset(State.Root, "Position", root_before)
+
+	-- a hidden sticker next to the player is clicked, one that stays is left alone
+	local sticker = make("HiddenStickerPart")
+	rawset(sticker, "Position", root_before)
+	rawset(sticker, "Parent", world)
+	local detector = make("ClickDetector")
+	rawset(detector, "MaxActivationDistance", 50)
+	rawset(sticker, "FindFirstChildOfClass", function()
+		return detector
+	end)
+	local folder = make("HiddenStickers")
+	rawset(folder, "GetChildren", function()
+		return { sticker }
+	end)
+	local find_was = rawget(world, "FindFirstChild")
+	rawset(world, "FindFirstChild", function(_, name)
+		return if name == "HiddenStickers" then folder else make(name)
+	end)
+	rawset(world, "HiddenStickers", folder)
+	Config.State.hidden_stickers = true
+	result = run_task("hidden_stickers")
+	if result ~= false then
+		report("hidden_stickers", `a sticker is right here but the task returned {result}`)
+	end
+	run("hidden_stickers", function()
+		result = find_task("hidden_stickers").FN(State.Context)
+	end, 300)
+	if result ~= true then
+		report("hidden_stickers", "a sticker that can't be collected is tried again at once")
+	end
+	rawset(world, "FindFirstChild", find_was)
+
+	-- the Sticker Stack in RBC: from the chosen round on, and only at the start of a round
+	local RBC = import("@s/plus/rbc")
+	local stack = import("@s/plus/sticker_stack")
+	local real_next, real_active, real_running, real_done = stack.Next, RBC.Active, RBC.Running, RBC.QuestDone
+	stack.Next = function()
+		return "Tickets", "25 Tickets"
+	end
+	local challenge = { Round = 5, RoundState = "Running", ActiveQuest = { Tasks = { { Type = "Collect Pollen" } } } }
+	RBC.Active = function()
+		return challenge
+	end
+	RBC.Running = function()
+		return true
+	end
+	RBC.QuestDone = function()
+		return false
+	end
+	local prompt = import("@s/services").LocalPlayer.PlayerGui.ScreenGui:FindFirstChild("RoboBearPrompt")
+	rawset(prompt, "Visible", false)
+	local stack_root = State.Root.Position
+	rawset(State.Root, "Position", world.Toys["Sticker Stack"].Platform.Position)
+	for _, id in { "rbc_boosters", "rbc_mask", "rbc_tool", "rbc_gold_cog", "rbc_quit_at_round", "rbc_disable_at_round" } do
+		Config.State[id], Config.Values[id] = false, false
+	end
+	Config.State.rbc_stacker, Config.State.rbc_stacker_round = true, 10
+	for _, case in { { 5, 0, false }, { 12, 400, false }, { 12, 0, true } } do
+		challenge.Round = case[1]
+		RBC.State.Phase, RBC.State.Answer, RBC.State.Starting = nil, nil, nil
+		table.clear(sent)
+		RBC.State.RoundStartedAt = clock + 5000 - case[2]
+		run_task("rbc")
+		local activated = table.find(sent, "StickerStackActivate Tickets") ~= nil
+		if activated ~= case[3] then
+			report("rbc stacker", `round {case[1]}, {case[2]} seconds in: {activated}, {table.concat(sent, ", ")}`)
+		end
+	end
+	--a round that is played tells the materials which one it is, and turns them on
+	local unlocked = import("@s/movement/field").FieldNames
+	local rose_before = unlocked["Rose Field"]
+	unlocked["Rose Field"] = true
+	challenge.ActiveQuest.Tasks[1].Zone = "Rose Field"
+	Config.State.rbc_stacker, Config.State.materials = false, false
+	Config.State.rbc_materials, Config.State.rbc_materials_min = true, 10
+	for _, case in { { 5, false }, { 12, true } } do
+		challenge.Round = case[1]
+		RBC.State.Phase, RBC.State.Answer, RBC.State.Starting = nil, nil, nil
+		RBC.State.RoundStartedAt = clock + 5000
+		Manager.EnabledTasks.materials = nil
+		run_task("rbc")
+		local enabled = Manager.EnabledTasks.materials == true
+		if enabled ~= case[2] or State.Context.RoundRBC ~= case[1] then
+			report("rbc materials", `round {case[1]}: {enabled}, the round is {State.Context.RoundRBC}`)
+		end
+	end
+	Config.State.materials = true
+	unlocked["Rose Field"] = rose_before
+	stack.Next, RBC.Active, RBC.Running, RBC.QuestDone = real_next, real_active, real_running, real_done
+	rawset(State.Root, "Position", stack_root)
+
+	-- a config never turns the anti lag options on by itself
+	local import_config = import("@s/features/config/files").ImportJSON
+	local decoded = {}
+	local http = import("@s/services").HttpService
+	rawset(http, "JSONDecode", function()
+		return decoded
+	end)
+	for _, keep in { false, true } do
+		Config.State.hide_flowers, Config.State.hide_textures, Config.State.errands_stay = false, false, 0
+		decoded = { hide_flowers = true, hide_textures = true, errands_stay = 5, antilag_keep = keep }
+		run("import", function()
+			assert(import_config("{}", "default"))
+		end, 60)
+		if Config.State.hide_flowers ~= keep or Config.State.hide_textures ~= keep or Config.State.errands_stay ~= 5 then
+			report("import", `with antilag_keep = {keep} flowers are {Config.State.hide_flowers}`)
+		end
+	end
+	Config.State.hide_flowers, Config.State.hide_textures, Config.State.antilag_keep = false, false, false
+	rawset(http, "JSONDecode", nil)
+
+	-- Red 21: every option exists, has the right kind and range, and none spends items or changes the looks
+	local preset = import("@s/plus/preset_config")
+	local looks = import("@s/plus/constants/session_options")
+	local red
+	run("preset", function()
+		red = preset.Options()
+	end, 60)
+	for id, value in red or {} do
+		local default = Config.Defaults[id]
+		if default == nil or type(default) ~= type(value) then
+			report("preset", `{id} is {type(value)}, the option is {type(default)}`)
+		end
+		local slider = Config.Sliders[id]
+		if slider and (value < slider.Min or value > slider.Max) then
+			report("preset", `{id} = {value} is not between {slider.Min} and {slider.Max}`)
+		end
+		if looks[id] and value then
+			report("preset", `{id} changes how the game looks`)
+		end
+	end
+	-- nothing that uses items up stays on, also not from the config that was used before
+	do
+		local spending = import("@s/plus/constants/spending")
+		local core = import("@s/plus/preset_core")
+		local everything = {}
+		for id, default in Config.Defaults do
+			everything[id] = if type(default) == "boolean" then true else default
+		end
+		everything.quest_goo_method, everything.rbc_goo_method = "Gumdrops", "Gumdrops"
+		everything.rbc_buy_drives = { Red = true }
+		local merged = core.Merge(everything, Config.Defaults, red or {}, looks)
+		for id, off in spending do
+			local value = merged[id]
+			if Config.Defaults[id] == nil then
+				report("spending", `{id} is no option`)
+			elseif if type(off) == "table" then next(value) ~= nil else value ~= off then
+				report("spending", `{id} stays on`)
+			end
+		end
+		for _, id in { "hide_flowers", "hide_textures", "antilag_keep" } do
+			if red and red[id] or looks[id] and merged[id] then
+				report("preset", `{id} is turned on`)
+			end
+		end
+		local ways = merged.convert_allowed_instants
+		if not merged.convert_micro_boost or not ways["Micro Converter"] or ways["Ticket Converters"] then
+			report("spending", "Micro-Converters are not only for boosts")
+		end
+	end
+	if not red or not red.planters_enabled or not red.precise or red.precise_mark_stand then
+		report("preset", "it is not the red one")
+	end
+	run("preset file", function()
+		assert(preset.Create())
+	end, 60)
+	-- only toys that cost nothing are turned on, whatever the game asks for them
+	do
+		local prices = { ["Wealth Clock"] = 0, ["Treat Dispenser"] = 0, ["Memory Match"] = 1 }
+		for name, price in prices do
+			rawset(world.Toys[name].CostAmount, "Value", price)
+		end
+		local options
+		run("preset toys", function()
+			options = preset.Options()
+		end, 60)
+		if not options.wealth_clock or not options.dispenser_treat or options.memorymatch_basic or options.dispenser_glue then
+			report("preset toys", "it does not look at the price")
+		end
+		if not options.toys_enabled or not options.rbc_enabled or options.rbc_daily ~= 1 or not options.ant then
+			report("preset toys", "toys, RBC or the Ant Challenge are off")
+		end
+		for name in prices do
+			rawset(world.Toys[name].CostAmount, "Value", 60)
+		end
+	end
+
+	-- limits: one Ant Challenge for every trip, and Robo Bear Challenges per day
+	do
+		local Errands = import("@s/plus/errands")
+		local Daily = import("@s/plus/daily")
+		local ants, rbc = find_task("ant_challenge"), find_task("rbc")
+		local presses, moved_to = 0, {}
+		local remotes, movement = import("@s/remotes"), import("@s/movement")
+		local button_was, quests_was = remotes.Button, cache.Quests.Completed
+		remotes.Button = function(_, text)
+			presses += if text then 0 else 1
+			return nil
+		end
+		local console_status = State.Console.Status
+		State.Console.Status = function(_, ...)
+			table.insert(moved_to, table.concat({ ... }, " "))
+		end
+		local state_was = table.clone(Config.State)
+		Config.State.ant, Config.State.errands_stay, Config.State.errands_quests = true, 15, 5
+		cache.Eggs.AntPass, cache.Eggs.RoboPass = 5, 5
+		State.Bees = 45
+		local function visit(task, seconds, stay)
+			clock += seconds
+			table.clear(moved_to)
+			table.clear(State.Context)
+			State.Context.Stay = stay
+			State.Task1 = task
+			local ended, result = run(task.Name, function()
+				return task.FN(State.Context)
+			end, 3000)
+			return ended and result, #moved_to > 0
+		end
+		Errands.Go()
+		local _, first = visit(ants, 1000)
+		local _, second = visit(ants, 1000)
+		Errands.Passed()
+		Errands.Home()
+		local _, home = visit(ants, 1000)
+		Errands.Go()
+		local _, next_trip = visit(ants, 1000)
+		if not first or second or home or not next_trip then
+			report("ant limit", `first {first}, again {second}, at home {home}, next trip {next_trip}`)
+		end
+
+		cache.Quests.Completed = { "Robo1" }
+		local rbc_api = import("@s/plus/rbc")
+		rbc_api.Reset()
+		local prompt_gui = import("@s/services").LocalPlayer.PlayerGui.ScreenGui
+		rawset(prompt_gui:FindFirstChild("RoboBearPrompt"), "Visible", false)
+		rawset(prompt_gui:FindFirstChild("RewardsPopUp"), "Visible", false)
+		Config.State.rbc_enabled, Config.State.rbc_buy_pass = true, false
+		local count = 0
+		Config.State.rbc_daily = 1
+		local _, waits = visit(rbc, 1000, true)
+		local _, starts = visit(rbc, 1000)
+		if waits or not starts then
+			report("rbc limit", `while staying {waits}, on a trip {starts}`)
+		end
+		-- a challenge that began counts, the next one of the day is not started
+		local active_was, running_was = rbc_api.Active, rbc_api.Running
+		rbc_api.Reset()
+		rbc_api.Active = constant({ Round = 1, RoundState = "Complete" })
+		rbc_api.Running = constant(false)
+		visit(rbc, 1000)
+		visit(rbc, 1000)
+		rbc_api.Active = constant(nil)
+		rbc_api.Reset()
+		local _, again = visit(rbc, 1000)
+		Config.State.rbc_daily = 2
+		local _, more = visit(rbc, 1000)
+		if again or not more then
+			report("rbc limit", `after one of one {again}, after one of two {more}`)
+		end
+		-- a menu nobody answers stops the farming for a moment, not for good
+		rawset(prompt_gui:FindFirstChild("RoboBearPrompt"), "Visible", true)
+		local at_first = visit(rbc, 1)
+		local later = visit(rbc, 60)
+		if at_first ~= false or later ~= true then
+			report("rbc menu", `at first {at_first}, a minute later {later}`)
+		end
+		rawset(prompt_gui:FindFirstChild("RoboBearPrompt"), "Visible", false)
+		rbc_api.Active, rbc_api.Running = active_was, running_was
+		rbc_api.Reset()
+
+		local counter = Daily("test")
+		counter.Record()
+		counter.Record()
+		count = counter.Count()
+		local now_was = clock
+		clock += 86400
+		if count ~= 2 or counter.Count() ~= 0 then
+			report("daily", `{count} today, {counter.Count()} tomorrow`)
+		end
+		clock = now_was
+		table.clear(Config.State)
+		for id, value in state_was do
+			Config.State[id] = value
+		end
+		remotes.Button, cache.Quests.Completed = button_was, quests_was
+		State.Console.Status = console_status
+		cache.Eggs.AntPass, cache.Eggs.RoboPass = nil, nil
+		table.clear(State.Context)
+	end
+
+	-- Boost Mode: a whole boost against a made up server that uses items up and starts their buffs
+	local Mode, BoostCore = import("@s/plus/boost_mode"), import("@s/plus/boost_core")
+	local Field = import("@s/movement/field")
+	local pepper
+	for _, zone in Field.FieldSearch do
+		pepper = if zone.name == "Pepper Patch" then zone else pepper
+	end
+	local all_zones = table.clone(Field.FieldSearch)
+	table.clear(Field.FieldSearch)
+	table.insert(Field.FieldSearch, pepper)
+	local tiles_before, event_before = table.clone(buff_tiles), import("@s/remotes").Event
+	local order, broken, refused, notes, lucky = {}, nil, 0, {}, 3
+	local notify_before = State.Notify
+	State.Notify = function(title, text)
+		table.insert(notes, `{title}: {text}`)
+	end
+	local function boost_tile(name, seconds, stacks)
+		buff_tiles[name] = { TimerStart = clock, TimerDur = seconds, Combo = stacks, Obj = make("tile") }
+	end
+	import("@s/remotes").Event = setmetatable({}, {
+		__index = function(_, name)
+			return function(data)
+				if name == "PlayerActivesCommand" and data.Name == broken then
+					refused += 1
+					return
+				elseif name ~= "PlayerActivesCommand" then
+					return
+				end
+				local item = data.Name
+				local egg = Mode.Items[item]
+				if not egg then
+					return
+				end
+				table.insert(order, item)
+				cache.Eggs[egg] -= 1
+				cache.PlayerActiveTimes[item] = clock
+				local tile = buff_tiles["Pepper Patch Boost"]
+				local stacks = if tile and tile.TimerStart + 900 > clock then tile.Combo else 0
+				if item == "Glitter" then
+					boost_tile("Pepper Patch Boost", 900, math.min(stacks + 1, 4))
+				elseif BoostCore.Dice[item] then
+					lucky -= 1
+					if lucky == 0 then
+						boost_tile("Pepper Patch Boost", 900, math.min(stacks + BoostCore.Dice[item].Stacks, 4))
+					end
+				elseif BoostCore.Seconds[item] then
+					boost_tile(item, BoostCore.Seconds[item])
+				end
+			end
+		end,
+	})
+	local function boost(level, count, dice_until_hit)
+		table.clear(order)
+		table.clear(notes)
+		table.clear(buff_tiles)
+		table.clear(cache.PlayerActiveTimes)
+		boost_tile("Precision", 1e6, 10)
+		lucky = dice_until_hit
+		for _, egg in Mode.Items do
+			cache.Eggs[egg] = count
+		end
+		Config.State.field, Config.State.autofarm, Config.State.boost_length = "Pepper Patch", true, 15
+		Config.State.boost_dice_most = 5
+		Config.State.boost_dice = { ["Field Dice"] = true, ["Smooth Dice"] = true, ["Loaded Dice"] = true }
+		Field.Set("Pepper Patch", true, true)
+		State.SprinklersField = "Pepper Patch"
+		clock += 5000
+		local ok, text = Mode.Start(level)
+		return ok, text
+	end
+	local function boost_to_the_end()
+		for _ = 1, 4000 do
+			if not Mode.Current() then
+				return
+			end
+			clock += 0.5
+			-- the last items work until the end, so nothing may expire on its own here
+			for name, tile in table.clone(buff_tiles) do
+				if tile.TimerStart + tile.TimerDur < clock then
+					buff_tiles[name] = nil
+				end
+			end
+			local seconds = clock % 110
+			if seconds >= 65 and not buff_tiles["Scorching Star Aura"] then
+				boost_tile("Scorching Star Aura", 45, 50)
+			end
+			run("boost_mode step", Mode.Step, 5)
+			run("boost_mode lines", function()
+				for _, line in Mode.Lines("Max") do
+					assert(type(line) == "string")
+				end
+			end, 5)
+			if clock % 40 < 0.6 then
+				State.Task1 = find_task("boost_mode")
+				run("boost_mode", function()
+					local result = find_task("boost_mode").FN(State.Context)
+					assert(result == "farm" or result == false or not Mode.Current(), "the boost lets other tasks run")
+				end, 6000)
+			end
+		end
+		report("boost_mode", "the boost never ends")
+	end
+	local function counts()
+		local result = {}
+		for _, item in order do
+			result[item] = (result[item] or 0) + 1
+		end
+		return result
+	end
+
+	local before_boost = table.clone(Config.State)
+	cache.Abilities["Star Saw"] = {}
+	run("boost question", function()
+		assert(#Mode.Question("Max") > 20)
+	end, 5)
+	local ok, text = boost("Max", 60, 3)
+	if not ok or not State.Boosting or not State.ConvertNow then
+		report("boost_mode", `did not start: {text}`)
+	end
+	boost_to_the_end()
+	local used = counts()
+	if order[1] ~= "Glitter" or order[2] ~= "Loaded Dice" or order[5] ~= "Super Smoothie" then
+		report("boost_mode", `wrong order: {table.concat(order, ", ", 1, math.min(#order, 8))}`)
+	end
+	if used["Super Smoothie"] ~= 1 or used["Loaded Dice"] ~= 3 or used.Glitter ~= 1 or used["Purple Potion"] or used.Oil then
+		report("boost_mode", `used {used["Super Smoothie"]} drinks and {used["Loaded Dice"]} dice`)
+	end
+	--60 are there and 50 are kept
+	if used.Stinger ~= 10 then
+		report("boost_mode", `used {used.Stinger} stingers although 50 of 60 are kept`)
+	end
+	if State.Boosting or State.ConvertNow or Manager.EnabledTasks.boost_mode then
+		report("boost_mode", "something is left on after the boost")
+	end
+	if not (notes[#notes] or ""):find("Max boost is over", 1, true) then
+		report("boost_mode", `no report at the end: {table.concat(notes, " | ")}`)
+	end
+	for id in import("@s/plus/constants/session_options") do
+		if Config.State[id] ~= before_boost[id] then
+			report("boost_mode", `the boost changed {id}`)
+		end
+	end
+
+	-- no luck with the dice: it stops at the limit and drinks anyway
+	boost("Medium", 60, 1000)
+	boost_to_the_end()
+	used = counts()
+	if (used["Smooth Dice"] or 0) + (used["Field Dice"] or 0) ~= 5 or used["Purple Potion"] ~= 1 or used.Glue then
+		report("boost_mode", `Medium without luck: {table.concat(order, ", ")}`)
+	end
+
+	-- a drink the game refuses is tried three times
+	broken = "Red Extract"
+	boost("Easy", 60, 1)
+	boost_to_the_end()
+	if counts()["Red Extract"] or counts().Glitter or not (notes[#notes] or ""):find("Easy boost is over", 1, true) then
+		report("boost_mode", `Easy with a drink that does not work: {table.concat(notes, " | ")}`)
+	end
+	if refused ~= 3 then
+		report("boost_mode", `a drink that does not work was tried {refused} times`)
+	end
+	broken = nil
+
+	-- the drink is missing, or all of it is kept
+	cache.Eggs.SuperSmoothie, cache.Eggs.PurplePotion = 2, 1
+	Config.Values.boost_keep_supersmoothie = 2
+	ok, text = Mode.Start("Max")
+	if ok or not text:find("Medium works", 1, true) then
+		report("boost_mode", `Max without a drink says {text}`)
+	end
+	Config.Values.boost_keep_supersmoothie = 0
+
+	-- stop works at once
+	boost("Max", 60, 1)
+	run("boost_mode step", Mode.Step, 5)
+	Mode.Stop()
+	if Mode.Current() or State.Boosting or State.ConvertNow then
+		report("boost_mode", "Stop did not stop it")
+	end
+	if find_task("boost_mode").FN(State.Context) ~= true then
+		report("boost_mode", "the task holds the field without a boost")
+	end
+	State.Notify = notify_before
+	import("@s/remotes").Event = event_before
+	table.clear(buff_tiles)
+	for name, tile in tiles_before do
+		buff_tiles[name] = tile
+	end
+	table.clear(Field.FieldSearch)
+	table.move(all_zones, 1, #all_zones, 1, Field.FieldSearch)
+	Field.Set("Rose Field", true, true)
+	table.clear(sent)
+
+	-- Instant Convert: a Micro-Converter in the field, then the hive when it did nothing, and the ticket machine
+	do
+		local convert
+		for _, entry in Manager.Fallback do
+			convert = if entry.Name == "convert" then entry else convert
+		end
+		local pollen = import("@s/services").LocalPlayer.CoreStats.Pollen
+		local pollen_was, toys_api = pollen.Value, import("@s/features/toys")
+		local do_toy, cooldown_of = toys_api.DoToy, toys_api.GetCooldown
+		local micros, machine, works = 0, nil, true
+		local event_was = import("@s/remotes").Event
+		import("@s/remotes").Event = setmetatable({}, {
+			__index = function(_, name)
+				return function(data)
+					if name == "PlayerActivesCommand" and data.Name == "Micro-Converter" then
+						micros += 1
+						if works then
+							rawset(pollen, "Value", 0)
+						end
+					end
+				end
+			end,
+		})
+		toys_api.GetCooldown = constant(0)
+		toys_api.DoToy = function(name)
+			machine = name
+			rawset(pollen, "Value", 0)
+			return true
+		end
+		local kept = {}
+		for id, value in
+			{
+				convert_honey = true,
+				convert_balloon = false,
+				convert_instant = true,
+				convert_honey_at = 100,
+				convert_wait = false,
+				convert_field = false,
+				convert_after_boost = false,
+				convert_snowflake = false,
+				convert_coconut_use = false,
+				convert_reset = false,
+				convert_micro_keep = 1,
+				convert_ticket_keep = 100,
+				convert_allowed_instants = { ["Micro Converter"] = true, ["Ticket Converters"] = true },
+			}
+		do
+			kept[id] = Config.State[id]
+			Config.State[id] = value
+		end
+		table.clear(buff_tiles)
+		table.clear(cache.PlayerActiveTimes)
+		local field_was = State.FieldName
+		State.FieldName = FieldApi.Find(State.Root.Position)
+		rawset(import("@s/services").LocalPlayer.Honeycomb.Value.Phase, "Value", "Idle")
+		local function look_at_bag(amount, seconds)
+			rawset(pollen, "Value", amount)
+			clock += seconds
+			table.clear(State.Context)
+			State.Task2 = convert
+			return select(
+				2,
+				run("instant convert", function()
+					return convert.FN(State.Context)
+				end, 400)
+			)
+		end
+		local function full_bag()
+			return look_at_bag(1e6, 60)
+		end
+		cache.Eggs["Micro-Converter"], cache.Eggs.Ticket = 3, 0
+		for i = 1, 3 do
+			local result = full_bag()
+			if micros ~= i or result ~= true or pollen.Value ~= 0 then
+				report("instant convert", `used {micros} Micro-Converters for {i} bags and gave {result}`)
+			end
+			look_at_bag(0, 1)
+		end
+		works = false
+		full_bag()
+		look_at_bag(1e6, 8)
+		full_bag()
+		if micros ~= 4 then
+			report("instant convert", `one that does nothing was used {micros - 3} times`)
+		end
+		--100 are kept
+		cache.Eggs.Ticket = 161
+		local result = full_bag()
+		if machine ~= "Instant Converter" or result ~= false then
+			report("instant convert", `with 161 tickets it went to {machine}`)
+		end
+		machine = nil
+		cache.Eggs.Ticket = 100
+		full_bag()
+		if machine then
+			report("instant convert", "it spends tickets that are kept")
+		end
+		for id, value in kept do
+			Config.State[id] = value
+		end
+		State.FieldName = field_was
+		toys_api.DoToy, toys_api.GetCooldown = do_toy, cooldown_of
+		import("@s/remotes").Event = event_was
+		rawset(pollen, "Value", pollen_was)
+	end
+
+	-- Robo Bear Challenge: its own materials, one Drive a round, and no Snowflakes, which do nothing there
+	do
+		local materials
+		for _, entry in Manager.Fallback do
+			materials = if entry.Name == "materials" then entry else materials
+		end
+		local event_was, state_was, eggs_was = import("@s/remotes").Event, table.clone(Config.State), cache.Eggs
+		local taken = {}
+		import("@s/remotes").Event = setmetatable({}, {
+			__index = function(_, name)
+				return function(data)
+					if name == "PlayerActivesCommand" then
+						table.insert(taken, data.Name)
+					end
+				end
+			end,
+		})
+		for id in Config.Defaults do
+			if id:find("materials", 1, true) then
+				Config.State[id] = Config.Defaults[id]
+			end
+		end
+		for _, id in
+			{
+				"materials",
+				"materials_oil",
+				"materials_oil_after_interval",
+				"materials_snowflake",
+				"materials_snowflake_after_interval",
+				"rbc_materials_reddrive",
+				"rbc_materials_glue",
+				"rbc_materials_glue_after_interval",
+			}
+		do
+			Config.State[id] = true
+		end
+		Config.State.rbc_materials_min = 10
+		cache.Eggs = { RedDrive = 6, BlueDrive = 9, Glue = 5, Oil = 5, Snowflake = 5 }
+		local function farm(round, seconds)
+			clock += seconds
+			table.clear(taken)
+			table.clear(State.Context)
+			table.clear(cache.PlayerActiveTimes)
+			State.Context.RoundRBC = round
+			State.Task2 = materials
+			run("rbc materials", function()
+				return materials.FN(State.Context)
+			end, 100)
+			table.sort(taken)
+			return table.concat(taken, " ")
+		end
+		local function expect(text, answer, why)
+			if answer ~= text then
+				report("rbc materials", `{why}: used "{answer}" instead of "{text}"`)
+			end
+		end
+		table.clear(buff_tiles)
+		expect("Oil Snowflake", farm(nil, 900), "without a challenge")
+		expect("Oil", farm(12, 900), "in a round, with the switch off")
+		Config.State.rbc_materials = true
+		expect("Oil", farm(9, 900), "before the first round for them")
+		expect("Glue Red Drive", farm(12, 900), "in a round")
+		cache.Eggs.RedDrive = 9
+		expect("Glue", farm(12, 20), "one Drive a round")
+		expect("Glue Red Drive", farm(13, 20), "the next round")
+		expect("Glue Red Drive", farm(13, 900), "the same round of the next challenge")
+		buff_tiles["Red Drive"] = { TimerStart = clock, TimerDur = 5000, Combo = 1, Obj = make("tile") }
+		expect("Glue", farm(14, 20), "while it is active")
+		table.clear(buff_tiles)
+		cache.Eggs.RedDrive = 5
+		expect("Glue", farm(15, 20), "with only those that are kept")
+
+		-- their windows open, and close with a second click
+		for _, name in { "rbc_beepriority_open", "rbc_upgrades_open", "rbc_materials_open" } do
+			for click = 1, 3 do
+				local ended = run(`rbc window {name}`, function()
+					Config.RunAction(name)
+				end, 60)
+				if not ended then
+					report("rbc window", `{name} did not finish at click {click}`)
+				end
+			end
+		end
+
+		table.clear(Config.State)
+		for id, value in state_was do
+			Config.State[id] = value
+		end
+		cache.Eggs = eggs_was
+		import("@s/remotes").Event = event_was
+		table.clear(State.Context)
+	end
+
+	-- turning something on starts a trip, loading a config where it is on does not
+	do
+		local Errands = import("@s/plus/errands")
+		local before = Config.State.toys_enabled
+		Config.State.errands_stay, Config.State.errands_quests = 15, 5
+		for _, silent in { true, false } do
+			Errands.Go()
+			Errands.Passed()
+			Errands.Home()
+			Config.State.toys_enabled = false
+			Config.Set("toys_enabled", true, silent)
+			local home = Errands.Describe():find("Next trip in", 1, true) ~= nil
+			if home ~= silent then
+				report("errands", `silent {silent}: "{Errands.Describe()}"`)
+			end
+		end
+		Config.State.toys_enabled = before
+	end
+
+	-- a dispenser the game does not accept: told once, and left alone for a while
+	do
+		local toys_api, remotes = import("@s/features/toys"), import("@s/remotes")
+		local button_was, move_was = remotes.Button, import("@s/movement").Move
+		local presses_done = 0
+		remotes.Button = function(_, text)
+			if text then
+				return "Needs 5 Bee Types", nil
+			end
+			presses_done += 1
+			return nil
+		end
+		import("@s/movement").Move = constant(true)
+		local warnings_before = State.Console.Warn
+		local warned = {}
+		State.Console.Warn = function(...)
+			table.insert(warned, table.concat({ ... }, " "))
+		end
+		local kept = {}
+		for _, id in { "toys_enabled", "dispenser_treat" } do
+			kept[id] = { Config.State[id], Config.Values[id] }
+		end
+		for id, value in Config.Defaults do
+			if type(value) == "boolean" and (id:find("^dispenser_") or id:find("^memorymatch_")) then
+				kept[id] = { Config.State[id], Config.Values[id] }
+				Config.State[id], Config.Values[id] = id == "dispenser_treat", id == "dispenser_treat"
+			end
+		end
+		local toy = world.Toys["Treat Dispenser"]
+		run("toy", function()
+			local done = toys_api.DoToy("Treat Dispenser", { Instance = toy, Position = vector3(0, 0, 0) })
+			if done ~= false then
+				report("toys", "a toy that did not work counts as done")
+			end
+		end, 400)
+		if presses_done ~= 1 or not (warned[1] or ""):find("Treat Dispenser does not work now: \"Needs 5 Bee Types\"", 1, true) then
+			report("toys", `{presses_done} presses, {table.concat(warned, " | ")}`)
+		end
+		for id, value in kept do
+			Config.State[id], Config.Values[id] = value[1], value[2]
+		end
+		remotes.Button, import("@s/movement").Move = button_was, move_was
+		State.Console.Warn = warnings_before
+	end
+
+	-- Combo Maker: builds what was picked, inside the limits, and the automatic one skips combos of other colors
+	local Combos = import("@s/plus/beesmas/combos")
+	local combos_before = table.clone(Combos)
+	local swapped, told = {}, {}
+	local function combo_plan(name, swaps, missing)
+		local plan = { Name = name, Swaps = {}, Slots = {}, Missing = missing or {}, LowLevel = 0 }
+		for i = 1, swaps do
+			plan.Swaps[i] = { FromX = i, FromY = 1, ToX = i, ToY = 2, Bee = name }
+		end
+		return plan
+	end
+	local plans = { combo_plan("Blue One", 1), combo_plan("Red One", 2), combo_plan("Big", 9), combo_plan("Lost", 1, { "Rage Bee" }) }
+	Combos.Swappers = constant(10)
+	Combos.CanFinish = constant(true)
+	Combos.Score = function(name)
+		return if name == "Red One" then 0.05 else 0
+	end
+	Combos.Summarize = function()
+		return { Total = 9, Known = 4, Active = { "Old" }, Plans = plans, Suggested = plans }
+	end
+	Combos.Swap = function(swap)
+		table.insert(swapped, swap.Bee)
+		return true
+	end
+	State.Notify = function(_, text)
+		table.insert(told, text)
+	end
+	Config.State.combo_auto, Config.State.combo_allowed, Config.State.combo_good_only = false, {}, true
+	Config.State.combo_keep_swappers, Config.State.combo_max_swaps, Config.State.combo_runes = 2, 15, false
+	stand(import("@s/services").LocalPlayer.SpawnPos.Value.Position)
+	local function build(name)
+		table.clear(swapped)
+		table.clear(told)
+		Config.Values.combo_pick = name
+		Config.RunAction("combo_build")
+		run_task("auto_combo")
+		return table.concat(swapped, " "), told[1] or ""
+	end
+	local done, text = build("Red One")
+	if done ~= "Red One Red One" then
+		report("combo_maker", `picked Red One, swapped {done}, {text}`)
+	end
+	done, text = build("Best Suggestion")
+	if done ~= "Red One Red One" then
+		report("combo_maker", `the best one for a red hive swapped {done}, {text}`)
+	end
+	for name, why in { Big = "allow 8", Lost = "needs Rage Bee", Old = "active already", Gone = "does not fit" } do
+		done, text = build(name)
+		if done ~= "" or not text:find(why, 1, true) then
+			report("combo_maker", `{name}: swapped "{done}" and said "{text}"`)
+		end
+	end
+	if Manager.EnabledTasks.auto_combo then
+		report("combo_maker", "a failed build is tried again without being asked")
+	end
+	-- the switch builds what helps, and with the other switch off anything
+	Config.State.combo_auto, Config.State.combo_allowed = true, { ["Blue One"] = true }
+	table.clear(swapped)
+	run_task("auto_combo")
+	if #swapped > 0 then
+		report("combo_maker", "it builds a combo that does not help this hive")
+	end
+	Config.State.combo_good_only = false
+	run_task("auto_combo")
+	if table.concat(swapped, " ") ~= "Blue One" then
+		report("combo_maker", `without the switch it swapped "{table.concat(swapped, " ")}"`)
+	end
+	Config.State.combo_auto = false
+	for name, fn in combos_before do
+		Combos[name] = fn
+	end
+	State.Notify = notify_before
+	stand(stood)
+
+	-- Runes: activates what is ready, changes the shape of one that stays silent, leaves alone what it can't reach
+	do
+		local Runes = import("@s/plus/beesmas/runes")
+		local Anomalies = import("@s/plus/beesmas/anomalies")
+		local runes_before, left_before = table.clone(Runes), Anomalies.LeftIn
+		local presses, near = {}, true
+		local rune
+		local function put_rune(status, change_left)
+			rune = {
+				ID = 1,
+				Field = "Rose Field",
+				Position = vector3(0, 0, 0),
+				Status = status,
+				Left = 0,
+				Shape = "old",
+				ChangeLeft = change_left,
+				Combos = {},
+				Unknown = 0,
+			}
+			table.clear(presses)
+		end
+		Runes.List = function()
+			return { table.clone(rune) }
+		end
+		Runes.InReach = function()
+			return near
+		end
+		Runes.StandAt = constant({})
+		Runes.RunningCombos = constant(1)
+		Runes.Press = function(pressed)
+			table.insert(presses, pressed.Status)
+			if rune.Status == "Ready" then
+				rune.Status = "Busy"
+			else
+				rune.Status, rune.Shape, rune.ChangeLeft = "Ready", "new", nil
+			end
+		end
+		Config.State.rune_auto, Config.State.rune_change, Config.State.rune_fields_bl = true, true, {}
+		Config.State.anomaly_farm = false
+		local function look(what, wanted)
+			run_task("runes")
+			local got = table.concat(presses, " ")
+			if got ~= wanted then
+				report("runes", `{what}: pressed "{got}", not "{wanted}"`)
+			end
+		end
+		put_rune("Ready")
+		look("a ready one", "Ready")
+		put_rune("NoCombo", 100)
+		look("one without a combo", "")
+		put_rune("NoCombo", 0)
+		look("one that was silent for two hours", "NoCombo")
+		look("its new shape fits", "NoCombo Ready")
+		put_rune("NoCombo", 0)
+		Config.State.rune_change = false
+		look("changing is off", "")
+		put_rune("Ready")
+		Config.State.rune_fields_bl = { ["Rose Field"] = true }
+		look("a field that is not allowed", "")
+		Config.State.rune_fields_bl = {}
+		near = false
+		look("one that can't be reached", "")
+		near = true
+		clock -= 4900
+		look("not again right after that", "")
+		clock += 4900
+		for name, fn in runes_before do
+			Runes[name] = fn
+		end
+
+		-- an anomaly: starts and ends with the news of the game, or with its folder
+		local happenings, folder = make("Happenings"), make("BrambleAnomaly")
+		local attributes = { RosebudLevel = 4 }
+		rawset(folder, "GetAttribute", function(_, name)
+			return attributes[name]
+		end)
+		local function bramble(name, pos, values)
+			local model, top = make(name), make("Top")
+			rawset(top, "Position", pos)
+			rawset(top, "IsA", constant(true))
+			rawset(model, "Name", name)
+			rawset(model, "FindFirstChild", constant(top))
+			rawset(model, "GetExtentsSize", constant(vector3(30, 8, 26)))
+			rawset(model, "IsA", constant(true))
+			rawset(model, "GetAttribute", function(_, attribute)
+				return values[attribute]
+			end)
+			return model
+		end
+		local up = { State = "Up", Need = 100, Meter = 90, Level = 1 }
+		local middle = State.FieldPosition
+		local brambles = {
+			bramble("Bramble1", middle + vector3(8, 0, 0), { State = "Defeated", Need = 100, Meter = 100 }),
+			bramble("Bramble2", middle + vector3(30, 0, 0), up),
+			bramble("Bramble3", middle + vector3(-6, 0, 0), { State = "Up", Need = 100, Meter = 0 }),
+		}
+		rawset(folder, "GetChildren", constant(brambles))
+		rawset(happenings, "FindFirstChild", function(_, name)
+			return if name == "BrambleAnomaly" then rawget(happenings, "here") else nil
+		end)
+		rawset(world, "Happenings", happenings)
+		Config.State.anomaly_farm, Config.State.anomaly_fields_bl = true, {}
+		Manager.EnabledTasks.anomaly = true
+		if run_task("anomaly") ~= true or Anomalies.Current() then
+			report("anomaly", "it farms one that is not there")
+		end
+		rawset(happenings, "here", folder)
+		FieldApi.Set("Rose Field", true, true)
+		if run_task("anomaly") ~= "farm" or State.FarmingFieldName ~= "Rose Field" then
+			report("anomaly", `it does not farm the one that runs, but {State.FarmingFieldName}`)
+		end
+		if Anomalies.Level("Rose Field") ~= 4 then
+			report("anomaly", "its level is not known")
+		end
+		stand(middle)
+		local spot = Anomalies.Spot("Rose Field")
+		if not spot or math.abs(spot.X - middle.X - 30) > 0.1 or spot.Range ~= 15 then
+			report("anomaly", `it stays at {if spot then `{spot.X}, range {spot.Range}` else "nothing"}`)
+		end
+		for _, entry in Manager.Fallback do
+			if entry.Name == "anomaly_spot" then
+				table.clear(State.Context)
+				run("anomaly_spot", function()
+					return entry.FN(State.Context)
+				end, 300)
+			end
+		end
+		if State.Context.Range ~= 15 or math.abs(State.Context.Origin.X - middle.X - 30) > 0.1 then
+			report("anomaly", "everything else is not kept near the Bramble")
+		end
+		up.State = "Defeated"
+		spot = Anomalies.Spot("Rose Field")
+		if not spot or math.abs(spot.X - middle.X + 6) > 0.1 then
+			report("anomaly", "it does not go on with the next Bramble")
+		end
+		Config.State.anomaly_fields_bl = { ["Rose Field"] = true }
+		if Anomalies.Current() then
+			report("anomaly", "a field that is not allowed is farmed")
+		end
+		--one that was paid for is farmed anyway
+		Anomalies.Claim("Rose Field")
+		if Anomalies.Current() ~= "Rose Field" then
+			report("anomaly", "the one of the Rune Shards is not farmed")
+		end
+		Config.State.anomaly_farm = false
+		rawset(happenings, "here", nil)
+		clock += 60
+		if run_task("anomaly") ~= true or Anomalies.Current() then
+			report("anomaly", "it goes on after the end")
+		end
+
+		-- Rune Shards: only with the switch or the button, and never below what is kept
+		local Shards = import("@s/plus/beesmas/rune_shards")
+		local use_before, used_at = Shards.Use, {}
+		Shards.Use = function(where)
+			table.insert(used_at, where)
+			cache.Eggs.RuneShards -= 1
+			cache.PlayerActiveTimes["Rune Shards"] = clock
+			return true
+		end
+		FieldApi.FieldNames["Rose Field"] = true
+		local find_before = FieldApi.Find
+		FieldApi.Find = constant("Rose Field")
+		cache.Eggs.RuneShards = 4
+		Config.State.shards_use, Config.State.shards_field = true, "Rose Field"
+		Config.State.shards_keep, Config.State.shards_every = 2, 30
+		for _ = 1, 4 do
+			run_task("rune_shards")
+		end
+		if #used_at ~= 2 or cache.Eggs.RuneShards ~= 2 then
+			report("rune_shards", `{#used_at} were used, {cache.Eggs.RuneShards} are left of 4 with 2 to keep`)
+		end
+		Config.State.shards_use = false
+		Config.RunAction("shards_now")
+		run_task("rune_shards")
+		if #used_at ~= 3 or Manager.EnabledTasks.rune_shards then
+			report("rune_shards", `the button used {#used_at - 2}`)
+		end
+		run_task("rune_shards")
+		if #used_at ~= 3 then
+			report("rune_shards", "one press of the button uses more than one")
+		end
+		Shards.Use, FieldApi.Find = use_before, find_before
+		Anomalies.LeftIn = left_before
+		rawset(world, "Happenings", nil)
+		stand(stood)
+	end
 end
 
 -- parts of the game that are missing here on purpose

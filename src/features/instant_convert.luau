@@ -19,6 +19,7 @@ const MayUseMicro = require("@s/plus/instant_core").MayUseMicro
 
 const INSTANT_RETRY = 60
 const MICRO_COOLDOWN = 5
+const BROKEN_SECONDS = 600
 const instant_retry_at: { [string]: number? } = {}
 
 const function GetBagPercentage(): number
@@ -82,6 +83,25 @@ const function use_toy(name: string, toy: Toys.Toy)
 	end
 end
 
+--- The bag when a Micro-Converter was used, until it is clear whether that worked
+local used_micro: { Pollen: number, At: number }?
+local micro_broken_until = 0
+
+--- Looks after the last Micro-Converter: a bag that got empty was converted, even if it is full again later. One that
+--- did nothing must not be used again and again.
+const function Watch()
+	const used = used_micro
+	if not used then
+		return
+	elseif Player.CoreStats.Pollen.Value <= used.Pollen * 0.5 then
+		used_micro = nil
+	elseif os.clock() - used.At > MICRO_COOLDOWN + 1 then
+		used_micro = nil
+		micro_broken_until = os.clock() + BROKEN_SECONDS
+		assert(State.Console).Warn("The Micro-Converter did not empty the bag, converting at the hive")
+	end
+end
+
 --- Uses a Micro-Converter when the player allows it
 const function Micro(cache: Types.ClientStatCache, now: number): boolean
 	const last = cache.PlayerActiveTimes["Micro-Converter"]
@@ -94,10 +114,13 @@ const function Micro(cache: Types.ClientStatCache, now: number): boolean
 		and StateConfig.convert_allowed_instants["Micro Converter"]
 		and not (last and now - last < MICRO_COOLDOWN)
 		and may_use
+		and os.clock() >= micro_broken_until
 		and (cache.Eggs["Micro-Converter"] or 0) > StateConfig.convert_micro_keep
 		and in_field()
 	then
 		State.BoostMicros = if boost_micros then boost_micros + 1 else nil
+		used_micro = { Pollen = Player.CoreStats.Pollen.Value, At = os.clock() }
+		assert(State.Console).Log("Using a Micro-Converter")
 		Remotes.Event.PlayerActivesCommand({ Name = "Micro-Converter" })
 		cache.PlayerActiveTimes["Micro-Converter"] = now
 		return true
@@ -119,7 +142,7 @@ const function Run(cache: Types.ClientStatCache, now: number): ("used" | "restar
 		return "used"
 	end
 
-	if allowed["Ticket Converters"] and can_use_toys and (eggs.Ticket or 0) > 0 then
+	if allowed["Ticket Converters"] and can_use_toys and (eggs.Ticket or 0) > StateConfig.convert_ticket_keep then
 		local best_name, best_toy
 		local best_distance = math.huge
 
@@ -144,5 +167,6 @@ end
 return {
 	Run = Run,
 	Micro = Micro,
+	Watch = Watch,
 	GetBagPercentage = GetBagPercentage,
 }

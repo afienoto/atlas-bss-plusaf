@@ -357,6 +357,10 @@ return function(game)
 			Config.RunLoadedAction(id, value)
 		end
 	end
+	-- WORLD_SET=id=value;id=value tries other ones
+	for id, value in (process.env.WORLD_SET or ""):gmatch("([%w_]+)=([^;]+)") do
+		Config.Set(id, if value == "true" then true elseif value == "false" then false else tonumber(value) or value)
+	end
 	cache.Collectors, cache.EquippedSprinkler = { "Dark Scythe" }, "The Supreme Saturator"
 	for _, item in
 		{

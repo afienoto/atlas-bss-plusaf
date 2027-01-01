@@ -89,6 +89,7 @@ const function keep_items(options: Core.Values)
 	options.quest_allowed_planters = planted
 
 	options.convert_instant = true
+	--the Honey Wreath is free, but so far from Pepper Patch that a tenth of the time went to the way
 	options.convert_allowed_instants = { ["Micro Converter"] = true }
 	options.convert_micro_boost = true
 end
@@ -103,7 +104,6 @@ const function add_errands(options: Core.Values)
 		for _, name in EVENT_TOYS do
 			options[ToyOptions[name]] = is_free(name)
 		end
-		options.gift_boxes = true
 		--a Rune takes nothing, only a running Hive Combo. The Brambles of the Rose Field give Stingers and Red
 		--Extracts, the other two anomalies are not for a red hive
 		options.rune_auto = true
@@ -142,9 +142,9 @@ const function Options(): Core.Values
 	options.planters_nectar_preset = "Red"
 	options.planters_nectar_allowed_planters = reusable_planters()
 
+	--its blessing gives more capacity and honey at the hive for an hour. A new one starts it again
 	options.convert_balloon = true
-	options.convert_balloon_when = "Smart"
-	options.convert_balloon_hold = true
+	options.convert_balloon_at = 10
 
 	--the scythe harvests the flames it looks at. Phones have no shift lock to turn the character with
 	if Remotes.Cache().EquippedCollector == FLAME_TOOL then
@@ -166,7 +166,7 @@ const function Options(): Core.Values
 end
 
 --- Counts up when the preset gets new settings. The file of a player only changes when they ask for it.
-const VERSION = 4
+const VERSION = 5
 const VERSION_PATH = `atlas/_preset_{string.gsub(string.lower(NAME), " ", "_")}.txt`
 
 --- Whether the file was made by an older version

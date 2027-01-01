@@ -1,5 +1,9 @@
 const UI = require("@s/ui_schema/builder")
 const Utils = require("@s/library/utils")
+const Input = require("@s/services").UserInputService
+
+--without a keyboard nothing else brings the window back
+const IS_PHONE = Input.TouchEnabled and not Input.KeyboardEnabled
 
 return UI.Tab("Settings", Utils.SettingsIcon, {
 	UI.Folder("Movement", {
@@ -30,7 +34,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 
 	UI.Folder("User Interface", {
 		UI.Switch("Slider Text Boxes", "slider_text_boxes", false),
-		UI.Switch("Mobile Toggle Button", "mobile_toggle", false),
+		UI.Switch("Mobile Toggle Button", "mobile_toggle", IS_PHONE),
 		UI.Switch("Start Minimized", "start_minimized", false, { Indent = true, ShowIf = { Id = "mobile_toggle" } }),
 
 		UI.TextBox("Window Title", "window_title", ""),

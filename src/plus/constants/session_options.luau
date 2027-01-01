@@ -1,7 +1,6 @@
 -- Options that change how the game looks. They are off after every start, whatever the config says, until the
 -- player turns them on again or asks to keep them with "antilag_keep".
 return {
-	battery_saver = true,
 	hide_tokens = true,
 	hide_honey_tokens = true,
 	hide_particles = true,

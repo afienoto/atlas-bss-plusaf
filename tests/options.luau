@@ -16,6 +16,19 @@ local READ_BY_ATLAS = {
 	combo_field = true,
 }
 
+-- These only write options or have names that look like them
+local ONLY_NAMES = {
+	["journal_core.luau"] = true,
+	["farm_check_core.luau"] = true,
+	["order.luau"] = true,
+	["setup.luau"] = true,
+	["hive_setups.luau"] = true,
+	["spending.luau"] = true,
+	["session_options.luau"] = true,
+	["preset_config.luau"] = true,
+	["webhook_emojis.luau"] = true,
+}
+
 local function is_schema(path)
 	return path:find("^src/ui_schema") and not path:find("11.dev", 1, true) or path:find("^src/ui_modals/schema") or path:find("^src/plus/ui/pages")
 end
@@ -41,7 +54,7 @@ local function scan(dir)
 						table.insert(order, id)
 					end
 				end
-			elseif not path:find("changelogs", 1, true) then
+			elseif not path:find("changelogs", 1, true) and not ONLY_NAMES[name] then
 				table.insert(code, source)
 			end
 		end

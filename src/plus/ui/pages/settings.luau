@@ -7,4 +7,9 @@ return UI.Tab("Settings", "", {
 		UI.Button("Copy Errors", "errors_copy"),
 		UI.Button("Run Self Check", "self_check"),
 	}, { Enabled = true }),
+
+	UI.Folder("Anti Lag", {
+		UI.Label("All off after every start, until you turn them on."),
+		UI.Switch("Keep These After A Restart", "antilag_keep", false),
+	}),
 })
