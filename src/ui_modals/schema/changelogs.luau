@@ -1,5 +1,11 @@
 return {
 	{
+		Version = "Plus v2.0.1",
+		Changes = {
+			"Boost Mode does not go to the hive any more when the bag is nearly empty",
+		},
+	},
+	{
 		Version = "Plus v2.0.0",
 		Changes = {
 			"Started again from Atlas of 1 January 2027, with everything that is new there",

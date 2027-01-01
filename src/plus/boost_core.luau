@@ -393,7 +393,8 @@ export type BoostPhaseLook = {
 	Star: boolean,
 }
 
-const EMPTY = 0.05
+--- With less in the bag the way to the hive and back costs more than it brings
+const EMPTY = 0.2
 const CONVERT_SECONDS, BOOSTER_SECONDS, WALK_SECONDS, DICE_SECONDS, FINISH_SECONDS = 240, 150, 90, 240, 300
 
 --- The phase that follows now, or the same one. Every phase ends by itself. "Finish" to nil is the end.
@@ -417,6 +418,7 @@ const function NextPhase(phase: BoostPhase, look: BoostPhaseLook, length: number
 end
 
 return {
+	EMPTY = EMPTY,
 	Levels = LEVELS,
 	Names = NAMES,
 	Dice = DICE,

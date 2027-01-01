@@ -15,6 +15,7 @@ const InstantConvert = require("@s/features/instant_convert")
 const Materials = require("@s/features/materials").Run
 const Equip = require("@s/features/equipment").Equip
 const Boosts = require("@s/plus/boosts")
+const EMPTY = require("@s/plus/boost_core").EMPTY
 
 const State = require("@s/state")
 const Context = State.Context
@@ -229,8 +230,8 @@ const function should_convert(
 		return nil
 	end
 
-	--Boost Mode starts with an empty bag, and empties it when it is over
-	if instant and not converting and State.ConvertNow and bag_percentage > 5 then
+	--Boost Mode starts with an empty bag, and empties it when it is over. A bit in it is not worth the way
+	if instant and not converting and State.ConvertNow and bag_percentage > EMPTY * 100 then
 		const result = if cache and StateConfig.convert_instant then InstantConvert.Run(cache, now) else nil
 		if result then
 			return if result == "restart" then "restart" else nil

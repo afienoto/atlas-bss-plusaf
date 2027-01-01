@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 1 ianuarie 2027, versiunea `v2.0.0`.
+Ultima actualizare: 1 ianuarie 2027, versiunea `v2.0.1`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -39,7 +39,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**v2.0.0 nu a rulat încă în jocul real.** plus.9–plus.29 au mers în Delta pe telefon. Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
+**v2 nu a rulat încă în jocul real.** plus.9–plus.29 au mers în Delta pe telefon. Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
 
 De încercat, în ordinea asta:
 
@@ -66,6 +66,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 - **Red 21 nu consumă obiecte decât în Boost Mode.** Lista completă e în `src/plus/constants/spending.luau`, iar testele o verifică. Aici intră și *Give Stickers*: Atlas dă singur stickere la unele questuri.
 - Interfața arată ca Atlas: două coloane și pe telefon, roșu, toate opțiunile care fac ceva. Opțiunile fără cod sunt ascunse (`src/plus/hidden.luau`).
 - Ordinea nectarelor pentru roșu: Satisfying înaintea lui Motivating (x2 conversie la albinele roșii).
+- Boost Mode merge la stup doar cu peste 20% în sac. Cu pragul vechi de 5% pleca degeaba în aproape o treime din partidele simulate; acum în niciuna din 60.
 - Un Micro-Converter care nu golește sacul e oprit 10 minute, ca să nu fie consumate mai multe.
 - În timpul unui boost nu se începe convertirea balonului: lăsat la jumătate nu dă nimic.
 - Steaua (*Scorching Star*) golește singură sacul la final, deci nu se pleacă la stup cât ține. Atlas pleca.
