@@ -24,7 +24,6 @@ const options: { [string]: SpendingValue } = {
 	quest_treats = false,
 	quest_rj = false,
 	quest_share_beans = false,
-	quest_craft = false,
 	quest_windshrine = false,
 	--Toys
 	materials = false,

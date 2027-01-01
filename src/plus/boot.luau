@@ -46,6 +46,8 @@ Config.GenerateDefaults(require("@s/ui_modals").Schemas)
 const Actions = require("@s/plus/ui/actions")
 Config.GenerateDefaults(Actions.Schemas)
 
+--an older config is kept as it was, before anything here can save it
+const copied = require("@s/plus/old_config").Backup()
 const LoadConfig = require("@s/features/config/files").LoadConfig
 const autoload_err = require("@s/features/config/autoload").LoadPlayerConfig(LoadConfig)
 
@@ -62,6 +64,15 @@ _G.loading = nil
 
 const State = require("@s/state")
 const notify = assert(State.Notify)
+if copied then
+	notify(
+		"Atlas BSS Plus 2",
+		if copied > 0
+			then "Your config is loaded, and a copy of it is kept. Config > Load Red 21 has the new settings for a red hive"
+			else "A red hive? Config > Load Red 21 sets everything up",
+		{ Type = "info", Duration = 20 }
+	)
+end
 if autoload_err then
 	notify("Autofarm not started", `{autoload_err}\nLoad a config and set it as your autoload.`, {
 		Type = "error",

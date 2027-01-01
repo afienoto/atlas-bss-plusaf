@@ -1,7 +1,26 @@
 -- Run from the repo root with lune run tests/interface.luau
--- Buttons that would show the word "Button".
+-- Places of the window on real screens, and buttons that would show the word "Button".
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
+local Layout = luau.load(fs.readFile("src/plus/ui/layout.luau"))()
+
+local function inside(x, y, width, height, screen)
+	return x >= 0 and y >= 0 and x + width <= screen[1] and y + height <= screen[2]
+end
+
+-- a phone like the one of the first screenshots, a small one, a tablet and a computer
+for _, screen in { { 805, 370 }, { 640, 330 }, { 1180, 820 }, { 1920, 1080 } } do
+	local width, height = Layout.WindowSize(screen[1], screen[2])
+	local x, y = Layout.WindowPosition(screen[1], screen[2], width, height)
+	assert(inside(x, y, width, height, screen), `the window is off a screen of {screen[1]}`)
+	assert(Layout.TwoColumns(width, height), "two columns like in Atlas, on every screen")
+	assert(y >= Layout.TopBar or screen[2] < 350, "the buttons of Roblox cover the title")
+	for _, spot in { { -500, -500 }, { 5000, 40 }, { 300, 5000 }, { 700, 100 } } do
+		local left, top = Layout.Clamp({ X = spot[1], Y = spot[2], Width = 230, Height = 44 }, screen[1], screen[2])
+		assert(inside(left, top, 230, 44, screen), `a box is off a screen of {screen[1]}`)
+	end
+end
+assert(Layout.WindowSize(1920, 1080) == 750 and select(2, Layout.WindowSize(1920, 1080)) == 407, "the size of Atlas")
 
 -- Roblox writes "Button" on a TextButton until something else is set
 local checked = 0

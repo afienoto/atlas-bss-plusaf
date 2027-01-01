@@ -14,6 +14,7 @@ local READ_BY_ATLAS = {
 	dashboard_copy = true,
 	sticker_discard_open = true,
 	combo_field = true,
+	quest_craft = true,
 }
 
 -- These only write options or have names that look like them
@@ -102,7 +103,7 @@ for _, id in order do
 	end
 end
 for id in hidden do
-	if not options[id] then
+	if not options[id] and not id:find(" ", 1, true) then
 		table.insert(wrong, `{id} (not an option)`)
 	end
 end

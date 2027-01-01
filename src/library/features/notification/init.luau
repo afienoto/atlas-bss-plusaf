@@ -1,9 +1,8 @@
 const Prefabs = require("@s/library/features/notification/prefabs")
 const RunService = require("@s/services").RunService
-const Utils = require("@s/library/utils")
 
 const COLORS = {
-	info = Utils.OriginalColor,
+	info = Color3.fromRGB(86, 140, 214),
 	success = Color3.fromRGB(94, 196, 139),
 	warning = Color3.fromRGB(240, 177, 79),
 	error = Color3.fromRGB(234, 107, 112),
@@ -37,7 +36,7 @@ return function(parent: ScreenGui): Notify
 	container.Parent = parent
 
 	const size_limit = Instance.new("UISizeConstraint")
-	size_limit.MaxSize = Vector2.new(390, math.huge)
+	size_limit.MaxSize = Vector2.new(if parent.AbsoluteSize.X < 850 then 300 else 390, math.huge)
 	size_limit.Parent = container
 
 	const layout = Instance.new("UIListLayout")

@@ -5,6 +5,7 @@ const Autoload = require("@s/features/config/autoload")
 const FieldNames = require("@s/movement/field").FieldNames
 const HttpService = require("@s/services").HttpService
 
+const RenameOld = require("@s/plus/old_config").Rename
 const SessionOptions = require("@s/plus/constants/session_options")
 
 const StateConfig = Config.Values
@@ -167,6 +168,8 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 	const ok, content = pcall(HttpService.JSONDecode, HttpService, json_string)
 	if not ok or type(content) ~= "table" then return false, `Failed to decode JSON: {content}` end
 	-- stylua: ignore end
+
+	RenameOld(content)
 
 	if loaded_name then
 		State.ActiveConfig = loaded_name

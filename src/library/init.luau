@@ -8,6 +8,7 @@ const CoreGui = Services.CoreGui
 const UserInputService = Services.UserInputService
 const WaitWhile = Services.WaitWhile
 
+const Layout = require("@s/plus/ui/layout")
 const Utils = require("@s/library/utils")
 const AddCorner = Utils.AddCorner
 const AddPadding = Utils.AddPadding
@@ -34,13 +35,20 @@ return function(title_text: string): Types.UI
 	const screen = Instance.new("ScreenGui")
 	screen.DisplayOrder = -1
 	screen.ScreenInsets = Enum.ScreenInsets.None
-	screen.Parent = if not _G.dev and gethui then gethui() else CoreGui
+	const ok = pcall(function()
+		screen.Parent = if not _G.dev and gethui then gethui() else CoreGui
+	end)
+	if not ok or not screen.Parent then
+		--some executors may not use CoreGui, the menus of the player always work
+		screen.ResetOnSpawn = false
+		screen.Parent = Services.LocalPlayer.PlayerGui
+	end
 	_G.atlas = screen
 
-	const desktop = screen.AbsoluteSize.X >= 850 and screen.AbsoluteSize.Y >= 500
-	State.Desktop = desktop
+	--two columns on a phone as well, when they fit below the buttons of Roblox
+	const initial_size = Vector2.new(Layout.WindowSize(screen.AbsoluteSize.X, screen.AbsoluteSize.Y))
+	State.Desktop = Layout.TwoColumns(initial_size.X, initial_size.Y)
 
-	const initial_size = if desktop then Vector2.new(750, 407) else Vector2.new(450, 280)
 	const tabs: { Types.Tab? } = {}
 
 	export type UIMainFrame = Frame & {
@@ -78,7 +86,7 @@ return function(title_text: string): Types.UI
 	tab_buttons.Parent = tabs_frame
 
 	const function update_layout_mode(size: Vector2)
-		const new_desktop = size.X >= 700 and size.Y >= 350
+		const new_desktop = Layout.TwoColumns(size.X, size.Y)
 
 		if new_desktop ~= State.Desktop then
 			State.Desktop = new_desktop
@@ -105,7 +113,8 @@ return function(title_text: string): Types.UI
 		title_label.Text = custom_title or title_text
 	end
 
-	main.Position = Utils.CenteredPosition(screen.AbsoluteSize, window.GetExpandedSize())
+	const view, size = screen.AbsoluteSize, window.GetExpandedSize()
+	main.Position = UDim2.fromOffset(Layout.WindowPosition(view.X, view.Y, size.X, size.Y))
 	const SetMobileToggle = CreateMobileToggle(screen, main)
 
 	State.Notify = Own(CreateNotification(screen))

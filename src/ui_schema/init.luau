@@ -26,4 +26,13 @@ return Merge(schema, {
 	require("@s/plus/ui/pages/rbc"),
 	require("@s/plus/ui/pages/settings"),
 	require("@s/plus/ui/pages/config"),
-}, { Hive = "Farming", Beesmas = "Toys" }, require("@s/plus/hidden"))
+}, { Hive = "Farming", Beesmas = "Toys" }, {
+	Boost = 2,
+	Now = 3,
+	["Farming Check"] = 4,
+	["Stay In The Field"] = 2,
+	["Boost Mode"] = 3,
+	["Current Challenge"] = 1,
+	["Ready-Made Config"] = 2,
+	Problems = 2,
+}, require("@s/plus/hidden"))

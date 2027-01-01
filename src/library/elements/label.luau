@@ -2,6 +2,7 @@ const Types = require("@s/types")
 const Config = require("@s/core/config")
 const ShowIf = require("@s/library/show_if")
 const Utils = require("@s/library/utils")
+const Own = require("@s/plus/identity").Own
 
 local label_instance: TextLabel
 
@@ -15,6 +16,7 @@ return function(parent: Instance, text: string, id: string?, options: Types.Labe
 		label.TextColor3 = Color3.new(1, 1, 1)
 		label.TextSize = 13
 		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextTruncate = Enum.TextTruncate.AtEnd
 		label.Size = UDim2.new(1, 0, 0, 17)
 	end
 
@@ -22,11 +24,11 @@ return function(parent: Instance, text: string, id: string?, options: Types.Labe
 	label.Text = text
 
 	if id then
-		Config.GetEvents(id).Update = function(new_text)
+		Config.GetEvents(id).Update = Own(function(new_text)
 			if type(new_text) == "string" then
 				label.Text = new_text
 			end
-		end
+		end)
 	end
 
 	local frame = label

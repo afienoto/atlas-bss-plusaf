@@ -3,7 +3,8 @@ const INDICATOR = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420
 const SETTINGS_ICON = "rbxassetid://10734950309"
 const INDENT_ICON = "rbxassetid://10709812485"
 
-local MAIN_COLOR = Color3.fromRGB(41, 74, 122)
+--the red of the Atlas window
+local MAIN_COLOR = Color3.fromRGB(125, 5, 0)
 const ORIGINAL_COLOR = MAIN_COLOR
 
 const BACKGROUND_COLOR = Color3.fromRGB(21, 22, 23)

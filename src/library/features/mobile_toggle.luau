@@ -4,7 +4,8 @@ return function(parent: ScreenGui, main: GuiObject): (boolean) -> ()
 	const button = Instance.new("ImageButton")
 	button.BackgroundTransparency = 1
 	button.Image = "rbxasset://textures/ui/TopBar/iconBase.png"
-	button.Position = UDim2.new(0.5, -22, 0, 12)
+	--right of the pollen, where the game shows nothing
+	button.Position = UDim2.new(0.76, 0, 0.02, 0)
 	button.Size = UDim2.fromOffset(44, 44)
 	button.Visible = false
 	Utils.AddCorner(button, 6)
