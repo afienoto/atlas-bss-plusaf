@@ -5,6 +5,7 @@ const StateConfig = Config.State
 const Remotes = require("@s/plus/remotes")
 const Hive = require("@s/plus/hive")
 const Core = require("@s/plus/farm_check_core")
+const Precise = require("@s/plus/precise")
 const FormatNum = require("@s/utils/format").FormatNum
 const Listeners = require("@s/core/listeners")
 const CannonLinks = require("@s/movement/pathfinding/mesh_data/cannonlinks")
@@ -95,6 +96,7 @@ const function Add(passed: number, where: "Farm" | "Convert" | "Way")
 		end
 		const _, stacks = Remotes.GetBuffInfo("Precision")
 		measure.PrecisionSum += (stacks or 0) * passed
+		measure.SpeedSum += State.Humanoid.WalkSpeed * passed
 	end
 end
 
@@ -108,9 +110,30 @@ const function Star(score: number)
 	measure.StarSum += score
 end
 
-const function Target(hit: boolean)
+--- The bees whose targets are counted now: how many of the three are over, and how many were hit
+const groups: { [number]: { Seen: number, Hit: number }? } = {}
+
+const function Target(hit: boolean, group: number?)
 	measure.Targets += 1
 	measure.Hit += if hit then 1 else 0
+	if not group then
+		return
+	end
+	const seen = groups[group] or { Seen = 0, Hit = 0 }
+	groups[group] = seen
+	seen.Seen += 1
+	seen.Hit += if hit then 1 else 0
+	if seen.Seen == 3 then
+		measure.Groups += 1
+		measure.Complete += if seen.Hit == 3 then 1 else 0
+		groups[group] = nil
+	end
+end
+
+--- A falling star came down
+const function Fallen(caught: boolean)
+	measure.Fallen += 1
+	measure.Caught += if caught then 1 else 0
 end
 
 const function Trip()
@@ -151,6 +174,8 @@ end
 
 --- The numbers, and what to change. The second is nil until enough was measured.
 const function Read(): ({ string }, { string }?)
+	measure.Stay = Precise.Seconds
+	measure.Answer = if measure.Hit > 0 then Precise.Confirm.Delay() else nil
 	const numbers = Core.Numbers(measure, FormatNum)
 	const advice = Core.Advice(measure, setup())
 	if not advice then
@@ -183,6 +208,7 @@ return {
 	Skip = Skip,
 	Star = Star,
 	Target = Target,
+	Fallen = Fallen,
 	Trip = Trip,
 	Died = Died,
 	Reset = Reset,

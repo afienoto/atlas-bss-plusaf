@@ -60,6 +60,9 @@ export type Context = {
 	XFlame: boolean?,
 	--- A token is almost reached
 	Arriving: boolean?,
+	--Plus: walks through targets and stars, and looks for new ones itself
+	Following: boolean?,
+	Changed: boolean?,
 	--- Something was collected, so the farm tasks start again from the first one
 	Collected: boolean?,
 

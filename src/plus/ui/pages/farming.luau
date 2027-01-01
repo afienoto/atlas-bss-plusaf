@@ -26,6 +26,10 @@ return UI.Tab("Farming", "", {
 				ShowIf = { Id = "convert_instant" },
 				Tooltip = "The rest of the time the hive converts. Toys > Boost Mode has the most per boost",
 			}),
+			UI.Switch("Ticket Converters Only In Boost Mode", "convert_ticket_boost", false, {
+				Indent = true,
+				ShowIf = { Id = "convert_instant" },
+			}),
 			UI.Slider("Keep Tickets For Other Things", "convert_ticket_keep", 0, 5000, 100, {
 				Indent = true,
 				ShowIf = { Id = "convert_instant" },

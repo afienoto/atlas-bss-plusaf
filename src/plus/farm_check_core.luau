@@ -21,6 +21,16 @@ export type FarmMeasure = {
 	PrecisionSum: number,
 	Targets: number,
 	Hit: number,
+	--- Three targets of one bee, and the ones where all three were hit
+	Groups: number,
+	Complete: number,
+	--- Falling stars, and the ones the player stood under
+	Fallen: number,
+	Caught: number,
+	SpeedSum: number,
+	--- Seconds from standing on a target to the answer of the server, and how long targets stay
+	Answer: number?,
+	Stay: number?,
 	Stars: number,
 	StarSum: number,
 	--- Seconds with Flame Heat
@@ -101,6 +111,11 @@ const function New(): FarmMeasure
 		PrecisionSum = 0,
 		Targets = 0,
 		Hit = 0,
+		Groups = 0,
+		Complete = 0,
+		Fallen = 0,
+		Caught = 0,
+		SpeedSum = 0,
 		Stars = 0,
 		StarSum = 0,
 		Heat = 0,
@@ -283,6 +298,17 @@ const function Numbers(m: FarmMeasure, format: (number) -> string): { string }
 			m.Heat / farm
 		)}`,
 	}
+	local walk = string.format("Walk speed %.0f", m.SpeedSum / farm)
+	if m.Groups > 0 then
+		walk ..= `, {m.Complete} of {m.Groups} target groups complete`
+	end
+	if m.Fallen > 0 then
+		walk ..= `, {m.Caught} of {m.Fallen} falling stars caught`
+	end
+	if m.Answer and m.Stay then
+		walk ..= string.format(", targets stay %.1f s, the server answers after %.2f s", m.Stay, m.Answer)
+	end
+	table.insert(lines, walk)
 	if m.Deaths > 0 then
 		table.insert(lines, `{m.Deaths} deaths`)
 	end

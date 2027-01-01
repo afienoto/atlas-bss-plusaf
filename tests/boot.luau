@@ -1156,10 +1156,34 @@ if MODE == "leftovers" then
 	local preset = import("@s/plus/preset_config")
 	local looks = import("@s/plus/constants/session_options")
 	local red
+	local all_presets = {}
 	run("preset", function()
 		red = preset.Options()
+		for _, name in preset.Names do
+			all_presets[name] = preset.Options(name)
+			assert(all_presets[name].field == red.field and all_presets[name].precise, name)
+		end
 	end, 60)
-	for id, value in red or {} do
+	do
+		local boost, rbc = all_presets["Red Boost"] or {}, all_presets["Red RBC"] or {}
+		if boost.quest_enabled ~= false or boost.rbc_enabled ~= false or boost.toys_enabled ~= true then
+			report("preset", "Red Boost leaves the field for more than toys")
+		end
+		if rbc.rbc_enabled ~= true or rbc.rbc_daily ~= 0 or rbc.ant ~= false or rbc.rbc_buy_pass ~= false then
+			report("preset", "Red RBC does not do only challenges")
+		end
+		if boost.convert_ticket_boost ~= true or not boost.convert_allowed_instants["Ticket Converters"] then
+			report("preset", "Red Boost does not convert on the spot")
+		end
+	end
+	local every_option = {}
+	for name, options in all_presets do
+		for id, value in options do
+			table.insert(every_option, { id, value, name })
+		end
+	end
+	for _, entry in every_option do
+		local id, value = entry[1], entry[2]
 		local default = Config.Defaults[id]
 		if default == nil or type(default) ~= type(value) then
 			report("preset", `{id} is {type(value)}, the option is {type(default)}`)
@@ -1182,6 +1206,24 @@ if MODE == "leftovers" then
 		end
 		everything.quest_goo_method, everything.rbc_goo_method = "Gumdrops", "Gumdrops"
 		everything.rbc_buy_drives = { Red = true }
+		for name, options in all_presets do
+			local values = core.Merge(everything, Config.Defaults, options, looks)
+			for id, off in spending do
+				local value = values[id]
+				if if type(off) == "table" then next(value) ~= nil else value ~= off then
+					report("spending", `{id} stays on in {name}`)
+				end
+			end
+			local tickets = values.convert_allowed_instants["Ticket Converters"]
+			if not values.convert_micro_boost or tickets and not values.convert_ticket_boost then
+				report("spending", `{name} converts with items outside of boosts`)
+			end
+			for id in looks do
+				if values[id] then
+					report("preset", `{name} turns {id} on`)
+				end
+			end
+		end
 		local merged = core.Merge(everything, Config.Defaults, red or {}, looks)
 		for id, off in spending do
 			local value = merged[id]
@@ -1205,7 +1247,9 @@ if MODE == "leftovers" then
 		report("preset", "it is not the red one")
 	end
 	run("preset file", function()
-		assert(preset.Create())
+		for _, name in preset.Names do
+			assert(preset.Create(name))
+		end
 	end, 60)
 	-- only toys that cost nothing are turned on, whatever the game asks for them
 	do
@@ -1620,6 +1664,20 @@ if MODE == "leftovers" then
 		full_bag()
 		if machine then
 			report("instant convert", "it spends tickets that are kept")
+		end
+		--only for boosts
+		kept.convert_ticket_boost = Config.State.convert_ticket_boost
+		Config.State.convert_ticket_boost = true
+		cache.Eggs.Ticket = 161
+		full_bag()
+		if machine then
+			report("instant convert", "it spends tickets outside of a boost")
+		end
+		State.Boosting, State.BoostMicros = "Medium", 0
+		full_bag()
+		State.Boosting, State.BoostMicros = nil, nil
+		if machine ~= "Instant Converter" then
+			report("instant convert", `in a boost it went to {machine}`)
 		end
 		for id, value in kept do
 			Config.State[id] = value

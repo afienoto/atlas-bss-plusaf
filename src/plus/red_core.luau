@@ -152,6 +152,11 @@ const function NewConfirm()
 		return if sure >= SURE then 0 else STAY
 	end
 
+	--- Seconds from standing on a target to the answer of the server
+	function self.Delay(): number
+		return delay
+	end
+
 	function self.Sure(): number
 		return sure
 	end

@@ -729,8 +729,8 @@ Manager.Add("rbc", function(context)
 			console.Log(`Auto RBC did {Daily.Count()} today, the next one is tomorrow`)
 		end
 		return true
-	elseif context.Stay then
-		--it takes an hour, so it can wait for the end of the farming
+	elseif context.Stay and most > 0 then
+		--one of a few a day takes an hour, so it can wait for the end of the farming
 		return true
 	end
 	told_limit = false

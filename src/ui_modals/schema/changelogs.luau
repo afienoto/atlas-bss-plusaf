@@ -1,5 +1,18 @@
 return {
 	{
+		Version = "Plus v2.1.0",
+		Changes = {
+			"Precise targets and falling stars are walked in one way, early enough for the server to see it",
+			"Star Shower and Beesmas Lights: goes where the stars fall and waits until they are down",
+			"Scorching Star no longer leaves the Precise targets out while Precision is needed",
+			"New ready-made configs: Red Boost and Red RBC, next to Red 21 for every day",
+			"Red 21 also fights Mondo Chick and Vicious Bee and farms Puffshrooms. Config > Make It New Again",
+			"Ticket Converters can be kept for Boost Mode, and one that is further away than the hive is left alone",
+			"Auto RBC with all passes starts at once instead of waiting for the next trip",
+			"Farming Check and the report show walk speed, complete target groups, falling stars and how late the server is",
+		},
+	},
+	{
 		Version = "Plus v2.0.1",
 		Changes = {
 			"Boost Mode does not go to the hive any more when the bag is nearly empty",

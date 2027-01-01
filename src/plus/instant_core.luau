@@ -62,4 +62,4 @@ const function WaitForMondo(now: number, came_at: number?, before: number): bool
 	return left <= before or left >= HOUR - LATE
 end
 
-return { Choose = Choose, MayUseMicro = MayUseMicro, MondoIn = MondoIn, WaitForMondo = WaitForMondo }
+return { EXTRA_WAY = EXTRA_WAY, Choose = Choose, MayUseMicro = MayUseMicro, MondoIn = MondoIn, WaitForMondo = WaitForMondo }

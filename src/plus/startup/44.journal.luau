@@ -58,6 +58,7 @@ const groups: { [any]: Core.TargetSeen } = {}
 local precision_sum, precision_seconds = 0, 0
 --- Targets that are there now, true when they were stepped on
 const live: { [any]: boolean } = {}
+const live_group: { [any]: number? } = {}
 
 const function look_at_buffs()
 	const _, stacks = Remotes.GetBuffInfo("Precision")
@@ -176,6 +177,7 @@ const function look(passed: number)
 		if data.Field == State.FieldName then
 			targets[id] = targets[id] or data.Touched == true
 			live[id] = targets[id]
+			live_group[id] = live_group[id] or Items.PreciseGroup[id]
 			const seen = groups[id]
 			if seen then
 				seen.Hit = targets[id]
@@ -194,7 +196,8 @@ const function look(passed: number)
 	for id, hit in live do
 		if not Items.Precise[id] then
 			live[id] = nil
-			Check.Target(hit)
+			Check.Target(hit, live_group[id])
+			live_group[id] = nil
 		end
 	end
 

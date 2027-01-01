@@ -8,6 +8,7 @@ const Hit = require("@s/tasks/farm/utils/hit")
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Precise
 const Confirm = require("@s/plus/precise").Confirm
+const Plan = require("@s/plus/farm_plan")
 
 const GetMesh = require("@s/movement/pathfinding/mesh_cache")
 const GetPath = require("@s/movement/pathfinding").GetPath
@@ -20,9 +21,6 @@ const WaitWhile = Services.WaitWhile
 const CoreStats = Services.LocalPlayer.CoreStats
 const Capacity = CoreStats.Capacity
 const Pollen = CoreStats.Pollen
-
--- Targets are only activated within 4.25 studs
-const TOUCH_RANGE = 2
 
 Manager.Add("precise", function(context)
 	const data = context.Precise
@@ -135,12 +133,13 @@ Manager.Add("precise", function(context)
 				id = id2
 			end
 		end
-	elseif FarmParticle(nearest, TOUCH_RANGE, Bucket, id, nil, true) then
-		return "again"
-	else
-		return not context.Cancelled2
 	end
 
-	return true
+	const field = State.FieldName
+	if not field then
+		return false
+	end
+	const ok, walked = Plan.Run(context, field, true)
+	return if ok and walked then "again" else ok
 end, { "NoFarm" })
 return nil

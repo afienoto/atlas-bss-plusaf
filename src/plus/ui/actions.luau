@@ -95,30 +95,41 @@ OnChange("self_check", function()
 	)
 end)
 
-const function preset(ok: boolean, err: string?, text: string)
-	notify(if ok then Preset.Name else "Error", if ok then text else err or "That did not work", {
+const function preset(name: string, ok: boolean, err: string?, text: string)
+	notify(if ok then name else "Error", if ok then text else err or "That did not work", {
 		Type = if ok then "success" else "error",
 		Duration = 8,
 	})
 	UpdateConfigLabels()
 end
 
-const function loaded_text(): string
-	const more = if Preset.IsOld() then ". There are new settings: Make Red 21 New Again" else ""
-	return `{Preset.Name} is on. Farming {Preset.FieldText()}{more}`
+const PRESET_HINTS: { [string]: string } = {
+	["Red Boost"] = ". Press Start Boost on Home when you are ready",
+	["Red RBC"] = ". The first challenge starts now, when you have a Robo Pass",
+}
+
+const function load_preset(name: string, again: boolean?)
+	const ok, err = Preset.Load(name, again)
+	const more = if Preset.IsOld(name) then ". There are new settings: Make It New Again" else PRESET_HINTS[name] or ""
+	preset(name, ok, err, `Farming {Preset.FieldText()}{more}`)
 end
 
 OnChange("preset_red_load", function()
-	const ok, err = Preset.Load()
-	preset(ok, err, loaded_text())
+	load_preset("Red 21")
 end)
-OnChange("preset_red_new", function()
-	const ok, err = Preset.Load(true)
-	preset(ok, err, loaded_text())
+OnChange("preset_boost_load", function()
+	load_preset("Red Boost")
 end)
-OnChange("preset_red_start", function()
-	const ok, err = Preset.StartWith()
-	preset(ok, err, "Used from the next start on. Load it to use it now")
+OnChange("preset_rbc_load", function()
+	load_preset("Red RBC")
+end)
+OnChange("preset_new", function()
+	load_preset(Preset.Current(), true)
+end)
+OnChange("preset_start", function()
+	const name = Preset.Current()
+	const ok, err = Preset.StartWith(name)
+	preset(name, ok, err, "Used from the next start on. Load it to use it now")
 end)
 
 return {

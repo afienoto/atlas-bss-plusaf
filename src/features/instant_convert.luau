@@ -15,7 +15,8 @@ const Services = require("@s/services")
 const Player = Services.LocalPlayer
 const WaitWhile = Services.WaitWhile
 
-const MayUseMicro = require("@s/plus/instant_core").MayUseMicro
+const Instant = require("@s/plus/instant_core")
+const MayUseMicro, EXTRA_WAY = Instant.MayUseMicro, Instant.EXTRA_WAY
 
 const INSTANT_RETRY = 60
 const MICRO_COOLDOWN = 5
@@ -142,7 +143,12 @@ const function Run(cache: Types.ClientStatCache, now: number): ("used" | "restar
 		return "used"
 	end
 
-	if allowed["Ticket Converters"] and can_use_toys and (eggs.Ticket or 0) > StateConfig.convert_ticket_keep then
+	const tickets = allowed["Ticket Converters"]
+		and (State.Boosting ~= nil or not StateConfig.convert_ticket_boost)
+		and (eggs.Ticket or 0) > StateConfig.convert_ticket_keep
+	if tickets and can_use_toys then
+		--one that is much further away than the hive saves nothing
+		const hive_distance = (State.Root.Position - Player.SpawnPos.Value.Position).Magnitude
 		local best_name, best_toy
 		local best_distance = math.huge
 
@@ -150,7 +156,12 @@ const function Run(cache: Types.ClientStatCache, now: number): ("used" | "restar
 			const toy = find_toy(name)
 			const distance = if toy then (State.Root.Position - toy.Position).Magnitude else math.huge
 
-			if toy and distance < best_distance and is_ready(name, toy, cache) then
+			if
+				toy
+				and distance < best_distance
+				and distance <= hive_distance + EXTRA_WAY
+				and is_ready(name, toy, cache)
+			then
 				best_name, best_toy, best_distance = name, toy, distance
 			end
 		end

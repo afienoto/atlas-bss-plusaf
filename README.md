@@ -28,7 +28,10 @@ Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and
 
 **For a red hive**
 
-- **Red 21** (Config tab): a ready-made config for Pepper Patch. Nothing is used up while farming, only in Boost Mode, and no anti lag option is turned on. Your own config stays as it is.
+- **Three ready-made configs** (Config tab) for a red hive in Pepper Patch. No anti lag option is turned on, items are only used in Boost Mode, and your own configs stay as they are.
+  - **Red 21**, for every day: farms, then toys, planters, fights and one Robo Bear Challenge in trips.
+  - **Red Boost**: stays in the field, fetches what is free, and converts with Micro-Converters and tickets while a boost runs. The boost starts with the button on Home.
+  - **Red RBC**: one Robo Bear Challenge after another until no Robo Pass is left. It never buys passes.
 - **Precise targets** are only done when the server confirms them, missed ones are walked to again, and the way goes through as many complete groups as possible. In the simulated world Precision is x7.9 on average, with the tasks of Atlas x0.2 (the script of the game draws targets with a radius of 4.25 studs, Atlas stops 6 studs away).
 - **Lobs**: 38 kinds with their own switch and priority. Knows where a lob lands after it bounced: 68% caught instead of 59% in the simulated world.
 - **Boost Mode** (Home): one button for a whole boost in three levels (Red Extract, Purple Potion, Super Smoothie). Never goes below the amounts you keep, and tells what it earned and used.

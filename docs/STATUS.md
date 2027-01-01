@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 1 ianuarie 2027, versiunea `v2.0.1`.
+Ultima actualizare: 1 ianuarie 2027, versiunea `v2.1.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -13,10 +13,29 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Build, sintaxă, compilare cu Luau 0.600, 0.650 și 0.700 | trece |
 | Toate testele din `tests/`, și într-o copie curată | trec |
 | `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile, butoanele și taskurile rulate; și pe un executor aproape fără funcții (`weak`) | nicio eroare |
-| `tests/options.luau`: fiecare opțiune din meniu face ceva | 572 de opțiuni |
+| `tests/options.luau`: fiecare opțiune din meniu face ceva | 576 de opțiuni |
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red 21, partide de 60 de minute, ținte la 40 de studs | 80–83% din timp în câmp, 0 resetări, 0 drumuri degeaba |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.1.0 față de v2.0.1, în condiții de telefon
+
+Primul raport de pe telefon (v2.0.1, 8 minute) arăta 33% ținte atinse și Precision x2,0, mult sub simulare. Simularea era prea blândă: nu avea întârziere de rețea, țintele apăreau aproape, iar stelele căzătoare lipseau. `WORLD_PHONE=1` le adaugă. Câte 12 partide de 9 minute:
+
+| | v2.0.1, viteză 26 | v2.1.0, viteză 26 | v2.0.1, viteză 32 | v2.1.0, viteză 32 |
+|---|---|---|---|---|
+| Ținte atinse | 38% | 52% | 46% | 61% |
+| Grupuri complete | 2,0 | 6,6 | 5,9 | 12,2 |
+| Precision, în medie | x0,2 | x1,1 | x0,9 | x2,3 |
+| Stele prinse | 10% | 30% | 11% | 33% |
+| Tokenuri | 303 | 295 | 336 | 326 |
+| Flăcări lângă stea | 1,50 | 1,28 | 1,38 | 1,16 |
+
+Prețul: în Scorching Star stă mai puțin lângă flăcări, deci steaua poate crește ceva mai încet. Restul țintelor ratate țin de viteză: la 30 de studs pe secundă toate trei sunt la îndemână doar în vreun sfert din cazuri, la 45 în vreo 70%.
+
+Încercate și lăsate deoparte: tokenuri doar lângă centru, raze mai mari, marjă mai mică pentru server. Diferențele erau sub zgomot.
+
+Locul unde cade prima stea e luat din efectul `StarShowerGuide` al jocului. Nu știu sigur că arată locul primei stele. Consola scrie la câți studs distanță a căzut prima, ca să aflăm.
 
 ### Atlas sau Plus, pe aceleași 12 partide
 
@@ -39,17 +58,19 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**v2 nu a rulat încă în jocul real.** plus.9–plus.29 au mers în Delta pe telefon. Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
+**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.1.0 nu a rulat încă în joc.** Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
 
 De încercat, în ordinea asta:
 
 1. Pornirea. Dacă apare caseta cu o eroare: butonul *Copy*.
 2. *Settings > Run Self Check*, apoi *Copy Report For Help*.
-3. *Config > Load Red 21* (sau *Make Red 21 New Again*, dacă exista). 20 de minute de farmat, apoi *Home > Farming Check* și consola.
-4. Rândul `Precise: groups with at least 3 hits …` din rezumatul de 10 minute.
-5. *Beesmas > Runes*: dacă rândurile se completează.
-6. Un boost *Easy* de pe Home.
-7. Ce e nou din Atlas și nu a fost văzut de noi: *Glider*, *Farm Winds*, Puffshrooms, Sprouts, *Auto Rejoin* cu server privat.
+3. *Config > Load Red 21*, apoi *Make It New Again*. 20 de minute de farmat, apoi *Settings > Copy Report For Help*.
+4. În raport, rândul `Walk speed …`: viteza, grupurile complete, stelele și întârzierea serverului. Cu ele se poate regla simularea pe telefonul real.
+5. În consolă, `Star Shower: stood under …`.
+6. *Beesmas > Runes*: dacă rândurile se completează.
+7. *Load Red Boost* și un boost de pe Home: dacă golește sacul pe loc.
+8. *Load Red RBC* cu cel puțin un Robo Pass: pornirea, o rundă întreagă și upgrade-urile.
+9. Ce e nou din Atlas și nu a fost văzut de noi: *Glider*, *Farm Winds*, Puffshrooms, Sprouts, *Auto Rejoin* cu server privat.
 
 Dacă merge mai prost decât plus.30, loadstringul vechi rămâne bun, iar configul dinainte e copiat în `atlas/_plus30_<nume>.json`.
 
@@ -63,7 +84,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 - `bss/` (codul decompilat al jocului) și fișierele obfuscate din Atlas nu sunt în repo.
 - **Nicio opțiune anti-lag nu pornește dintr-un config** (`src/plus/constants/session_options.luau`), doar cu *Keep These After A Restart*. Atlas le încarcă pe toate, inclusiv *Destroy Flowers*. Cerut de utilizator.
-- **Red 21 nu consumă obiecte decât în Boost Mode.** Lista completă e în `src/plus/constants/spending.luau`, iar testele o verifică. Aici intră și *Give Stickers*: Atlas dă singur stickere la unele questuri.
+- **Configurile gata făcute nu consumă obiecte decât în Boost Mode.** Excepția e *Red RBC*, care folosește Robo Pass-urile pe care le ai, dar nu cumpără. Lista completă e în `src/plus/constants/spending.luau`, iar testele o verifică. Aici intră și *Give Stickers*: Atlas dă singur stickere la unele questuri.
 - Interfața arată ca Atlas: două coloane și pe telefon, roșu, toate opțiunile care fac ceva. Opțiunile fără cod sunt ascunse (`src/plus/hidden.luau`).
 - Ordinea nectarelor pentru roșu: Satisfying înaintea lui Motivating (x2 conversie la albinele roșii).
 - Boost Mode merge la stup doar cu peste 20% în sac. Cu pragul vechi de 5% pleca degeaba în aproape o treime din partidele simulate; acum în niciuna din 60.
@@ -77,6 +98,6 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Primul raport din joc pentru v2.
+1. Raportul din joc pentru v2.1.0, mai ales rândul `Walk speed …`.
 2. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 3. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

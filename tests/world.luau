@@ -19,7 +19,13 @@ local TARGET_SECONDS, SPREAD = setting("WORLD_TARGETS", 4), setting("WORLD_SPREA
 local REACH_SQ = setting("WORLD_REACH", 4.25) ^ 2
 local TICK = 1 / setting("WORLD_FPS", 20)
 -- in frames: how often the server looks at the player, and how far behind it is
-local SERVER_EVERY, SERVER_LAG = math.max(math.round(0.2 / TICK), 1), math.max(math.round(0.15 / TICK), 1)
+-- WORLD_PHONE=1 is what a phone really gets: what the server says comes later, it sees the player later, the
+-- targets are all over the field and the bee shoots before they are gone. This is close to what reports say.
+local PHONE = setting("WORLD_PHONE", 0) == 1
+local PING = setting("WORLD_PING", if PHONE then 0.12 else 0)
+local SHOT = if PHONE then 0.3 else 0
+local SERVER_EVERY = math.max(math.round((if PHONE then 0.1 else 0.2) / TICK), 1)
+local SERVER_LAG = math.max(math.round(((if PHONE then 0.1 else 0.15) + PING) / TICK), 1)
 -- about where the fields are, their height comes from the points of the map
 local PLACES = {
 	["Sunflower Field"] = { -209, 4, 170 },
@@ -55,7 +61,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"25 8 slow",
 		"40 9 busy",
 		"16 3 anomaly",
+		"25 4 phone",
 	}
+	local phone = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_TARGETS = "2.5", WORLD_GUIDE = "1" }
 	local results, playing = {}, 0
 	for index, how in worlds do
 		while playing >= 4 do
@@ -64,7 +72,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		playing += 1
 		task.spawn(function()
 			local args = { "run", "tests/boot.luau", "world", table.unpack(how:split(" ")) }
-			results[index] = process.exec("lune", args, { env = if how:find("slow") then slow_phone else {} })
+			results[index] = process.exec("lune", args, {
+				env = if how:find("slow") then slow_phone elseif how:find("phone") then phone else {},
+			})
 			playing -= 1
 		end)
 	end
@@ -352,7 +362,7 @@ return function(game)
 	end
 
 	-- the options of the ready-made config, like a player has them
-	for id, value in import("@s/plus/preset_config").Options() do
+	for id, value in import("@s/plus/preset_config").Options(process.env.WORLD_PRESET) do
 		if Config.Set(id, value, true) then
 			Config.RunLoadedAction(id, value)
 		end
@@ -569,6 +579,17 @@ return function(game)
 	local lob_rate, lobs_thrown, lobs_caught, lob_bounces = setting("WORLD_LOBS", 12), 0, 0, 0
 	-- milliseconds of this computer, a phone is five to ten times slower
 	local busy, slowest, slowest_at, hitches = 0, 0, "", 0
+	local soon, falling = {}, {}
+	local shower_at, shower_left, shower_ready, boost_tokens = nil, 0, 0, 0
+	local first_star
+	local stars_thrown, stars_caught, SHOWER_TOKENS = 0, 0, 40
+	local function later(run)
+		if PING <= 0 then
+			run()
+		else
+			table.insert(soon, 1, { At = game.now() + PING, Run = run })
+		end
+	end
 	local turns, turn_x, turn_z, before_x, before_z, star_hits = 0, 0, 0, body.X, body.Z, 0
 	local last_name = ""
 
@@ -692,6 +713,39 @@ return function(game)
 			end
 		end
 
+		-- what the server said a moment ago
+		for i = #soon, 1, -1 do
+			if soon[i].At <= now then
+				table.remove(soon, i).Run()
+			end
+		end
+
+		-- a star shower: ten stars, one after the other. They have to be caught where they come down
+		if shower_at and time >= shower_at and shower_left > 0 and field then
+			shower_left -= 1
+			shower_at = time + 0.35
+			stars_thrown += 1
+			local x = PLACES[field][1] + roll(-34, 34)
+			local z = PLACES[field][3] + roll(-27, 27)
+			if first_star then
+				x, z, first_star = first_star[1], first_star[2], nil
+			end
+			table.insert(falling, { X = x, Z = z, At = now + 2 })
+			later(function()
+				on_effect("FallingStar", { Pos = vector3(x, body.Y, z), Target = game.player, Radius = 4 })
+			end)
+		end
+		for i = #falling, 1, -1 do
+			local star = falling[i]
+			if star.At <= now then
+				table.remove(falling, i)
+				local old = past[(tick - SERVER_LAG) % 40] or past[tick % 40]
+				local way = math.sqrt((star.X - old[1]) ^ 2 + (star.Z - old[2]) ^ 2)
+				stars_caught += if way < 4.5 then 1 else 0
+				log(`STAR {if way < 4.5 then "caught" else "missed"}, {math.floor(way)} studs away`)
+			end
+		end
+
 		-- three targets of a bee, seen by the server a bit later and only a few times a second
 		if time >= next_targets and field then
 			next_targets = time + roll(4, 9)
@@ -705,17 +759,23 @@ return function(game)
 					body.Y,
 					math.clamp(body.Z + roll(-SPREAD, SPREAD), PLACES[field][3] - 26, PLACES[field][3] + 26)
 				)
+				if PHONE then
+					pos = vector3(PLACES[field][1] + roll(-36, 36), body.Y, PLACES[field][3] + roll(-29, 29))
+				end
 				ids += 1
 				seen += 1
-				targets[ids] = { Pos = pos, End = now + TARGET_SECONDS, Group = group, Mark = i == 3 }
-				on_effect("LocalTargetPracticeBeam", {
-					Action = "Make",
-					Player = game.player,
-					Pos = pos,
-					ID = ids,
-					FEID = group,
-					Mark = i == 3,
-				})
+				local id = ids
+				targets[id] = { Pos = pos, End = now + TARGET_SECONDS - SHOT, Group = group, Mark = i == 3 }
+				later(function()
+					on_effect("LocalTargetPracticeBeam", {
+						Action = "Make",
+						Player = game.player,
+						Pos = pos,
+						ID = id,
+						FEID = group,
+						Mark = i == 3,
+					})
+				end)
 			end
 		end
 		for id, ends in mark_ends do
@@ -754,8 +814,10 @@ return function(game)
 					group_hits[target.Group][id] = true
 					hit += 1
 					star_hits += if tiles["Scorching Star Aura"] then 1 else 0
-					log(`HIT {id} of {target.Group}, {string.format("%.1f", TARGET_SECONDS - (target.End - now))} s`)
-					on_effect("LocalTargetPracticeBeam", { Action = "Touch", Player = game.player, ID = id })
+					log(`HIT {id} of {target.Group}, {string.format("%.1f", TARGET_SECONDS - SHOT - (target.End - now))} s`)
+					later(function()
+						on_effect("LocalTargetPracticeBeam", { Action = "Touch", Player = game.player, ID = id })
+					end)
 					local open = 0
 					for _, other in targets do
 						open += if other.Group == target.Group and not other.Touched then 1 else 0
@@ -774,13 +836,11 @@ return function(game)
 			ids += 1
 			local names = { "1442859163", "1629649299", "65867881", "1472135114", "8173559749" }
 			local pos = vector3(body.X + roll(-25, 25), body.Y, body.Z + roll(-25, 25))
-			tokens[ids] = { Pos = pos, End = now + 8 }
-			on_token("Spawn", {
-				ID = ids,
-				Pos = pos,
-				Dur = 8,
-				Icon = `rbxassetid://{names[math.floor(roll(1, 5.99))]}`,
-			})
+			local id, kind = ids, math.floor(roll(1, 5.99))
+			tokens[id] = { Pos = pos, End = now + 8, Boost = kind <= 3 }
+			later(function()
+				on_token("Spawn", { ID = id, Pos = pos, Dur = 8, Icon = `rbxassetid://{names[kind]}` })
+			end)
 		end
 		for id, token in tokens do
 			if token.End < now then
@@ -788,6 +848,21 @@ return function(game)
 			elseif (token.Pos.X - body.X) ^ 2 + (token.Pos.Z - body.Z) ^ 2 < 20 then
 				tokens[id] = nil
 				collected += 1
+				--every 40th Boost Token, half a minute apart at least
+				boost_tokens += if token.Boost then 1 else 0
+				if boost_tokens >= SHOWER_TOKENS and time >= shower_ready and setting("WORLD_SHOWERS", 1) == 1 then
+					boost_tokens, shower_ready = 0, time + 30
+					shower_at, shower_left = time + 1, 10
+					--WORLD_GUIDE=1: the big star shows where the first small one falls
+					if setting("WORLD_GUIDE", 0) == 1 and field then
+						shower_at = time + 1.5
+						first_star = { PLACES[field][1] + roll(-34, 34), PLACES[field][3] + roll(-27, 27) }
+						on_effect("StarShowerGuide", {
+							Pos1 = vector3(body.X, body.Y, body.Z),
+							Pos2 = vector3(first_star[1], body.Y, first_star[2]),
+						})
+					end
+				end
 				on_token("Collect", { ID = id })
 			end
 		end
@@ -1139,6 +1214,7 @@ return function(game)
 		)
 	)
 	print(string.format("lobs: %d of %d caught, %d bounced", lobs_caught, lobs_thrown, lob_bounces))
+	print(string.format("showers: %d of %d stars caught", stars_caught, stars_thrown))
 	if game.busy then
 		print(
 			string.format(
@@ -1220,7 +1296,12 @@ return function(game)
 		expect(empty_trips <= 1, `{empty_trips} trips to the hive with an empty bag`)
 		expect(resets == 0, `the script reset the character {resets} times`)
 		expect(longest_still < 30, `it stood still for {math.floor(longest_still)} s in {still_task}`)
-		expect(precision_sum / share.field > 7, string.format("Precision was only x%.1f", precision_sum / share.field))
+		if PHONE then
+			expect(hit / seen > 0.47, `only {math.floor(hit / seen * 100)}% of the targets were hit`)
+			expect(stars_caught / stars_thrown > 0.18, `only {stars_caught} of {stars_thrown} falling stars`)
+		else
+			expect(precision_sum / share.field > 7, string.format("Precision was only x%.1f", precision_sum / share.field))
+		end
 		expect(boost_over, "the boost never ended")
 		expect(detour < 3, `{math.floor(detour)} s in the field before the way to the booster`)
 		expect(prepared_at and prepared_at < 600, `the boost was ready after {(prepared_at or 0) - 360} s`)

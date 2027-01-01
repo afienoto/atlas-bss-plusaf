@@ -1,6 +1,8 @@
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
+const Red = require("@s/plus/red")
+const Plan = require("@s/plus/farm_plan")
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Flame
 
@@ -33,6 +35,14 @@ Manager.Add("xflame", function(context)
 	const started, combo = GetBuffInfo("Precision")
 	const maintain = started and StateConfig.precise and combo == 10 and workspace:GetServerTimeNow() - started > 40
 
+	if StateConfig.precise and Red.NeedsPrecision() or next(Items.Shower) ~= nil then
+		const ok, walked = Plan.Run(context, field, StateConfig.precise and Red.NeedsPrecision())
+		if not ok then
+			return false
+		elseif walked then
+			return "again"
+		end
+	end
 	if maintain then
 		-- Farm Precise Targets
 		if Manager.EnabledTasks.precise then

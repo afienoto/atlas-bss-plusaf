@@ -17,8 +17,18 @@ const HttpService = Services.HttpService
 const Player = Services.LocalPlayer
 const IS_TOUCH = Services.UserInputService.TouchEnabled
 
-const NAME = "Red 21"
 const FLAME_TOOL = "Dark Scythe"
+const MASKS = { "Demon Mask", "Fire Mask" }
+
+const function best_mask(): string
+	const owned: any = Remotes.Cache().Accessories
+	for _, mask in MASKS do
+		if owned and table.find(owned, mask) then
+			return mask
+		end
+	end
+	return MASKS[1]
+end
 
 --- Planters that come back after the harvest, so using them costs nothing
 const function reusable_planters(): { [string]: boolean? }
@@ -131,7 +141,8 @@ const function add_errands(options: Core.Values)
 	options.errands_quests = 5
 end
 
-const function Options(): Core.Values
+--- What all of them have in common: farming red in the best field
+const function red_hive(): Core.Values
 	const options: Core.Values = Hive.Resolve("Red") :: any
 	for id, value in Core.Nectars(assert(NectarPresets.Red)) do
 		options[id] = value
@@ -161,56 +172,183 @@ const function Options(): Core.Values
 		options.rbc_best_red_field = field
 	end
 	add_errands(options)
-	keep_items(options)
 	return options
 end
 
---- Counts up when the preset gets new settings. The file of a player only changes when they ask for it.
-const VERSION = 5
-const VERSION_PATH = `atlas/_preset_{string.gsub(string.lower(NAME), " ", "_")}.txt`
+--- For a whole day without looking: farming, and everything that is free in one trip now and then
+const function every_day(options: Core.Values)
+	--both come to fields anyway, and bees beat them without items
+	options.mondo = true
+	options.vicious = true
+	options.puffs_enabled = true
+end
+
+--- Nothing that leads away from the field for longer
+const NO_ERRANDS = {
+	"quest_enabled",
+	"ant",
+	"rbc_enabled",
+	"rune_auto",
+	"anomaly_farm",
+	"mondo",
+	"vicious",
+	"windy",
+	"crab",
+	"snail",
+	"king_beetle",
+	"tunnel_bear",
+	"aphid",
+	"ladybug",
+	"beetle",
+	"spider",
+	"mantis",
+	"scorpion",
+	"werewolf",
+	"snowbear",
+	"roboparty",
+	"puffs_enabled",
+	"sprouts_enabled",
+	"guiding",
+	"winds_farm",
+	"honeystorm",
+	"hidden_stickers",
+}
+
+const function stay_home(options: Core.Values)
+	for _, id in NO_ERRANDS do
+		options[id] = false
+	end
+end
+
+--- To play with boosts: between them it farms and fetches what is free, in them nothing walks to the hive that can
+--- be converted on the spot. The boost itself still starts with the button on Home.
+const function for_boosts(options: Core.Values)
+	stay_home(options)
+	options.errands_stay = 30
+	options.convert_allowed_instants = { ["Micro Converter"] = true, ["Ticket Converters"] = true }
+	options.convert_ticket_boost = true
+	options.boost_micros_most = 15
+	options.boost_level = "Medium"
+	options.boost_length = 15
+	options.boost_precision = true
+	options.boost_booster = true
+end
+
+--- One Robo Bear Challenge after another, with every Robo Pass there is. Passes are never bought.
+const function for_challenges(options: Core.Values)
+	stay_home(options)
+	options.rbc_enabled = true
+	options.rbc_daily = 0
+	options.rbc_quit_at_round = false
+	options.rbc_disable_at_round = false
+	options.rbc_preset = "Red"
+
+	options.rbc_precise = true
+	options.rbc_precise_min = 1
+	--early rounds are easy, so they can bring more Cogs. Later only what a red hive does fast
+	options.rbc_highest_cog = true
+	options.rbc_cog_convert = false
+	options.rbc_cog_max_round = 6
+	options.rbc_reroll_quests = true
+	options.rbc_reroll_quests_min = 10
+	options.rbc_gold_cog = true
+	options.rbc_gold_cog_max = 8
+	--the booster comes once in 45 minutes, and the late rounds need it
+	options.rbc_boosters = true
+	options.rbc_booster_srbc = true
+	options.rbc_boosters_round = 12
+
+	const mask = options.rbc_red_mask
+	const owned: any = Remotes.Cache().Accessories
+	if type(mask) == "string" and owned and table.find(owned, mask) then
+		options.rbc_mask = true
+		options.rbc_mask_min_round = 4
+	else
+		options.rbc_mask = false
+	end
+end
+
+type Ready = {
+	--- Counts up when it gets new settings. The file of a player only changes when they ask for it.
+	read Version: number,
+	read Change: (Core.Values) -> (),
+}
+const DEFAULT = "Red 21"
+const READY: { [string]: Ready } = {
+	["Red 21"] = { Version = 6, Change = every_day },
+	["Red Boost"] = { Version = 1, Change = for_boosts },
+	["Red RBC"] = { Version = 1, Change = for_challenges },
+}
+
+--- The one that is loaded, or the one for every day
+const function Current(): string
+	const config = State.SelectedConfig
+	return if type(config) == "string" and READY[config] then config else DEFAULT
+end
+
+const function Options(name: string?): Core.Values
+	const ready = assert(READY[name or DEFAULT])
+	const options = red_hive()
+	options.rbc_red_mask = best_mask()
+	ready.Change(options)
+	const instants, tickets = options.convert_allowed_instants, options.convert_ticket_boost
+	keep_items(options)
+	--in Boost Mode only, like the Micro-Converters
+	if tickets == true then
+		options.convert_allowed_instants = instants
+	end
+	return options
+end
+
+const function version_path(name: string): string
+	return `atlas/_preset_{string.gsub(string.lower(name), " ", "_")}.txt`
+end
 
 --- Whether the file was made by an older version
-const function IsOld(): boolean
-	if not isfile(`atlas/{NAME}.json`) then
+const function IsOld(name: string?): boolean
+	const config = name or DEFAULT
+	if not isfile(`atlas/{config}.json`) then
 		return false
 	end
+	const path = version_path(config)
 	const ok, text = pcall(function(): string?
-		return if isfile(VERSION_PATH) then readfile(VERSION_PATH) else nil
+		return if isfile(path) then readfile(path) else nil
 	end)
-	return (if ok and text then tonumber(text) or 1 else 1) < VERSION
+	return (if ok and text then tonumber(text) or 1 else 1) < assert(READY[config]).Version
 end
 
 --- Writes the file. Returns the options in it.
-const function Create(): (Core.Values?, string?)
-	const values = Core.Merge(Config.Values :: any, Config.Defaults :: any, Options(), SessionOptions)
-	const ok, err = Config.WriteConfig(NAME, HttpService:JSONEncode(values))
+const function Create(name: string?): (Core.Values?, string?)
+	const config = name or DEFAULT
+	const values = Core.Merge(Config.Values :: any, Config.Defaults :: any, Options(config), SessionOptions)
+	const ok, err = Config.WriteConfig(config, HttpService:JSONEncode(values))
 	if ok then
-		pcall(writefile, VERSION_PATH, tostring(VERSION))
+		pcall(writefile, version_path(config), tostring(assert(READY[config]).Version))
 	end
 	return if ok then values else nil, err
 end
 
 --- Loads it, and makes it first when it is not there yet or `again` is set
-const function Load(again: boolean?): (boolean, string?)
+const function Load(name: string, again: boolean?): (boolean, string?)
 	--loading saves the running config first, and that may be this one with the old values
 	Config.SaveConfig(true)
-	if again or not isfile(`atlas/{NAME}.json`) then
-		const values, err = Create()
+	if again or not isfile(`atlas/{name}.json`) then
+		const values, err = Create(name)
 		if not values then
 			return false, err
 		end
 	end
-	const ok, err = Utils.LoadConfig(NAME)
+	const ok, err = Utils.LoadConfig(name)
 	if ok then
-		State.SelectedConfig = NAME
+		State.SelectedConfig = name
 	end
 	return ok, err
 end
 
 --- Uses it from the next start on
-const function StartWith(): (boolean, string?)
-	if not isfile(`atlas/{NAME}.json`) then
-		const values, err = Create()
+const function StartWith(name: string): (boolean, string?)
+	if not isfile(`atlas/{name}.json`) then
+		const values, err = Create(name)
 		if not values then
 			return false, err
 		end
@@ -222,7 +360,7 @@ const function StartWith(): (boolean, string?)
 	if not found then
 		return false, missing
 	end
-	State.SelectedConfig = NAME
+	State.SelectedConfig = name
 	const ok, err = Autoload.Set()
 	const own = State.SelectedProfile
 	State.SelectedConfig = config
@@ -240,7 +378,8 @@ const function FieldText(): string
 end
 
 return {
-	Name = NAME,
+	Names = { "Red 21", "Red Boost", "Red RBC" },
+	Current = Current,
 	Options = Options,
 	Create = Create,
 	IsOld = IsOld,

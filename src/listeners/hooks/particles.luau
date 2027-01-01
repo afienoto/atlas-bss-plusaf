@@ -17,6 +17,7 @@ const Items = StateHooks.Items
 const Puffshrooms = require("@s/features/puffshrooms")
 const Targets = require("@s/plus/precise")
 const LobFlight = require("@s/plus/lobs")
+const Showering = require("@s/plus/showers")
 const LobKey = require("@s/plus/lobs_core").Key
 const EnabledTasks = Manager.EnabledTasks
 const CancelTask1 = Manager.CancelTask1
@@ -77,7 +78,6 @@ const IGNORED = {
 	SnowflakeBreeze = true,
 	SpitBubble = true,
 	SpotlightBeam = true,
-	StarShowerGuide = true,
 	StickerTokenBeam = true,
 	SweepArch = true,
 	WaterRipple = true,
@@ -98,7 +98,8 @@ const function on_event(name: string, t: unknown): ...unknown
 	if name == "FallingStar" or name == "BeesmasLightsFallingStar" then
 		const data = t :: Types.ShowerEventData
 
-		if data.Target == Player and StateConfig.showers then
+		--like the game: without a player it is for everyone
+		if (data.Target == Player or data.Target == nil) and StateConfig.showers then
 			const now = clock()
 			Showers[data.Pos] = {
 				Start = now,
@@ -106,7 +107,26 @@ const function on_event(name: string, t: unknown): ...unknown
 			}
 
 			EnabledTasks.showers = true
-			CancelTask2("showers")
+			Showering.Count(data.Pos)
+			if Context.Following then
+				Context.Changed = true
+			else
+				CancelTask2("showers")
+			end
+		end
+
+		if is_hidden("Showers") then
+			return
+		end
+	elseif name == "StarShowerGuide" then
+		const data = t :: { Pos1: Vector3?, Pos2: Vector3? }
+		if StateConfig.showers and Showering.Guide(data.Pos1, data.Pos2) then
+			EnabledTasks.showers = true
+			if Context.Following then
+				Context.Changed = true
+			else
+				CancelTask2("showers")
+			end
 		end
 
 		if is_hidden("Showers") then
@@ -280,10 +300,9 @@ const function on_event(name: string, t: unknown): ...unknown
 					EnabledTasks.precise_avoid = true
 					EnabledTasks.precise_maintain = true
 
-					--finish the current target first, the other ones are collected right after
-					const t2 = State.Task2
-					const current = Context.Precise
-					if not (t2 and t2.Name == "precise" and current and current.Action == "Collect") then
+					if Context.Following then
+						Context.Changed = true
+					else
 						CancelTask2("precise_avoid")
 					end
 				end
