@@ -597,7 +597,7 @@ NewBreaker = u,
 Short = o,
 }
 end a.d=function()local c=a.cache.d if not c then c={c=b()}a.cache.d=c end return c.c end end do local function b()
-return "Atlas BSS Plus v2.2.0"
+return "Atlas BSS Plus v2.3.0"
 end a.e=function()local c=a.cache.e if not c then c={c=b()}a.cache.e=c end return c.c end end do local function b()
 local c = a.d()
 local d = a.e()
@@ -2965,79 +2965,113 @@ local j= {
 ["Pop Bubbles"] = "Bubbles",
 ["Spawn Flames"] = "Flames",
 ["Collect Flame Heat"] = "Flames",
-["Complete RBC Quests"] = "RBC",
-["Complete RBC Round"] = "RBC",
-["Give Presents"] = "Presents",
-["Pick Bees In RBC"] = "RBC",
 }
 local k= {
 LobBounces = "LobBounces",
 BubblegumGrenadeLobsCaught = "Lobs",
 ["Inspire BuffStacks"] = "Showers",
 ["Conversion Links"] = "Nothing",
-["RBCRound5+Completions"] = "RBC",
-RBCHiveCombosActivated = "RBC",
 }
 local l= {
+["Defeat Snowbear"] = "snowbear",
+["Complete Robo Party Rank"] = "roboparty",
+["Complete RBC Quests"] = "rbc_enabled",
+["Complete RBC Round"] = "rbc_enabled",
+["Pick Bees In RBC"] = "rbc_enabled",
+["Give Presents"] = "presents_give",
+}
+local m= {
+["RBCRound5+Completions"] = "rbc_enabled",
+RBCHiveCombosActivated = "rbc_enabled",
+RoboPartiesCompleted = "roboparty",
+["Robo Party Blessing BuffStacks"] = "roboparty",
+["Mondo Chick Blessing BuffStacks"] = "mondo",
+["Puffshroom Blessing BuffStacks"] = "puffs_enabled",
+DamageToPuffshrooms = "puffs_enabled",
+StickerStackActivations = "stacker",
+FieldBoostStacks = "boosters_enabled",
+}
+local n= {
+["Stick Bug"] = "stick_bug",
+["Defense Totem"] = "stick_bug",
+["Windy Bee"] = "windy",
+["Vicious Bee"] = "vicious",
+["Mondo Chick"] = "mondo",
+["Coconut Crab"] = "crab",
+Sprout = "sprouts_enabled",
+Honeystorm = "honeystorm",
+Puffshroom = "puffs_enabled",
+}
+local o= {
 Lob = "Lobs",
 Honey = "Honey",
 ["Honey In Hub Field"] = "Honey",
 Treat = "Honey",
 Leaves = "Leaves",
 }
-local function m(n)
-return string.match(n, "^(.+) Lob$")
+local function p(q)
+return string.match(q, "^(.+) Lob$")
 end
-local function n(o, p, q)
-local r = j[o]
-if r then
-return { Kind = r }
-elseif i[o] then
+local function q(r, s, t)
+local u = j[r]
+if u then
+return { Kind = u }
+elseif i[r] then
 return { Kind = "Nothing" }
+elseif l[r] then
+return { Kind = "Option", Option = l[r] }
 end
-if o == "Have Total" then
-local s= if type(p) == "table" then p else nil
-if s and s[1] == "RuneAnomalies" then
-local t = h[s[2] or ""]
-return { Kind = "Anomaly", Names = if t then { t } else nil }
+if r == "Have Total" then
+local v= if type(s) == "table" then s else nil
+if v and v[1] == "RuneAnomalies" then
+local w = h[v[2] or ""]
+return { Kind = "Anomaly", Names = if w then { w } else nil }
 end
-local t = if type(p) == "string" then k[p] else nil
-return if t then { Kind = t } else nil
-elseif o ~= "Collect Tokens" then
+local w = if type(s) == "string" then m[s] else nil
+if w then
+return { Kind = "Option", Option = w }
+end
+local x = if type(s) == "string" then k[s] else nil
+return if x then { Kind = x } else nil
+elseif r ~= "Collect Tokens" then
 return nil
 end
-if type(q) == "table" then
-local s = {}
-for t, u in q do
-local v = if type(u) == "string" then m(u) else nil
+if type(t) == "table" then
+local v = {}
+for w, x in t do
+local y = if type(x) == "string" then p(x) else nil
+if y then
+table.insert(v, y)
+end
+end
+return if #v > 0 then { Kind = "Lobs", Names = v } else nil
+elseif type(s) ~= "string" then
+return { Kind = "Nothing" }
+end
+local v = n[s]
 if v then
-table.insert(s, v)
+return { Kind = "Option", Option = v }
 end
+local w = o[s]
+if w then
+return { Kind = w }
 end
-return if #s > 0 then { Kind = "Lobs", Names = s } else nil
-elseif type(p) ~= "string" then
+local x = p(s)
+if x then
+return { Kind = "Lobs", Names = { x } }
+elseif string.find(s, "Ability$") then
 return { Kind = "Nothing" }
-end
-local s = l[p]
-if s then
-return { Kind = s }
-end
-local t = m(p)
-if t then
-return { Kind = "Lobs", Names = { t } }
-elseif string.find(p, "Ability$") then
-return { Kind = "Nothing" }
-elseif string.find(p, "^In ") or string.find(p, "Planter", 1, true) then
+elseif string.find(s, "^In ") or string.find(s, "Planter", 1, true) then
 return nil
 end
-return { Kind = "Token", Names = { p } }
+return { Kind = "Token", Names = { s } }
 end
-local function o(p)
-return if type(p) == "string" then string.match(p, "^In (.+)$") else nil
+local function r(s)
+return if type(s) == "string" then string.match(s, "^In (.+)$") else nil
 end
 return {
-Extra = n,
-TokenField = o,
+Extra = q,
+TokenField = r,
 Rank = f,
 Left = g,
 }
@@ -3210,10 +3244,8 @@ local function u(v)
 local w = k.Extra(v.Type, v.Tag, v.Tags)
 if not w then
 return false
-elseif w.Kind == "RBC" then
-return d.rbc_enabled
-elseif w.Kind == "Presents" then
-return d.presents_give
+elseif w.Kind == "Option" then
+return (d )[w.Option] == true
 end
 local x, y = l.Now, w.Names
 if w.Kind == "Lobs" then
@@ -6585,6 +6617,17 @@ g("Petal Priorities", "petals_"),
 }
 end a.aI=function()local c=a.cache.aI if not c then c={c=b()}a.cache.aI=c end return c.c end end do local function b()
 return {
+{
+Version = "Plus v2.3.0",
+Changes = {
+"Beesmas quests are claimed while you have a Present. Before, the Present was in the way and nothing was claimed",
+"Gummy Bear: talks about the quest instead of going back to the hive",
+"Auto Give Presents: one for everybody who did not get one yet, they give an ornament for it. Off until you turn it on",
+"Trips plan the order of all toys, a fifth less time for the same ones",
+"A trip no longer leaves for the field of a quest when a star is about to shine in yours",
+"Quests > Left For You names the switch that does a task, like Auto Snowbear",
+},
+},
 {
 Version = "Plus v2.2.0",
 Changes = {
@@ -24330,51 +24373,74 @@ local ac = a.k()
 local ad = a.dx()
 local ae = a.X()
 local af = a.T()
-local ag = ac.State
-local ah, ai = 5, 3
-local function aj(ak, al)
-local b = ac.GetUpdateEvent(ak)
-if b then
-b(al)
+local ag = a.U()
+.Extra
+local ah = ac.State
+local ai= {
+snowbear = "Combat > Auto Snowbear",
+roboparty = "Combat > Auto Robo Party",
+rbc_enabled = "RBC > Auto RBC",
+presents_give = "Quests > Auto Give Presents",
+mondo = "Combat > Auto Kill Mondo Chick",
+puffs_enabled = "Farming > Farm Puffshrooms",
+stacker = "Toys > Auto Sticker Stacker",
+boosters_enabled = "Toys > Auto Boosters",
+stick_bug = "Combat > Join Stick Bug Challenge",
+windy = "Combat > Auto Kill Windy Bee",
+vicious = "Combat > Auto Kill Vicious Bee",
+crab = "Combat > Auto Kill Coconut Crab",
+sprouts_enabled = "Farming > Farm Sprouts",
+honeystorm = "Toys > Auto Honeystorm",
+}
+local aj, ak = 5, 3
+local function al(b, c)
+local d = ac.GetUpdateEvent(b)
+if d then
+d(c)
 end
 end
-local function ak(al)
-local b = al
-if type(b) == "function" then
-local c, d = pcall(b, af.Cache())
-b = if c then d else nil
+local function b(c)	local d = c
+if type(d) == "function" then
+local e, f = pcall(d, af.Cache())
+d = if e then f else nil
 end
-return if type(b) == "string" then b else nil
+return if type(d) == "string" then d else nil
 end
-local function al()
-if not ag.quest_enabled then
-aj("quest_left1", "Auto Complete Quests is off")
-for b = 2, ah do
-aj(`quest_left{b}`, "")
+local function c()
+if not ah.quest_enabled then
+al("quest_left1", "Auto Complete Quests is off")
+for d = 2, aj do
+al(`quest_left{d}`, "")
 end
 return
 end
 ae.Refresh()
-local b = ae.State.Left
-for c = 1, ah do
-local d = b[c]
-local e = if c == 1 and not d then "Nothing, the script does all of them" else ""
-if d then
-local f = ak(d.Task.Description) or d.Task.Type
-e = `{ak(d.Quest.DisplayName) or d.Quest.Name}: {f}`
-if c == ah and #b > ah then
-e ..= ` and {#b - ah} more`
+local d = ae.State.Left
+for e = 1, aj do
+local f = d[e]
+local g = if e == 1 and not f then "Nothing, the script does all of them" else ""
+if f then
+local h = b(f.Task.Description) or f.Task.Type
+local i= f.Task
+local j = ag(i.Type, i.Tag, i.Tags)
+local k = if j and j.Option then ai[j.Option] else nil
+g = `{b(f.Quest.DisplayName) or f.Quest.Name}: {h}`
+if k then
+g ..= ` Turn on {k}`
+end
+if e == aj and #d > aj then
+g ..= ` and {#d - aj} more`
 end
 end
-aj(`quest_left{c}`, e)
+al(`quest_left{e}`, g)
 end
 end
 ab.Add("quest_labels", function()
 while true do
 if ad"Quests"then
-pcall(al)
+pcall(c)
 end
-task.wait(ai)
+task.wait(ak)
 end
 end)
 return true

@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "Plus v2.3.0",
+		Changes = {
+			"Beesmas quests are claimed while you have a Present. Before, the Present was in the way and nothing was claimed",
+			"Gummy Bear: talks about the quest instead of going back to the hive",
+			"Auto Give Presents: one for everybody who did not get one yet, they give an ornament for it. Off until you turn it on",
+			"Trips plan the order of all toys, a fifth less time for the same ones",
+			"A trip no longer leaves for the field of a quest when a star is about to shine in yours",
+			"Quests > Left For You names the switch that does a task, like Auto Snowbear",
+		},
+	},
+	{
 		Version = "Plus v2.2.0",
 		Changes = {
 			"Auto RBC works again: since version 2 it pressed Cancel at Robo Bear and answered none of the menus",

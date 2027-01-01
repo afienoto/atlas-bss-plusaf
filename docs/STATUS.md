@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 1 ianuarie 2027, versiunea `v2.2.0`.
+Ultima actualizare: 1 ianuarie 2027, versiunea `v2.3.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,24 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red 21, partide de 60 de minute, ținte la 40 de studs | 80–83% din timp în câmp, 0 resetări, 0 drumuri degeaba |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.3.0: scriptul comparat cu jocul
+
+După bug-ul RBC, tot ce folosește scriptul a fost comparat cu codul decompilat al jocului (local, `bss/` nu e în repo):
+
+- Evenimentele trimise și ascultate, cu argumentele lor: toate există în joc și au aceeași formă.
+- Nume de buff-uri, obiecte, jucării, NPC-i, ferestre și module: niciunul necunoscut.
+- 657 de questuri reale, 3376 de sarcini, date cititorului din `src/features/quests.luau`: nicio eroare în afară de una din lipsa datelor jucătorului. Cu toate opțiunile pornite face ceva pentru 2961 de sarcini (88%).
+- Dialogurile: cu un *Present* în inventar, NPC-ii oferă întâi cadoul, iar `claim_quests` nu mai vedea questul. La Gummy Bear apăsa „Return to your hive”. Ambele reparate și testate.
+
+Lumea simulată are acum teren: jucătorul cade de pe platforme (`WORLD_FALL=0` pentru varianta veche). Așa se pot măsura drumurile, 12 partide:
+
+| | v2.2.0 | v2.3.0 |
+|---|---|---|
+| Un drum la 16 jucării | 357 s | 278 s |
+| Timp în câmpul propriu, cu questuri | 62% | 65% |
+
+Ordinea (`tour_core.luau`) e cu cel mult 4,4% mai lungă decât cea mai bună posibilă, pe 60 de drumuri cu 6 opriri.
 
 ### v2.2.0: RBC, mers, questuri
 
@@ -87,7 +105,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.1.0 și v2.2.0 nu au rulat încă în joc.** Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
+**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.1.0–v2.3.0 nu au rulat încă în joc.** Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
 
 De încercat, în ordinea asta:
 
@@ -114,6 +132,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 - `bss/` (codul decompilat al jocului) și fișierele obfuscate din Atlas nu sunt în repo.
 - **Nicio opțiune anti-lag nu pornește dintr-un config** (`src/plus/constants/session_options.luau`), doar cu *Keep These After A Restart*. Atlas le încarcă pe toate, inclusiv *Destroy Flowers*. Cerut de utilizator.
+- *Auto Give Presents* nu e pornit de niciun config, pentru că dă obiecte.
 - **Configurile gata făcute nu consumă obiecte decât în Boost Mode.** Excepția e *Red RBC*, care folosește Robo Pass-urile pe care le ai, dar nu cumpără. Lista completă e în `src/plus/constants/spending.luau`, iar testele o verifică. Aici intră și *Give Stickers*: Atlas dă singur stickere la unele questuri.
 - Interfața arată ca Atlas: două coloane și pe telefon, roșu, toate opțiunile care fac ceva. Opțiunile fără cod sunt ascunse (`src/plus/hidden.luau`).
 - Ordinea nectarelor pentru roșu: Satisfying înaintea lui Motivating (x2 conversie la albinele roșii).
@@ -128,6 +147,6 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.2.0, mai ales rândul `Walk speed …`.
+1. Raportul din joc pentru v2.3.0, mai ales rândul `Walk speed …`.
 2. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 3. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

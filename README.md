@@ -35,7 +35,7 @@ Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and
 - **Precise targets** are only done when the server confirms them, missed ones are walked to again, and the way goes through as many complete groups as possible. In the simulated world Precision is x7.9 on average, with the tasks of Atlas x0.2 (the script of the game draws targets with a radius of 4.25 studs, Atlas stops 6 studs away).
 - **Lobs**: 38 kinds with their own switch and priority. Knows where a lob lands after it bounced: 68% caught instead of 59% in the simulated world.
 - **Boost Mode** (Home): one button for a whole boost in three levels (Red Extract, Purple Potion, Super Smoothie). Never goes below the amounts you keep, and tells what it earned and used.
-- **Stay In The Field**: farms your field for a while, then does toys, mobs, planters and quests in one trip.
+- **Stay In The Field**: farms your field for a while, then does toys, mobs, planters and quests in one trip. The order of the toys is planned for the whole trip.
 
 **Robo Bear Challenge**
 
@@ -46,7 +46,8 @@ Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and
 
 - Of everyone, also Stick Bug and Gummy Bear. Several quests are done in one field at once.
 - What counts in any field is collected while a quest needs it: lobs, falling Beesmas lights, honey tokens, leaves, bubbles, flames, anomalies.
-- **Left For You** lists what the script can't do.
+- **Left For You** lists what the script can't do, or which switch does it.
+- **Auto Give Presents** brings one Present to everybody who did not get one this Beesmas.
 
 **Beesmas 2026**
 

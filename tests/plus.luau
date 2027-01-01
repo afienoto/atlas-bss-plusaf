@@ -30,6 +30,8 @@ do
 	assert(extra("Collect Tokens", "Red Ability").Kind == "Nothing" and extra("Make Honey").Kind == "Nothing")
 	assert(extra("Have Total", { "Petals", "Caught", "Any" }) == nil, "petals have a task of their own")
 	assert(extra("Collect Tokens", "In Rose Field") == nil and extra("Collect Tokens", "Planter In Rose Field") == nil)
+	assert(extra("Defeat Snowbear").Option == "snowbear" and extra("Give Presents").Option == "presents_give")
+	assert(extra("Collect Tokens", "Stick Bug").Option == "stick_bug" and extra("Have Total", "RBCRound5+Completions").Option == "rbc_enabled")
 	assert(extra("Earn Badges") == nil and extra("Discover Hive Combos") == nil)
 	assert(field("In Mushroom Field") == "Mushroom Field" and field("Lob") == nil and field({}) == nil)
 end

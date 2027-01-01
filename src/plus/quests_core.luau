@@ -111,8 +111,10 @@ end
 
 --- What a task needs that no field has to be left for. `Names` are lobs, tokens or fields.
 export type QuestExtra = {
-	Kind: "Lobs" | "LobBounces" | "Token" | "Honey" | "Leaves" | "Coconuts" | "Showers" | "Bubbles" | "Flames" | "Anomaly" | "RBC" | "Presents" | "Nothing",
+	Kind: "Lobs" | "LobBounces" | "Token" | "Honey" | "Leaves" | "Coconuts" | "Showers" | "Bubbles" | "Flames" | "Anomaly" | "Option" | "Nothing",
 	Names: { string }?,
+	--- A switch that does this task, it has to be on
+	Option: string?,
 }
 
 const ANOMALY_FIELDS: { [string]: string } = {
@@ -135,18 +137,43 @@ const TASKS: { [string]: string } = {
 	["Pop Bubbles"] = "Bubbles",
 	["Spawn Flames"] = "Flames",
 	["Collect Flame Heat"] = "Flames",
-	["Complete RBC Quests"] = "RBC",
-	["Complete RBC Round"] = "RBC",
-	["Give Presents"] = "Presents",
-	["Pick Bees In RBC"] = "RBC",
 }
 const TOTALS: { [string]: string } = {
 	LobBounces = "LobBounces",
 	BubblegumGrenadeLobsCaught = "Lobs",
 	["Inspire BuffStacks"] = "Showers",
 	["Conversion Links"] = "Nothing",
-	["RBCRound5+Completions"] = "RBC",
-	RBCHiveCombosActivated = "RBC",
+}
+--- Done by something with a switch of its own
+const OPTIONS: { [string]: string } = {
+	["Defeat Snowbear"] = "snowbear",
+	["Complete Robo Party Rank"] = "roboparty",
+	["Complete RBC Quests"] = "rbc_enabled",
+	["Complete RBC Round"] = "rbc_enabled",
+	["Pick Bees In RBC"] = "rbc_enabled",
+	["Give Presents"] = "presents_give",
+}
+const TOTAL_OPTIONS: { [string]: string } = {
+	["RBCRound5+Completions"] = "rbc_enabled",
+	RBCHiveCombosActivated = "rbc_enabled",
+	RoboPartiesCompleted = "roboparty",
+	["Robo Party Blessing BuffStacks"] = "roboparty",
+	["Mondo Chick Blessing BuffStacks"] = "mondo",
+	["Puffshroom Blessing BuffStacks"] = "puffs_enabled",
+	DamageToPuffshrooms = "puffs_enabled",
+	StickerStackActivations = "stacker",
+	FieldBoostStacks = "boosters_enabled",
+}
+const TOKEN_OPTIONS: { [string]: string } = {
+	["Stick Bug"] = "stick_bug",
+	["Defense Totem"] = "stick_bug",
+	["Windy Bee"] = "windy",
+	["Vicious Bee"] = "vicious",
+	["Mondo Chick"] = "mondo",
+	["Coconut Crab"] = "crab",
+	Sprout = "sprouts_enabled",
+	Honeystorm = "honeystorm",
+	Puffshroom = "puffs_enabled",
 }
 const TOKENS: { [string]: string } = {
 	Lob = "Lobs",
@@ -167,6 +194,8 @@ const function Extra(kind: string, tag: unknown, tags: unknown): QuestExtra?
 		return { Kind = simple :: any }
 	elseif ON_THEIR_OWN[kind] then
 		return { Kind = "Nothing" }
+	elseif OPTIONS[kind] then
+		return { Kind = "Option", Option = OPTIONS[kind] }
 	end
 
 	if kind == "Have Total" then
@@ -174,6 +203,10 @@ const function Extra(kind: string, tag: unknown, tags: unknown): QuestExtra?
 		if path and path[1] == "RuneAnomalies" then
 			const field = ANOMALY_FIELDS[path[2] or ""]
 			return { Kind = "Anomaly", Names = if field then { field } else nil }
+		end
+		const option = if type(tag) == "string" then TOTAL_OPTIONS[tag] else nil
+		if option then
+			return { Kind = "Option", Option = option }
 		end
 		const total = if type(tag) == "string" then TOTALS[tag] else nil
 		return if total then { Kind = total :: any } else nil
@@ -192,6 +225,10 @@ const function Extra(kind: string, tag: unknown, tags: unknown): QuestExtra?
 		return if #names > 0 then { Kind = "Lobs", Names = names } else nil
 	elseif type(tag) ~= "string" then
 		return { Kind = "Nothing" }
+	end
+	const option = TOKEN_OPTIONS[tag]
+	if option then
+		return { Kind = "Option", Option = option }
 	end
 	const token = TOKENS[tag]
 	if token then
