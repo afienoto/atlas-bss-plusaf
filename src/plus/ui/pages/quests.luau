@@ -23,6 +23,9 @@ return UI.Tab("Quests", "", {
 		UI.Dropdown("First Quest Giver", "quest_first_bear", QUEST_GIVERS, "Brown Bear", {
 			ShowIf = { Id = "quest_bear_priority" },
 		}),
+		UI.Switch("Give Stickers", "quest_give_stickers", true, {
+			Tooltip = "Some quests take stickers when they are claimed. Off: those are left for you",
+		}),
 		UI.Slider("Keep Treats", "quest_treats_keep", 0, 10000, 500, { ShowIf = { Id = "quest_level_bees" } }),
 		UI.Slider("Most Treats At Once", "quest_treats_most", 10, 10000, 1000, { ShowIf = { Id = "quest_treats" } }),
 		UI.Slider("Keep Royal Jelly", "quest_rj_keep", 0, 1000, 0, { ShowIf = { Id = "quest_rj" } }),

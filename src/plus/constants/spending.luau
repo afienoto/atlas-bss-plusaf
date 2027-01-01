@@ -18,6 +18,7 @@ const options: { [string]: SpendingValue } = {
 	ant_buy_pass = false,
 	--Quests
 	quest_items = false,
+	quest_give_stickers = false,
 	quest_goo_method = "Passive",
 	quest_feed_bees = false,
 	quest_level_bees = false,

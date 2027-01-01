@@ -1,57 +1,78 @@
-<div align="center">
-  <h1>
-    <a href="https://gumtune.net"><img src=".github/assets/windy.png" alt="Atlas BSS" width="64" valign="middle" /></a> Atlas BSS
-  </h1>
+# Atlas BSS Plus
 
-  <p>
-    <a href="https://github.com/Chris12089/atlasbss"><img src="https://img.shields.io/github/stars/Chris12089/atlasbss?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="GitHub stars" /></a>
-     <a href="https://github.com/Chris12089/atlasbss/releases"><img src="https://img.shields.io/github/downloads/Chris12089/atlasbss/total" alt="GitHub total downloads" /></a>
-    <a href="https://github.com/Chris12089/atlasbss/LICENSE"> <img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg" alt="License: AGPL-3.0-only" /></a>
-    <a href="https://discord.gg/KevBAZ3SE9"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Join the Discord" /></a>
-  </p>
+A fork of [Atlas BSS](https://github.com/Chris12089/atlasbss) by Chris12089. Version 2 starts again from Atlas of 1 January 2027 (commit `b1263aa`) and adds what a red hive on a phone needs. It is not made or supported by the author of Atlas.
+
+> Automation is against the rules of Roblox and can get an account banned. Use it at your own risk, not on an account you cannot lose.
+
+## Run
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Chris12089/atlasbss/main/script.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/afienoto/atlas-bss-plusaf/main/loader.lua"))()
 ```
 
-</div>
+The loader tries the download three times, says on the screen what went wrong, and keeps a copy that it starts when GitHub does not answer. To start the script without it, use `https://raw.githubusercontent.com/afienoto/atlas-bss-plusaf/main/script.lua` in the same line.
 
-## Screenshots
+The last version before this one stays here:
 
-<table>
-  <tr>
-    <td width="50%">
-      <p align="center"><strong>Autofarm</strong></p>
-      <img src=".github/assets/thumbnail.png" alt="Autofarm" />
-    </td>
-    <td width="50%">
-      <p align="center"><strong>Natro Macro Graphs</strong></p>
-      <img src=".github/assets/graph.png" alt="Natro Macro Graphs" />
-    </td>
-  </tr>
-</table>
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/afienoto/atlas-bss-plusaf/plus-30/script.lua"))()
+```
 
-<details>
-  <summary><strong>More Screenshots</strong></summary>
-  <br>
-  <table>
-    <tr>
-      <td width="50%" valign="top">
-        <p align="center"><strong>Auto RBC</strong></p>
-        <img src=".github/assets/auto_rbc.png" alt="Auto RBC" />
-      </td>
-      <td width="50%" valign="top">
-        <p align="center"><strong>Remote Control</strong></p>
-        <img src=".github/assets/dashboard.png" alt="Remote Control" />
-      </td>
-    </tr>
-  </table>
-</details>
+While it starts, a small box on the screen says what it is doing. If it can't start, the box shows why and has a *Copy* button.
 
-## Contributing
+## What Atlas has
 
-Fully AI-generated PRs are allowed. See the [contribution guidelines](CONTRIBUTING.md) for how I give credit.
+Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and lobs, Instant Convert with the Honey Wreath, Wind Shrine and fields with winds, Puffshrooms and Sprouts, planters by nectar, cycle or hand, quests, mobs and boss timers, the webhook, Auto Rejoin with private servers, the glider and more.
+
+## What Plus adds
+
+**For a red hive**
+
+- **Red 21** (Config tab): a ready-made config for Pepper Patch. Nothing is used up while farming, only in Boost Mode, and no anti lag option is turned on. Your own config stays as it is.
+- **Precise targets** are only done when the server confirms them, missed ones are walked to again, and the way goes through as many complete groups as possible. In the simulated world Precision is x7.9 on average, with the tasks of Atlas x0.2 (the script of the game draws targets with a radius of 4.25 studs, Atlas stops 6 studs away).
+- **Lobs**: 38 kinds with their own switch and priority. Knows where a lob lands after it bounced: 68% caught instead of 59% in the simulated world.
+- **Boost Mode** (Home): one button for a whole boost in three levels (Red Extract, Purple Potion, Super Smoothie). Never goes below the amounts you keep, and tells what it earned and used.
+- **Stay In The Field**: farms your field for a while, then does toys, mobs, planters and quests in one trip.
+
+**Beesmas 2026**
+
+- **Runes**: timers, automatic activation, and free shape changes for Runes that fit none of your combos.
+- **Anomalies**: farms near Brambles, in the good light and near Bamboo Shoots.
+- **Rune Shards**, with an amount to keep.
+
+**Hive tab**
+
+- Colors, levels, gifted bees, what to improve first, and one button that sets farming up for your color. Another one puts your settings back.
+- **Combo Suggestions, Combo Maker and Auto Combo**: puts Hive Combos in order by what they do for your color, shows the swaps on a picture of the hive and builds the one you pick, inside your limits for Slot Swappers. Seven red combos from player guides can be built before they are discovered.
+
+**What is not public in Atlas**
+
+The code of these options is not in the repository of Atlas, where they do nothing: bosses, Vicious Bee, Windy Bee, Mondo Chick, Snowbear, Robo Party, the Ant Challenge, the Robo Bear Challenge, field boosters and dice, amulets, badges, Dapper Bear's shop, the Sticker Stack, the Nectar Condenser, hidden stickers and Guiding Stars. Plus has its own for them. What neither has is not in the menu.
+
+**Help when something is wrong**
+
+- **Farming Check** (Home) measures your farming and names what costs the most.
+- **Journal**: the console tells what happened, with filters.
+- A part that breaks is paused and the rest goes on. *Settings > Copy Errors* and *Copy Report For Help* copy what is needed to find it. Nothing is sent anywhere.
+
+**Executors**
+
+The built script has no syntax that older Luau versions refuse, and missing functions are replaced. It is made for Delta on a phone, with the window of Atlas in two columns there as well.
+
+Nothing moves until you turn Autofarm on. What was and was not tested is in [docs/STATUS.md](docs/STATUS.md) (Romanian).
+
+## Build
+
+Needs [Lune](https://github.com/lune-org/lune) and [darklua](https://github.com/seaofvoices/darklua).
+
+```sh
+lune run .vscode/build.luau     # writes dist/dev.luau and dist/script.luau, and copies the second to script.lua
+for t in tests/*.luau; do lune run "$t"; done
+```
+
+The parts of Plus are in `src/plus`, the rest is Atlas. How to take over a newer Atlas is in [docs/UPSTREAM.md](docs/UPSTREAM.md) (Romanian), and who wrote what in [docs/CREDITS.md](docs/CREDITS.md).
 
 ## License
 
-Atlas is free and open source under the [AGPL-3.0-only License](LICENSE).
+[AGPL-3.0-only](LICENSE), like Atlas. Whoever gets the script must be able to get this source code.
+Copyright of the original code stays with Chris12089 and its contributors.

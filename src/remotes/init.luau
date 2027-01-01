@@ -267,7 +267,9 @@ return {
 	--for claiming quests
 	StickersTaken = optional("StickerGiveWarning", function()
 		return require(ReplicatedStorage.Gui.StickerGiveWarning).StickersTaken
-	end, {}),
+	end, function()
+		return nil
+	end),
 
 	GetNextEventPhase = GetNextEventPhase,
 	ResolveOverrideEvent = ResolveOverrideEvent,

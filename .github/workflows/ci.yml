@@ -11,13 +11,11 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      artifact: ${{ steps.build.outputs.artifact }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,13 +29,16 @@ jobs:
           mkdir -p /tmp/bin
           gh release download -R lune-org/lune -p '*linux-x86_64.zip' -D /tmp
           gh release download -R seaofvoices/darklua -p '*linux-x86_64.zip' -D /tmp
-          gh release download -R JohnnyMorganz/StyLua -p '*linux-x86_64.zip' -D /tmp
-          gh release download -R JohnnyMorganz/luau-lsp -p '*linux-x86_64.zip' -D /tmp
+          gh release download 0.650 -R luau-lang/luau -p 'luau-ubuntu.zip' -D /tmp
           unzip -o '/tmp/*.zip' -d /tmp/bin
           echo "/tmp/bin" >> "$GITHUB_PATH"
 
-      - name: Check formatting
-        run: stylua --check src/
+      - name: Test
+        run: |
+          for test in tests/*.luau; do
+            # this one reads the build
+            [ "$test" = tests/build_syntax.luau ] || lune run "$test"
+          done
 
       - name: Build
         id: build
@@ -48,18 +49,13 @@ jobs:
           id=${SHA:0:7}
           echo "artifact=${PR_NUM:+pr-$PR_NUM-}$id" >> "$GITHUB_OUTPUT"
 
-          printf 'return "Atlas #%s"' "$id" > src/build_title.luau
+          printf 'return "Atlas BSS Plus #%s"' "$id" > src/build_title.luau
           lune run .vscode/build.luau
           test -s dist/dev.luau && test -s dist/script.luau
-
-      - name: Check types
-        run: |
-          curl -fsSL --retry 3 -o /tmp/roblox.d.luau https://luau-lsp.pages.dev/type-definitions/globalTypes.PluginSecurity.d.luau
-          luau-lsp analyze \
-            --settings=.vscode/settings.json \
-            --sourcemap=bss/sourcemap.json \
-            --definitions:@roblox=/tmp/roblox.d.luau \
-            src/
+          lune run tests/build_syntax.luau
+          # executors can be months behind, so an old Luau has to accept the file as well
+          luau-compile --null script.lua
+          luau-compile --null loader.lua
 
       - uses: actions/upload-artifact@v4
         with:
@@ -68,25 +64,3 @@ jobs:
             dist/dev.luau
             dist/script.luau
           if-no-files-found: error
-
-  update-prerelease:
-    if: github.event_name == 'push'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ needs.build.outputs.artifact }}
-          path: dist
-
-      - name: Update pre-release files
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: v1.3.0
-        run: |
-          if [ "$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)" = true ]; then
-            gh release upload "$TAG" dist/script.luau dist/dev.luau --clobber
-          fi

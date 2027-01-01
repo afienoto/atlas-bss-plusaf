@@ -111,9 +111,24 @@ type StickerTaken = {
 	Amount: number,
 }
 
+--- A quest that takes stickers stays as it is until the player decides
+const STICKER_COOLDOWN = 1800
+
+const function list_stickers(quest: string?): { StickerTaken }?
+	return SecureCall(Remotes.StickersTaken, Mask, { CompleteQuest = quest }, Remotes.Cache()) :: { StickerTaken }?
+end
+
+--- Whether the quest takes stickers the player wants to keep
+const function keeps_stickers(phase: string, quest: string?): boolean
+	if StateConfig.quest_give_stickers or phase == "Start" or not quest then
+		return false
+	end
+	const stickers = list_stickers(quest)
+	return stickers ~= nil and #stickers > 0
+end
+
 const function get_stickers(quest: string?): string
-	const data = Remotes.Cache()
-	const stickers = SecureCall(Remotes.StickersTaken, Mask, { CompleteQuest = quest }, data) :: { StickerTaken }?
+	const stickers = list_stickers(quest)
 
 	if not stickers then
 		return "stickers"
@@ -200,6 +215,11 @@ Manager.Add("claim_quests", function(context)
 		end
 
 		const phase, quest = get_ready_quest(npc, data)
+		if phase and keeps_stickers(phase, quest) then
+			retry_at[name] = os.clock() + STICKER_COOLDOWN
+			assert(State.Console).Log(`{name} wants {get_stickers(quest)}. Quests > Give Stickers allows it`)
+			continue
+		end
 		if phase then
 			if not claim(name, npc, phase, quest) and not Context.Cancelled then
 				retry_at[name] = os.clock() + RETRY_COOLDOWN

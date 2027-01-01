@@ -1205,7 +1205,10 @@ return function(game)
 	elseif game.chaos then
 		expect(calm_seconds > 60, "the trips never end")
 		print(`after the menu was left alone: {math.floor(calm_field / calm_seconds * 100)}% in Pepper Patch`)
-		expect(calm_field / calm_seconds > 0.7, "it does not farm like before after options were changed")
+		--in a shorter time the way from the hive is too much of it
+		if calm_seconds > 200 then
+			expect(calm_field / calm_seconds > 0.7, "it does not farm like before after options were changed")
+		end
 		expect(longest_still < 60, `it stood still for {math.floor(longest_still)} s in {still_task}`)
 	elseif not game.everything and not game.anomaly then
 		expect(

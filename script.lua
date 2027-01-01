@@ -1664,7 +1664,9 @@ NPCData = (debug.getupvalue(x.Get, 1) ),
 QuestData = (debug.getupvalue(w.Get, 1) ),
 StickersTaken = u("StickerGiveWarning", function()
 return require(g.Gui.StickerGiveWarning).StickersTaken
-end, {}),
+end, function()
+return nil
+end),
 GetNextEventPhase = N,
 ResolveOverrideEvent = O,
 QuestProgress = M,
@@ -6323,7 +6325,7 @@ Changes = {
 "Started again from Atlas of 1 January 2027, with everything that is new there",
 "Farming Priorities and Priority Tokens with pictures, glider, Honey Wreath, winds, new Puffshrooms and Sprouts",
 "Red 21 has new settings. Config > Make Red 21 New Again. It uses nothing up outside of Boost Mode",
-"Precise targets, tokens and lobs of Plus are kept: on the same games they earned more than the ones of Atlas",
+"Precise targets and lobs of Plus are kept: in the same simulated games they hit twice as many targets as Atlas",
 "Boost Mode, Hive Combos, Runes, anomalies, Stay In The Field, Farming Check and the journal are kept",
 "Snowbear, bosses, Vicious Bee, Mondo Chick, ants, RBC and boosters work, their code is not public in Atlas",
 "A copy of your old config is kept",
@@ -12941,6 +12943,9 @@ Tooltip = "Same as turning on every bear and bee. Beesmas quests also need Do Xm
 ab.Dropdown("First Quest Giver", "quest_first_bear", ac, "Brown Bear", {
 ShowIf = { Id = "quest_bear_priority" },
 }),
+ab.Switch("Give Stickers", "quest_give_stickers", true, {
+Tooltip = "Some quests take stickers when they are claimed. Off: those are left for you",
+}),
 ab.Slider("Keep Treats", "quest_treats_keep", 0, 10000, 500, { ShowIf = { Id = "quest_level_bees" } }),
 ab.Slider("Most Treats At Once", "quest_treats_most", 10, 10000, 1000, { ShowIf = { Id = "quest_treats" } }),
 ab.Slider("Keep Royal Jelly", "quest_rj_keep", 0, 1000, 0, { ShowIf = { Id = "quest_rj" } }),
@@ -14052,6 +14057,7 @@ crab_oil = false,
 vials_donate = false,
 ant_buy_pass = false,
 quest_items = false,
+quest_give_stickers = false,
 quest_goo_method = "Passive",
 quest_feed_bees = false,
 quest_level_bees = false,
@@ -28546,43 +28552,53 @@ end
 local function aA()
 return al.Visible and al.Box:FindFirstChild"StickerRow"~= nil
 end
-local function aB(aC)
-local aD = an.Cache()
-local aE = (ao(an.StickersTaken, ap, { CompleteQuest = aC }, aD) )
-if not aE then
+local aB = 1800
+local function aC(aD)
+return (ao(an.StickersTaken, ap, { CompleteQuest = aD }, an.Cache()) )
+end
+local function aD(aE, aF)
+if ag.quest_give_stickers or aE == "Start" or not aF then
+return false
+end
+local aG = aC(aF)
+return aG ~= nil and #aG > 0
+end
+local function aE(aF)
+local aG = aC(aF)
+if not aG then
 return "stickers"
 end
-local aF= {}
-for aG, aH in aE do
-table.insert(aF, `{aH.Amount}x {aH.Type}`)
+local aH= {}
+for aI, aJ in aG do
+table.insert(aH, `{aJ.Amount}x {aJ.Type}`)
 end
-return table.concat(aF, ", ")
+return table.concat(aH, ", ")
 end
-local function aC(aD, aE, aF, aG)
-local aH = aE.Model
-local aI = if aH then aH:FindFirstChild"Platform"else nil
-if not aH or not aI or not aI:IsA"BasePart"then
+local function aF(aG, aH, aI, aJ)
+local aK = aH.Model
+local aL = if aK then aK:FindFirstChild"Platform"else nil
+if not aK or not aL or not aL:IsA"BasePart"then
 return false
 end
-local aJ = ad.Console
-local aK = if aG then ax(aG) else "quest"
-aJ.Status(nil, if aF == "Start" then "Starting" else "Claiming", aK, "from", aD)
-if not am(aI.Position, aD) then
+local aM = ad.Console
+local aN = if aJ then ax(aJ) else "quest"
+aM.Status(nil, if aI == "Start" then "Starting" else "Claiming", aN, "from", aG)
+if not am(aL.Position, aG) then
 return false
 end
-an.Button("NPCs", nil, ai, aH)
+an.Button("NPCs", nil, ai, aK)
 aj(function()
 return not ae.Cancelled and not ak.Visible and not aA()
 end, 4)
 if aA() then
-aJ.Log("Giving", aD, aB(aG), "for", aK)
-local aL = al.Box.YesButton
+aM.Log("Giving", aG, aE(aJ), "for", aN)
+local aO = al.Box.YesButton
 aj(function()
-local aM = getconnections(aL.MouseButton1Click)
-for aN, aO in aM do
-local b = aO.Function
-if b then
-ao(b, ap)
+local b = getconnections(aO.MouseButton1Click)
+for c, d in b do
+local e = d.Function
+if e then
+ao(e, ap)
 end
 end
 return aA()
@@ -28595,29 +28611,34 @@ if ae.Cancelled then
 return false
 end
 if not ak.Visible then
-aJ.Error("Failed to open", aD, "dialog")
+aM.Error("Failed to open", aG, "dialog")
 return false
 end
 task.wait(0.2)
 return true
 end
-ac.Add("claim_quests", function(aD)
+ac.Add("claim_quests", function(aG)
 if os.clock() < as then
 return true
 end
-local aE = an.Cache()
-for aF in ag.quest_claim do
-if os.clock() < (at[aF] or 0) or not av(aF, aE) then
+local aH = an.Cache()
+for aI in ag.quest_claim do
+if os.clock() < (at[aI] or 0) or not av(aI, aH) then
 continue
 end
-local aG = aw(aF)
-if not aG then
+local aJ = aw(aI)
+if not aJ then
 continue
 end
-local aH, aI = az(aG, aE)
-if aH then
-if not aC(aF, aG, aH, aI) and not ae.Cancelled then
-at[aF] = os.clock() + ar
+local aK, aL = az(aJ, aH)
+if aK and aD(aK, aL) then
+at[aI] = os.clock() + aB
+assert(ad.Console).Log(`{aI} wants {aE(aL)}. Quests > Give Stickers allows it`)
+continue
+end
+if aK then
+if not aF(aI, aJ, aK, aL) and not ae.Cancelled then
+at[aI] = os.clock() + ar
 end
 return false
 end
@@ -28625,13 +28646,13 @@ end
 as = os.clock() + aq
 return true
 end, { "Passive", "Stay" })
-local function aD()
+local function aG()
 table.clear(at)
 as = 0
 ac.Cancel("claim_quests", next(ag.quest_claim) ~= nil, ad.Task1, "Cancelled", true)
 end
-aD()
-af.OnChange("quest_claim", aD)
+aG()
+af.OnChange("quest_claim", aG)
 return nil
 end a.ez=function()local ab=a.cache.ez if not ab then ab={c=aa()}a.cache.ez=ab end return ab.c end end do local function aa()
 return nil

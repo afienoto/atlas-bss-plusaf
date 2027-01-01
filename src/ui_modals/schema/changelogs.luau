@@ -5,7 +5,7 @@ return {
 			"Started again from Atlas of 1 January 2027, with everything that is new there",
 			"Farming Priorities and Priority Tokens with pictures, glider, Honey Wreath, winds, new Puffshrooms and Sprouts",
 			"Red 21 has new settings. Config > Make Red 21 New Again. It uses nothing up outside of Boost Mode",
-			"Precise targets, tokens and lobs of Plus are kept: on the same games they earned more than the ones of Atlas",
+			"Precise targets and lobs of Plus are kept: in the same simulated games they hit twice as many targets as Atlas",
 			"Boost Mode, Hive Combos, Runes, anomalies, Stay In The Field, Farming Check and the journal are kept",
 			"Snowbear, bosses, Vicious Bee, Mondo Chick, ants, RBC and boosters work, their code is not public in Atlas",
 			"A copy of your old config is kept",
