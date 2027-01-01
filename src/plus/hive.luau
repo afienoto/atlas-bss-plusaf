@@ -145,16 +145,9 @@ const function Undo(): number?
 	return count
 end
 
---- Whether a setup was ever applied here. Also true after an undo: then the player wants their own options.
-const function WasApplied(): boolean
-	const ok, exists = pcall(isfile, BACKUP_PATH)
-	return ok and exists == true
-end
-
 return {
 	List = List,
 	Resolve = resolve,
-	WasApplied = WasApplied,
 	Read = Read,
 	Apply = Apply,
 	Undo = Undo,

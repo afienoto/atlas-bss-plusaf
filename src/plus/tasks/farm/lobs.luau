@@ -13,8 +13,8 @@ const GetField = require("@s/listeners/get_item_field")
 const CheckRange = require("@s/tasks/farm/utils/check_range")
 const Hit = require("@s/tasks/farm/utils/hit")
 
---- With less than this left over it is time to go and wait there
-const GO_NOW = 1.2
+--- With less than this left over it is time to go. Twice as long would catch a few more, but means standing there
+const GO_NOW = 0.6
 --- After the ball was in the ground the news that it was caught takes a moment
 const LAST_LOOK = 0.3
 

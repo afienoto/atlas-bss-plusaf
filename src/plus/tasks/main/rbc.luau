@@ -18,6 +18,7 @@ const Field = require("@s/movement/field")
 const Equip = require("@s/features/equipment").Equip
 
 const RBC = require("@s/plus/rbc")
+const Plan = require("@s/plus/rbc_plan")
 const Toys = require("@s/features/toys")
 const StickerStack = require("@s/plus/sticker_stack")
 const Boosts = require("@s/plus/boosts")
@@ -29,7 +30,7 @@ const StateRBC = RBC.State
 const Daily = require("@s/plus/daily")("rbc")
 local had_challenge, told_limit = false, false
 
-require("@s/listeners/events/rbc")
+require("@s/plus/rbc_menus")
 
 --the game ignores clicks right after a menu opens
 const MENU_DELAY = 0.5
@@ -132,6 +133,179 @@ const function best_field(color: string): string?
 	return nil
 end
 
+--- How good the fields of a color are, the last ones of the lists need the most bees and have the most pollen
+const QUALITY = { 1, 0.9, 0.7, 0.5 }
+const BOOSTED, CHOSEN = 3, 1.1
+const COLORS = { "Red", "Blue", "White" }
+
+const function field_position(name: string): Vector3?
+	const zone = workspace.FlowerZones:FindFirstChild(name)
+	return if zone and zone:IsA("BasePart") then zone.Position else nil
+end
+
+const function list_of(color: string): { string }
+	return if color == "Blue" then Field.ListBlue() elseif color == "Red" then Field.ListRed() else Field.ListWhite()
+end
+
+--- Every field that can be farmed now, with how much comes in there
+const function round_places(): { Plan.RoundPlace }
+	const places = {}
+	for _, color in COLORS do
+		const list = list_of(color)
+		const chosen = if color == "Blue"
+			then StateConfig.rbc_best_blue_field
+			elseif color == "Red" then StateConfig.rbc_best_red_field
+			else StateConfig.rbc_best_white_field
+		const boosted = if StateConfig.rbc_boosters then Boosts.Strongest(list) else nil
+		local rank = 0
+		for i = #list, 1, -1 do
+			const name = list[i]
+			const pos = if field_available(name) then field_position(name) else nil
+			if not pos then
+				continue
+			end
+			rank += 1
+			local quality = QUALITY[math.min(rank, #QUALITY)]
+			if name == chosen then
+				quality = CHOSEN
+			end
+			if name == boosted then
+				quality *= BOOSTED
+			end
+			if has_boss(name) then
+				quality *= 0.5
+			end
+			table.insert(places, { Name = name, Color = color, X = pos.X, Y = pos.Y, Z = pos.Z, Quality = quality })
+		end
+	end
+	return places
+end
+
+const rates = Plan.NewRates()
+--- About what a monster and a way to the hive take
+const MONSTER_SECONDS, CONVERT_SECONDS, TOKENS_A_SECOND = 20, 45, 0.6
+
+const function task_color(task: Types.RBCQuestTask): string?
+	const zone = task.Zone
+	return if zone then zone_color(zone) elseif task.Color then RBC.NormalColor(task.Color) else nil
+end
+
+--- What is left of a quest, in seconds
+const function round_tasks(quest: Types.RBCQuest, progress: { [number]: { number } }?): { Plan.RoundTask }
+	const tasks: { Plan.RoundTask } = {}
+	for i, task in quest.Tasks do
+		const done = if progress then progress[i] else nil
+		const left = (task.Amount or 0) * (1 - math.min(if done then done[1] else 0, 1))
+		if left <= 0 then
+			continue
+		end
+		const color = task_color(task)
+		if task.MonsterType then
+			table.insert(tasks, { Seconds = math.ceil(left) * MONSTER_SECONDS })
+		elseif task.Type == "Collect Tokens" then
+			table.insert(tasks, { Seconds = left / (rates.Rate("Tokens") or TOKENS_A_SECOND) })
+		elseif task.Type == "Convert Pollen" or task.Type == "Make Honey" then
+			table.insert(tasks, { Seconds = CONVERT_SECONDS })
+		elseif color then
+			table.insert(tasks, {
+				Field = task.Zone,
+				Color = if task.Zone then nil else color,
+				Seconds = rates.Seconds(color, left, StateConfig.rbc_preset),
+			})
+		end
+	end
+	return tasks
+end
+
+const function bear_position(): Vector3?
+	const npc = workspace.NPCs:FindFirstChild("Robo Bear")
+	const platform = if npc then npc:FindFirstChild("Platform") else nil
+	return if platform and platform:IsA("BasePart") then platform.Position else nil
+end
+
+--- Seconds a quest takes, for the menu
+const function quest_seconds(quest: Types.RBCQuest): number
+	const bear = bear_position() or State.Root.Position
+	const _, seconds = Plan.Best(round_tasks(quest), round_places(), bear, bear, State.Humanoid.WalkSpeed)
+	return seconds
+end
+
+local planned_at, planned_round, planned = 0, 0, nil :: string?
+--- Seconds until the plan is looked at again. In between it goes on, so it does not change its mind on the way
+const PLAN_EVERY = 3
+
+--- The field to go to, so that the round is over the soonest
+const function planned_field(
+	quest: Types.RBCQuest,
+	progress: { [number]: { number } },
+	round: number
+): string?
+	const now = os.clock()
+	if planned_round ~= round or now - planned_at >= PLAN_EVERY or planned and not field_available(planned) then
+		planned = Plan.Best(
+			round_tasks(quest, progress),
+			round_places(),
+			State.Root.Position,
+			bear_position(),
+			State.Humanoid.WalkSpeed,
+			State.FieldName
+		)
+		planned_at, planned_round = now, round
+	end
+	return planned
+end
+
+local seen_round, seen_at = 0, 0
+local seen: { [number]: number } = {}
+
+--- Learns how fast every color and tokens come in
+const function learn(quest: Types.RBCQuest, progress: { [number]: { number } }, round: number)
+	const now = os.clock()
+	if seen_round ~= round then
+		if round < seen_round then
+			rates.Clear()
+		else
+			rates.Age()
+		end
+		seen_round, seen_at = round, now
+		table.clear(seen)
+		return
+	elseif now - seen_at < 1 then
+		return
+	end
+	const passed = now - seen_at
+	seen_at = now
+
+	const field = Field.Find(State.Root.Position)
+	const quality = if field
+		then (function(): number
+			for _, place in round_places() do
+				if place.Name == field then
+					return place.Quality
+				end
+			end
+			return 1
+		end)()
+		else 1
+	for i, task in quest.Tasks do
+		const share = if progress[i] then progress[i][1] else 0
+		const before = seen[i]
+		seen[i] = share
+		if not before or before >= 1 or passed > 5 or not field or field ~= State.FieldName then
+			continue
+		end
+		const gained = math.max(share - before, 0) * (task.Amount or 0)
+		const color = task_color(task)
+		if task.Type == "Collect Tokens" then
+			rates.Add("Tokens", gained, passed)
+		elseif color and not task.MonsterType then
+			if task.Zone == field or not task.Zone and zone_color(field) == color then
+				rates.Add(color, gained / quality, passed)
+			end
+		end
+	end
+end
+
 const MONSTER_MODELS: { [string]: string? } = {
 	["Golden Cogmower"] = "Gold Cogmower",
 }
@@ -155,7 +329,8 @@ end
 const function choose_quest(challenge: Types.RBCChallenge)
 	const options = StateRBC.Options
 	const reroll = RBC.ShouldRerollQuest(options, StateConfig, challenge, StateRBC.MaxRerolls, zone_color)
-	const choice = RBC.ChooseQuest(options, StateConfig, challenge.Round, field_available, zone_color) or 1
+	const choice = RBC.ChooseQuest(options, StateConfig, challenge.Round, field_available, zone_color, quest_seconds)
+		or 1
 
 	RBC.Answered(os.clock())
 	if reroll then
@@ -248,6 +423,22 @@ const function choose_upgrade(data: Types.ClientStatCache, challenge: Types.RBCC
 			and StateRBC.Bought == true
 			and rerolls < StateConfig.rbc_reroll_upgrades_max
 			and cogs >= RBC.RerollCost(rerolls, challenge.Round)
+	end
+
+	if not choice and not skip and StateConfig.rbc_lock then
+		const keep = RBC.ChooseLock(
+			StateRBC.Options,
+			challenge,
+			cogs,
+			StateConfig,
+			Remotes.RBCUpgrades.GetUpgrades(),
+			upgrade_priority,
+			zone_share
+		)
+		if keep then
+			StateRBC.Options[keep][3] = true
+			Event.RoboBearUpgradeLock(keep, true)
+		end
 	end
 
 	RBC.Answered(os.clock())
@@ -559,6 +750,7 @@ const function play_round(
 		else nil
 
 	const progress = Remotes.QuestProgress(quest.Tasks, data)
+	learn(quest, progress, round)
 	if not gold_field and RBC.QuestDone(quest, progress) then
 		return end_round(round, false, `Finishing RBC round {round}`)
 	end
@@ -572,7 +764,10 @@ const function play_round(
 		return false
 	end
 
-	const field = gold_field or RBC.ChooseField(quest, progress, StateConfig.rbc_preset, get_field_options())
+	--a monster is somewhere, and only with nothing else left it is worth a way of its own
+	const field = gold_field
+		or planned_field(quest, progress, round)
+		or RBC.ChooseField(quest, progress, StateConfig.rbc_preset, get_field_options())
 	if not field then
 		notify("No unlocked field works for this quest")
 		return false

@@ -423,7 +423,6 @@ return {
 	Names = NAMES,
 	Dice = DICE,
 	Seconds = SECONDS,
-	GlitterCooldown = GLITTER_COOLDOWN,
 	DrinkOf = DrinkOf,
 	Next = Next,
 	Rolling = Rolling,

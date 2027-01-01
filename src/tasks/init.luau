@@ -12,6 +12,7 @@ const Fallback = Manager.Fallback
 const Tasks = require("@s/core/tasks")
 const IsPlayerFrozen = require("@s/remotes").IsPlayerFrozen
 const RunService = require("@s/services").RunService
+const Listeners = require("@s/core/listeners")
 
 const Errors = require("@s/plus/errors")
 const Errands = require("@s/plus/errands")
@@ -123,9 +124,25 @@ const function Farm(task_context: Types.Context?): boolean
 	return run_fallback()
 end
 
+--- Counts frames, by an event in the middle of them
+local frames = 0
+
 const function Start()
+	Listeners.Add(
+		"task_frames",
+		RunService.Heartbeat:Connect(function()
+			frames += 1
+		end)
+	)
 	Tasks.Add("farm", function()
-		while RunService.Heartbeat:Wait() do
+		--A frame without a direction stops the character, because the controls of the game end every walk. So the next
+		--task starts in the same frame, and only a pass that did not wait for anything waits here.
+		local last = -1
+		while true do
+			if frames == last then
+				RunService.Heartbeat:Wait()
+			end
+			last = frames
 			if State.Humanoid.Health == 0 then
 				task.wait(1)
 				continue

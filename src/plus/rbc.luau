@@ -108,12 +108,6 @@ const function Running(challenge: Types.RBCChallenge): boolean
 	return state ~= nil and state ~= false and state ~= "Complete" and state ~= "Lost"
 end
 
---- The number of the round that is being played
-const function RoundOf(data: Types.PlusCache): number?
-	const challenge = Active(data)
-	return if challenge and Running(challenge) then challenge.Round else nil
-end
-
 --- Round is the finished round until the next one's menus open
 const function Completed(challenge: Types.RBCChallenge, in_menu: boolean): number
 	return if challenge.RoundState == "Complete" and not in_menu then challenge.Round else challenge.Round - 1
@@ -150,6 +144,8 @@ end
 --- What the priority sliders mean: 0 is never (for a bee: last), this is automatic, and more goes first
 const AUTOMATIC = 5
 
+--- This many seconds more are worth a Cog, and a round that is expected to take longer than the second can be lost
+const COG_SECONDS, SAFE_SECONDS = 15, 250
 --- In Cogs, the reward of a round is 10 to 20
 const STOP_COST = 4
 const MONSTER_COST = 3
@@ -159,7 +155,8 @@ const function ChooseQuest(
 	config: Types.StateConfig,
 	round: number,
 	available: (string) -> boolean,
-	zone_color: (string) -> string?
+	zone_color: (string) -> string?,
+	seconds_of: ((Types.RBCQuest) -> number)?
 ): number?
 	const highest = config.rbc_highest_cog and round <= config.rbc_cog_max_round
 	const wanted = config.rbc_preset
@@ -174,7 +171,14 @@ const function ChooseQuest(
 		const quest = option :: Types.RBCQuest
 		local score = quest.Reward or 0
 
-		if not highest and quest_color(quest, zone_color) == wanted then
+		if seconds_of then
+			--faster rounds bring more Cogs and are not lost, and after this long a Cog more is not worth it
+			const seconds = seconds_of(quest)
+			score -= seconds / (if highest then COG_SECONDS * 2 else COG_SECONDS)
+			if seconds > SAFE_SECONDS then
+				score -= 1000 + seconds
+			end
+		elseif not highest and quest_color(quest, zone_color) == wanted then
 			score += 1000
 		end
 
@@ -187,6 +191,9 @@ const function ChooseQuest(
 				if not available(zone) then
 					score -= 100000
 				end
+				if seconds_of then
+					continue
+				end
 				if not zones[zone] then
 					zones[zone] = true
 					stops += 1
@@ -195,7 +202,7 @@ const function ChooseQuest(
 				score -= MONSTER_COST
 			end
 		end
-		score -= math.max(stops - 1, 0) * STOP_COST
+		score -= if seconds_of then 0 else math.max(stops - 1, 0) * STOP_COST
 
 		--going back to the hive takes too long
 		if not (highest and config.rbc_cog_convert) and needs_convert(quest) then
@@ -392,6 +399,7 @@ const function UpgradeWorth(
 end
 
 --- `priority_of` is what the player set for an upgrade, and `zone_share` how much of the time goes to a field.
+--- Returns the option, and what it is worth.
 const function ChooseUpgrade(
 	options: { any },
 	challenge: Types.RBCChallenge,
@@ -400,7 +408,7 @@ const function ChooseUpgrade(
 	upgrades: { [string]: Types.RBCUpgrade? },
 	priority_of: (string) -> number,
 	zone_share: (string) -> number
-): number?
+): (number?, number)
 	local best: number?
 	local best_score = 0
 
@@ -458,7 +466,33 @@ const function ChooseUpgrade(
 		end
 	end
 
-	return best
+	return best, best_score
+end
+
+--- Cogs a round brings at least, more when it is finished fast
+const LEAST_REWARD = 10
+
+--- The option to keep for the next round: the best one that is too expensive now and will not be then. The game
+--- offers a locked one again, also after a reroll. Nil when it is locked already or nothing is worth it.
+const function ChooseLock(
+	options: { any },
+	challenge: Types.RBCChallenge,
+	cogs: number,
+	config: Types.StateConfig,
+	upgrades: { [string]: Types.RBCUpgrade? },
+	priority_of: (string) -> number,
+	zone_share: (string) -> number
+): number?
+	if challenge.Round >= LAST_ROUND then
+		return nil
+	end
+	const later = {}
+	for i, option in options do
+		const cost = if type(option) == "table" then option[2] else nil
+		later[i] = if type(cost) == "number" and cost > cogs then option else "None"
+	end
+	const best = ChooseUpgrade(later, challenge, cogs + LEAST_REWARD, config, upgrades, priority_of, zone_share)
+	return if best and not options[best][3] then best else nil
 end
 
 export type RBCFieldOptions = {
@@ -603,7 +637,6 @@ return {
 
 	Active = Active,
 	Running = Running,
-	RoundOf = RoundOf,
 	Completed = Completed,
 	NormalColor = normal_color,
 
@@ -612,6 +645,7 @@ return {
 	RerollCost = RerollCost,
 	ChooseBee = ChooseBee,
 	ChooseUpgrade = ChooseUpgrade,
+	ChooseLock = ChooseLock,
 	UpgradeWorth = UpgradeWorth,
 	AUTOMATIC = AUTOMATIC,
 	ChooseField = ChooseField,

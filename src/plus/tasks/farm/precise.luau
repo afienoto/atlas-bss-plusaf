@@ -12,7 +12,6 @@ const Plan = require("@s/plus/farm_plan")
 
 const GetMesh = require("@s/movement/pathfinding/mesh_cache")
 const GetPath = require("@s/movement/pathfinding").GetPath
-const GetBuffInfo = require("@s/remotes").GetBuffInfo
 
 const Services = require("@s/services")
 const RunService = Services.RunService
@@ -65,7 +64,8 @@ Manager.Add("precise", function(context)
 
 			Confirm.Reached(id, os.clock())
 
-			if convert or StateConfig.convert_precise_stand and not GetBuffInfo("Scorching Star Aura") then
+			--only a bag that is nearly full is worth standing still for
+			if convert then
 				context.Priority = Manager.Priorities.precise_avoid
 				const end_time = os.clock() + 4
 

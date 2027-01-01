@@ -47,11 +47,26 @@ do
 	SIGNALS[name] = true
 end
 
-local function signal(name)
+--- What the script connected, by the path of the event
+local connected = {}
+local function signal(name, owner)
 	return setmetatable({}, {
 		__index = function(_, key)
-			return function()
-				if key == "Wait" then
+			return function(_, fn)
+				if key == "Connect" and owner then
+					local path = (`{owner}.{name}`):gsub("%.OnClientEvent$", "")
+					local list = connected[path] or {}
+					connected[path] = list
+					table.insert(list, fn)
+					return {
+						Disconnect = function()
+							local index = table.find(list, fn)
+							if index then
+								table.remove(list, index)
+							end
+						end,
+					}
+				elseif key == "Wait" then
 					if world_runs then
 						return coroutine.yield(if name == "CharacterAdded" then "respawn" else "frame")
 					end
@@ -141,7 +156,7 @@ function meta:__index(key)
 		if key:sub(1, 2) == "__" then
 			return nil
 		elseif SIGNALS[key] then
-			rawset(self, key, signal(key))
+			rawset(self, key, signal(key, names[self]))
 			return rawget(self, key)
 		elseif VALUES[key] ~= nil then
 			return VALUES[key]
@@ -687,6 +702,20 @@ if MODE == "world" then
 		chaos = process.args[4] == "chaos",
 		anomaly = process.args[4] == "anomaly",
 		busy = process.args[4] == "busy",
+		rbc = process.args[4] == "rbc",
+		--- Sends an event of the game to everything in the script that listens to it
+		fire = function(name, ...)
+			local heard = 0
+			for path, list in connected do
+				if path:match("([%w_]+)$") == name then
+					for _, fn in table.clone(list) do
+						fn(...)
+						heard += 1
+					end
+				end
+			end
+			assert(heard > 0, `nothing listens to {name}`)
+		end,
 		stay = tonumber(process.args[5]),
 		follow = process.args[6] == "follow",
 		level = if process.args[4] == "max" then "Max" elseif process.args[4] == "medium" then "Medium" else "Easy",

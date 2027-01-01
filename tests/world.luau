@@ -62,6 +62,7 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"40 9 busy",
 		"16 3 anomaly",
 		"25 4 phone",
+		"40 4 rbc",
 	}
 	local phone = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_TARGETS = "2.5", WORLD_GUIDE = "1" }
 	local results, playing = {}, 0
@@ -223,6 +224,7 @@ return function(game)
 	rawset(screen_gui.ChallengeInfo.SBChallengeInfo, "Visible", false)
 
 	local presses, pressed_with, busy_toys = {}, 0, 0
+	local challenges
 	Remotes.Button = function(kind, text, _, object)
 		if text then
 			if kind == "Toys" then
@@ -235,6 +237,8 @@ return function(game)
 		if kind == "Hives" and hive_distance() < 12 then
 			rawset(phase, "Value", "Converting")
 			pressed_with = stats.Pollen.Value
+		elseif kind == "NPCs" and challenges and rawget(object, "Robo") then
+			challenges.Talk()
 		elseif kind == "Toys" then
 			busy_toys += 1
 			cache.ToyTimes[rawget(object, "Name") or tostring(object)] = game.now()
@@ -265,6 +269,7 @@ return function(game)
 	local BUFFS = import("@s/plus/boost_core").Seconds
 	local names = import("@s/plus/boost_mode").Items
 	local used, star_micros, used_outside = {}, 0, {}
+	local event_before = import("@s/plus/remotes").Event
 	Remotes.Event = setmetatable({}, {
 		__index = function(_, name)
 			return function(data)
@@ -362,7 +367,7 @@ return function(game)
 	end
 
 	-- the options of the ready-made config, like a player has them
-	for id, value in import("@s/plus/preset_config").Options(process.env.WORLD_PRESET) do
+	for id, value in import("@s/plus/preset_config").Options(process.env.WORLD_PRESET or if game.rbc then "Red RBC" else nil) do
 		if Config.Set(id, value, true) then
 			Config.RunLoadedAction(id, value)
 		end
@@ -416,6 +421,72 @@ return function(game)
 		Config.Set("convert_micro_boost", false)
 		Config.Set("convert_instant", true)
 		Config.Set("convert_allowed_instants", { ["Micro Converter"] = true })
+	end
+	-- one Robo Bear Challenge after another
+	local heard_tokens, heard_bag = 0, 0
+	if game.rbc then
+		cache.Eggs.RoboPass = 50
+		cache.Quests.Completed = { "Robo1" }
+		local npc = game.make("Robo Bear")
+		rawset(npc, "Robo", true)
+		rawset(npc.Platform, "Position", vector3(-428, height_at(-428, 42, 112), 112))
+		rawset(game.world.NPCs, "Robo Bear", npc)
+		challenges = luau.load(fs.readFile("tests/parts/rbc.luau"), { debugName = "rbc" })()({
+			cache = cache,
+			now = game.now,
+			roll = roll,
+			fire = game.fire,
+			colors = (function()
+				local colors = {}
+				for name in PLACES do
+					colors[name] = Field.FieldColors[name]
+				end
+				return colors
+			end)(),
+			prompt = function(open)
+				rawset(screen_gui.RoboBearPrompt, "Visible", open)
+			end,
+		})
+		local PlusRemotes = import("@s/plus/remotes")
+		--the task took it when it was loaded
+		for name, call in challenges.Calls do
+			rawset(event_before, name, call)
+		end
+		for _, api in { Remotes, PlusRemotes } do
+			rawset(api, "QuestProgress", challenges.Progress)
+			rawset(api, "RBCUpgrades", {
+				GetUpgrades = function()
+					return challenges.Upgrades
+				end,
+			})
+			rawset(api, "CloseRBCPrompt", function() end)
+			rawset(api, "StatTools", setmetatable({
+				GetBeeFile = challenges.Bee,
+				HasEventBee = game.constant(false),
+				CheckIfRoboBearChallengeIsActive = function()
+					return cache.RoboChallenges.ActiveChallenge ~= nil
+				end,
+			}, { __index = Remotes.StatTools }))
+			rawset(api, "BeeTypes", {
+				Get = function(_, name)
+					return { ColorType = challenges.Color(name) }
+				end,
+			})
+		end
+		local find = game.world.FindFirstChild
+		rawset(game.world, "FindFirstChild", function(self, name)
+			if name ~= "Cogmower" and name ~= "Gold Cogmower" and name ~= "Mechsquito" then
+				return find(self, name)
+			end
+			local where = challenges.Monster(name)
+			if not where then
+				return nil
+			end
+			local model, place = game.make(name), PLACES[where]
+			rawset(model.PrimaryPart, "Position", vector3(place[1], place[2], place[3]))
+			return model
+		end)
+		Config.Set("rbc_enabled", true)
 	end
 	-- a player with quests, mobs, dispensers and a booster turned on
 	local busy_done = { quests = 0, mobs = 0, toys = 0 }
@@ -515,6 +586,7 @@ return function(game)
 	local seen, hit, collected, bags, deaths, stars, resets, empty_trips = 0, 0, 0, 0, 0, 0, 0, 0
 	local wakes, still_since, last_x, last_z = {}, 0, body.X, body.Z
 	local longest_still, still_task = 0, ""
+	local halts, field_ticks, halts_in = 0, 0, {}
 	local share = { field = 0, hive = 0, way = 0 }
 	local tasks = {}
 	local total = game.minutes * 60
@@ -744,6 +816,17 @@ return function(game)
 				stars_caught += if way < 4.5 then 1 else 0
 				log(`STAR {if way < 4.5 then "caught" else "missed"}, {math.floor(way)} studs away`)
 			end
+		end
+
+		if challenges then
+			local converted = math.max(heard_bag - stats.Pollen.Value, 0)
+			challenges.Step(
+				TICK,
+				if field == State.FieldName then field else nil,
+				collected - heard_tokens,
+				if converted > 1e4 then converted else 0
+			)
+			heard_tokens, heard_bag = collected, stats.Pollen.Value
 		end
 
 		-- three targets of a bee, seen by the server a bit later and only a few times a second
@@ -1092,6 +1175,7 @@ return function(game)
 			not game.chaos
 			and not game.busy
 			and not game.anomaly
+			and not game.rbc
 			and not boost_started
 			and time > 360
 		then
@@ -1104,6 +1188,8 @@ return function(game)
 		end
 
 		-- the script
+		game.fire("Heartbeat", TICK)
+		local moved_before = body.WalkX ~= 0 or body.WalkZ ~= 0
 		for i = 1, #game.background do
 			local thread = game.background[i]
 			if coroutine.status(thread) ~= "suspended" then
@@ -1131,6 +1217,17 @@ return function(game)
 				report("world", wanted)
 			end
 			wakes[thread] = if wanted == "respawn" then wanted elseif type(wanted) == "number" then now + wanted else nil
+		end
+
+		-- a frame without a direction stops the character
+		if field and body.Dead <= 0 and field == State.FieldName then
+			if body.WalkX == 0 and body.WalkZ == 0 and not moved_before then
+				halts += 1
+				local task2 = State.Task2
+				local who = if task2 then task2.Name else "between tasks"
+				halts_in[who] = (halts_in[who] or 0) + 1
+			end
+			field_ticks += 1
 		end
 
 		-- standing around
@@ -1228,6 +1325,26 @@ return function(game)
 			)
 		)
 	end
+	if challenges then
+		local done = challenges.Done
+		print(
+			string.format(
+				"challenges: %d, %d rounds, best %d, %.0f s a round, %.0f s from one to the next, %.0f%% in menus, %d locks, %d kept, %d golden",
+				done.Challenges,
+				done.Rounds,
+				done.Best,
+				done.RoundSum / math.max(done.Rounds, 1),
+				done.Walk / math.max(done.Rounds, 1),
+				done.Menu / total * 100,
+				done.Locks,
+				done.Kept,
+				done.Gold
+			)
+		)
+		expect_later = function(expect)
+			expect(done.Rounds >= 5, `only {done.Rounds} rounds`)
+		end
+	end
 	if game.anomaly then
 		print(
 			string.format(
@@ -1250,6 +1367,20 @@ return function(game)
 			busy / (total / TICK),
 			slowest,
 			slowest_at
+		)
+	)
+	local halting = {}
+	for who, count in halts_in do
+		if count / field_ticks >= 0.005 then
+			table.insert(halting, string.format("%s %.1f%%", who, count / field_ticks * 100))
+		end
+	end
+	table.sort(halting)
+	print(
+		string.format(
+			"walking: no direction in %.1f%% of the frames in a field: %s",
+			halts / math.max(field_ticks, 1) * 100,
+			table.concat(halting, ", ")
 		)
 	)
 	print(`longest stand still {math.floor(longest_still)} s in {still_task}`)
@@ -1288,7 +1419,7 @@ return function(game)
 		end
 		--a booster is below a platform, and nobody falls in this world: every try there takes half a minute
 		expect(longest_still < 90, `it stood still for {math.floor(longest_still)} s in {still_task}`)
-	elseif not game.everything and not game.anomaly then
+	elseif not game.everything and not game.anomaly and not game.rbc then
 		expect(
 			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
 			`only {math.floor(share.field / total * 100)}% of the time in the field`

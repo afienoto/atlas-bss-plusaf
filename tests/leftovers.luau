@@ -78,20 +78,6 @@ do
 		core.WaitForMondo(7200 + 20, nil, 30) and not core.WaitForMondo(7200 + 60, nil, 30),
 		"not longer than he may be late"
 	)
-
-	local windiest = load("boosts_core").Windiest
-	local function any()
-		return true
-	end
-	local winds =
-		{ Rose = { Stacks = 3, Left = 900 }, Cactus = { Stacks = 5, Left = 20 }, Pepper = { Stacks = 3, Left = 900 } }
-	assert(windiest(winds, "Clover", nil, any) == "Pepper", "Cactus is almost over")
-	assert(windiest(winds, "Pepper", nil, any) == nil, "home wins with as many")
-	assert(windiest(winds, "Clover", "Cactus", any) == "Cactus", "but nobody leaves for the last seconds")
-	assert(windiest(winds, "Clover", nil, function(field)
-		return field == "Rose"
-	end) == "Rose")
-	assert(windiest({}, "Clover", nil, any) == nil)
 end
 
 -- Robo Party

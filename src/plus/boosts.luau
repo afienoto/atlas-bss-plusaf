@@ -27,27 +27,6 @@ const function FarmField(): string?
 	)
 end
 
-const WINDS_SECONDS = 1800
-
---- The field with the most winds from the Wind Shrine: up to 50% instant conversion and more pollen there
-const function WindsField(): string?
-	if not StateConfig.winds_farm then
-		return nil
-	end
-	const now = workspace:GetServerTimeNow()
-	const winds = {}
-	for field in Field.FieldNames do
-		const start, stacks = Remotes.GetBuffInfo(`{field} Winds`)
-		if start then
-			winds[field] = { Stacks = stacks or 1, Left = WINDS_SECONDS - (now - start) }
-		end
-	end
-	const blocked: any = StateConfig.winds_fields_bl
-	return Core.Windiest(winds, StateConfig.field, State.FieldName, function(field)
-		return not blocked[field]
-	end)
-end
-
 --- Stacks and seconds left of every boosted field
 const function Running(): { [string]: { Stacks: number, Left: number } }
 	return Core.Running(running_boosts(), workspace:GetServerTimeNow())
@@ -90,7 +69,6 @@ return {
 	HoldField = HoldField,
 	DelayConvert = DelayConvert,
 	FarmField = FarmField,
-	WindsField = WindsField,
 	Strongest = Strongest,
 	Running = Running,
 }
