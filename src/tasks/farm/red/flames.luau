@@ -7,12 +7,13 @@ const StateConfig = require("@s/core/config").State
 const GetField = require("@s/listeners/get_item_field")
 const CheckRange = require("@s/tasks/farm/utils/check_range")
 const Hit = require("@s/tasks/farm/utils/hit")
+const BestSpot = require("@s/plus/red_core").BestSpot
+const Wants = require("@s/plus/quest_wants").Now
 
 const GetBuffInfo = require("@s/remotes").GetBuffInfo
 const FarmParticle = require("@s/movement").FarmParticle
 
 const RANGE = 15
-const RANGE_SQ = RANGE * RANGE
 
 Manager.Add("flames", function(context)
 	if not next(Bucket) then
@@ -28,7 +29,8 @@ Manager.Add("flames", function(context)
 		return false
 	end
 
-	const flame = if StateConfig.flames then GetBuffInfo("Flame Heat") else nil
+	const wanted = StateConfig.flames or Wants.Flames
+	const flame = if wanted then GetBuffInfo("Flame Heat") else nil
 	local _, scorching
 
 	if StateConfig.scorching then
@@ -36,7 +38,7 @@ Manager.Add("flames", function(context)
 	end
 
 	if
-		(not StateConfig.flames or flame and workspace:GetServerTimeNow() - flame <= 4)
+		(not wanted or not Wants.Flames and flame and workspace:GetServerTimeNow() - flame <= 4)
 		and (not scorching or StateConfig.scorching_score ~= 0 and scorching >= StateConfig.scorching_score)
 	then
 		return true
@@ -55,41 +57,18 @@ Manager.Add("flames", function(context)
 		allowed[pos] = true
 	end
 
-	const start_pos = State.Root.Position
-	const start_pos_y = start_pos.Y
-
-	const half_x = field_size.X * 0.5
-	const half_z = field_size.Z * 0.5
-
-	local best_count = 0
-	local best_pos, best_dist
-
-	for x = field_pos.X - half_x, field_pos.X + half_x, 3 do
-		for z = field_pos.Z - half_z, field_pos.Z + half_z, 3 do
-			local count = 0
-			local dist = 0
-
-			for pos in allowed do
-				const dx = pos.X - x
-				const dz = pos.Z - z
-				const distance = dx * dx + dz * dz
-
-				if distance <= RANGE_SQ then
-					count += 1
-					dist += distance
-				end
-			end
-
-			if
-				(count > best_count or best_dist and count == best_count and count > 0 and dist < best_dist)
-				and not (context.Avoid and Hit(context.Avoid, start_pos, Vector3.new(x, start_pos_y, z)))
-			then
-				best_dist = dist
-				best_count = count
-				best_pos = Vector3.new(x, 0, z)
-			end
-		end
+	const root = State.Root.Position
+	const points = {}
+	for pos in allowed do
+		table.insert(points, { X = pos.X, Z = pos.Z })
 	end
+	const half_x, half_z = field_size.X * 0.5, field_size.Z * 0.5
+	const spot = BestSpot(points, RANGE, function(x: number, z: number): boolean
+		return math.abs(x - field_pos.X) <= half_x
+			and math.abs(z - field_pos.Z) <= half_z
+			and not (context.Avoid and Hit(context.Avoid, root, Vector3.new(x, root.Y, z)))
+	end)
+	const best_pos = if spot then Vector3.new(spot.X, 0, spot.Z) else nil
 
 	return if best_pos then FarmParticle(best_pos, 5) else true
 end, { "NoFarm" })

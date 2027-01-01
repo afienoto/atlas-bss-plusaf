@@ -168,8 +168,16 @@ const function color_of(field: string): string?
 	return Field.FieldColors[field]
 end
 
+const FlowersToggle = require("@s/listeners/events/flowers")
+const Wants = require("@s/plus/quest_wants").Now
+local wanted_leaves: boolean?
+
 Manager.Add("quests", function(context)
 	Quests.Refresh()
+	if Wants.Leaves ~= wanted_leaves then
+		wanted_leaves = Wants.Leaves
+		FlowersToggle()
+	end
 	table.clear(QuestTasks)
 
 	const away = Errands.QuestFields()
@@ -226,7 +234,6 @@ Manager.Add("quests", function(context)
 	return not context.Cancelled
 end)
 
-const FlowersToggle = require("@s/listeners/events/flowers")
 Config.OnChange("quest_ants", FlowersToggle)
 FlowersToggle()
 
@@ -243,6 +250,8 @@ for _, name in
 	{
 		"quest_enabled",
 		"quest_all_npcs",
+		"quest_stickbug",
+		"quest_anywhere",
 		"quest_rage_tokens",
 		"quest_best_blue_field",
 		"quest_best_red_field",

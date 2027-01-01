@@ -12,6 +12,7 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 			"Brown Bear",
 			"Bucko Bee",
 			"Dapper Bear",
+			"Gummy Bear",
 			"Honey Bee",
 			"Mother Bear",
 			"Onett",
@@ -20,6 +21,7 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 			"Riley Bee",
 			"Science Bear",
 			"Spirit Bear",
+			"Stick Bug",
 		}, nil, { Multiple = true }),
 	}, { Enabled = true }),
 
@@ -87,8 +89,6 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 	UI.Folder("Main Quest Toggles", {
 		UI.Switch("Auto Bee Bear", "quest_beebear", false, { ShowIf = { Id = IsBeesmas } }),
 		UI.Switch("Auto Gummy Bear", "quest_gummybear", false, { ShowIf = { Id = IsBeesmas } }),
-		--todo pathfinding stick bug
-		--UI.Switch("Auto Stick Bug", "quest_stickbug", false, { ShowIf = { Id = IsBeesmas } }),
 		UI.Switch("Auto Black Bear", "quest_blackbear", false),
 		UI.Switch("Auto Mother Bear", "quest_motherbear", false),
 		UI.Switch("Auto Panda Bear", "quest_pandabear", false),

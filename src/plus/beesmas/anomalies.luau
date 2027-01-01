@@ -6,6 +6,7 @@ const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
 const Runes = require("@s/plus/beesmas/runes")
 const Core = require("@s/plus/beesmas/anomaly_core")
+const Wants = require("@s/plus/quest_wants").Now
 
 -- Used only when the game does not say how long the anomaly lasts. Its End message comes first.
 const FALLBACK_SECONDS = 300
@@ -19,7 +20,8 @@ const running: { [string]: { End: number, Seen: number }? } = {}
 local claimed: string?
 
 const function Wanted(field: string): boolean
-	return field == claimed or StateConfig.anomaly_farm and not StateConfig.anomaly_fields_bl[field]
+	return field == claimed
+		or StateConfig.anomaly_farm and (not StateConfig.anomaly_fields_bl[field] or Wants.Anomalies[field] == true)
 end
 
 const function Claim(field: string)

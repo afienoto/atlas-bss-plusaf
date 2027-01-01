@@ -26,6 +26,16 @@ export type RBCState = {
 	Answer: boolean?,
 }
 
+--- The button that starts a challenge or its next round. By the text, because events add others before it.
+const function StartOption(texts: { string }): number?
+	for i, text in texts do
+		if string.find(text, "Spend 1 Robo Pass", 1, true) or string.find(text, "Start Round", 1, true) then
+			return i
+		end
+	end
+	return nil
+end
+
 const RESPONSE_TIMEOUT = 6
 const MAX_RETRIES = 3
 
@@ -629,6 +639,7 @@ end
 
 return {
 	State = State,
+	StartOption = StartOption,
 	Reset = Reset,
 	ClearMenu = ClearMenu,
 	SetPhase = SetPhase,

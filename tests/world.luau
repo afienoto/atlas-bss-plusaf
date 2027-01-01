@@ -224,6 +224,38 @@ return function(game)
 	rawset(screen_gui.ChallengeInfo.SBChallengeInfo, "Visible", false)
 
 	local presses, pressed_with, busy_toys = {}, 0, 0
+	-- somebody says something, then there are buttons. `chosen` runs when the first of them is pressed.
+	local function talk(who, texts, chosen)
+		rawset(game.player.PlayerGui.Camera.Controllers.NPC.ActiveNPC, "Value", who)
+		local npc_gui = screen_gui.NPC
+		local clicks = {}
+		local function button(instance, run)
+			rawset(instance, "MouseButton1Click", { Clicked = run })
+		end
+		local options = {}
+		for i = 1, 3 do
+			local option = npc_gui.OptionFrame[`Option{i}`]
+			rawset(option, "Text", texts[i] or "")
+			rawset(option, "Visible", texts[i] ~= nil)
+			button(option, function()
+				rawset(npc_gui, "Visible", false)
+				clicks[i] = true
+				if i == 1 then
+					chosen()
+				end
+			end)
+			options[i] = option
+		end
+		rawset(npc_gui.OptionFrame, "GetChildren", function()
+			return options
+		end)
+		rawset(npc_gui.OptionFrame, "Visible", false)
+		rawset(npc_gui.TextBox, "Text", "*BEEP* *BOOP*")
+		button(npc_gui.ButtonOverlay, function()
+			rawset(npc_gui.OptionFrame, "Visible", true)
+		end)
+		rawset(npc_gui, "Visible", true)
+	end
 	local challenges
 	Remotes.Button = function(kind, text, _, object)
 		if text then
@@ -238,7 +270,7 @@ return function(game)
 			rawset(phase, "Value", "Converting")
 			pressed_with = stats.Pollen.Value
 		elseif kind == "NPCs" and challenges and rawget(object, "Robo") then
-			challenges.Talk()
+			talk(object, challenges.Options(), challenges.Talk)
 		elseif kind == "Toys" then
 			busy_toys += 1
 			cache.ToyTimes[rawget(object, "Name") or tostring(object)] = game.now()
@@ -429,6 +461,7 @@ return function(game)
 		cache.Quests.Completed = { "Robo1" }
 		local npc = game.make("Robo Bear")
 		rawset(npc, "Robo", true)
+		rawset(npc, "Name", "Robo Bear")
 		rawset(npc.Platform, "Position", vector3(-428, height_at(-428, 42, 112), 112))
 		rawset(game.world.NPCs, "Robo Bear", npc)
 		challenges = luau.load(fs.readFile("tests/parts/rbc.luau"), { debugName = "rbc" })()({

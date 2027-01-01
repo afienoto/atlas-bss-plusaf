@@ -7,6 +7,7 @@ const Core = require("@s/plus/plan_core")
 const Targets = require("@s/plus/precise")
 const Stride = require("@s/plus/stride")
 const Hint = require("@s/plus/showers").Hint
+const Wants = require("@s/plus/quest_wants").Now
 const FindField = require("@s/movement/field").Find
 const Items = require("@s/listeners/state").Items
 const RunService = require("@s/services").RunService
@@ -65,7 +66,7 @@ const function collect(
 		end
 	end
 
-	if StateConfig.showers then
+	if StateConfig.showers or Wants.Showers then
 		for pos, star in Items.Shower do
 			const down = star.Start + STAR_SECONDS - Targets.Confirm.Delay() - now
 			if

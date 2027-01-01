@@ -14,17 +14,18 @@ const WaitWhile = Services.WaitWhile
 const Dialog = require("@s/features/dialog").Gui
 const Question = Player.PlayerGui.ScreenGui.QuestionBox
 
-const Move = require("@s/movement").Move
+const ReachNPC = require("@s/plus/npc_reach")
 const Remotes = require("@s/remotes")
 
 const SecureCall = require("@s/remotes/secure_call")
 const Mask = Player.PlayerGui.Camera.Controllers.NPC
 
 const CHECK_INTERVAL = 1
-const RETRY_COOLDOWN = 60
+const RETRY_COOLDOWN, LONGEST_COOLDOWN = 60, 3600
 
 local next_check = 0
 const retry_at: { [string]: number? } = {}
+const failed: { [string]: number? } = {}
 
 const npc_reqs: { [string]: { Bees: number?, Gate: string? }? } = {
 	["Panda Bear"] = { Bees = 5 },
@@ -36,6 +37,7 @@ const npc_reqs: { [string]: { Bees: number?, Gate: string? }? } = {
 	["Bucko Bee"] = { Gate = "Blue HQ" },
 	Onett = { Bees = 30 },
 	["Spirit Bear"] = { Bees = 35 },
+	["Gummy Bear"] = { Bees = 25 },
 }
 
 const function is_unlocked(name: string, data: Types.ClientStatCache): boolean
@@ -52,17 +54,19 @@ const function is_unlocked(name: string, data: Types.ClientStatCache): boolean
 end
 
 const function find_npc(name: string): Types.Npc?
-	if name ~= "Bee Bear" then
-		return Remotes.NPCData[name :: Types.NpcName]
+	const exact = Remotes.NPCData[name :: Types.NpcName]
+	if exact and exact.Model and name ~= "Bee Bear" then
+		return exact
 	end
 
+	--Bee Bear and Gummy Bear have another name every year
 	for _, npc in Remotes.NPCData do
-		if npc.DisplayName == "Bee Bear" and npc.Model then
+		if npc.DisplayName == name and npc.Model then
 			return npc
 		end
 	end
 
-	return nil
+	return exact
 end
 
 const function get_quest_title(name: string): string
@@ -154,7 +158,7 @@ const function claim(name: string, npc: Types.Npc, phase: string, quest: string?
 	const title = if quest then get_quest_title(quest) else "quest"
 	console.Status(nil, if phase == "Start" then "Starting" else "Claiming", title, "from", name)
 
-	if not Move(platform.Position, name) then
+	if not ReachNPC(name, platform) then
 		return false
 	end
 
@@ -221,8 +225,13 @@ Manager.Add("claim_quests", function(context)
 			continue
 		end
 		if phase then
-			if not claim(name, npc, phase, quest) and not Context.Cancelled then
-				retry_at[name] = os.clock() + RETRY_COOLDOWN
+			if claim(name, npc, phase, quest) then
+				failed[name] = nil
+			elseif not Context.Cancelled then
+				--somebody who can't be reached would take a minute of every trip
+				const times = (failed[name] or 0) + 1
+				failed[name] = times
+				retry_at[name] = os.clock() + math.min(RETRY_COOLDOWN * 4 ^ (times - 1), LONGEST_COOLDOWN)
 			end
 
 			-- menus task will handle it

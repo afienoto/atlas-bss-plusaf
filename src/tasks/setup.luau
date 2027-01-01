@@ -41,6 +41,12 @@ end)
 Load("plus/startup/41.rbc", function()
 	return require("@s/plus/startup/41.rbc")
 end)
+Load("plus/startup/42.quests", function()
+	return require("@s/plus/startup/42.quests")
+end)
+Load("plus/startup/43.stick_bug", function()
+	return require("@s/plus/startup/43.stick_bug")
+end)
 Load("plus/startup/44.journal", function()
 	return require("@s/plus/startup/44.journal")
 end)
@@ -66,6 +72,9 @@ Load("plus/tasks/main/boost_mode", function()
 end)
 Load("plus/tasks/main/rbc", function()
 	return require("@s/plus/tasks/main/rbc")
+end)
+Load("plus/tasks/main/stick_bug", function()
+	return require("@s/plus/tasks/main/stick_bug")
 end)
 Load("tasks/main/hive", function()
 	return require("@s/tasks/main/hive")
@@ -332,6 +341,7 @@ export type TaskName =
 	| "menus"
 	| "boost_mode"
 	| "rbc"
+	| "stick_bug"
 	| "hive"
 	| "field_boost"
 	| "errands"

@@ -19,6 +19,7 @@ const Items = StateHooks.Items
 const Fields = Items.Field
 const TokensIdMap = Items.TokensIdMap
 const TaskPrioTokens = Items.TaskPrioTokens
+const Wants = require("@s/plus/quest_wants").Now
 
 const token_names: { [string]: string? } = {}
 for _, list in { AbilityTokens, PriorityTokens.Ability, PriorityTokens.Loot, PriorityTokens.Treats } do
@@ -119,7 +120,7 @@ const function on_event(name: string, t: unknown): ...unknown
 				t2
 				and t2.Name == "flower"
 				and field == State.FieldName
-				and (bucket1 ~= field_bucket.TreatToken or StateConfig.honey_tokens)
+				and (bucket1 ~= field_bucket.TreatToken or StateConfig.honey_tokens or Wants.Honey)
 				and not StateConfig.balloons
 				and not StateConfig.marks
 				and CheckRange(pos, Context.Origin, Context.Range)

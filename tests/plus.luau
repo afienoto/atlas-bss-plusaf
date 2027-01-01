@@ -13,6 +13,27 @@ local function load(path, modules)
 	})()
 end
 
+-- Quests: what counts in any field. The tags are from quests of the game.
+do
+	local extra = load("src/plus/quests_core.luau").Extra
+	local field = load("src/plus/quests_core.luau").TokenField
+	assert(extra("Collect Tokens", "Lob").Kind == "Lobs" and extra("Collect Tokens", "Lob").Names == nil)
+	local bombs = extra("Collect Tokens", nil, { "Buzz Bomb Lob", "Red Bomb+ Lob" })
+	assert(bombs.Kind == "Lobs" and table.concat(bombs.Names, ",") == "Buzz Bomb,Red Bomb+")
+	assert(extra("Have Total", "LobBounces").Kind == "LobBounces")
+	assert(extra("Have Total", "BubblegumGrenadeLobsCaught").Kind == "Lobs")
+	assert(extra("Collect Tokens", "Honey").Kind == "Honey" and extra("Collect Tokens", "Leaves").Kind == "Leaves")
+	assert(extra("Catch Falling Beesmas Lights").Kind == "Showers" and extra("Collect Flame Heat").Kind == "Flames")
+	assert(extra("Have Total", { "RuneAnomalies", "BramblesDefeated" }).Names[1] == "Rose Field")
+	assert(extra("Have Total", { "RuneAnomalies", "Activated" }).Kind == "Anomaly")
+	assert(extra("Collect Tokens", "Red Boost").Names[1] == "Red Boost")
+	assert(extra("Collect Tokens", "Red Ability").Kind == "Nothing" and extra("Make Honey").Kind == "Nothing")
+	assert(extra("Have Total", { "Petals", "Caught", "Any" }) == nil, "petals have a task of their own")
+	assert(extra("Collect Tokens", "In Rose Field") == nil and extra("Collect Tokens", "Planter In Rose Field") == nil)
+	assert(extra("Earn Badges") == nil and extra("Discover Hive Combos") == nil)
+	assert(field("In Mushroom Field") == "Mushroom Field" and field("Lob") == nil and field({}) == nil)
+end
+
 -- Quests: one field for as many quests as possible
 do
 	local core = load("src/plus/quests_core.luau")

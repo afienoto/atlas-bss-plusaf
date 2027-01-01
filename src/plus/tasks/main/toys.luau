@@ -9,6 +9,8 @@ const StateConfig = Config.State
 const Movement = require("@s/movement")
 const GetPath = require("@s/movement/pathfinding").GetPath
 const Shops = require("@s/movement/shops")
+const Walk = require("@s/movement/walk")
+const UseToy = require("@s/movement/pathfinding/paths/toys")
 
 const Remotes = require("@s/plus/remotes")
 const Toys = require("@s/features/toys")
@@ -69,6 +71,30 @@ const memory_matches = { "Memory Match", "Mega Memory Match", "Extreme Memory Ma
 const function quests_use_toys(): boolean
 	return StateConfig.quest_enabled
 		and (StateConfig.quest_toys or StateConfig.quest_memory_match or StateConfig.quest_windshrine)
+end
+
+--- Nobody would use these without a quest. The cannons throw the player somewhere, which is all a quest counts.
+const QUEST_ONLY = { "Honey Wreath" }
+const CANNONS = { "Red Cannon", "Blue Cannon", "Yellow Cannon", "Slingshot" }
+--- One flight of each on a trip, the way back takes longer than the flight
+const CANNON_SECONDS, FLIGHT_SECONDS = 240, 12
+const cannon_at: { [string]: number } = {}
+
+const function fly(name: string, toy: Types.Toy, waypoints: Types.Path?): boolean
+	assert(State.Console).Status(true, "Doing", name, "for a quest")
+	cannon_at[name] = os.clock() + CANNON_SECONDS
+	if not Movement.Move(toy.Position, name, waypoints, true) or not UseToy(name) then
+		return false
+	end
+	const ends = os.clock() + FLIGHT_SECONDS
+	task.wait(1)
+	while os.clock() < ends and not State.Context.Cancelled and State.Humanoid.Health > 0 do
+		if not Walk.InAir(State.Character, State.Humanoid) then
+			break
+		end
+		task.wait(0.1)
+	end
+	return not State.Context.Cancelled
 end
 
 --- Toys an active quest asks for, as far as they are toys this task can use
@@ -154,6 +180,25 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 					Position = platform.Position,
 				}
 			end
+		end
+	end
+
+	const function add(name: string)
+		const toy = workspace.Toys:FindFirstChild(name)
+		const platform = if toy then toy:FindFirstChild("Platform") else nil
+		if toy and platform and platform:IsA("BasePart") then
+			ready[name] = { Instance = toy, Position = platform.Position }
+		end
+	end
+	for _, name in QUEST_ONLY do
+		const toy = if quest_toys[name] then workspace.Toys:FindFirstChild(name) else nil
+		if toy and os.clock() >= (retry_at[name] or 0) and Toys.GetCooldown(name, toy, data) <= 0 then
+			add(name)
+		end
+	end
+	for _, name in CANNONS do
+		if quest_toys[name] and os.clock() >= (cannon_at[name] or 0) then
+			add(name)
 		end
 	end
 
@@ -281,7 +326,11 @@ Manager.Add("toys", function(context, rbc)
 		const name = route.Name
 		ready[name] = nil
 
-		if not Toys.DoToy(name, toy, route.Waypoints) then
+		if table.find(CANNONS, name) then
+			if not fly(name, toy, route.Waypoints) then
+				return false
+			end
+		elseif not Toys.DoToy(name, toy, route.Waypoints) then
 			--one that was used is not ready any more, like a Memory Match that is played now
 			if not context.Cancelled and Toys.GetCooldown(name, toy.Instance, Remotes.Cache()) <= 0 then
 				toy_failed(name)

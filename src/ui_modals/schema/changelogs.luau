@@ -1,5 +1,18 @@
 return {
 	{
+		Version = "Plus v2.2.0",
+		Changes = {
+			"Auto RBC works again: since version 2 it pressed Cancel at Robo Bear and answered none of the menus",
+			"RBC chooses quests and fields by how long they take, and locks the best upgrade you can't afford yet",
+			"Smoother walking: no stop between two targets, later to lobs, no standing around in Precise Marks",
+			"Quests count lobs, falling lights and coconuts, honey tokens, leaves, bubbles, flames, Rage tokens and anomalies, also when their switch is off",
+			"Quests from Stick Bug and Gummy Bear, and cannons and the Honey Wreath for quests",
+			"Quests > Left For You shows what the script can't do",
+			"The Stick Bug Challenge is back, in the Combat tab",
+			"Red 21 does the quests of everyone. Config > Make It New Again",
+		},
+	},
+	{
 		Version = "Plus v2.1.0",
 		Changes = {
 			"Precise targets and falling stars are walked in one way, early enough for the server to see it",

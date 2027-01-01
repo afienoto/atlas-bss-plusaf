@@ -7,6 +7,7 @@ const State = require("@s/state")
 const Runes = require("@s/plus/beesmas/runes")
 const Core = require("@s/plus/beesmas/runes_core")
 const Anomalies = require("@s/plus/beesmas/anomalies")
+const Wants = require("@s/plus/quest_wants").Now
 const Reach = require("@s/plus/reach")
 const WaitWhile = require("@s/services").WaitWhile
 const GetPath = require("@s/movement/pathfinding").GetPath
@@ -131,7 +132,11 @@ Manager.Add("runes", function(context)
 	end
 
 	console.Log(`Activated the Rune in {field}`)
-	if StateConfig.anomaly_farm and rune.Field and not StateConfig.anomaly_fields_bl[rune.Field] then
+	if
+		StateConfig.anomaly_farm
+		and rune.Field
+		and (not StateConfig.anomaly_fields_bl[rune.Field] or Wants.Anomalies[rune.Field])
+	then
 		--walking away now would only mean coming back
 		WaitWhile(function()
 			return not context.Cancelled and not Anomalies.LeftIn(field)

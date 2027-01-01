@@ -18,6 +18,7 @@ const Puffshrooms = require("@s/features/puffshrooms")
 const Targets = require("@s/plus/precise")
 const LobFlight = require("@s/plus/lobs")
 const Showering = require("@s/plus/showers")
+const Wants = require("@s/plus/quest_wants")
 const LobKey = require("@s/plus/lobs_core").Key
 const EnabledTasks = Manager.EnabledTasks
 const CancelTask1 = Manager.CancelTask1
@@ -99,7 +100,7 @@ const function on_event(name: string, t: unknown): ...unknown
 		const data = t :: Types.ShowerEventData
 
 		--like the game: without a player it is for everyone
-		if (data.Target == Player or data.Target == nil) and StateConfig.showers then
+		if (data.Target == Player or data.Target == nil) and (StateConfig.showers or Wants.Now.Showers) then
 			const now = clock()
 			Showers[data.Pos] = {
 				Start = now,
@@ -120,7 +121,7 @@ const function on_event(name: string, t: unknown): ...unknown
 		end
 	elseif name == "StarShowerGuide" then
 		const data = t :: { Pos1: Vector3?, Pos2: Vector3? }
-		if StateConfig.showers and Showering.Guide(data.Pos1, data.Pos2) then
+		if (StateConfig.showers or Wants.Now.Showers) and Showering.Guide(data.Pos1, data.Pos2) then
 			EnabledTasks.showers = true
 			if Context.Following then
 				Context.Changed = true
@@ -162,9 +163,10 @@ const function on_event(name: string, t: unknown): ...unknown
 			if lob and not LobFlight.Bounce(lob, data) then
 				Lobs[data.Bounce] = nil
 			end
-		elseif StateConfig.lobs and data.ID then
+		elseif (StateConfig.lobs or Wants.AnyLob()) and data.ID then
 			const lob = LobFlight.Read(data)
-			if lob and (StateConfig :: any)[LobKey(lob.Name)] ~= false then
+			const chosen = lob and StateConfig.lobs and (StateConfig :: any)[LobKey(lob.Name)] ~= false
+			if lob and (chosen or Wants.Lob(lob.Name)) then
 				Lobs[data.ID] = lob
 				EnabledTasks.lobs = true
 				LobFlight.Notice(data.ID, lob)
@@ -187,7 +189,13 @@ const function on_event(name: string, t: unknown): ...unknown
 			end
 		elseif
 			action == "Spawn"
-			and (StateConfig.bubbles or StateConfig.pop_star or StateConfig.face_bubbles or StateConfig.face_gbubbles)
+			and (
+				StateConfig.bubbles
+				or StateConfig.pop_star
+				or StateConfig.face_bubbles
+				or StateConfig.face_gbubbles
+				or Wants.Now.Bubbles
+			)
 		then
 			Bubbles[data.ID] = {
 				Position = data.Pos,
@@ -245,7 +253,7 @@ const function on_event(name: string, t: unknown): ...unknown
 					else
 						CancelTask2("combo")
 					end
-				elseif StateConfig.coconuts or StateConfig.convert_coconut_stand then
+				elseif StateConfig.coconuts or StateConfig.convert_coconut_stand or Wants.Now.Coconuts then
 					Coconuts[data.Pos] = {
 						Start = clock(),
 						End = clock() + data.Dur,
@@ -329,7 +337,10 @@ const function on_event(name: string, t: unknown): ...unknown
 	elseif name == "LocalFlames" then
 		const data = t :: Types.FlameEventData
 
-		if data.PID == Player.UserId and (StateConfig.flames or StateConfig.scorching or StateConfig.face_fires) then
+		if
+			data.PID == Player.UserId
+			and (StateConfig.flames or StateConfig.scorching or StateConfig.face_fires or Wants.Now.Flames)
+		then
 			const id = data.P
 			const flame = Flames[id]
 			const end_time = clock() + math.min(data.T, 12)

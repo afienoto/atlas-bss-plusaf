@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 1 ianuarie 2027, versiunea `v2.1.0`.
+Ultima actualizare: 1 ianuarie 2027, versiunea `v2.2.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,35 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red 21, partide de 60 de minute, ținte la 40 de studs | 80–83% din timp în câmp, 0 resetări, 0 drumuri degeaba |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.2.0: RBC, mers, questuri
+
+**RBC nu a mers deloc în v2.0.0–v2.1.0.** Două bucăți din plus.30 s-au pierdut la trecerea pe Atlas nou: cea care răspunde la meniuri (`rbc_menus.luau`) și cea care alege butonul în dialogul cu Robo Bear, unde scriptul apăsa *Cancel*. Testele nu le vedeau. Acum:
+
+- `tests/parts/rbc.luau` e un server RBC inventat: dialog, quest, două albine, upgrade-uri, runde de 5 minute, Cogmowers. Cu oricare dintre cele două bucăți lipsă face 0 runde.
+- `tests/wiring.luau` pică dacă o funcție din `src/plus` nu e chemată de nimeni sau o etichetă din meniu nu e completată.
+
+16 partide de câte o oră. Creșterea dificultății și calitatea câmpurilor sunt inventate, deci contează doar comparația:
+
+| | fără plan | cu plan (`rbc_plan.luau`) |
+|---|---|---|
+| Runde pe oră | 21,4 | 25,6 |
+| Cea mai bună rundă | 11,8 | 13,8 |
+| Secunde pe rundă | 114 | 94 |
+
+Blocarea upgrade-urilor: 20,1 → 21,2 runde pe oră. Golden Cogmower merită drumul (fără el: 24,4).
+
+Mersul, 12 partide în condiții de telefon, viteză 30:
+
+| | v2.1.0 | v2.2.0 |
+|---|---|---|
+| Cadre pe loc, în câmp | 17,2% | 7,3% |
+| Ținte atinse | 58% | 61% |
+| Precision, în medie | x2,0 | x2,5 |
+| Tokenuri | 317 | 348 |
+| Lob-uri prinse | 60% | 56% |
+
+Questurile Beesmas 2026 din codul jocului: scriptul face ceva pentru 89 din 117 sarcini, față de 42. Restul (combouri de descoperit, stickere de dat, mutații) apare în *Quests > Left For You*.
 
 ### v2.1.0 față de v2.0.1, în condiții de telefon
 
@@ -58,7 +87,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.1.0 nu a rulat încă în joc.** Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
+**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.1.0 și v2.2.0 nu au rulat încă în joc.** Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
 
 De încercat, în ordinea asta:
 
@@ -69,14 +98,15 @@ De încercat, în ordinea asta:
 5. În consolă, `Star Shower: stood under …`.
 6. *Beesmas > Runes*: dacă rândurile se completează.
 7. *Load Red Boost* și un boost de pe Home: dacă golește sacul pe loc.
-8. *Load Red RBC* cu cel puțin un Robo Pass: pornirea, o rundă întreagă și upgrade-urile.
-9. Ce e nou din Atlas și nu a fost văzut de noi: *Glider*, *Farm Winds*, Puffshrooms, Sprouts, *Auto Rejoin* cu server privat.
+8. *Load Red RBC* cu cel puțin un Robo Pass: dacă pornește singur, răspunde la meniuri și trece la runda următoare.
+9. Questurile: *Quests > Left For You*, urcatul pe ciupercă la Stick Bug, intrarea la Gummy Bear (un Gumdrop) și zborul cu tunurile.
+10. Ce e nou din Atlas și nu a fost văzut de noi: *Glider*, *Farm Winds*, Puffshrooms, Sprouts, *Auto Rejoin* cu server privat.
 
 Dacă merge mai prost decât plus.30, loadstringul vechi rămâne bun, iar configul dinainte e copiat în `atlas/_plus30_<nume>.json`.
 
 ## Ce nu mai e față de plus.30
 
-Cerut de utilizator („Atlas nou + esențialul pentru Red”): Stick Bug, balonul inteligent, Catalog, cutii cadou, crafting, coduri promo, graficul de miere, *Status Overlay*, *Battery Saver*, *Anonymous Mode*, *Field Report*, actualizări din meniu, *Stuck Recovery*, *Auto Discard Stickers*. Codul lor e pe ramura `plus-30`.
+Cerut de utilizator („Atlas nou + esențialul pentru Red”): balonul inteligent, Catalog, cutii cadou, crafting, coduri promo, graficul de miere, *Status Overlay*, *Battery Saver*, *Anonymous Mode*, *Field Report*, actualizări din meniu, *Stuck Recovery*, *Auto Discard Stickers*. Codul lor e pe ramura `plus-30`.
 
 Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În codul public Atlas aceste taskuri sunt goale (25 de taskuri, 156 de opțiuni care nu fac nimic), deci au fost aduse ale noastre.
 
@@ -98,6 +128,6 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.1.0, mai ales rândul `Walk speed …`.
+1. Raportul din joc pentru v2.2.0, mai ales rândul `Walk speed …`.
 2. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 3. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

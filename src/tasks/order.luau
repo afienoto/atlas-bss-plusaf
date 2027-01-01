@@ -4,6 +4,7 @@ return {
 		"menus",
 		"boost_mode",
 		"rbc",
+		"stick_bug",
 		"hive",
 		"field_boost",
 		"errands",

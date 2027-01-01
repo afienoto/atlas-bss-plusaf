@@ -9,6 +9,7 @@ const WaitWhile = require("@s/services").WaitWhile
 const FarmParticle = require("@s/movement").FarmParticle
 const StateConfig = require("@s/core/config").Values
 
+const Wants = require("@s/plus/quest_wants")
 const GetField = require("@s/listeners/get_item_field")
 const CheckRange = require("@s/tasks/farm/utils/check_range")
 const Hit = require("@s/tasks/farm/utils/hit")
@@ -17,6 +18,8 @@ const Hit = require("@s/tasks/farm/utils/hit")
 const GO_NOW = 0.6
 --- After the ball was in the ground the news that it was caught takes a moment
 const LAST_LOOK = 0.3
+--- More than most lobs have, so the ones a quest counts go first
+const QUEST_PRIORITY = 6
 
 Manager.Add("lobs", function(context)
 	if not next(Bucket) then
@@ -38,7 +41,8 @@ Manager.Add("lobs", function(context)
 
 	for i, data in Bucket do
 		const key = Core.Key(data.Name)
-		if not StateConfig[key] then
+		const wanted = Wants.Lob(data.Name)
+		if not wanted and not (StateConfig.lobs and StateConfig[key]) then
 			Bucket[i] = nil
 			continue
 		end
@@ -47,7 +51,9 @@ Manager.Add("lobs", function(context)
 		end
 
 		const landings = {}
-		for _, landing in data.Landings do
+		--one that has to bounce is left alone until the last time it comes down
+		const all = data.Landings
+		for _, landing in if Wants.Now.LobBounces then { all[#all] } else all do
 			const pos = Vector3.new(landing.X, start_pos.Y, landing.Z)
 			if
 				CheckRange(pos, context.Origin, context.Range)
@@ -61,7 +67,7 @@ Manager.Add("lobs", function(context)
 		table.insert(targets, {
 			ID = i,
 			Landings = landings,
-			Priority = if type(prio) == "number" then prio else 1,
+			Priority = (if type(prio) == "number" then prio else 1) + (if wanted then QUEST_PRIORITY else 0),
 		})
 	end
 

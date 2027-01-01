@@ -18,6 +18,7 @@ const Field = require("@s/movement/field")
 const Equip = require("@s/features/equipment").Equip
 
 const RBC = require("@s/plus/rbc")
+const Dialog = require("@s/features/dialog")
 const Plan = require("@s/plus/rbc_plan")
 const Toys = require("@s/features/toys")
 const StickerStack = require("@s/plus/sticker_stack")
@@ -561,7 +562,8 @@ const function talk_to_robo_bear(message: string): boolean
 	StateRBC.StartedAt = os.clock()
 	StateRBC.Attempts += 1
 
-	--menus picks the option
+	--the menus task talks to them
+	Dialog.Want("Robo Bear", RBC.StartOption)
 	Remotes.Button("NPCs", nil, Player, npc)
 	return false
 end

@@ -6,6 +6,7 @@ const StateConfig = require("@s/core/config").State
 const CheckOverlap = require("@s/tasks/farm/overlap")
 const FarmParticle = require("@s/movement").FarmParticle
 const TokenPick = require("@s/plus/token_pick")
+const Wants = require("@s/plus/quest_wants").Now
 
 const Bucket = require("@s/listeners/state").Items.Field
 
@@ -25,7 +26,7 @@ Manager.Add("token", function(context)
 		else CheckOverlap
 
 	const function add(field: Types.FieldBucket)
-		if context.LootTreats or StateConfig.honey_tokens and not context.LootOnly then
+		if context.LootTreats or (StateConfig.honey_tokens or Wants.Honey) and not context.LootOnly then
 			table.insert(sources, { Bucket = field.TreatToken, Value = HONEY_VALUE, Filter = filter })
 		end
 		if context.LootOnly then

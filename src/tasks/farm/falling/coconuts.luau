@@ -6,6 +6,7 @@ const StateConfig = require("@s/core/config").State
 const Bucket = require("@s/listeners/state").Items.Coconut
 
 const Route = require("@s/tasks/farm/falling/route")
+const Wants = require("@s/plus/quest_wants").Now
 
 const Services = require("@s/services")
 const CoreStats = Services.LocalPlayer.CoreStats
@@ -30,7 +31,7 @@ Manager.Add("coconuts", function(context)
 	const convert = StateConfig.convert_coconut_stand
 		and Pollen.Value / Capacity.Value * 100 >= StateConfig.convert_coconut_stand_at
 
-	if not convert and not StateConfig.coconuts then
+	if not convert and not StateConfig.coconuts and not Wants.Coconuts then
 		return true
 	end
 

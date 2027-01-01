@@ -175,12 +175,43 @@ const function red_hive(): Core.Values
 	return options
 end
 
+const QUEST_GIVERS = {
+	"Bee Bear",
+	"Black Bear",
+	"Brown Bear",
+	"Bucko Bee",
+	"Dapper Bear",
+	"Honey Bee",
+	"Mother Bear",
+	"Onett",
+	"Panda Bear",
+	"Polar Bear",
+	"Riley Bee",
+	"Science Bear",
+	"Spirit Bear",
+	"Stick Bug",
+}
+
 --- For a whole day without looking: farming, and everything that is free in one trip now and then
 const function every_day(options: Core.Values)
 	--both come to fields anyway, and bees beat them without items
 	options.mondo = true
 	options.vicious = true
 	options.puffs_enabled = true
+
+	--quests from everyone, a few minutes of their fields on every trip. What costs items or stickers stays off
+	options.quest_enabled = true
+	options.quest_all_npcs = true
+	options.quest_anywhere = true
+	const claim = {}
+	for _, name in QUEST_GIVERS do
+		claim[name] = true
+	end
+	options.quest_claim = claim
+	if Remotes.IsBeesmas then
+		options.quest_xmas = true
+		options.quest_xmas_prio = true
+	end
 end
 
 --- Nothing that leads away from the field for longer
@@ -253,6 +284,11 @@ const function for_challenges(options: Core.Values)
 	options.rbc_reroll_quests_min = 10
 	options.rbc_gold_cog = true
 	options.rbc_gold_cog_max = 8
+	options.rbc_lock = true
+	--the nearest good field, the plan of the round looks at the way
+	options.rbc_best_red_field = "None"
+	options.rbc_best_blue_field = "None"
+	options.rbc_best_white_field = "None"
 	--the booster comes once in 45 minutes, and the late rounds need it
 	options.rbc_boosters = true
 	options.rbc_booster_srbc = true
@@ -275,9 +311,9 @@ type Ready = {
 }
 const DEFAULT = "Red 21"
 const READY: { [string]: Ready } = {
-	["Red 21"] = { Version = 6, Change = every_day },
+	["Red 21"] = { Version = 7, Change = every_day },
 	["Red Boost"] = { Version = 1, Change = for_boosts },
-	["Red RBC"] = { Version = 1, Change = for_challenges },
+	["Red RBC"] = { Version = 2, Change = for_challenges },
 }
 
 --- The one that is loaded, or the one for every day

@@ -9,6 +9,7 @@ const ReplicatedStorage = require("@s/services").ReplicatedStorage
 const Remotes = require("@s/plus/remotes")
 const Cache = Remotes.Cache
 const Core = require("@s/plus/quests_core")
+const Wants = require("@s/plus/quest_wants")
 const CanSwitchTo = require("@s/plus/tool_shops").CanSwitchTo
 
 export type QuestData = {
@@ -41,6 +42,9 @@ export type StateQuests = {
 	Planters: { QuestData },
 	Puffshrooms: { QuestData },
 
+	--- Tasks the script does nothing for
+	Left: { { Quest: Types.Quest, Task: Types.QuestTask } },
+
 	Current: QuestData?,
 	--- A quest wants Rage tokens, so they are collected first
 	RageTokens: boolean?,
@@ -60,6 +64,7 @@ const StateQuests: StateQuests = {
 	Priority = {},
 	Planters = {},
 	Puffshrooms = {},
+	Left = {},
 	Tasks = {},
 }
 
@@ -78,7 +83,7 @@ const function npc_enabled(npc: string, repeatable: boolean)
 		or npc == "Riley Bee" and StateConfig.quest_rileybee
 		or npc == "Honey Bee" and StateConfig.quest_honeybee
 		or npc == "Polar Bear" and StateConfig.quest_polarbear
-		--or npc == "Stick Bug" and StateConfig.quest_stickbug
+		or npc == "Stick Bug" and StateConfig.quest_stickbug
 		or string.find(npc, "Gummy Bear", 1, true) and StateConfig.quest_gummybear
 		or string.find(npc, "Bee Bear", 1, true) and StateConfig.quest_beebear
 end
@@ -109,6 +114,8 @@ const function get_quest_type(task_info: Types.QuestTask): string?
 			return "Rage"
 		elseif StateConfig.quest_planters and task_info.Tag and string.find(task_info.Tag, "Planter", 1, true) then
 			return "Planter Tokens"
+		elseif StateConfig.quest_pollen and FieldNames[Core.TokenField(task_info.Tag) or ""] then
+			return "Farm"
 		end
 	elseif task_info.Type == "Use Toy" then
 		return if StateConfig.quest_toys then "Toy" else nil
@@ -144,6 +151,52 @@ const function get_quest_type(task_info: Types.QuestTask): string?
 	end
 
 	return nil
+end
+
+const PRIORITY = Items.TaskPrioTokens
+--- Tokens that were given priority here, others can come from somewhere else
+const quest_tokens: { [string]: boolean? } = {}
+
+--- Things that are collected in any field. Returns whether the task needs nothing else.
+const function want(task_info: any): boolean
+	const extra = Core.Extra(task_info.Type, task_info.Tag, task_info.Tags)
+	if not extra then
+		return false
+	elseif extra.Kind == "RBC" then
+		return StateConfig.rbc_enabled
+	end
+	const now, names = Wants.Now, extra.Names
+	if extra.Kind == "Lobs" then
+		if names then
+			for _, name in names do
+				now.LobNames[name] = true
+			end
+		else
+			now.Lobs = true
+		end
+	elseif extra.Kind == "Token" then
+		for _, name in names or {} do
+			quest_tokens[name] = true
+			PRIORITY[name] = true
+		end
+	elseif extra.Kind == "Anomaly" then
+		for _, field in names or { "Sunflower Field", "Bamboo Field", "Rose Field" } do
+			now.Anomalies[field] = true
+		end
+		--without a Rune nobody starts one
+		return StateConfig.rune_auto or StateConfig.anomaly_farm
+	elseif extra.Kind ~= "Nothing" then
+		(now :: any)[extra.Kind] = true
+	end
+	return true
+end
+
+const function forget_wants()
+	Wants.Clear()
+	for name in quest_tokens do
+		PRIORITY[name] = nil
+	end
+	table.clear(quest_tokens)
 end
 
 const function IsCurrent(quest: QuestData): boolean
@@ -206,6 +259,8 @@ const function Refresh()
 	table.clear(priority)
 	table.clear(planters)
 	table.clear(puffshrooms)
+	table.clear(StateQuests.Left)
+	forget_wants()
 	local rage: boolean?
 
 	for _, v in data.Quests.Active do
@@ -233,8 +288,12 @@ const function Refresh()
 
 					const task_info = tasks[i]
 					const quest_type = get_quest_type(task_info)
+					const alone = StateConfig.quest_anywhere and want(task_info)
 
 					if not quest_type then
+						if not alone then
+							table.insert(StateQuests.Left, { Quest = quest_data, Task = task_info })
+						end
 						continue
 					end
 
@@ -277,7 +336,8 @@ const function Refresh()
 							quest.Tool = tool
 						end
 
-						const is_zone = task_info.Zone and FieldNames[task_info.Zone] ~= nil
+						const zone = task_info.Zone or Core.TokenField(task_info.Tag)
+						const is_zone = zone and FieldNames[zone] ~= nil
 						const color = task_info.Color
 
 						if not is_zone and not color then
@@ -297,7 +357,7 @@ const function Refresh()
 
 						if is_zone then
 							quest.Type2 = "Field"
-							quest.Field = task_info.Zone
+							quest.Field = zone
 						elseif color then
 							quest.Type2 = "Color"
 							quest.Color = color
@@ -356,7 +416,9 @@ const function Refresh()
 						quest.Field = task_info.Zone
 						table.insert(puffshrooms, quest)
 					elseif quest_type == "Ant" or quest_type == "Rage" or quest_type == "Match" then
-						rage = rage or quest_type == "Rage"
+						if quest_type == "Rage" then
+							rage, quest_tokens.Rage, PRIORITY.Rage = true, true, true
+						end
 						table.insert(priority, quest)
 					elseif quest_type == "Mob" then
 						quest.MonsterType = task_info.MonsterType
@@ -401,6 +463,9 @@ end
 const function Reset()
 	last_refresh = 0
 	StateQuests.Current = nil
+	if not StateConfig.quest_enabled then
+		forget_wants()
+	end
 	table.clear(StateQuests.Tasks)
 end
 

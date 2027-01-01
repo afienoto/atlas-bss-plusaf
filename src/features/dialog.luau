@@ -13,24 +13,47 @@ const Mask = Player.PlayerGui.Camera.Controllers.NPC
 
 const DIALOG_STALL_TIMEOUT = 10
 
+type Choice = (texts: { string }) -> number?
+--- What to press when a certain NPC asks something. Without that it is Cancel, so nothing is paid or started that
+--- nobody wanted.
+local wanted: { NPC: string, Choose: Choice, Until: number }?
+const WANTED_SECONDS = 15
+
+--- The next dialog with this NPC is for something. `choose` gets the texts of the buttons.
+const function Want(npc: string, choose: Choice)
+	wanted = { NPC = npc, Choose = choose, Until = os.clock() + WANTED_SECONDS }
+end
+
+const function take_choice(): Choice?
+	const current = wanted
+	wanted = nil
+	if not current or os.clock() > current.Until then
+		return nil
+	end
+	const active = Mask:FindFirstChild("ActiveNPC")
+	const npc = if active and active:IsA("ObjectValue") then active.Value else nil
+	return if not npc or npc.Name == current.NPC then current.Choose else nil
+end
+
+const function chosen(choose: Choice): TextButton?
+	const buttons: { TextButton } = {}
+	const texts: { string } = {}
+	for _, v in Options:GetChildren() do
+		if v:IsA("TextButton") and v.Visible then
+			table.insert(buttons, v)
+			table.insert(texts, v.Text)
+		end
+	end
+	const index = choose(texts)
+	return if index then buttons[index] else nil
+end
+
 const function DoDialog(): boolean
-	const rbc = false --todo rbc:  quests.rbc and os.clock() - quests.rbc < 0.1
-	local cancel = not rbc
-	local first = rbc
+	const choose = take_choice()
 
 	local last_text = Dialog.TextBox.Text
 	local last_options = Options.Visible
 	local last_change = os.clock()
-
-	--[[ if
-		rbc
-		and not string.find(Dialog.TextBox.Text, "BEEP", 1, true)
-		and not string.find(Dialog.TextBox.Text, "Welcome User", 1, true)
-	then
-		window.ToggleSwitch(tabs.rbc.enabled, false)
-		cancel = true
-		first = nil
-	end ]]
 
 	while Dialog.Visible and RunService.Heartbeat:Wait() do
 		if Context.Cancelled then
@@ -51,33 +74,24 @@ const function DoDialog(): boolean
 		end
 
 		if Options.Visible then
-			local option = Options.Option1
-			local found_cancel = false
+			local option = if choose then chosen(choose) else nil
 
-			if cancel then
+			if not option then
 				for _, v in Options:GetChildren() do
 					if v:IsA("TextButton") and v.Visible and string.find(v.Text, "Cancel", 1, true) then
-						found_cancel = true
 						option = v
 						break
 					end
 				end
-			elseif first and string.find(option.Text, "Present", 1, true) and Options.Option2.Visible then
-				option = Options.Option2
 			end
-
-			if not first and not found_cancel then
-				const new_option = if Options.Option3.Visible
+			if not option then
+				option = if Options.Option3.Visible
 					then Options.Option3
 					elseif Options.Option2.Visible then Options.Option2
-					else nil
-
-				if new_option then
-					option = new_option
-				end
+					else Options.Option1
 			end
 
-			const conns = getconnections(option.MouseButton1Click)
+			const conns = getconnections((option :: TextButton).MouseButton1Click)
 			for _, conn in conns do
 				const fn = conn.Function
 				if fn then
@@ -101,4 +115,5 @@ end
 return {
 	Gui = Dialog,
 	Run = DoDialog,
+	Want = Want,
 }

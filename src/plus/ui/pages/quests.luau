@@ -13,12 +13,19 @@ const QUEST_GIVERS = {
 	"Riley Bee",
 	"Honey Bee",
 	"Polar Bear",
+	"Stick Bug",
+	"Gummy Bear",
+	"Bee Bear",
 }
 
 return UI.Tab("Quests", "", {
 	UI.Folder("Plus", {
 		UI.Switch("Do Quests From Everyone", "quest_all_npcs", false, {
 			Tooltip = "Same as turning on every bear and bee. Beesmas quests also need Do Xmas Quests",
+		}),
+		UI.Switch("Auto Stick Bug", "quest_stickbug", false),
+		UI.Switch("Collect What Quests Count", "quest_anywhere", true, {
+			Tooltip = "Lobs, falling lights and coconuts, honey tokens, leaves, bubbles, flames and anomalies, in the field you farm",
 		}),
 		UI.Dropdown("First Quest Giver", "quest_first_bear", QUEST_GIVERS, "Brown Bear", {
 			ShowIf = { Id = "quest_bear_priority" },
@@ -30,4 +37,12 @@ return UI.Tab("Quests", "", {
 		UI.Slider("Most Treats At Once", "quest_treats_most", 10, 10000, 1000, { ShowIf = { Id = "quest_treats" } }),
 		UI.Slider("Keep Royal Jelly", "quest_rj_keep", 0, 1000, 0, { ShowIf = { Id = "quest_rj" } }),
 	}, { Right = true, Enabled_D = true }),
+
+	UI.Folder("Left For You", {
+		UI.Label("Nothing is read yet", "quest_left1"),
+		UI.Label("", "quest_left2"),
+		UI.Label("", "quest_left3"),
+		UI.Label("", "quest_left4"),
+		UI.Label("", "quest_left5"),
+	}, { Right = true }),
 })

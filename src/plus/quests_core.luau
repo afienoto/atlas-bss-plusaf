@@ -109,7 +109,112 @@ const function Left(progress: { number }?): number
 	return if done and goal then math.max(math.ceil(goal - done), 0) else 0
 end
 
+--- What a task needs that no field has to be left for. `Names` are lobs, tokens or fields.
+export type QuestExtra = {
+	Kind: "Lobs" | "LobBounces" | "Token" | "Honey" | "Leaves" | "Coconuts" | "Showers" | "Bubbles" | "Flames" | "Anomaly" | "RBC" | "Nothing",
+	Names: { string }?,
+}
+
+const ANOMALY_FIELDS: { [string]: string } = {
+	SunflowerBeamsLevelUps = "Sunflower Field",
+	SunflowerBeamsReachedLevel = "Sunflower Field",
+	BambooShootsGrown = "Bamboo Field",
+	BramblesDefeated = "Rose Field",
+	TenaciousBramblesDefeated = "Rose Field",
+	RosebudReachedLevel = "Rose Field",
+}
+--- These come in on their own while farming
+const ON_THEIR_OWN: { [string]: boolean? } = {
+	["Make Honey"] = true,
+	["Convert Pollen"] = true,
+	["Collect Items"] = true,
+}
+const TASKS: { [string]: string } = {
+	["Catch Falling Coconuts"] = "Coconuts",
+	["Catch Falling Beesmas Lights"] = "Showers",
+	["Pop Bubbles"] = "Bubbles",
+	["Spawn Flames"] = "Flames",
+	["Collect Flame Heat"] = "Flames",
+	["Complete RBC Quests"] = "RBC",
+	["Complete RBC Round"] = "RBC",
+	["Pick Bees In RBC"] = "RBC",
+}
+const TOTALS: { [string]: string } = {
+	LobBounces = "LobBounces",
+	BubblegumGrenadeLobsCaught = "Lobs",
+	["Inspire BuffStacks"] = "Showers",
+	["Conversion Links"] = "Nothing",
+	["RBCRound5+Completions"] = "RBC",
+	RBCHiveCombosActivated = "RBC",
+}
+const TOKENS: { [string]: string } = {
+	Lob = "Lobs",
+	Honey = "Honey",
+	["Honey In Hub Field"] = "Honey",
+	Treat = "Honey",
+	Leaves = "Leaves",
+}
+
+--- "Red Bomb+" from "Red Bomb+ Lob"
+const function lob_name(tag: string): string?
+	return string.match(tag, "^(.+) Lob$")
+end
+
+const function Extra(kind: string, tag: unknown, tags: unknown): QuestExtra?
+	const simple = TASKS[kind]
+	if simple then
+		return { Kind = simple :: any }
+	elseif ON_THEIR_OWN[kind] then
+		return { Kind = "Nothing" }
+	end
+
+	if kind == "Have Total" then
+		const path: { string }? = if type(tag) == "table" then tag :: any else nil
+		if path and path[1] == "RuneAnomalies" then
+			const field = ANOMALY_FIELDS[path[2] or ""]
+			return { Kind = "Anomaly", Names = if field then { field } else nil }
+		end
+		const total = if type(tag) == "string" then TOTALS[tag] else nil
+		return if total then { Kind = total :: any } else nil
+	elseif kind ~= "Collect Tokens" then
+		return nil
+	end
+
+	if type(tags) == "table" then
+		const names = {}
+		for _, one in tags :: { any } do
+			const name = if type(one) == "string" then lob_name(one) else nil
+			if name then
+				table.insert(names, name)
+			end
+		end
+		return if #names > 0 then { Kind = "Lobs", Names = names } else nil
+	elseif type(tag) ~= "string" then
+		return { Kind = "Nothing" }
+	end
+	const token = TOKENS[tag]
+	if token then
+		return { Kind = token :: any }
+	end
+	const lob = lob_name(tag)
+	if lob then
+		return { Kind = "Lobs", Names = { lob } }
+	elseif string.find(tag, "Ability$") then
+		return { Kind = "Nothing" }
+	elseif string.find(tag, "^In ") or string.find(tag, "Planter", 1, true) then
+		return nil
+	end
+	return { Kind = "Token", Names = { tag } }
+end
+
+--- The field of a tag like "In Mushroom Field"
+const function TokenField(tag: unknown): string?
+	return if type(tag) == "string" then string.match(tag, "^In (.+)$") else nil
+end
+
 return {
+	Extra = Extra,
+	TokenField = TokenField,
 	Rank = Rank,
 	Left = Left,
 }

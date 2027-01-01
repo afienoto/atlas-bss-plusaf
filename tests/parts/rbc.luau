@@ -322,6 +322,20 @@ return function(game)
 	end
 
 	local self = { Calls = calls, Done = done, Upgrades = UPGRADES }
+	--- What Robo Bear offers, the wrong ones behind it
+	function self.Options()
+		local challenge = log.ActiveChallenge
+		if not challenge and (cache.Eggs.RoboPass or 0) <= 0 then
+			return { "Cancel" }
+		end
+		return {
+			if challenge
+				then `Start Round {challenge.Round + 1} of Robo Bear's Challenge.`
+				else "Spend 1 Robo Pass to start Robo Bear's Challenge.",
+			"Explain the rules.",
+			"Cancel",
+		}
+	end
 	--- The player talks to Robo Bear
 	function self.Talk()
 		local challenge = log.ActiveChallenge

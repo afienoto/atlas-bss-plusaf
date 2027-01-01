@@ -480,8 +480,10 @@ env = {
 		return clock
 	end,
 	warn = nothing,
-	getconnections = function()
-		return { { Function = nothing, Disable = nothing, Enable = nothing } }
+	getconnections = function(event)
+		--a button of tests/world.luau that does something
+		local clicked = type(event) == "table" and rawget(event, "Clicked")
+		return { { Function = clicked or nothing, Disable = nothing, Enable = nothing } }
 	end,
 	hookfunction = function(_, hook)
 		table.insert(hooks, hook)
@@ -939,6 +941,7 @@ if MODE == "leftovers" then
 		)
 	end
 
+	local read_quests = Quests.Refresh
 	Quests.Refresh = nothing
 	hive.x1.y1.Lvl, hive.x1.y1.Mutas = 3, {}
 	cache.Eggs.RoyalJelly, cache.Eggs.Treat, cache.Eggs.AntPass = 5, 5000, 1
@@ -1596,6 +1599,242 @@ if MODE == "leftovers" then
 	table.move(all_zones, 1, #all_zones, 1, Field.FieldSearch)
 	Field.Set("Rose Field", true, true)
 	table.clear(sent)
+
+	-- Stick Bug: joins a challenge, stays out of his reach, follows him, breaks a totem, and starts the free one
+		local Stick = import("@s/plus/stick_bug")
+	do
+		local FieldApi = import("@s/movement/field")
+		local lines, console_event = {}, State.Console.Event
+		State.Console.Event = function(kind, text)
+			table.insert(lines, `{kind}: {text}`)
+		end
+		local function heard(what)
+			for _, line in lines do
+				if line:find(what, 1, true) then
+					return true
+				end
+			end
+			return false
+		end
+		local place_of = {}
+		local zones_before = table.clone(FieldApi.FieldSearch)
+		table.clear(FieldApi.FieldSearch)
+		for i, name in { "Rose Field", "Clover Field", "Pepper Patch" } do
+			local x = i * 1000
+			place_of[name] = vector3(x, 3, 0)
+			table.insert(
+				FieldApi.FieldSearch,
+				{ name = name, min = vector3(x - 40, -50, -40), max = vector3(x + 40, 50, 40), height = 3 }
+			)
+		end
+		local stood = State.Root.Position
+		local function stand(pos)
+			rawset(State.Root, "Position", pos)
+		end
+		local function stick_monster(name, pos)
+			local model, root = make(name), make(`{name} root`)
+			rawset(model, "Name", name)
+			rawset(model, "Parent", world)
+			rawset(root, "Position", pos)
+			rawset(root, "Parent", model)
+			rawset(model, "HumanoidRootPart", root)
+			Items.StickBug[model] = true
+			return model, root
+		end
+		local moved = 0
+		local move_before = rawget(State.Humanoid, "Move")
+		rawset(State.Humanoid, "Move", function()
+			moved += 1
+		end)
+
+		Config.State.stick_bug, Config.State.stick_start, Config.State.stick_deaths = true, false, 2
+		Config.State.stick_totems, Config.State.stick_convert = true, false
+		for _, id in { "rbc_enabled" } do
+			Config.State[id] = false
+		end
+		if run_task("stick_bug") ~= true then
+			report("stick_bug", "it does something without a challenge")
+		end
+		local function challenge_step()
+			table.clear(State.Context)
+			clock += 1
+			State.Task1 = find_task("stick_bug")
+			return select(
+				2,
+				run("stick_bug", function()
+					return find_task("stick_bug").FN(State.Context)
+				end, 6000)
+			)
+		end
+		Stick.OnEvent({ Action = "Start", TimeLeft = 600, Score = 0, Target = "Clover Field" })
+		stand(place_of["Clover Field"])
+		local result = challenge_step()
+		if result ~= "farm" or State.FieldName ~= "Clover Field" or not State.Context.SkipConvert or not heard("Joining") then
+			report("stick_bug", `joining gave {result} in {State.FieldName}`)
+		end
+		local bug, bug_root = stick_monster("Stick Bug (Lvl 3)", place_of["Clover Field"] + vector3(8, 0, 0))
+		result = challenge_step()
+		if result ~= false or moved == 0 then
+			report("stick_bug", "it stays in his reach")
+		end
+		rawset(bug_root, "Position", place_of["Clover Field"] + vector3(35, 0, 0))
+		result = challenge_step()
+		if result ~= "farm" or not State.Context.Avoid or State.Context.Avoid[bug_root] ~= 21 then
+			report("stick_bug", "the farming does not know where he is")
+		end
+		-- he hops on
+		State.Task1 = find_task("stick_bug")
+		Stick.OnEvent({ Action = "UpdateTarget", Target = "Rose Field", Level = 6 })
+		if not State.Context.Cancelled then
+			report("stick_bug", "the way to the old field goes on")
+		end
+		rawset(bug_root, "Position", place_of["Rose Field"])
+		challenge_step()
+		if State.FieldName ~= "Rose Field" then
+			report("stick_bug", `he is in Rose Field, the player goes to {State.FieldName}`)
+		end
+		-- a totem next door
+		local totem = make("Defense Totem")
+		rawset(totem, "Name", "Defense Totem")
+		rawset(totem, "Position", place_of["Clover Field"])
+		local world_children = rawget(world, "GetChildren")
+		rawset(world, "GetChildren", function()
+			return { totem }
+		end)
+		clock += 5
+		stand(place_of["Clover Field"] + vector3(5, 0, 5))
+		challenge_step()
+		if State.FieldName ~= "Clover Field" or State.Context.Range ~= 22 or not heard("Defense Totem in Clover Field") then
+			report("stick_bug", `a totem is next to it but it goes to {State.FieldName}`)
+		end
+		clock += 50
+		challenge_step()
+		if State.FieldName ~= "Rose Field" then
+			report("stick_bug", "it never gives up on a totem")
+		end
+		rawset(world, "GetChildren", world_children)
+		-- two deaths are enough
+		for _ = 1, 2 do
+			State.Character = make("Character")
+			result = challenge_step()
+		end
+		if result ~= true or not heard("Died 2 times") then
+			report("stick_bug", `after two deaths it gives {result}`)
+		end
+		Items.StickBug[bug] = nil
+		Stick.OnEvent({ Action = "UpdateScore", Score = 1234567 })
+		Stick.OnEvent({ Action = "Close" })
+		challenge_step()
+		if not heard("Stick Bug Challenge over: level 6, score 1.23M") then
+			report("stick_bug", `no report: {table.concat(lines, " | ")}`)
+		end
+
+		-- the free entry: not before it is ready, not without a way up, and then the right answer
+		local presses = 0
+		local npc_button = import("@s/remotes").Button
+		import("@s/remotes").Button = function(kind)
+			presses += if kind == "NPCs" then 1 else 0
+		end
+		local npc = world.NPCs["Stick Bug"]
+		rawset(npc, "Available", valued("Available", true))
+		rawset(npc.Platform, "Position", vector3(5, 10, 5))
+		rawset(npc.Platform, "Size", vector3(6, 1, 6))
+		stand(vector3(5, 3, 5))
+		Config.State.stick_bug, Config.State.stick_start = false, true
+		cache.SystemTimes.StickBugFreeEntry = clock + 5000
+		run_task("stick_bug")
+		if presses > 0 or heard("Could not get up") then
+			report("stick_bug", "it goes for the free entry before it is ready")
+		end
+		cache.SystemTimes.StickBugFreeEntry = nil
+		run_task("stick_bug")
+		if presses > 0 or not heard("Could not get up") then
+			report("stick_bug", "it talks to him from the ground")
+		end
+		stand(vector3(5, 12, 5))
+		clock += 5000
+		run_task("stick_bug")
+		if presses ~= 1 then
+			report("stick_bug", `it pressed the button of the NPC {presses} times`)
+		end
+		import("@s/remotes").Button = npc_button
+		State.Console.Event = console_event
+		rawset(State.Humanoid, "Move", move_before)
+		stand(stood)
+		table.clear(FieldApi.FieldSearch)
+		table.move(zones_before, 1, #zones_before, 1, FieldApi.FieldSearch)
+		FieldApi.Set("Rose Field", true, true)
+		table.clear(sent)
+	end
+
+	-- quests that count lobs, falling lights, tokens and anomalies: collected although the switches are off
+	do
+		local Wants, Quests = import("@s/plus/quest_wants"), import("@s/features/quests")
+		local remotes = import("@s/plus/remotes")
+		local data_was, progress_was, active_was = remotes.QuestData, remotes.QuestProgress, cache.Quests.Active
+		local state_was = table.clone(Config.State)
+		for _, id in { "quest_enabled", "quest_xmas", "quest_all_npcs", "quest_anywhere", "anomaly_farm", "quest_pollen" } do
+			Config.State[id] = true
+		end
+		for _, id in { "lobs", "showers", "honey_tokens", "coconuts" } do
+			Config.State[id] = false
+		end
+		local function quest(tasks)
+			for _, entry in tasks do
+				entry.Description = entry.Description or entry.Type
+			end
+			rawset(remotes, "QuestData", { Q = { Name = "Q", NPC = "Stick Bug", Theme = "Xmas", Tasks = tasks } })
+			rawset(remotes, "QuestProgress", function()
+				local result = {}
+				for i in tasks do
+					result[i] = { 0, 0, 100 }
+				end
+				return result
+			end)
+			cache.Quests.Active = { { Name = "Q" } }
+			clock += 5
+			run("quest wants", function()
+				Quests.Reset()
+				read_quests()
+			end, 60)
+		end
+		quest({
+			{ Type = "Collect Tokens", Tags = { "Red Bomb Lob", "Red Bomb+ Lob" } },
+			{ Type = "Collect Tokens", Tag = "Honey" },
+			{ Type = "Catch Falling Beesmas Lights" },
+			{ Type = "Have Total", Tag = { "RuneAnomalies", "SunflowerBeamsLevelUps" } },
+			{ Type = "Collect Tokens", Tag = "In Rose Field", Amount = 100 },
+			{ Type = "Earn Badges" },
+		})
+		local now = Wants.Now
+		if not Wants.Lob("Red Bomb+") or Wants.Lob("Inspire") or not now.Honey or not now.Showers then
+			report("quest wants", "lobs, honey tokens or lights are left out")
+		end
+		if not now.Anomalies["Sunflower Field"] or now.Anomalies["Rose Field"] then
+			report("quest wants", "the anomaly of the quest is not farmed")
+		end
+		if #Quests.State.Left ~= 1 or #Quests.State.List ~= 1 or Quests.State.List[1].Field ~= "Rose Field" then
+			report("quest wants", `{#Quests.State.Left} are left for the player, {#Quests.State.List} are farmed`)
+		end
+		quest({ { Type = "Collect Tokens", Tag = "Lob" }, { Type = "Collect Tokens", Tag = "Rage" } })
+		if not Wants.Lob("Inspire") or now.Honey or not Items.TaskPrioTokens.Rage then
+			report("quest wants", "the wants of the last quest stay, or the new ones are missing")
+		end
+		for id, value in state_was do
+			Config.State[id] = value
+		end
+		rawset(remotes, "QuestData", data_was)
+		rawset(remotes, "QuestProgress", progress_was)
+		cache.Quests.Active = active_was
+		clock += 5
+		run("quest wants", function()
+			read_quests()
+			Quests.Reset()
+		end, 60)
+		if Wants.AnyLob() or Items.TaskPrioTokens.Rage then
+			report("quest wants", "they stay when quests are off")
+		end
+	end
 
 	-- Instant Convert: a Micro-Converter in the field, then the hive when it did nothing, and the ticket machine
 	do
