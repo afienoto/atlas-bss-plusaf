@@ -8,16 +8,126 @@ const MESSAGE_LIMIT = 1500
 
 const SHORT_LIMIT = 260
 
---- One line of an error with its traceback, for the console: what went wrong and where
-const function Short(message: string): string
-	const lines: { string } = {}
-	for line in string.gmatch(message, "[^\n]+") do
-		const text = string.match(line, "^%s*(.-)%s*$") or line
-		if text ~= "" and not string.find(text, "^stack traceback", 1) and #lines < 3 then
-			table.insert(lines, text)
+-- Diagnostic text only. Keep the helpers independent of the runtime and game state.
+local function safePrefix(text, limit)
+	local prefix = string.sub(text, 1, limit)
+	local length, invalid = utf8.len(prefix)
+	if not length and invalid then
+		prefix = string.sub(prefix, 1, invalid - 1)
+	end
+	-- Some UTF-8 libraries accept encoded UTF-16 surrogates. Those bytes are never valid text.
+	local surrogate = string.find(prefix, "\237[\160-\191]")
+	return surrogate and string.sub(prefix, 1, surrogate - 1) or prefix
+end
+
+local REMOVED = "[private line removed]"
+local privateKeys = {
+	"authorization[:=]", "cookie[:=]", "webhook[:=]", "password[:=]", "token[:=]",
+	"apikey[:=]", "secret[:=]", "sessionid[:=]", "roblosecurity[:=]",
+	"sessionkey[:=]", "accesskey[:=]", "accesskeyid[:=]", "webhookurl[:=]",
+	"auth[:=]", "privatekey[:=]", "passwd[:=]",
+}
+
+-- A timestamp contains colons but has no letter before the separator. Avoid testing
+-- every private key for those lines. A second key may still need a continuation.
+local function privateAssignment(line)
+	local key = string.gsub(line, "[%s\"'_-]+", "")
+	if not string.find(key, "%a[:=]") then
+		return nil
+	end
+	local pending = nil
+	for _, pattern in ipairs(privateKeys) do
+		if string.find(key, pattern) then
+			if
+				string.find(key, pattern .. "$")
+				or string.find(key, pattern .. "bearer$")
+				or string.find(key, pattern .. "basic$")
+			then
+				return true
+			end
+			pending = false
 		end
 	end
-	return string.sub(table.concat(lines, " < "), 1, SHORT_LIMIT)
+	return pending
+end
+
+-- Check the complete line before shortening it. A private marker can be past the byte limit.
+local function classifyLine(line, pending)
+	local lower = string.lower(line)
+	-- A folded authorization header can span a label, a scheme and a value.
+	if pending and string.find(lower, "^%s*basic%s*$") then
+		return REMOVED, true
+	end
+	if string.find(lower, "\\/", 1, true) then
+		lower = string.gsub(lower, "\\/", "/")
+	end
+	if string.find(lower, ":", 1, true) or string.find(lower, "=", 1, true) then
+		local continues = privateAssignment(lower)
+		if continues ~= nil then
+			return REMOVED, continues
+		end
+	end
+	if string.find(lower, "bearer", 1, true) then
+		if string.find(lower, "^%s*bearer%s*$") then
+			return REMOVED, true
+		elseif string.find(lower, "bearer%s+%S") then
+			return REMOVED, false
+		end
+	end
+	if
+		string.find(lower, "http://", 1, true)
+		or string.find(lower, "https://", 1, true)
+		or string.find(lower, "ws://", 1, true)
+		or string.find(lower, "wss://", 1, true)
+		or string.find(lower, ".roblosecurity", 1, true)
+	then
+		return REMOVED, false
+	end
+	return line, false
+end
+
+-- A dangling assignment masks the next nonblank line, within this message only.
+local function newRedactor()
+	local pending = false
+	return function(line)
+		if pending and not string.find(line, "%S") then
+			return line
+		end
+		local hide = pending
+		local result, continues = classifyLine(line, pending)
+		pending = continues
+		return hide and REMOVED or result
+	end
+end
+
+local function redactLines(text)
+	return (string.gsub(text, "[^\r\n]+", newRedactor()))
+end
+
+-- Searching from the first non-space guarantees the greedy match succeeds on its first attempt.
+local function trimLine(line)
+	local first = string.find(line, "%S")
+	return first and string.match(line, ".*%S", first) or ""
+end
+
+local function shortText(message, limit)
+	local lines = {}
+	local redact = newRedactor()
+	for line in string.gmatch(message, "[^\r\n]+") do
+		local text = redact(trimLine(line))
+		if text ~= "" and not string.find(text, "^stack traceback") then
+			table.insert(lines, string.sub(text, 1, limit))
+			if #lines == 3 or #text >= limit then
+				break
+			end
+		end
+	end
+	return safePrefix(table.concat(lines, " < "), limit)
+end
+
+--- One line of an error with its traceback, for the console: what went wrong and where
+const function Short(message: string): string
+	return shortText(message, SHORT_LIMIT)
 end
 
 const FAILURES = 5
@@ -32,6 +142,7 @@ const function NewLog(hide: { string }?)
 
 	--- Takes out the words to hide, whatever the length
 	function self.Clean(text: string): string
+		text = redactLines(text)
 		for _, word in hide or {} do
 			if #word > 2 then
 				const pattern = string.gsub(word, "%W", "%%%0")
@@ -42,24 +153,25 @@ const function NewLog(hide: { string }?)
 	end
 
 	const function clean(text: string): string
-		return string.sub(self.Clean(text), 1, MESSAGE_LIMIT)
+		return safePrefix(self.Clean(text), MESSAGE_LIMIT)
 	end
 
 	--- True when this error was not in the log yet
 	function self.Record(source: string, message: string, at: string): boolean
 		const text = clean(message)
 		const from = clean(source)
+		const timestamp = clean(at)
 		for i, entry in entries do
 			if entry.Source == from and entry.Message == text then
 				entry.Count += 1
-				entry.At = at
+				entry.At = timestamp
 				table.remove(entries, i)
 				table.insert(entries, entry)
 				return false
 			end
 		end
 
-		table.insert(entries, { Source = from, Message = text, Count = 1, At = at })
+		table.insert(entries, { Source = from, Message = text, Count = 1, At = timestamp })
 		if #entries > LIMIT then
 			table.remove(entries, 1)
 		end
@@ -72,7 +184,7 @@ const function NewLog(hide: { string }?)
 
 	--- Newest first
 	function self.Text(header: string): string
-		const lines = { header, `{#entries} different errors` }
+		const lines = { self.Clean(header), `{#entries} different errors (warnings not included)` }
 		for i = #entries, 1, -1 do
 			const entry = entries[i]
 			table.insert(lines, "")

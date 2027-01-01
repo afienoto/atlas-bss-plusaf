@@ -1,0 +1,22 @@
+{
+  "reportFormat": "plusaf.manual-session.v1",
+  "profileLabel": "Red Hive 21",
+  "comparisonMaterial": "Red Extract",
+  "observationUnits": {
+    "earnedAndSpent": "B",
+    "sessionDuration": "minutesIncludingPauses",
+    "measuredPauses": "seconds",
+    "netRate": "B/hour"
+  },
+  "referenceLabel": "Fără jucării",
+  "singleToyLabels": [
+    "Red Field Booster",
+    "Wealth Clock",
+    "Honeystorm",
+    "Samovar"
+  ],
+  "otherToyLabels": ["Mai multe", "Alta", "Necunoscută"],
+  "otherMaterialLabels": ["Niciunul", "Alt material", "Mai multe", "Necunoscut"],
+  "comparableContext": "Comparabilă",
+  "otherContextLabels": ["Robo Bear Challenge", "Puffshrooms", "Stick Bug", "Alt context", "Necunoscut"]
+}

@@ -2,6 +2,9 @@
 -- Reads what was measured while farming and says what costs the most, with no Roblox access. Every advice is
 -- about an option or a bee the player can change. It never changes anything itself.
 
+const ReportTime = require("@s/utils/report_time")
+const Journal = require("@s/utils/report_journal")
+
 export type FarmMeasure = {
 	Farm: number,
 	Convert: number,
@@ -257,15 +260,25 @@ end
 
 --- Short lines with every number
 const function Numbers(m: FarmMeasure, format: (number) -> string): { string }
-	const total = math.max(Total(m), 1)
+	const breakdown, measured = ReportTime.Detail(m.Farm, m.Convert, m.Way, errand_seconds(m), m.Own)
+	if measured == 0 then
+		return {
+			"time unavailable, hourly rate unavailable",
+			breakdown,
+			"FPS and bag data unavailable",
+			"Target data unavailable",
+			"Star data unavailable",
+		}
+	end
+	const total = math.max(measured, 1)
 	const farm = math.max(m.Farm, 1)
 	const lines = {
-		`{math.floor(total / 60)} minutes, {format(m.Honey / total * 3600)} honey per hour`,
-		`{percent(m.Farm / total)} field, {percent(m.Convert / total)} converting, {percent(m.Way / total)} way, {percent(
-			errand_seconds(m) / total
-		)} other, {percent(m.Own / total)} in the own field`,
+		if measured >= 1
+			then `{ReportTime.Duration(measured)}, {format(m.Honey / total * 3600)} honey per hour`
+			else `{ReportTime.Duration(measured)}, hourly rate unavailable`,
+		breakdown,
 		`{math.floor(m.Frames / total + 0.5)} FPS, {m.Trips} bags at the hive, bag full {percent(m.Full / farm)}`,
-		string.format("Precision x%.1f, %d of %d targets hit", m.PrecisionSum / farm, m.Hit, m.Targets),
+		string.format("Precision x%.1f, %s", m.PrecisionSum / farm, Journal.HitText(m.Hit, m.Targets)),
 		`{m.Stars} stars, {if m.Stars > 0 then math.floor(m.StarSum / m.Stars) else 0} of 250 on average, Flame Heat {percent(
 			m.Heat / farm
 		)}`,

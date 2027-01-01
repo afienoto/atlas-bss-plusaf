@@ -4,3 +4,16 @@ dist/
 
 priv/
 .gitmodules
+
+# Local recordings, reports, private profiles and Python caches
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[lL][oO][gG]
+*.[tT][sS][vV]
+plusaf-timing*.[jJ][sS][oO][nN]
+*.local.[jJ][sS][oO][nN]
+*.report.backup.[jJ][sS][oO][nN]
+.plusaf-*
+__pycache__/
+*.py[cod]
+.venv/

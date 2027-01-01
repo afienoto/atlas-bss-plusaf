@@ -1,0 +1,1071 @@
+<!doctype html>
+<!-- PlusAF · Offline frame review · SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f5f6f0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-EzIeqn0o7N/Lwq/IWvjKMU/bxsbcHl1/cAwhq6TMQeo=' 'sha256-R1G2uivDi0l+3BGMwV9yyKYcBdPloq8B8NWTgF3TFvo='; style-src 'unsafe-inline'; worker-src blob:; media-src blob:; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Frame review · PlusAF</title>
+<style>
+:root {
+  --paper: #f5f6f0; --ink: #172d29; --muted: #526660; --line: #dae1d9;
+  --green: #13684f; --lime: #c6fc68; --amber: #ffbf59; --warm: #8b4e00;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--ink); background: var(--paper);
+}
+* { box-sizing: border-box }
+body, h1, h2, p, ul, dl, dd { margin: 0 }
+body { min-height: 100vh; overflow-wrap: anywhere }
+button, input { color: inherit; font: inherit; touch-action: manipulation }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  min-height: 46px; padding: .65rem 1rem; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--line); background: white; font-weight: 650; line-height: 1.25;
+}
+button:hover { background: #edf4ec }
+button:focus-visible, input:focus-visible { outline: 3px solid #087cbd; outline-offset: 3px }
+button:disabled { opacity: .45; cursor: default }
+button svg, .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0 }
+button.positive { background: var(--ink); color: white; border-color: var(--ink) }
+button.positive:hover { background: var(--green) }
+button.ghost { background: transparent; border-color: transparent; padding-inline: .6rem }
+button.ghost:hover { background: #e5ede3 }
+button.square { padding: 0; min-width: 46px }
+button.chip { min-height: 44px; min-width: 46px; font-size: .875rem; padding: .5rem .7rem }
+[hidden] { display: none !important }
+.wrap { width: min(1096px, 92%); margin-inline: auto }
+.row { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap }
+.spread { justify-content: space-between }
+.top { padding-block: 1.6rem; gap: 8px }
+.brand { display: flex; align-items: center; gap: .6rem; letter-spacing: -.05em; font-size: 1.4rem; font-weight: 800 }
+.brand svg { width: 38px; height: 38px }
+.tag { display: inline-flex; gap: .45rem; align-items: center; font-weight: 650; font-size: .825rem; color: var(--green) }
+.tag::before { content: ""; background: currentColor; width: .5rem; height: .5rem; border-radius: 50% }
+.top .tag { padding-left: 1.25rem; margin-left: .6rem; border-left: 1px solid #c7d1c8; letter-spacing: normal }
+.eyebrow { font-size: .75rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase }
+h1, h2, .value { line-height: 1.1; letter-spacing: -.035em }
+h1 { font-size: clamp(1.9rem, 4vw, 2.55rem) }
+h2 { font-size: 1.18rem }
+.small, .note { font-size: .89rem; color: var(--muted); line-height: 1.5 }
+.hero {
+  background: var(--ink); color: white; border-radius: 28px; padding: clamp(1.6rem, 5.4vw, 4.3rem);
+  display: grid; grid-template-columns: minmax(0, 1.09fr) minmax(0, .91fr);
+  align-items: center; gap: 1.85rem; overflow: hidden;
+}
+.hero .eyebrow { color: var(--lime) }
+.hero h1 { font-size: clamp(2.55rem, 5.2vw, 4.4rem); letter-spacing: -.055em; line-height: 1.02; margin: 1.2rem 0 }
+.hero p { color: #d2dfd9; max-width: 38ch; font-size: 1.11rem; line-height: 1.55 }
+.hero button { color: var(--ink); background: var(--lime); border: none; min-height: 56px; padding-inline: 1.4rem; font-size: 1.04rem }
+.hero button:hover { background: #dafa99 }
+.hero .row { margin-top: 1.85rem; gap: 1rem }
+.hint { font-size: .89rem; color: #ccd8d2 }
+.graphic { width: 100%; display: block }
+.drag .hero { outline: 4px solid var(--green); outline-offset: 4px }
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4rem; padding: 2.1rem 1.15rem 1rem }
+.features section { display: grid; grid-template-columns: 46px auto; align-items: start; gap: .85rem }
+.features p { margin-top: .55rem }
+.tile { display: grid; place-items: center; background: #e4ebdf; width: 46px; height: 46px; border-radius: 14px; color: var(--green) }
+.tile svg { width: 23px; height: 23px }
+footer { margin: 1.65rem 0; padding-block: 1rem; border-top: 1px solid var(--line); font-size: .82rem; color: var(--muted) }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 19px; padding: 1.2rem; min-width: 0 }
+#busy { text-align: center; padding: 4.2rem 1.4rem }
+#busy p { margin: .65rem auto 1.3rem }
+progress { width: min(100%, 340px); accent-color: var(--green); margin-bottom: 1rem }
+.alert { padding: 1rem; background: #fff1dc; border: 1px solid #efd8b9; border-radius: 12px; margin-bottom: 1rem; color: #733d03 }
+#review { display: grid; gap: 1rem; padding-top: .5rem }
+#summary { margin-top: .4rem; font-variant-numeric: tabular-nums }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; border-radius: 18px; overflow: hidden; background: var(--line); border: 1px solid var(--line) }
+.metrics div { padding: 1rem 1.25rem; background: white }
+.metrics dt { font-size: .84rem; color: var(--muted); font-weight: 600 }
+.metrics dd { margin-top: .4rem; font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 650; line-height: 1.2; letter-spacing: -.045em; font-variant-numeric: tabular-nums }
+.metrics small { margin-left: .28rem; font-size: .84rem; color: var(--muted); letter-spacing: normal }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(315px, 1fr); gap: 1rem; align-items: start }
+.player { padding: 0; overflow: hidden }
+video { display: block; width: 100%; max-height: 48vh; background: #101c1b; aspect-ratio: 16/9; object-fit: contain }
+.panel { padding: 1rem 1.2rem }
+#unplayable { margin: 1rem }
+.transport { gap: .55rem }
+#time { font-family: var(--mono); font-size: 1.05rem; letter-spacing: -.035em; font-weight: bold }
+#jump { padding: 0 .45rem; border: 0; background: #edf4ec; color: var(--green) }
+#jump svg { width: 16px; height: 16px }
+#seek-time { display: block; width: 100%; margin: .75rem 0; min-height: 48px; padding: .5rem .75rem; background: white; border: 1px solid #798b83; border-radius: 10px }
+#seek-error { color: var(--warm); margin: 0 0 .75rem }
+#seek-go { width: 100% }
+#position { font-variant-numeric: tabular-nums; font-size: .85rem }
+#mark { margin-left: auto }
+#track { background: #f3f6f2; margin: 1rem 0 .3rem; border-radius: 12px; padding: 0 8px }
+.chart { position: relative }
+#cursor { position: absolute; top: 5px; bottom: 0; width: 2px; background: var(--ink); pointer-events: none }
+canvas { display: block; width: 100%; height: 112px; cursor: crosshair; touch-action: pan-y }
+input[type=range] { display: block; margin: 0; width: 100%; accent-color: var(--green); min-height: 44px; cursor: pointer }
+.caption { font-size: .82rem; color: var(--muted) }
+.legend { margin-bottom: .95rem; gap: .7rem }
+.key { display: inline-flex; align-items: center; gap: .4rem }
+.key::before { content: ""; width: .7rem; height: .7rem; background: var(--green); border-radius: 3px }
+.key.gap::before { background: #d18a1d }
+.side { display: grid; gap: 1rem; min-width: 0 }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: .15rem; background: #edf1eb; border-radius: 14px }
+.tabs button { background: none; padding: .45rem; font-size: .94rem; color: var(--muted); border: none }
+.tabs button[aria-pressed=true] { color: var(--ink); background: white; box-shadow: 0 1px 3px #122c251a }
+.count { font: 650 .82rem/1.6 var(--mono); padding: 0 .37rem; background: #e4eae2; border-radius: 6px }
+#gap-count { color: #7b4701; background: #ffedc9 }
+#details { margin-top: .9rem }
+ul { list-style: none; padding: 0 }
+li { display: flex; align-items: center; gap: .2rem; border-bottom: 1px solid #e8ede6 }
+li:last-child { border: none }
+li button:first-child { flex: 1; justify-content: space-between; font: 600 .9rem/1.4 var(--mono); padding: .45rem; border-color: transparent; border-radius: 8px }
+li button.active { color: var(--green); background: #ecf5e5 }
+li .size { color: var(--warm) }
+#pages { margin-top: .6rem }
+.thresholds { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .8rem; font: 600 .91rem/1.5 var(--mono) }
+.thresholds dt { color: var(--muted) }
+.thresholds dd { font-size: 1.25rem }
+dialog { width: min(92%, 460px); background: white; color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 1.25rem; box-shadow: 0 24px 60px #122c252b }
+dialog::backdrop { background: #14282099 }
+dialog p { margin-top: .9rem; font-size: .96rem; color: var(--muted) }
+@media (max-width: 840px) {
+  .features { gap: 1rem; padding-inline: .3rem }
+  .features section { display: block }
+  .tile { margin-bottom: .8rem }
+  .workspace { grid-template-columns: 1fr }
+  .side { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); align-items: start }
+  .hero { gap: .8rem }
+  .hero h1 { font-size: clamp(2.2rem, 5.2vw, 3.2rem) }
+  .metrics div { padding: .85rem }
+  .actions { gap: .4rem }
+}
+@media (max-width: 670px) {
+  .top { padding-block: .9rem }
+  .top .tag { display: none }
+  .hero { grid-template-columns: 1fr; gap: 1.35rem; padding: 1.6rem; border-radius: 22px }
+  .hero h1 { font-size: clamp(2.15rem, 10vw, 3.1rem); margin: .9rem 0 }
+  .hero p { font-size: 1rem }
+  .hero button { width: 100% }
+  .hero .row { margin-top: 1.35rem }
+  .graphic { max-height: 136px }
+  .hint { display: none }
+  .features { grid-template-columns: 1fr; padding: 1.35rem .3rem .2rem; gap: 1.2rem }
+  .features section { display: grid }
+  .features p { margin-top: .3rem }
+  .features h2 { font-size: 1.05rem }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .metrics dd { font-size: 1.43rem; margin-top: .15rem }
+  #review, .workspace, .side { gap: .75rem }
+  #review { padding: 0 }
+  .side { grid-template-columns: 1fr }
+  .panel, .card:not(.player) { padding: .9rem }
+  .actions { width: 100% }
+  .actions .positive { flex: 1 }
+  .actions button { font-size: .92rem; padding-inline: .75rem }
+  .transport { gap: .4rem }
+  .transport .when { width: 100%; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .5rem }
+  #mark { flex: 1 }
+  video { max-height: 38vh }
+  canvas { height: 84px }
+  footer { margin: 1.25rem 0 }
+}
+@media (max-width: 370px) {
+  .hero { padding: 1.2rem }
+  .top .row { gap: .25rem }
+  .actions button { font-size: .84rem; padding-inline: .5rem }
+  #export svg { display: none }
+}
+@media (forced-colors: active) {
+  button, .hero, .tabs button[aria-pressed=true] { border: 1px solid ButtonText }
+  .tabs button[aria-pressed=true] { outline: 2px solid Highlight }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v2M3 19l3-8h16l-3 9H4a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 3.8 2.2c-1 .55-1.4 1-1.4 2.15M12 17h.01"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+  <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 13h4l3-9 5 16 3-11 2 4h3"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16l-6-4Z"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="forward" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<div class="wrap">
+  <header class="top row spread">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#172d29"/><path d="M7 21h5l4-11 7 20 4-12 2 3h4" fill="none" stroke="#c6fc68" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      PlusAF <span class="tag" data-t="local"></span>
+    </div>
+    <div class="row">
+      <button class="chip" id="language">RO</button>
+      <button class="ghost square" id="guide" data-title="guide"><svg aria-hidden="true"><use href="#help"/></svg></button>
+    </div>
+  </header>
+  <noscript><p class="alert">Open this HTML in a browser with JavaScript enabled. Deschide fișierul în browser cu JavaScript activat.</p></noscript>
+  <main>
+    <div id="error" class="alert" role="alert" hidden></div>
+    <input type="file" id="file" accept="video/mp4,.mp4" hidden>
+    <div id="home">
+      <div class="hero">
+        <div>
+          <div class="eyebrow" data-t="title"></div>
+          <h1 data-t="headline"></h1>
+          <p data-t="intro"></p>
+          <div class="row">
+            <button id="choose"><svg aria-hidden="true"><use href="#folder"/></svg><span data-t="choose"></span></button>
+            <span class="hint" data-t="drop"></span>
+          </div>
+        </div>
+        <svg viewBox="0 0 400 275" aria-hidden="true" class="graphic">
+          <defs>
+            <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0v28" fill="none" stroke="#95b6a6" stroke-opacity=".22"/></pattern>
+            <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#c6fc68" stop-opacity=".24"/><stop offset="1" stop-color="#c6fc68" stop-opacity="0"/></linearGradient>
+            <path id="trace" d="M0 171 23 166 35 178 49 140 64 156 79 149 91 172 111 144 127 155 140 130 149 161 163 150 178 168 193 156 206 165 219 125 229 136 247 40 263 150 274 139 289 159 303 145 320 157 342 113 352 143 366 136 377 149 400 145"/>
+          </defs>
+          <rect width="400" height="244" rx="14" fill="url(#grid)"/>
+          <path d="M0 100H400M0 199H400" stroke="#a5bcae" stroke-dasharray="4 6" opacity=".46"/>
+          <path d="M0 171 49 140 91 172 140 130 178 168 219 125 247 40 263 150 303 145 342 113 400 145V240H0Z" fill="url(#fade)"/>
+          <use href="#trace" stroke="#c6fc68" fill="none" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M247 14V255" stroke="#ffbf59" stroke-width="1.5"/>
+          <circle cx="247" cy="40" r="16" fill="#ffbf59" opacity=".18"/>
+          <circle cx="247" cy="40" r="7" stroke="#172d29" stroke-width="3" fill="#ffbf59"/>
+          <path d="M0 253H400" stroke="#819b90" stroke-width="2"/>
+          <path d="M0 258H400" stroke="#819b90" stroke-width="9" stroke-dasharray="2 12"/>
+          <path d="M240 248h14l-7 12Z" fill="#ffbf59"/>
+        </svg>
+      </div>
+      <div class="features">
+        <section><div class="tile"><svg class="icon" aria-hidden="true"><use href="#pulse"/></svg></div>
+          <div><h2 data-t="timing"></h2><p class="small" data-t="timingInfo"></p></div></section>
+        <section><div class="tile"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg></div>
+          <div><h2 data-t="marks"></h2><p class="small" data-t="marksInfo"></p></div></section>
+        <section><div class="tile"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg></div>
+          <div><h2 data-t="private"></h2><p class="small" data-t="privateInfo"></p></div></section>
+      </div>
+    </div>
+    <section id="busy" class="card" hidden>
+      <progress data-title="reading"></progress>
+      <h1 data-t="reading"></h1><p class="note" data-t="metadata"></p>
+      <button id="cancel" data-t="cancel"></button>
+    </section>
+    <div id="review" hidden>
+      <div class="row spread">
+        <div><h1 id="results-title" tabindex="-1" data-t="title"></h1><p class="note" id="summary"></p></div>
+        <div class="row actions">
+          <button id="export" class="positive"><svg aria-hidden="true"><use href="#save"/></svg><span data-t="download"></span></button>
+          <button id="change" data-t="change"></button>
+          <button id="clear" class="square" data-title="clear"><svg aria-hidden="true"><use href="#x"/></svg></button>
+        </div>
+      </div>
+      <dl class="metrics">
+        <div><dt data-t="median"></dt><dd><span id="median"></span><small>ms</small></dd></div>
+        <div><dt data-t="p95"></dt><dd><span id="p95"></span><small>ms</small></dd></div>
+        <div><dt data-t="p99"></dt><dd><span id="p99"></span><small>ms</small></dd></div>
+        <div><dt data-t="max"></dt><dd><span id="maximum"></span><small>ms</small></dd></div>
+      </dl>
+      <div class="workspace">
+        <section id="player" class="card player" data-title="inspect">
+          <video id="clip" data-title="clip" controls muted playsinline preload="metadata" controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback></video>
+          <p id="unplayable" class="alert" hidden data-t="codec"></p>
+          <div class="panel">
+            <div class="row transport">
+              <div class="when">
+                <button id="jump" data-title="jumpTime">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg>
+                  <span id="time"></span>
+                </button>
+                <div class="small" id="position"></div>
+              </div>
+              <button id="mark" class="positive"><svg aria-hidden="true"><use href="#pin"/></svg><span id="mark-label" data-t="mark"></span></button>
+              <button id="previous" class="square" data-title="previous"><svg aria-hidden="true"><use href="#back"/></svg></button>
+              <button id="next" class="square" data-title="next"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+            </div>
+            <div id="track">
+              <div class="chart"><canvas id="plot" aria-hidden="true"></canvas><span id="cursor"></span></div>
+              <input id="scrub" type="range" min="0" step="1" data-title="seek">
+            </div>
+            <div class="row spread caption legend">
+              <div class="row"><span class="key" data-t="interval"></span><span class="key gap" data-t="gap"></span></div>
+              <span id="end"></span>
+            </div>
+            <p class="small" data-t="caution"></p>
+          </div>
+        </section>
+        <div class="side">
+          <section class="card" data-title="moments">
+            <div class="tabs" role="group" data-title="moments">
+              <button id="gaps"><span data-t="gaps"></span><span class="count" id="gap-count"></span></button>
+              <button id="markers"><span data-t="marked"></span><span class="count" id="mark-count"></span></button>
+            </div>
+            <p id="details" class="note"></p>
+            <ul id="list"></ul>
+            <div class="row spread" id="pages" hidden>
+              <button class="square" id="older" data-title="older"><svg aria-hidden="true"><use href="#back"/></svg></button>
+              <span id="page" class="small"></span>
+              <button class="square" id="newer" data-title="newer"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+            </div>
+          </section>
+          <section class="card">
+            <h2 data-t="long"></h2>
+            <dl class="thresholds">
+              <div><dt>&gt;50 ms</dt><dd id="over50"></dd></div>
+              <div><dt>&gt;100 ms</dt><dd id="over100"></dd></div>
+              <div><dt>&gt;250 ms</dt><dd id="over250"></dd></div>
+            </dl>
+          </section>
+        </div>
+      </div>
+      <p class="small" id="scope"></p>
+    </div>
+    <div role="status" class="small" id="status"></div>
+  </main>
+  <footer class="row spread">
+    <span>PlusAF · <span data-t="title"></span> 1.0</span>
+    <span class="tag" data-t="local"></span>
+  </footer>
+</div>
+<dialog id="seek-dialog" aria-labelledby="seek-title">
+  <div class="row spread">
+    <h2 id="seek-title" data-t="jumpTime"></h2>
+    <button id="seek-close" class="square" data-title="close"><svg aria-hidden="true"><use href="#x"/></svg></button>
+  </div>
+  <label class="small" for="seek-time" id="seek-label"></label>
+  <input id="seek-time" autocomplete="off" type="text" inputmode="decimal" maxlength="18" aria-describedby="seek-error">
+  <p id="seek-error" role="alert" hidden data-t="seekError"></p>
+  <button class="positive" id="seek-go" data-t="seekGo"></button>
+</dialog>
+<dialog id="info" aria-labelledby="help-title">
+  <div class="row spread">
+    <h2 id="help-title" data-t="guide"></h2>
+    <button id="close" class="square" data-title="close"><svg aria-hidden="true"><use href="#x"/></svg></button>
+  </div>
+  <p data-t="help1"></p><p data-t="help2"></p><p data-t="help3"></p><p data-t="help4"></p>
+  <p class="caption">PlusAF · GNU AGPL v3</p>
+</dialog>
+<script type="text/plain" id="worker-program">
+"use strict";
+// ISO BMFF timing metadata only. The browser plays the original local File separately.
+const LIMIT = { metadata: 32 * 1024 * 1024, samples: 1200000, boxes: 4096 };
+const requireOk = (ok, code = 'invalid') => { if (!ok) throw new Error(code); };
+const u32 = (v, at) => v.getUint32(at);
+function wide(v, at, signed = false) {
+  const high = signed ? v.getInt32(at) : u32(v, at);
+  const n = high * 4294967296 + u32(v, at + 4);
+  requireOk(Number.isSafeInteger(n));
+  return n;
+}
+function header(view, at, available) {
+  requireOk(available >= 8);
+  let size = u32(view, at), bytes = 8;
+  const type = String.fromCharCode(...new Uint8Array(view.buffer, view.byteOffset + at + 4, 4));
+  if (size === 1) {
+    requireOk(available >= 16);
+    bytes = 16;
+    size = wide(view, at + 8);
+  } else if (size === 0) {
+    size = available;
+  }
+  requireOk(bytes <= size && size <= available);
+  return { type, bytes, size };
+}
+function boxes(view, start = 0) {
+  const entries = [];
+  for (let p = start; p < view.byteLength;) {
+    requireOk(entries.length < LIMIT.boxes, 'limit');
+    const { type, bytes, size } = header(view, p, view.byteLength - p);
+    entries.push({ type, data: new DataView(view.buffer, view.byteOffset + p + bytes, size - bytes) });
+    p += size;
+  }
+  return entries;
+}
+function one(entries, type, optional = false) {
+  const matches = entries.filter(entry => entry.type === type);
+  if (!matches.length && optional) return null;
+  requireOk(matches.length === 1);
+  return matches[0].data;
+}
+async function readMovie(file) {
+  requireOk(file.size >= 16 && Number.isSafeInteger(file.size));
+  let movie, media = [], brand = false, count = 0;
+  for (let p = 0; p < file.size;) {
+    requireOk(++count <= LIMIT.boxes, 'limit');
+    const chunk = new DataView(await file.slice(p, p + 16).arrayBuffer());
+    const { type, bytes, size } = header(chunk, 0, file.size - p);
+    requireOk(type !== 'moof', 'fragmented');
+    if (type === 'ftyp') {
+      requireOk(!brand && size - bytes >= 8);
+      brand = true;
+    }
+    if (type === 'mdat') media.push([p + bytes, p + size]);
+    if (type === 'moov') {
+      requireOk(!movie);
+      requireOk(size <= LIMIT.metadata, 'limit');
+      movie = new DataView(await file.slice(p + bytes, p + size).arrayBuffer());
+    }
+    p += size;
+  }
+  requireOk(brand && movie && media.length, 'invalid');
+  return { movie, media };
+}
+function timeScale(box) {
+  const version = box.getUint8(0);
+  requireOk(version <= 1);
+  const rate = u32(box, version ? 20 : 12);
+  requireOk(rate > 0);
+  return rate;
+}
+function videoTables(movie) {
+  const root = boxes(movie);
+  requireOk(!one(root, 'mvex', true), 'fragmented');
+  let track;
+  for (const entry of root) {
+    if (entry.type !== 'trak') continue;
+    const children = boxes(entry.data);
+    const mdia = boxes(one(children, 'mdia'));
+    if (u32(one(mdia, 'hdlr'), 8) !== 0x76696465) continue; // vide
+    requireOk(!track, 'tracks');
+    const minf = boxes(one(mdia, 'minf'));
+    const references = one(boxes(one(minf, 'dinf')), 'dref');
+    const urls = boxes(references, 8);
+    requireOk(u32(references, 4) === 1 && urls.length === 1 && urls[0].type === 'url ' &&
+      urls[0].data.byteLength === 4 && u32(urls[0].data, 0) === 1, 'unsupported');
+    const tables = boxes(one(minf, 'stbl'));
+    const descriptions = one(tables, 'stsd');
+    const codecs = boxes(descriptions, 8);
+    requireOk(codecs.length === 1 && u32(descriptions, 4) === 1, 'unsupported');
+    requireOk(!['encv','drmi'].includes(codecs[0].type) && codecs[0].data.getUint16(6) === 1, 'unsupported');
+    const edit = one(children, 'edts', true);
+    track = { tables, scale: timeScale(one(mdia, 'mdhd')),
+      movieScale: timeScale(one(root, 'mvhd')), edit: edit && one(boxes(edit), 'elst', true) };
+  }
+  requireOk(track, 'tracks');
+  return track;
+}
+// Validate sample counts and byte extents without reading any media payload.
+function sampleCount(tables, media) {
+  const sizes = one(tables, 'stsz');
+  const fixed = u32(sizes, 4), count = u32(sizes, 8);
+  requireOk(count >= 2, 'short');
+  requireOk(count <= LIMIT.samples, 'limit');
+  requireOk(sizes.byteLength === 12 + (fixed ? 0 : count * 4));
+  const small = one(tables, 'stco', true), large = one(tables, 'co64', true);
+  requireOk(Boolean(small) !== Boolean(large));
+  const offsets = small || large, chunks = u32(offsets, 4);
+  const map = one(tables, 'stsc'), groups = u32(map, 4);
+  requireOk(chunks && chunks <= count && groups && groups <= chunks);
+  requireOk(offsets.byteLength === 8 + (small ? 4 : 8) * chunks);
+  requireOk(map.byteLength === 8 + 12 * groups && u32(map, 8) === 1);
+  let sample = 0, range = 0, previousEnd = 0;
+  for (let i = 0; i < groups; i++) {
+    const pos = 8 + i * 12;
+    const first = u32(map, pos), end = i + 1 < groups ? u32(map, pos + 12) : chunks + 1;
+    const perChunk = u32(map, pos + 4);
+    requireOk(first < end && end <= chunks + 1 && u32(map, pos + 8) === 1);
+    requireOk(perChunk > 0 && perChunk <= Math.floor((count - sample) / (end - first)));
+    for (let c = first - 1; c < end - 1; c++) {
+      const offset = small ? u32(offsets, 8 + c * 4) : wide(offsets, 8 + c * 8);
+      let bytes = fixed * perChunk;
+      if (!fixed) {
+        for (let j = 0; j < perChunk; j++) {
+          const length = u32(sizes, 12 + (sample + j) * 4);
+          requireOk(length > 0);
+          bytes += length;
+        }
+      }
+      sample += perChunk;
+      while (range < media.length && media[range][1] <= offset) range++;
+      requireOk(offset >= previousEnd && bytes > 0 && range < media.length && media[range][0] <= offset &&
+        bytes <= media[range][1] - offset);
+      previousEnd = offset + bytes;
+    }
+  }
+  requireOk(sample === count);
+  return count;
+}
+function readRuns(table, output, offsets) {
+  const version = table.getUint8(0);
+  const entries = u32(table, 4);
+  requireOk(version <= (offsets ? 1 : 0) && table.byteLength === 8 + entries * 8);
+  let i = 0, ticks = 0;
+  for (let p = 8; p < table.byteLength; p += 8) {
+    const repeat = u32(table, p);
+    const delta = version === 1 ? table.getInt32(p + 4) : u32(table, p + 4);
+    requireOk(repeat > 0 && repeat <= output.length - i);
+    if (offsets) {
+      for (let j = 0; j < repeat; j++) output[i++] += delta;
+    } else {
+      // Some variable-rate encoders end the track at the last sample's PTS.
+      // Its duration may be zero. A zero step between frames is still invalid.
+      requireOk(delta > 0 || (repeat === 1 && i === output.length - 1));
+      for (let j = 0; j < repeat; j++) {
+        output[i++] = ticks;
+        ticks += delta;
+      }
+    }
+  }
+  requireOk(i === output.length);
+  return ticks;
+}
+// A single, unit-rate edit may cancel the leading composition offset. Cropped
+// timelines, delayed starts and splices need different playback mapping.
+function validateEdit(track, first, duration) {
+  const { edit, scale, movieScale } = track;
+  if (!edit) return;
+  const v = edit.getUint8(0);
+  requireOk(v <= 1 && u32(edit, 4) === 1 && edit.byteLength === (v ? 28 : 20), 'edits');
+  const length = v ? wide(edit, 8) : u32(edit, 8);
+  const start = v ? wide(edit, 16, true) : edit.getInt32(12);
+  requireOk(start >= 0 && start === first && u32(edit, v ? 24 : 16) === 65536, 'edits');
+  requireOk(Math.abs(length - duration / scale * movieScale) <= 1, 'edits');
+}
+function measurements(ticks, scale) {
+  const n = ticks.length - 1, sorted = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    sorted[i] = ticks[i+1] - ticks[i];
+    requireOk(sorted[i] > 0, 'invalid');
+  }
+  sorted.sort();
+  const median = (sorted[(n - 1) >> 1] + sorted[n >> 1]) / 2;
+  const p = q => sorted[Math.ceil(q * n / 100) - 1];
+  const gaps = new Uint32Array(n);
+  // Preserve the longest frame interval in each bin. Redrawing after a phone
+  // rotation now visits at most 4,096 peaks regardless of the clip length.
+  const peaks = new Uint32Array(Math.min(4096, n));
+  let count = 0, over50 = 0, over100 = 0, over250 = 0;
+  for (let i = 0; i < n; i++) {
+    const dt = ticks[i+1] - ticks[i];
+    const k = Math.floor(i * peaks.length / n), best = peaks[k];
+    if (!best || dt > ticks[best] - ticks[best-1]) peaks[k] = i + 1;
+    if (dt > 1.5 * median) gaps[count++] = i;
+    if (dt * 20 > scale) over50++;
+    if (dt * 10 > scale) over100++;
+    if (dt * 4 > scale) over250++;
+  }
+  return { peaks, gaps: gaps.slice(0, count), median, p95: p(95), p99: p(99),
+    maximum: sorted[n - 1], over50, over100, over250 };
+}
+async function analyze(file) {
+  const { movie, media } = await readMovie(file);
+  const track = videoTables(movie), { scale, tables } = track;
+  const count = sampleCount(tables, media);
+  const ticks = new Float64Array(count);
+  const duration = readRuns(one(tables, 'stts'), ticks, false);
+  const composition = one(tables, 'ctts', true);
+  if (composition) {
+    readRuns(composition, ticks, true);
+    ticks.sort(); // presentation order, independent of the decoder's order
+  }
+  validateEdit(track, ticks[0], duration);
+  const origin = track.edit ? 0 : ticks[0];
+  requireOk(origin >= 0 && ticks[count - 1] - ticks[0] <= duration, 'edits');
+  const first = ticks[0];
+  for (let i = 0; i < count; i++) ticks[i] -= first;
+  return { ticks, scale, duration, origin, ...measurements(ticks, scale) };
+}
+self.onmessage = async event => {
+  try {
+    const result = await analyze(event.data);
+    self.postMessage(result, [result.ticks.buffer, result.gaps.buffer, result.peaks.buffer]);
+  } catch (error) {
+    self.postMessage({ error: error instanceof RangeError ? 'invalid' : error.message });
+  }
+};
+</script>
+<script>
+"use strict";
+const words = {
+  en: {
+    local: 'On this device only', title: 'Frame review', headline: 'Find the pauses in your recording.',
+    intro: 'Open a saved video, check the time between frames and mark what you see.',
+    choose: 'Choose MP4', drop: 'or drop a file here', guide: 'How to read the results', close: 'Close',
+    timing: 'Check the timing', timingInfo: 'See typical and unusually long intervals on a timeline.',
+    marks: 'Mark a moment', marksInfo: 'Step through frames and save a timestamp for later review.',
+    private: 'Keep it private', privateInfo: 'Your recording stays here. Only numbers go into the optional report.',
+    reading: 'Reading frame times…', metadata: 'Checking the video track on this device.', cancel: 'Cancel',
+    download: 'Save JSON', change: 'New file', clear: 'Clear recording and markers',
+    median: 'Median', p95: '95th percentile', p99: '99th percentile', max: 'Longest',
+    inspect: 'Inspect frames', clip: 'Local recording', frames: 'frames', intervals: 'intervals', frame: 'Frame',
+    codec: 'This browser cannot play the selected video. You can still inspect its timing and save markers.',
+    mark: 'Mark frame', remove: 'Remove mark', previous: 'Previous frame', next: 'Next frame', seek: 'Select a frame',
+    jumpTime: 'Jump to time', seconds: 'Seconds', seekGo: 'Show frame', seekError: 'Enter a time within the recording.',
+    gap: 'Long interval', interval: 'Frame interval', gaps: 'Gaps', marked: 'Marks', moments: 'Review moments',
+    older: 'Previous page', newer: 'Next page', long: 'Intervals above each limit',
+    caution: 'These times describe the recorded frames. A still image can repeat at regular intervals, and a gap alone cannot identify the cause.',
+    threshold: 'Intervals longer than 1.5 × the median', jump: 'Select a time to inspect the start of a gap.',
+    noGaps: 'No intervals above this limit. You can still mark moments by hand.',
+    noMarks: 'Select a frame, then tap “Mark frame”.', marksHelp: 'Marks stay here until you clear or replace the recording.',
+    limitMarks: '100 marks saved. Remove one to add another.', saved: 'Frame marked.', removed: 'Mark removed.',
+    scope: 'JSON contains timing statistics, relative gap times and your marks. It excludes the video and its name.',
+    truncated: 'Only the first 200 gaps are exported.', cleared: 'Recording cleared.', cancelled: 'Analysis cancelled.',
+    help1: 'Choose one ordinary MP4 with a single video track. Fragmented streams, encrypted tracks and complex edits are unsupported. Limits are 1,200,000 frames and 32 MiB of movie metadata.',
+    help2: 'The median is the middle interval. At least 95% of intervals are at or below the 95th percentile. The chart groups frames in playback order and shows the longest interval in each group.',
+    help3: 'Tap the clock to enter seconds. Tap the chart or drag the slider to select a frame. Use the arrows to move one recorded frame. Video seeking depends on the browser and codec.',
+    help4: 'The report uses times relative to the first frame. Save it before changing files. Closing the page clears the in-memory session. No analytics, account or upload.',
+    invalid: 'The MP4 timing or sample tables are missing or inconsistent. Try a complete local recording.',
+    fragmented: 'Fragmented MP4s are unsupported. Choose a regular MP4 recording.',
+    tracks: 'Choose a file with exactly one video track.', limit: 'The recording exceeds the local analysis limits. Choose a shorter clip.',
+    unsupported: 'This video track is encrypted or uses an unsupported format.', short: 'At least two video frames are needed.',
+    edits: 'The video has a trimmed, delayed or edited timeline that cannot be mapped reliably.',
+    browser: 'This browser could not start local analysis. Open the downloaded HTML file in a recent browser.',
+    timeout: 'Analysis took too long. Try a shorter recording.', failed: 'The file could not be read. Select the local MP4 again.',
+    one: 'Choose one MP4 at a time.', exported: 'JSON download requested. Check your browser downloads.'
+  },
+  ro: {
+    local: 'Doar pe dispozitiv', title: 'Analiza cadrelor', headline: 'Găsește pauzele din înregistrare.',
+    intro: 'Deschide un videoclip salvat, verifică timpul dintre cadre și marchează ce observi.',
+    choose: 'Alege un MP4', drop: 'sau trage un fișier aici', guide: 'Cum citești rezultatele', close: 'Închide',
+    timing: 'Verifică intervalele', timingInfo: 'Vezi pe grafic intervalele obișnuite și pe cele neobișnuit de lungi.',
+    marks: 'Marchează un moment', marksInfo: 'Avansează cadru cu cadru și salvează momentul pentru mai târziu.',
+    private: 'Păstrează controlul', privateInfo: 'Înregistrarea rămâne aici. Raportul opțional include doar valori numerice.',
+    reading: 'Citesc timpii cadrelor…', metadata: 'Verific pista video pe acest dispozitiv.', cancel: 'Anulează',
+    download: 'Salvează JSON', change: 'Alt fișier', clear: 'Șterge înregistrarea și marcajele din analiză',
+    median: 'Mediană', p95: 'Percentila 95', p99: 'Percentila 99', max: 'Maxim',
+    inspect: 'Examinează cadrele', clip: 'Înregistrare locală', frames: 'cadre', intervals: 'intervale', frame: 'Cadru',
+    codec: 'Browserul nu poate reda videoclipul. Poți examina în continuare intervalele și poți salva marcaje.',
+    mark: 'Marchează', remove: 'Șterge marcajul', previous: 'Cadrul anterior', next: 'Cadrul următor', seek: 'Alege un cadru',
+    jumpTime: 'Mergi la un moment', seconds: 'Secunde', seekGo: 'Arată cadrul', seekError: 'Introdu un timp din înregistrare.',
+    gap: 'Interval lung', interval: 'Interval obișnuit', gaps: 'Pauze', marked: 'Marcaje', moments: 'Momente de verificat',
+    older: 'Pagina anterioară', newer: 'Pagina următoare', long: 'Intervale peste fiecare prag',
+    caution: 'Timpii descriu cadrele înregistrate. Aceeași imagine se poate repeta la intervale regulate, iar o pauză singură nu indică motivul.',
+    threshold: 'Intervale mai lungi de 1,5 × mediana', jump: 'Atinge un moment pentru a vedea începutul pauzei.',
+    noGaps: 'Niciun interval nu depășește pragul. Poți marca manual momentele dorite.',
+    noMarks: 'Alege un cadru și apasă „Marchează”.', marksHelp: 'Marcajele rămân aici până când ștergi sau schimbi înregistrarea.',
+    limitMarks: 'Ai salvat 100 de marcaje. Șterge unul pentru a adăuga altul.', saved: 'Cadru marcat.', removed: 'Marcaj șters.',
+    scope: 'Fișierul JSON conține statistici, momentele relative ale pauzelor și marcajele tale. Videoclipul și numele său rămân pe dispozitiv.',
+    truncated: 'Se exportă doar primele 200 de pauze.', cleared: 'Am închis înregistrarea.', cancelled: 'Analiză anulată.',
+    help1: 'Alege un MP4 obișnuit, cu o singură pistă video. Fluxurile fragmentate, pistele criptate și montajele complexe nu sunt acceptate. Limitele sunt 1.200.000 de cadre și 32 MiB de metadate.',
+    help2: 'Mediana este valoarea de la mijlocul intervalelor ordonate. Cel puțin 95% dintre intervale se încadrează în percentila 95. Graficul grupează cadrele în ordinea redării și arată cel mai lung interval din fiecare grup.',
+    help3: 'Apasă pe ceas pentru a introduce secundele. Atinge graficul sau trage indicatorul pentru a alege un cadru. Săgețile trec de la un cadru la altul. Precizia redării depinde de browser și de codec.',
+    help4: 'Timpii sunt relativi la primul cadru. Salvează raportul înainte de a schimba fișierul. Sesiunea din memorie se șterge când închizi pagina. Nu se cer conturi sau încărcări pe internet.',
+    invalid: 'Tabelele MP4 lipsesc sau sunt inconsistente. Încearcă o înregistrare locală completă.',
+    fragmented: 'Fișierele MP4 fragmentate nu sunt acceptate. Alege un MP4 obișnuit.',
+    tracks: 'Alege un fișier cu o singură pistă video.', limit: 'Fișierul depășește limitele locale. Alege un clip mai scurt.',
+    unsupported: 'Pista video este criptată sau are un format incompatibil.', short: 'Sunt necesare cel puțin două cadre video.',
+    edits: 'Pista video a fost tăiată, decalată sau editată și nu poate fi sincronizată corect.',
+    browser: 'Analiza locală nu a pornit. Deschide fișierul HTML descărcat într-un browser recent.',
+    timeout: 'Analiza a durat prea mult. Încearcă o înregistrare mai scurtă.', failed: 'Nu am putut citi fișierul. Alege din nou MP4-ul local.',
+    one: 'Alege un singur MP4.', exported: 'Am cerut descărcarea raportului JSON. Verifică descărcările din browser.'
+  }
+};
+
+const $ = id => document.getElementById(id);
+const PAGE = 6, MAX_MARKS = 100, EXPORT_LIMIT = 200;
+const video = $('clip'), canvas = $('plot'), slider = $('scrub');
+let language = navigator.language.startsWith('ro') ? 'ro' : 'en';
+let current = null, job = null, source = '', errorKey = '', statusKey = '';
+let frame = 0, page = 0, tab = 'gaps', preview = false, marks = [];
+let drawRequest = 0, timeout = 0;
+let chartFrames = null;
+const downloads = new Set();
+const t = key => words[language][key];
+const unit = n => n.toLocaleString(language, { maximumFractionDigits: 0 });
+const ms = ticks => ticks * 1000 / current.scale;
+const digits = value => value.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const start = i => current.ticks[i] / current.scale;
+const interval = i => current.ticks[i + 1] - current.ticks[i];
+function stamp(seconds) {
+  const m = Math.round(seconds * 1000);
+  const pad = (n, width = 2) => String(n).padStart(width, '0');
+  const hours = Math.floor(m / 3600000);
+  return (hours ? pad(hours) + ':' : '') + pad(Math.floor(m / 60000) % 60) + ':' +
+    pad(Math.floor(m / 1000) % 60) + '.' + pad(m % 1000, 3);
+}
+function label(element, text) {
+  element.setAttribute('aria-label', text);
+  if (element.tagName === 'BUTTON') element.title = text;
+}
+function status(key = '') {
+  statusKey = key;
+  $('status').textContent = t(key) || '';
+}
+function error(key = '') {
+  errorKey = key;
+  $('error').hidden = !key;
+  $('error').textContent = t(key) || '';
+}
+function localize() {
+  document.documentElement.lang = language;
+  document.title = t('title') + ' · PlusAF';
+  $('language').textContent = language === 'en' ? 'RO' : 'EN';
+  label($('language'), language === 'en' ? 'Română' : 'English');
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-title]').forEach(el => label(el, t(el.dataset.title)));
+  error(errorKey);
+  status(statusKey);
+  if (current) showResults();
+}
+function screen(name) {
+  for (const id of ['home', 'busy', 'review']) $(id).hidden = id !== name;
+}
+function stopWork() {
+  clearTimeout(timeout);
+  if (job) job.terminate();
+  job = null;
+}
+function release() {
+  stopWork();
+  if ($('seek-dialog').open) $('seek-dialog').close();
+  cancelAnimationFrame(drawRequest);
+  drawRequest = 0;
+  chartFrames = null;
+  current = null;
+  marks = [];
+  tab = 'gaps';
+  page = frame = 0;
+  preview = false;
+  if (source) {
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    URL.revokeObjectURL(source);
+    source = '';
+  }
+  slider.value = '0';
+  slider.removeAttribute('aria-valuetext');
+  slider.removeAttribute('max');
+  $('seek-time').value = '';
+  for (const id of ['summary','median','p95','p99','maximum','time','position','end',
+    'over50','over100','over250','gap-count','mark-count','page','details','seek-label']) {
+    $(id).textContent = '';
+  }
+  $('list').replaceChildren();
+  canvas.width = 0;
+  $('file').value = '';
+  status();
+  error();
+}
+function reset(key) {
+  release();
+  screen('home');
+  if (key) status(key);
+  $('choose').focus();
+}
+function fail(key) {
+  reset();
+  error(Object.hasOwn(words.en, key) ? key : 'failed');
+}
+function analyzeFile(file) {
+  if (!file) return;
+  release();
+  screen('busy');
+  $('cancel').focus();
+  let url;
+  try {
+    const script = new Blob([$('worker-program').textContent], {type: 'text/javascript'});
+    url = URL.createObjectURL(script);
+    const worker = new Worker(url);
+    job = worker;
+    worker.onerror = event => {
+      event.preventDefault();
+      if (job === worker) fail('browser');
+    };
+    worker.onmessage = event => {
+      if (job !== worker) return;
+      stopWork();
+      if (event.data.error) return fail(event.data.error);
+      current = event.data;
+      source = URL.createObjectURL(file);
+      video.hidden = false;
+      $('unplayable').hidden = true;
+      video.src = source;
+      slider.max = current.ticks.length - 1;
+      screen('review');
+      showResults();
+      $('results-title').focus({ preventScroll: true });
+    };
+    timeout = setTimeout(() => { if (job === worker) fail('timeout'); }, 30000);
+    worker.postMessage(file);
+  } catch {
+    fail('browser');
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+  }
+}
+function showResults() {
+  const count = current.ticks.length;
+  $('summary').textContent = [unit(count) + ' ' + t('frames'), unit(count - 1) + ' ' +
+    t('intervals'), stamp(current.duration / current.scale)].join(' · ');
+  for (const key of ['median', 'p95', 'p99', 'maximum']) $(key).textContent = digits(ms(current[key]));
+  for (const key of ['over50', 'over100', 'over250']) $(key).textContent = unit(current[key]);
+  $('end').textContent = stamp(start(count - 1));
+  $('scope').textContent = t('scope') + (current.gaps.length > EXPORT_LIMIT ? ' ' + t('truncated') : '');
+  renderList();
+  displayFrame(frame);
+  scheduleChart();
+}
+// Resize uses precomputed peaks. Scrubbing moves only a CSS cursor.
+function scheduleChart() {
+  if (!current || drawRequest) return;
+  drawRequest = requestAnimationFrame(() => {
+    drawRequest = 0;
+    if (!current) return;
+    const w = Math.max(1, Math.min(2048, Math.round(canvas.clientWidth)));
+    const h = canvas.clientHeight, ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(w * ratio);
+    canvas.height = Math.floor(h * ratio);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(ratio, ratio);
+    const n = current.peaks.length;
+    chartFrames = new Int32Array(Math.min(w, n)).fill(-1);
+    for (let i = 0; i < n; i++) {
+      const x = Math.floor(i * chartFrames.length / n);
+      const candidate = current.peaks[i] - 1;
+      if (chartFrames[x] < 0 || interval(candidate) > interval(chartFrames[x])) chartFrames[x] = candidate;
+    }
+    const height = value => Math.max(2, (h - 18) * value / current.maximum);
+    const threshold = 1.5 * current.median;
+    const width = w / chartFrames.length;
+    for (let x = 0; x < chartFrames.length; x++) {
+      const value = interval(chartFrames[x]);
+      ctx.fillStyle = value > threshold ? '#bf7307' : '#32846c';
+      const size = height(value);
+      ctx.fillRect(x * width, h - 6 - size, Math.max(1, width - 1), size);
+    }
+    if (threshold < current.maximum) {
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#885c21';
+      const y = h - 6 - height(threshold);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+  });
+}
+function displayFrame(i) {
+  const last = current.ticks.length - 1;
+  frame = Math.max(0, Math.min(last, i));
+  const time = stamp(start(frame));
+  $('time').textContent = time;
+  $('position').textContent = t('frame') + ' ' + unit(frame + 1) + ' / ' + unit(last + 1);
+  slider.value = frame;
+  slider.setAttribute('aria-valuetext', time + ' · ' + $('position').textContent);
+  $('cursor').style.left = 100 * frame / last + '%';
+  $('previous').disabled = frame === 0;
+  $('next').disabled = frame === last;
+  $('mark-label').textContent = t(marks.includes(frame) ? 'remove' : 'mark');
+  for (const button of $('list').querySelectorAll('button[data-frame]')) {
+    const active = Number(button.dataset.frame) === frame;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-current', String(active));
+  }
+}
+function seekVideo() {
+  if (!preview) return;
+  // Aim inside the frame to avoid a seek rounding back across its boundary.
+  const ticks = current.ticks[frame];
+  const next = current.ticks[frame + 1] ?? current.duration;
+  video.currentTime = (current.origin + ticks + Math.min((next - ticks) / 2, current.scale * .001)) / current.scale;
+}
+function selectFrame(i) {
+  if (!current) return;
+  video.pause();
+  displayFrame(i);
+  seekVideo();
+}
+function indexAt(time) {
+  const ticks = current.ticks;
+  let low = 0, high = ticks.length;
+  const position = time * current.scale - current.origin;
+  while (low + 1 < high) {
+    const mid = (low + high) >> 1;
+    if (ticks[mid] <= position) low = mid;
+    else high = mid;
+  }
+  return low;
+}
+function samplePlayback() {
+  if (current && preview && !video.seeking) displayFrame(indexAt(video.currentTime));
+}
+video.onloadedmetadata = () => {
+  if (!current || video.currentSrc !== source) return;
+  preview = true;
+  if (frame > 0) seekVideo();
+};
+video.onerror = () => {
+  if (!current || !video.error) return;
+  preview = false;
+  video.hidden = true;
+  $('unplayable').hidden = false;
+};
+video.ontimeupdate = () => { if (!video.paused) samplePlayback(); };
+video.onseeked = samplePlayback;
+video.onended = samplePlayback;
+video.onpause = samplePlayback;
+slider.oninput = () => selectFrame(Number(slider.value));
+canvas.onclick = event => {
+  if (!current || !chartFrames) return;
+  const area = canvas.getBoundingClientRect();
+  const index = Math.floor((event.clientX - area.left) * chartFrames.length / area.width);
+  selectFrame(chartFrames[Math.max(0, Math.min(chartFrames.length - 1, index))]);
+};
+if ('ResizeObserver' in window) new ResizeObserver(scheduleChart).observe(canvas);
+else window.addEventListener('resize', scheduleChart);
+$('previous').onclick = () => selectFrame(frame - 1);
+$('next').onclick = () => selectFrame(frame + 1);
+$('jump').onclick = () => {
+  video.pause();
+  const duration = current.duration / current.scale;
+  $('seek-label').textContent = t('seconds') + ' · 0 – ' + duration.toLocaleString(language, { maximumFractionDigits: 6 });
+  $('seek-error').hidden = true;
+  $('seek-time').value = '';
+  $('seek-dialog').showModal();
+  $('seek-time').focus();
+};
+$('seek-close').onclick = () => $('seek-dialog').close();
+$('seek-time').onkeydown = event => {
+  if (event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault();
+    $('seek-go').click();
+  }
+};
+$('seek-go').onclick = () => {
+  const value = $('seek-time').value.trim().replace(',', '.');
+  const seconds = Number(value);
+  if (!/^(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/.test(value) || seconds > current.duration / current.scale) {
+    $('seek-error').hidden = false;
+    $('seek-time').focus();
+    return;
+  }
+  $('seek-dialog').close();
+  selectFrame(indexAt(seconds + current.origin / current.scale));
+};
+function renderList() {
+  const gaps = tab === 'gaps', entries = gaps ? current.gaps : marks;
+  $('gaps').setAttribute('aria-pressed', String(gaps));
+  $('markers').setAttribute('aria-pressed', String(!gaps));
+  $('gap-count').textContent = unit(current.gaps.length);
+  $('mark-count').textContent = marks.length;
+  $('details').textContent = gaps
+    ? t('threshold') + ' (' + digits(ms(current.median * 1.5)) + ' ms). ' + t(entries.length ? 'jump' : 'noGaps')
+    : t(entries.length ? 'marksHelp' : 'noMarks');
+  const pages = Math.max(1, Math.ceil(entries.length / PAGE));
+  page = Math.max(0, Math.min(pages - 1, page));
+  $('pages').hidden = pages < 2;
+  $('older').disabled = page === 0;
+  $('newer').disabled = page === pages - 1;
+  $('page').textContent = unit(page + 1) + ' / ' + unit(pages);
+  $('list').replaceChildren();
+  for (const i of entries.slice(page * PAGE, (page + 1) * PAGE)) {
+    const row = document.createElement('li');
+    const jump = document.createElement('button');
+    jump.textContent = stamp(start(i));
+    jump.dataset.frame = i;
+    jump.onclick = () => {
+      selectFrame(i);
+      slider.focus({ preventScroll: true });
+      if ($('player').getBoundingClientRect().top < 0) $('player').scrollIntoView({ block: 'start' });
+    };
+    const value = document.createElement('span');
+    value.textContent = gaps ? digits(ms(interval(i))) + ' ms' : '#' + unit(i + 1);
+    if (gaps) value.className = 'size';
+    jump.append(value);
+    row.append(jump);
+    if (!gaps) {
+      const remove = document.createElement('button');
+      remove.className = 'ghost square';
+      remove.textContent = '×';
+      label(remove, t('remove') + ' ' + stamp(start(i)));
+      remove.onclick = () => { toggleMark(i); $('markers').focus({ preventScroll: true }); };
+      row.append(remove);
+    }
+    $('list').append(row);
+  }
+}
+function switchList(name, number = 0) {
+  tab = name;
+  page = number;
+  renderList();
+  displayFrame(frame);
+}
+function toggleMark(i) {
+  const at = marks.indexOf(i);
+  if (at >= 0) {
+    marks.splice(at, 1);
+    switchList(tab, page);
+    status('removed');
+  } else {
+    if (marks.length >= MAX_MARKS) return status('limitMarks');
+    marks.push(i);
+    marks.sort((a, b) => a - b);
+    switchList('markers', Math.floor(marks.indexOf(i) / PAGE));
+    status('saved');
+  }
+}
+$('mark').onclick = () => {
+  if (!video.paused) { video.pause(); samplePlayback(); }
+  toggleMark(frame);
+};
+$('gaps').onclick = () => switchList('gaps');
+$('markers').onclick = () => switchList('markers');
+$('older').onclick = () => switchList(tab, page - 1);
+$('newer').onclick = () => switchList(tab, page + 1);
+
+// Build a fresh allowlist. No file attributes, metadata strings or media bytes.
+function report() {
+  const round = n => Number(n.toFixed(6));
+  const moment = i => ({ frame: i + 1, offsetMs: round(ms(current.ticks[i])) });
+  return {
+    reportFormat: 'plusaf.frame-timing.v1',
+    frames: current.ticks.length,
+    intervals: current.ticks.length - 1,
+    durationMs: round(ms(current.duration)),
+    medianMs: round(ms(current.median)), p95Ms: round(ms(current.p95)),
+    p99Ms: round(ms(current.p99)), maxMs: round(ms(current.maximum)),
+    aboveMs: { 50: current.over50, 100: current.over100, 250: current.over250 },
+    gapThresholdMs: round(ms(current.median * 1.5)),
+    gapCount: current.gaps.length, gapsTruncated: current.gaps.length > EXPORT_LIMIT,
+    gaps: Array.from(current.gaps.subarray(0, EXPORT_LIMIT), i => ({
+      ...moment(i), intervalMs: round(ms(interval(i)))
+    })),
+    marks: marks.map(moment)
+  };
+}
+function revoke(url) {
+  URL.revokeObjectURL(url);
+  downloads.delete(url);
+}
+$('export').onclick = () => {
+  const blob = new Blob([JSON.stringify(report(), null, 2) + '\n'], { type: 'application/json' });
+  const link = document.createElement('a');
+  if (downloads.size >= 4) revoke(downloads.values().next().value);
+  link.href = URL.createObjectURL(blob);
+  link.download = 'plusaf-timing.json';
+  downloads.add(link.href);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => revoke(link.href), 10000);
+  status('exported');
+};
+$('guide').onclick = () => $('info').showModal();
+$('close').onclick = () => $('info').close();
+$('language').onclick = () => { language = language === 'en' ? 'ro' : 'en'; localize(); };
+$('choose').onclick = $('change').onclick = () => $('file').click();
+$('file').onchange = () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  analyzeFile(file);
+};
+$('cancel').onclick = () => reset('cancelled');
+$('clear').onclick = () => reset('cleared');
+document.addEventListener('dragover', event => {
+  event.preventDefault();
+  document.body.classList.add('drag');
+});
+document.addEventListener('dragleave', event => {
+  if (!event.relatedTarget) document.body.classList.remove('drag');
+});
+document.addEventListener('drop', event => {
+  event.preventDefault();
+  document.body.classList.remove('drag');
+  if (event.dataTransfer.files.length !== 1) return error('one');
+  analyzeFile(event.dataTransfer.files[0]);
+});
+window.addEventListener('pagehide', () => {
+  release();
+  screen('home');
+  for (const url of downloads) revoke(url);
+});
+localize();
+</script>
+</body>
+</html>

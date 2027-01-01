@@ -4,6 +4,8 @@ Ultima actualizare: 1 ianuarie 2027, versiunea `v2.0.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
+Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md) pentru înregistrări, profiluri și jurnale. Verificările lor sunt separate de cele din joc.
+
 ## Ce este verificat
 
 | Verificare | Rezultat |
@@ -44,7 +46,7 @@ De încercat, în ordinea asta:
 1. Pornirea. Dacă apare caseta cu o eroare: butonul *Copy*.
 2. *Settings > Run Self Check*, apoi *Copy Report For Help*.
 3. *Config > Load Red 21* (sau *Make Red 21 New Again*, dacă exista). 20 de minute de farmat, apoi *Home > Farming Check* și consola.
-4. Rândul `Precise: all 3 targets …` din rezumatul de 10 minute.
+4. Rândul `Precise: groups with at least 3 hits …` din rezumatul de 10 minute.
 5. *Beesmas > Runes*: dacă rândurile se completează.
 6. Un boost *Easy* de pe Home.
 7. Ce e nou din Atlas și nu a fost văzut de noi: *Glider*, *Farm Winds*, Puffshrooms, Sprouts, *Auto Rejoin* cu server privat.

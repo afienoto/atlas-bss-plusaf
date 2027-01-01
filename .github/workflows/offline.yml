@@ -1,0 +1,72 @@
+name: Offline checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'offline/**'
+      - 'tests/offline/**'
+      - 'docs/**'
+      - '*.md'
+      - '.gitignore'
+      - '.github/workflows/offline.yml'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/release-drafter.yml'
+      - 'src/plus/errors_core.luau'
+      - 'src/utils/report_time.luau'
+      - 'src/utils/report_journal.luau'
+  pull_request:
+    paths:
+      - 'offline/**'
+      - 'tests/offline/**'
+      - 'docs/**'
+      - '*.md'
+      - '.gitignore'
+      - '.github/workflows/offline.yml'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/release-drafter.yml'
+      - 'src/plus/errors_core.luau'
+      - 'src/utils/report_time.luau'
+      - 'src/utils/report_journal.luau'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Prepare isolated test tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            lua5.3=5.3.6-2build2 lua5.4=5.4.6-3build2 ffmpeg=7:6.1.1-3ubuntu5
+          python3.12 -I -m venv "$RUNNER_TEMP/plusaf-tests"
+          "$RUNNER_TEMP/plusaf-tests/bin/python" -I -m pip install \
+            --disable-pip-version-check --only-binary=:all: --require-hashes \
+            -r tests/offline/browser-requirements.txt
+          google-chrome --version
+          node --version
+          ffprobe -version | head -n 1
+      - name: Verify local sources and reporting contracts
+        run: |
+          python3.12 -I -B tests/offline/check_sources.py
+          python3.12 -I -B tests/offline/test_manual_report.py
+          python3.12 -I -B tests/offline/test_profile_recovery.py
+          python3.12 -I -B tests/offline/measure_manual_report.py
+      - name: Verify reviewed Lua helpers in isolation
+        run: |
+          for engine in lua5.3 lua5.4; do
+            python3.12 -I -B tests/offline/check_report.py --engine "$engine" --stress
+          done
+      - name: Compare local browser results with FFprobe
+        run: |
+          "$RUNNER_TEMP/plusaf-tests/bin/python" -I -B tests/offline/test_frame_review.py --stress

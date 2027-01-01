@@ -61,6 +61,12 @@ The built script has no syntax that older Luau versions refuse, and missing func
 
 Nothing moves until you turn Autofarm on. What was and was not tested is in [docs/STATUS.md](docs/STATUS.md) (Romanian).
 
+## Offline diagnostics
+
+Download [Frame review](offline/frame-review.html) and open the saved HTML in a modern browser. Choose a local MP4, tap a long interval or the clock, and mark frames for review. Language options include English and Romanian. The tool runs locally without an app install, account, or upload. Its JSON export contains timing data and manual marks only.
+
+See the [offline guide](docs/OFFLINE.md) for limitations, private profile recovery, saved journal reports, and test commands. These tools are independent of the game.
+
 ## Build
 
 Needs [Lune](https://github.com/lune-org/lune) and [darklua](https://github.com/seaofvoices/darklua).
