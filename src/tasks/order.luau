@@ -29,6 +29,7 @@ return {
 		"mobs",
 		"planters",
 		"claim_quests",
+		"presents",
 		"progression",
 		"hidden_stickers",
 		"quests_priority",

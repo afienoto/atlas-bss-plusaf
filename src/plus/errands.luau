@@ -50,9 +50,10 @@ const function Trip(): number?
 	return if stay() <= 0 then 0 elseif errands.Phase == "Trip" then errands.Trips else nil
 end
 
---- Whether quests may farm other fields than the own one
+--- Whether quests may farm other fields than the own one. On a trip they only get a turn when the rest waits for a
+--- star in the own field, and leaving would waste that.
 const function QuestFields(): boolean
-	return errands.Phase ~= "Home" or stay() <= 0
+	return errands.Phase == "Quests" or stay() <= 0
 end
 
 --- Quests have nothing to do in other fields

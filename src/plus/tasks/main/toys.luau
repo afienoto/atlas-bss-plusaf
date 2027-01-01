@@ -14,6 +14,7 @@ const UseToy = require("@s/movement/pathfinding/paths/toys")
 
 const Remotes = require("@s/plus/remotes")
 const Toys = require("@s/features/toys")
+const Tour = require("@s/plus/tour_core")
 const WindShrine = require("@s/features/wind_shrine")
 const Boosts = require("@s/plus/boosts")
 const Quests = require("@s/features/quests")
@@ -205,10 +206,6 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 	return ready, cooldown
 end
 
---- Finding a way takes a moment, and doing it for every toy at once freezes a phone. The best one is nearly always
---- among the few that are nearest in a straight line.
-const CANDIDATES = 4
-
 type ToyChoice = { Name: string, Target: Vector3, Distance: number, Glue: boolean }
 
 const function get_next(ready: { [string]: Types.Toy }): Route?
@@ -235,66 +232,36 @@ const function get_next(ready: { [string]: Types.Toy }): Route?
 		table.insert(list, { Name = name, Target = target, Distance = (start_pos - target).Magnitude, Glue = glue })
 	end
 
-	--that one is only open at night
-	table.sort(list, function(a: ToyChoice, b: ToyChoice): boolean
-		const night_a, night_b = a.Name == "Night Memory Match", b.Name == "Night Memory Match"
-		if night_a ~= night_b then
-			return night_a
-		end
-		return if a.Distance ~= b.Distance then a.Distance < b.Distance else a.Name < b.Name
-	end)
-
-	local best: Route?
-	local best_cost = math.huge
-	local looked = 0
-
+	const places: { Tour.TourPlace } = {}
+	for i, entry in list do
+		const target = entry.Target
+		places[i] = { Name = entry.Name, X = target.X, Y = target.Y, Z = target.Z }
+	end
+	const own = workspace.FlowerZones:FindFirstChild(StateConfig.field)
+	const home = if own and own:IsA("BasePart") then own.Position else nil
+	const order: { string } = {}
+	for _, place in Tour.Order(places, start_pos, home) do
+		--that one is only open at night
+		table.insert(order, if place.Name == "Night Memory Match" then 1 else #order + 1, place.Name)
+	end
+	const by_name: { [string]: ToyChoice } = {}
 	for _, entry in list do
-		if looked >= CANDIDATES and best then
-			break
-		end
-		looked += 1
-
-		const name = entry.Name
-		local path: Types.Path?
-		local cost = entry.Distance
-
-		if entry.Distance > 9 and not (entry.Glue and entry.Target == ready[name].Position) then
-			path = GetPath(start_pos, entry.Target, StateConfig.cannon, StateConfig.jump_shortcuts)
-
-			if not path then
-				toy_failed(name)
-				ready[name] = nil
-				continue
-			end
-
-			cost = 0
-			local previous = start_pos
-
-			for _, point in path do
-				cost += (point.Position - previous).Magnitude
-				previous = point.Position
-			end
-		end
-
-		if name == "Night Memory Match" then
-			return {
-				Name = name,
-				Waypoints = path,
-			}
-		end
-
-		if cost < best_cost then
-			const route: Route = {
-				Name = name,
-				Waypoints = if entry.Glue then nil else path,
-			}
-
-			best_cost = cost
-			best = route
-		end
+		by_name[entry.Name] = entry
 	end
 
-	return best
+	for _, name in order do
+		const entry = by_name[name]
+		if entry.Distance <= 9 or entry.Glue and entry.Target == ready[name].Position then
+			return { Name = name }
+		end
+		const path = GetPath(start_pos, entry.Target, StateConfig.cannon, StateConfig.jump_shortcuts)
+		if path then
+			return { Name = name, Waypoints = if entry.Glue then nil else path }
+		end
+		toy_failed(name)
+		ready[name] = nil
+	end
+	return nil
 end
 
 Manager.Add("toys", function(context, rbc)

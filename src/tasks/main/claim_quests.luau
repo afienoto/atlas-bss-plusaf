@@ -11,7 +11,9 @@ const Services = require("@s/services")
 const Player = Services.LocalPlayer
 const WaitWhile = Services.WaitWhile
 
-const Dialog = require("@s/features/dialog").Gui
+const DialogFeature = require("@s/features/dialog")
+const Dialog, Want = DialogFeature.Gui, DialogFeature.Want
+const Presents = require("@s/plus/presents_core")
 const Question = Player.PlayerGui.ScreenGui.QuestionBox
 
 const ReachNPC = require("@s/plus/npc_reach")
@@ -98,7 +100,11 @@ const function get_ready_quest(npc: Types.Npc, data: Types.ClientStatCache): (st
 		end
 	end
 
-	const override, override_phase = Remotes.ResolveOverrideEvent(npc.Name)
+	local override, override_phase = Remotes.ResolveOverrideEvent(npc.Name)
+	--with a Present in the bag they ask for that first, and the quest is behind "Talk to"
+	if override and override.Type == "Options" then
+		override, override_phase = Remotes.ResolveOverrideEvent(npc.Name, override)
+	end
 	if override and override.Type == "Single Quest" and (override_phase == "Start" or override_phase == "Finish") then
 		return override_phase, override.Quest
 	end
@@ -162,6 +168,7 @@ const function claim(name: string, npc: Types.Npc, phase: string, quest: string?
 		return false
 	end
 
+	Want(model.Name, Presents.TalkOption)
 	Remotes.Button("NPCs", nil, Player, model)
 	WaitWhile(function()
 		return not Context.Cancelled and not Dialog.Visible and not is_asking_for_stickers()

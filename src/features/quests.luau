@@ -164,6 +164,8 @@ const function want(task_info: any): boolean
 		return false
 	elseif extra.Kind == "RBC" then
 		return StateConfig.rbc_enabled
+	elseif extra.Kind == "Presents" then
+		return StateConfig.presents_give
 	end
 	const now, names = Wants.Now, extra.Names
 	if extra.Kind == "Lobs" then

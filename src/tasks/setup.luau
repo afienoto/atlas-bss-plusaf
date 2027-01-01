@@ -148,6 +148,9 @@ end)
 Load("tasks/main/claim_quests", function()
 	return require("@s/tasks/main/claim_quests")
 end)
+Load("plus/tasks/main/presents", function()
+	return require("@s/plus/tasks/main/presents")
+end)
 Load("tasks/main/progression", function()
 	return require("@s/tasks/main/progression")
 end)
@@ -366,6 +369,7 @@ export type TaskName =
 	| "mobs"
 	| "planters"
 	| "claim_quests"
+	| "presents"
 	| "progression"
 	| "hidden_stickers"
 	| "quests_priority"

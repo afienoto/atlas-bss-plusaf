@@ -111,7 +111,7 @@ end
 
 --- What a task needs that no field has to be left for. `Names` are lobs, tokens or fields.
 export type QuestExtra = {
-	Kind: "Lobs" | "LobBounces" | "Token" | "Honey" | "Leaves" | "Coconuts" | "Showers" | "Bubbles" | "Flames" | "Anomaly" | "RBC" | "Nothing",
+	Kind: "Lobs" | "LobBounces" | "Token" | "Honey" | "Leaves" | "Coconuts" | "Showers" | "Bubbles" | "Flames" | "Anomaly" | "RBC" | "Presents" | "Nothing",
 	Names: { string }?,
 }
 
@@ -137,6 +137,7 @@ const TASKS: { [string]: string } = {
 	["Collect Flame Heat"] = "Flames",
 	["Complete RBC Quests"] = "RBC",
 	["Complete RBC Round"] = "RBC",
+	["Give Presents"] = "Presents",
 	["Pick Bees In RBC"] = "RBC",
 }
 const TOTALS: { [string]: string } = {

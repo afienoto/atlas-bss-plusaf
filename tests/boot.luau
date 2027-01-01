@@ -1836,6 +1836,101 @@ if MODE == "leftovers" then
 		end
 	end
 
+	-- With a Present in the bag everybody asks for that first. The quest is still found, and the Present is given to
+	-- those who did not get one.
+	do
+		local remotes, base = import("@s/plus/remotes"), import("@s/remotes")
+		local dialog = import("@s/features/dialog")
+		local was = { base.NPCData, base.GetNextEventPhase, base.ResolveOverrideEvent, base.Button, base.StatTools }
+		local state_was, eggs_was = table.clone(Config.State), cache.Eggs.Present
+		local stood = State.Root.Position
+		local given = {}
+		local function npc(name, x)
+			local model = make(name)
+			rawset(model, "Name", name)
+			rawset(model.Platform, "Position", vector3(stood.X + x, stood.Y, stood.Z))
+			local options = {
+				Type = "Options",
+				StartReqs = "has one",
+				Options = {
+					{ Text = `Give Present to {name}.`, Requirements = name },
+					{ Text = `Talk to {name}.` },
+				},
+			}
+			return {
+				Name = name,
+				DisplayName = name,
+				Model = model,
+				Events = {},
+				OverrideEvents = { options, { Type = "Single Quest", Quest = `{name}'s quest` } },
+			}
+		end
+		local people = { ["Panda Bear"] = npc("Panda Bear", 3), ["Honey Bee"] = npc("Honey Bee", 5) }
+		local stat_tools = setmetatable({
+			CheckReqs = function(_, reqs)
+				return reqs == "has one" and (cache.Eggs.Present or 0) > 0 or people[reqs] ~= nil and not given[reqs]
+			end,
+		}, { __index = base.StatTools })
+		local pressed, wanted = {}, nil
+		base.NPCData = people
+		base.GetNextEventPhase = constant(nil)
+		base.ResolveOverrideEvent = function(name, skip)
+			for _, event in people[name] and people[name].OverrideEvents or {} do
+				if event ~= skip and (event.Type ~= "Options" or stat_tools.CheckReqs(nil, event.StartReqs)) then
+					return event, if event.Type == "Options" then "Start" else "Finish"
+				end
+			end
+			return nil
+		end
+		base.StatTools = stat_tools
+		base.Button = function(_, text, _, model)
+			if not text then
+				table.insert(pressed, model.Name)
+				rawset(dialog.Gui, "Visible", true)
+			end
+			return nil
+		end
+		local want_was = dialog.Want
+		dialog.Want = function(name, choose)
+			wanted = { name, choose({ `Give Present to {name}.`, `Talk to {name}.`, "Return to your hive." }) }
+		end
+		cache.Eggs.Present = 2
+		State.Bees = 50
+		Config.State.quest_claim, Config.State.quest_give_stickers = { ["Honey Bee"] = true }, true
+		Config.State.presents_give, Config.State.presents_keep = true, 0
+		clock += 5000
+		rawset(dialog.Gui, "Visible", false)
+		run_task("claim_quests")
+		if pressed[1] ~= "Honey Bee" then
+			report("claim_quests", `with a Present in the bag it talks to {tostring(pressed[1])}`)
+		end
+		table.clear(pressed)
+		for i = 1, 3 do
+			wanted = nil
+			clock += 20
+			rawset(dialog.Gui, "Visible", false)
+			run_task("presents")
+			if wanted then
+				if wanted[2] ~= 1 then
+					report("presents", `it presses button {wanted[2]}`)
+				end
+				given[wanted[1]] = true
+				cache.Eggs.Present -= 1
+			end
+		end
+		if table.concat(pressed, ",") ~= "Panda Bear,Honey Bee" or cache.Eggs.Present ~= 0 then
+			report("presents", `{table.concat(pressed, ",")} got one, {cache.Eggs.Present} are left`)
+		end
+		rawset(dialog.Gui, "Visible", false)
+		dialog.Want = want_was
+		base.NPCData, base.GetNextEventPhase, base.ResolveOverrideEvent, base.Button, base.StatTools =
+			table.unpack(was, 1, 5)
+		for id, value in state_was do
+			Config.State[id] = value
+		end
+		cache.Eggs.Present = eggs_was
+	end
+
 	-- Instant Convert: a Micro-Converter in the field, then the hive when it did nothing, and the ticket machine
 	do
 		local convert

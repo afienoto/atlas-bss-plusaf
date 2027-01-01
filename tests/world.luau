@@ -112,7 +112,7 @@ return function(game)
 	end
 
 	-- the map
-	local points, cells = {}, {}
+	local points, cells, grounds = {}, {}, {}
 	do
 		local mesh = luau.load(fs.readFile("src/movement/pathfinding/mesh_data/waypoints.luau"), {
 			environment = {
@@ -126,6 +126,44 @@ return function(game)
 				end,
 			},
 		})()
+		-- the ground is where two points are connected: a strip on both sides of the line between them
+		local links = luau.load(fs.readFile("src/movement/pathfinding/mesh_data/connections.luau"), {
+			environment = {
+				require = function()
+					return {}
+				end,
+			},
+		})()
+		local FLAT = { [""] = true, Jump = true, Jump1 = true, MultiJump = true, Night = true }
+		for from, targets in links do
+			for to, label in targets do
+				local a, b = mesh[from], mesh[to]
+				local back = links[to] and links[to][from]
+				if not a or not b or not FLAT[label] or back and to < from then
+					continue
+				elseif not back and math.abs(a[2] - b[2]) > 6 then
+					--a way down without one up is a fall, not a slope
+					continue
+				end
+				local line = { a[1], a[2], a[3], b[1] - a[1], b[2] - a[2], b[3] - a[3] }
+				line[7] = line[4] ^ 2 + line[6] ^ 2
+				local seen = {}
+				local steps = math.ceil(math.sqrt(line[7]) / 10)
+				for i = 0, steps do
+					local part = if steps > 0 then i / steps else 0
+					for ox = -7, 7, 7 do
+						for oz = -7, 7, 7 do
+							local key = `{(line[1] + line[4] * part + ox) // 30},{(line[3] + line[6] * part + oz) // 30}`
+							if not seen[key] then
+								seen[key] = true
+								grounds[key] = grounds[key] or {}
+								table.insert(grounds[key], line)
+							end
+						end
+					end
+				end
+			end
+		end
 		for _, point in mesh do
 			table.insert(points, point)
 			local key = `{point[1] // 30},{point[3] // 30}`
@@ -147,6 +185,25 @@ return function(game)
 			end
 		end
 		return best_y
+	end
+	-- What the feet stand on: the highest ground that is not more than a step above them, and when there is none the
+	-- player falls. `step` is higher in a jump.
+	local WIDE_SQ = 7 * 7
+	local function ground(x, y, z, step)
+		local best
+		for _, line in grounds[`{x // 30},{z // 30}`] or {} do
+			local part = if line[7] > 0
+				then math.clamp(((x - line[1]) * line[4] + (z - line[3]) * line[6]) / line[7], 0, 1)
+				else 0
+			local dx, dz = line[1] + line[4] * part - x, line[3] + line[6] * part - z
+			if dx * dx + dz * dz <= WIDE_SQ then
+				local height = line[2] + line[5] * part
+				if height <= y + step and (not best or height > best) then
+					best = height
+				end
+			end
+		end
+		return best or height_at(x, y, z)
 	end
 	local zones = game.world.FlowerZones
 	for name, place in PLACES do
@@ -633,6 +690,11 @@ return function(game)
 	-- options a player changes, but not those that need a server or games this world does not have
 	local changes: { any }, change_ids, next_change = {}, {}, 20
 	local calm_from, calm, calm_seconds, calm_field = total - 900, false, 0, 0
+	--neither on a trip nor in the field of a quest
+	local function at_home()
+		local Errands = import("@s/plus/errands")
+		return Errands.Trip() == nil and not Errands.QuestFields()
+	end
 	if game.chaos then
 		local session = import("@s/plus/constants/session_options")
 		local without = { battery_saver = true, enable_websocket = true, webhook = true, rbc_enabled = true }
@@ -698,6 +760,7 @@ return function(game)
 	local turns, turn_x, turn_z, before_x, before_z, star_hits = 0, 0, 0, body.X, body.Z, 0
 	local last_name = ""
 
+	local last_status
 	-- everything that happens, for looking into it: WORLD_LOG=1
 	local function log(text)
 		if process.env.WORLD_LOG then
@@ -706,6 +769,30 @@ return function(game)
 		end
 	end
 	local notify = State.Notify
+	for _, name in { "Log", "Warn", "Error" } do
+		local write = State.Console[name]
+		State.Console[name] = function(...)
+			local words = {}
+			for i = 1, select("#", ...) do
+				words[i] = tostring((select(i, ...)))
+			end
+			log(`{name:upper()} {table.concat(words, " ")}`)
+			return write(...)
+		end
+	end
+	local status = State.Console.Status
+	State.Console.Status = function(farm, ...)
+		local words = {}
+		for i = 1, select("#", ...) do
+			words[i] = tostring((select(i, ...)))
+		end
+		local text = table.concat(words, " ")
+		if text ~= last_status and not text:find("^Farming") then
+			last_status = text
+			log(`NOW {text}`)
+		end
+		return status(farm, ...)
+	end
 	local event = State.Console.Event
 	State.Console.Event = function(kind, text)
 		log(`{kind}: {text}`)
@@ -739,7 +826,9 @@ return function(game)
 			body.Z += body.WalkZ * speed * TICK
 			--the controls of the game stop the character in every frame nobody moves it
 			body.WalkX, body.WalkZ = 0, 0
-			if tick % SERVER_EVERY == 0 then
+			if setting("WORLD_FALL", 1) == 1 then
+				body.Y = ground(body.X, body.Y, body.Z, if body.Air > 0 then 17 else 5)
+			elseif tick % SERVER_EVERY == 0 then
 				body.Y = height_at(body.X, body.Y, body.Z)
 			end
 			body.Air = math.max(body.Air - TICK, 0)
@@ -1197,7 +1286,7 @@ return function(game)
 				calm = true
 				import("@s/plus/boost_mode").Stop()
 			--a trip that was asked for by turning something on may still go on
-			elseif time > calm_from + 120 and import("@s/plus/errands").QuestFields() == false then
+			elseif time > calm_from + 120 and at_home() then
 				calm_seconds += TICK
 				calm_field += if field == "Pepper Patch" and body.Dead <= 0 then TICK else 0
 			end

@@ -169,8 +169,9 @@ const function GetNextEventPhase(name: string, data: Types.ClientStatCache): (nu
 	return SecureCall(NPCs.GetNextEventPhase, ReplicatedStorage.NPCs, name, data)
 end
 
-const function ResolveOverrideEvent(name: string): (Types.NpcOverrideEvent?, string?)
-	return SecureCall(NPCs.ResolveOverrideEvent, ReplicatedStorage.NPCs, name)
+--- `skip` is an event that was looked at already, like the game does when "Talk to" is pressed
+const function ResolveOverrideEvent(name: string, skip: Types.NpcOverrideEvent?): (Types.NpcOverrideEvent?, string?)
+	return SecureCall(NPCs.ResolveOverrideEvent, ReplicatedStorage.NPCs, name, skip)
 end
 
 const function GetPlanters(): { Types.Planter }

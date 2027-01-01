@@ -27,6 +27,10 @@ return UI.Tab("Quests", "", {
 		UI.Switch("Collect What Quests Count", "quest_anywhere", true, {
 			Tooltip = "Lobs, falling lights and coconuts, honey tokens, leaves, bubbles, flames and anomalies, in the field you farm",
 		}),
+		UI.Switch("Auto Give Presents", "presents_give", false, {
+			Tooltip = "Brings one Present to everybody who did not get one yet. They give an ornament for it",
+		}),
+		UI.Slider("Keep Presents", "presents_keep", 0, 20, 0, { Indent = true, ShowIf = { Id = "presents_give" } }),
 		UI.Dropdown("First Quest Giver", "quest_first_bear", QUEST_GIVERS, "Brown Bear", {
 			ShowIf = { Id = "quest_bear_priority" },
 		}),
