@@ -80,6 +80,14 @@ const function Set(name: string, farming: boolean?, follow: boolean?)
 	end
 end
 
+--- Makes it the field that is farmed. A task that only fights somewhere does not change that one, so both are
+--- looked at.
+const function Farm(name: string)
+	if State.FieldName ~= name or State.FarmingFieldName ~= name then
+		Set(name, true, true)
+	end
+end
+
 const function Find(pos: Vector3): string?
 	const px, py, pz = pos.X, pos.Y, pos.Z
 	local best: string?
@@ -96,6 +104,32 @@ const function Find(pos: Vector3): string?
 	end
 
 	return best
+end
+
+const function add_search(name: string)
+	const field = flower_zones[name]
+	const half = field.Size * 0.5 + (HALF[name] or DEFAULT_HALF)
+	const pos = field.Position
+
+	-- stylua: ignore
+	table.insert(FieldSearch, {
+		name = name,
+		height = pos.Y,
+		min = Vector3.new(pos.X - half.X, pos.Y - FIELD_DEPTH, pos.Z - half.Z),
+		max = pos + half,
+	})
+end
+
+--- Makes `Find` know a field that is not farmed normally, like the one of the Ant Challenge
+const function Include(name: string)
+	for _, known in FieldSearch do
+		if known.name == name then
+			return
+		end
+	end
+	if flower_zones:FindFirstChild(name) then
+		add_search(name)
+	end
 end
 
 const function Load()
@@ -137,17 +171,7 @@ const function Load()
 	end
 
 	for name in FieldNames do
-		const field = flower_zones[name]
-		const half = field.Size * 0.5 + (HALF[name] or DEFAULT_HALF)
-		const pos = field.Position
-
-		-- stylua: ignore
-		table.insert(FieldSearch, {
-			name = name,
-			height = pos.Y,
-			min = Vector3.new(pos.X - half.X, pos.Y - FIELD_DEPTH, pos.Z - half.Z),
-			max = pos + half,
-		})
+		add_search(name)
 	end
 end
 
@@ -158,8 +182,10 @@ return {
 	AllFields = AllFields,
 
 	Set = Set,
+	Farm = Farm,
 	Find = Find,
 	Load = Load,
+	Include = Include,
 
 	-- stylua: ignore start
 	List = function() return FieldNames end,

@@ -150,7 +150,16 @@ const function colorpicker(
 	}
 end
 
+--- The cells of the hive, filled by the update event of the id
+const function hivemap(id: string): Types.SchemaHiveMap
+	return {
+		Kind = "hivemap",
+		ID = id,
+	}
+end
+
 return {
+	HiveMap = hivemap,
 	Tab = tab,
 	NavBar = nav_bar,
 	Folder = folder,

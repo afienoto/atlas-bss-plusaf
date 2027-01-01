@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const Services = require("@s/services")
+const Errors = require("@s/plus/errors")
 const SecureCall = require("@s/remotes/secure_call")
 
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,7 +22,20 @@ const CameraTools = require(ReplicatedStorage.CameraTools)
 const LocalFlyingEntity = require(ReplicatedStorage.LocalFlyingEntity).new
 
 const LocalAnimation = ReplicatedStorage.LocalAnimation
-const LocalBees = require(LocalAnimation.LocalBees) :: any
+
+--- A part of the game only some features need. When it is gone the rest still has to start.
+const function optional(name: string, get: () -> any, fallback: any?): any
+	const ok, result = pcall(get)
+	if ok and result ~= nil then
+		return result
+	end
+	Errors.Record(`game {name}`, if ok then "it is empty" else tostring(result))
+	return fallback
+end
+
+const LocalBees = optional("LocalBees", function()
+	return require(LocalAnimation.LocalBees) :: any
+end, { UpdateAppearance = function() end, GetOwnerBeeArrays = function() end, CreateBody = function() end })
 
 const Quests = require(ReplicatedStorage.Quests)
 const NPCs = require(ReplicatedStorage.NPCs)
@@ -90,7 +104,10 @@ const function IsGateOpen(gate_name: string, data: Types.ClientStatCache): boole
 	local reqs = GateReqs[gate_name]
 	if not reqs then
 		const gate = workspace.Toys:FindFirstChild(gate_name)
-		const module = if gate then gate:FindFirstChild("HideRequirements") else nil
+		--gates have "Requirements" since the December 2026 update of the game
+		const module = if gate
+			then gate:FindFirstChild("Requirements") or gate:FindFirstChild("HideRequirements")
+			else nil
 
 		if module then
 			const stat_reqs = require(module) :: { Types.StatReq }
@@ -191,7 +208,9 @@ return {
 	--for rbc mobs
 	LocalAnimation = LocalAnimation,
 	CreateLocalFlyingEntity = CreateLocalFlyingEntity,
-	FlyingEntitiesByID = debug.getupvalue(require(ReplicatedStorage.LocalFlyingEntity).new, 1),
+	FlyingEntitiesByID = optional("FlyingEntities", function()
+		return debug.getupvalue(require(ReplicatedStorage.LocalFlyingEntity).new, 1)
+	end, {}),
 
 	--for planters
 	GetPlanters = GetPlanters,
@@ -204,18 +223,28 @@ return {
 	CameraTools = require(ReplicatedStorage.CameraTools),
 
 	--for getting scene upvalue
-	CameraCutScenes = require(ReplicatedStorage.CameraTools.CameraCutScenes).ZoomDisplay,
+	CameraCutScenes = optional("CameraCutScenes", function()
+		return require(ReplicatedStorage.CameraTools.CameraCutScenes).ZoomDisplay
+	end, nil),
 
 	--for getting game upvalue
-	MemoryMatchManager = require(ReplicatedStorage.MemoryMatchManager).SetActiveGame,
-	MemoryMatchGameTypes = require(ReplicatedStorage.MemoryMatchGameTypes),
+	MemoryMatchManager = optional("MemoryMatchManager", function()
+		return require(ReplicatedStorage.MemoryMatchManager).SetActiveGame
+	end, nil),
+	MemoryMatchGameTypes = optional("MemoryMatchGameTypes", function()
+		return require(ReplicatedStorage.MemoryMatchGameTypes)
+	end, {}),
 
 	--for stickers
 	StickerModule = StickerModule,
-	StickerTypes = debug.getupvalue(StickerModule.GetTypes, 1) :: Types.Stickers,
+	StickerTypes = optional("StickerTypes", function()
+		return debug.getupvalue(StickerModule.GetTypes, 1)
+	end, {}) :: Types.Stickers,
 
 	--for IsAnimating upvalue
-	StickerPrinterAnimator = require(ReplicatedStorage.Stickers.StickerPrinters.StickerPrinterAnimator),
+	StickerPrinterAnimator = optional("StickerPrinterAnimator", function()
+		return require(ReplicatedStorage.Stickers.StickerPrinters.StickerPrinterAnimator)
+	end, nil),
 
 	--for making types
 	--StatReqs = debug.getupvalue(require(ReplicatedStorage.StatReqs).Get, 1) :: Types.StatReqs,
@@ -223,8 +252,12 @@ return {
 	EggTypes = debug.getupvalue(require(ReplicatedStorage.EggTypes).Get, 1) :: Types.EggTypes,
 
 	--for webhook
-	BeequipTypes = debug.getupvalue(require(ReplicatedStorage.Beequips.BeequipTypes).GetTypes, 1) :: Types.BeequipTypes,
-	CyclingShop = debug.getupvalue(require(ReplicatedStorage.ShopTools.CyclingShopTools).GetCache, 1) :: Types.CyclingShops,
+	BeequipTypes = optional("BeequipTypes", function()
+		return debug.getupvalue(require(ReplicatedStorage.Beequips.BeequipTypes).GetTypes, 1)
+	end, {}) :: Types.BeequipTypes,
+	CyclingShop = optional("CyclingShops", function()
+		return debug.getupvalue(require(ReplicatedStorage.ShopTools.CyclingShopTools).GetCache, 1)
+	end, {}) :: Types.CyclingShops,
 
 	--for quests
 	Collectors = debug.getupvalue(require(ReplicatedStorage.Collectors).Get, 1) :: Types.Collectors,
@@ -232,7 +265,9 @@ return {
 	QuestData = debug.getupvalue(Quests.Get, 1) :: Types.Quests,
 
 	--for claiming quests
-	StickersTaken = require(ReplicatedStorage.Gui.StickerGiveWarning).StickersTaken,
+	StickersTaken = optional("StickerGiveWarning", function()
+		return require(ReplicatedStorage.Gui.StickerGiveWarning).StickersTaken
+	end, {}),
 
 	GetNextEventPhase = GetNextEventPhase,
 	ResolveOverrideEvent = ResolveOverrideEvent,
@@ -240,5 +275,7 @@ return {
 
 	--for antilag
 	LocalBees = LocalBees,
-	UpdateFieldBoostParticles = require(ReplicatedStorage.LocalFlowerTools).UpdateFieldBoostParticles,
+	UpdateFieldBoostParticles = optional("LocalFlowerTools", function()
+		return require(ReplicatedStorage.LocalFlowerTools).UpdateFieldBoostParticles
+	end, function() end),
 }

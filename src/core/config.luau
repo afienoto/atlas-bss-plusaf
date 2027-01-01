@@ -1,13 +1,15 @@
 const Types = require("@s/types")
 const State = require("@s/state")
 const HttpService = require("@s/services").HttpService
+const Own = require("@s/plus/identity").Own
+const Errors = require("@s/plus/errors")
 
 export type ConfigValue = boolean | number | string | { [string]: boolean? }
 export type ActionCallback = (new: ConfigValue?, old: ConfigValue?, loaded: boolean?) -> ()
 
 export type ConfigEvents = {
 	Update: ((value: ConfigValue) -> ())?,
-	Listeners: { (value: ConfigValue) -> ()? },
+	Listeners: { (value: ConfigValue, silent: boolean?) -> ()? },
 	DropdownClose: (() -> ())?,
 }
 
@@ -184,6 +186,7 @@ const function run_action(id: string, value: ConfigValue?, old: ConfigValue?, lo
 	const ok, err = pcall(action, value, old, loaded)
 
 	if not ok then
+		Errors.Record(`option {id}`, tostring(err))
 		const notify = State.Notify
 		if notify then
 			notify(`Action Failed: {id}`, tostring(err), { Type = "error" })
@@ -219,7 +222,7 @@ const function Set(id: string, value: ConfigValue, silent: boolean?): boolean
 		-- stylua: ignore end
 
 		for _, listener in events_map.Listeners do
-			listener(value)
+			listener(value, silent)
 		end
 	end
 
@@ -251,7 +254,7 @@ end
 
 const function BindUpdate(instance: Instance, id: string, update: (ConfigValue) -> ())
 	const events = GetEvents(id)
-	events.Update = update
+	events.Update = Own(update)
 
 	instance.Destroying:Once(function()
 		events.Update = nil
@@ -262,7 +265,8 @@ const function OnChange(id: string, fn: ActionCallback)
 	Actions[id] = fn
 end
 
-const function Subscribe(id: string, fn: (value: ConfigValue) -> ())
+--- `silent` is true when a config was loaded instead of an option changed
+const function Subscribe(id: string, fn: (value: ConfigValue, silent: boolean?) -> ())
 	const listeners = GetEvents(id).Listeners
 	table.insert(listeners, fn)
 

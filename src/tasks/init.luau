@@ -13,8 +13,10 @@ const Tasks = require("@s/core/tasks")
 const IsPlayerFrozen = require("@s/remotes").IsPlayerFrozen
 const RunService = require("@s/services").RunService
 
-const TASK_ERROR_INTERVAL = 1
-const last_task_error: { [string]: number? } = {}
+const Errors = require("@s/plus/errors")
+const Breaker = require("@s/plus/errors_core").NewBreaker()
+--farming is not possible without these
+const NEVER_PAUSED: { [string]: boolean? } = { menus = true, set_field = true, move_to_field = true }
 
 const function should_skip(skip_conditions: { Types.TaskSkipCondition? }): boolean
 	for _, v in skip_conditions do
@@ -64,20 +66,17 @@ const function run_task(data: Types.Task, fallback: boolean): (boolean | string)
 		return result
 	end
 
-	const now = os.clock()
-	const last = last_task_error[data.Name]
+	const message = tostring(result)
+	const notify = State.Notify
+	if Errors.Record(`task {data.Name}`, message) and notify then
+		notify(`Task Error: {data.Name}`, message, { Type = "error", Persistent = true })
+	end
 
-	if not last or now - last >= TASK_ERROR_INTERVAL then
-		last_task_error[data.Name] = now
-
-		const shown, reason = pcall(function()
-			const notify = assert(State.Notify)
-			notify(`Task Error: {data.Name}`, tostring(result), { Type = "error", Persistent = true })
-		end)
-
-		if not shown then
-			warn("Task Error:", data.Name, result, "(not shown:", reason, ")")
-		end
+	const seconds = if NEVER_PAUSED[data.Name] then nil else Breaker.Fail(data.Name, os.clock())
+	const console = State.Console
+	if seconds and console then
+		console.Warn(`"{data.Name}" keeps failing, pausing it for {seconds // 60} minutes. Settings > Copy Errors`)
+		console.Error(`{data.Name}: {Errors.Short(message)}`)
 	end
 
 	return nil
@@ -91,6 +90,7 @@ const function run_fallback(): boolean
 
 		if
 			EnabledTasks[data.Name]
+			and not Breaker.Paused(data.Name, os.clock())
 			and not (data.SkipConditions and should_skip(data.SkipConditions))
 			and not run_task(data, true)
 		then
@@ -130,6 +130,7 @@ const function Start()
 
 					if
 						EnabledTasks[data.Name]
+						and not Breaker.Paused(data.Name, os.clock())
 						and (data.Name == "menus" or not IsPlayerFrozen())
 						and not (data.SkipConditions and should_skip(data.SkipConditions))
 					then

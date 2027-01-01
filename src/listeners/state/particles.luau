@@ -21,19 +21,41 @@ export type PetalEventData = {
 
 export type LobEventData = {
 	read Caught: number?,
-	read Bounce: boolean?,
+	--- The lob whose flight the server changed: from Pos on with Velocity and Gravity
+	read Bounce: number?,
+	read Pos: Vector3?,
+	read Velocity: Vector3?,
+	read Gravity: number?,
+
 	read ID: number?,
 	read Start: Vector3?,
 	read Goal: Vector3?,
 	read FlightTime: number?,
 	read StartTime: number?,
+	read PeakHeight: number?,
+	read FloorY: number?,
+	read TopY: number?,
+	read Size: number?,
 	read Icon: string?,
+	read IconColor: Color3?,
+	read Item: unknown,
+	--- The edges it bounces off, and how often it bounces off them and the ground
+	read Walls: unknown,
+	read WallBounces: number?,
+	read GroundBounces: number?,
 }
 
 export type LobData = {
-	read End: number,
+	End: number,
+	read Name: string,
 	read Pos: Vector3,
-	read Icon: string,
+	read Radius: number,
+	Walls: unknown,
+	WallBounces: number?,
+	Bounces: number,
+	Floor: number,
+	Top: number?,
+	Landings: { Types.LobLanding },
 	Field: string?,
 }
 

@@ -15,6 +15,8 @@ const Hooks = StateHooks.List
 const Items = StateHooks.Items
 
 const Puffshrooms = require("@s/features/puffshrooms")
+const LobFlight = require("@s/plus/lobs")
+const LobKey = require("@s/plus/lobs_core").Key
 const EnabledTasks = Manager.EnabledTasks
 const CancelTask1 = Manager.CancelTask1
 const CancelTask2 = Manager.CancelTask2
@@ -130,19 +132,22 @@ const function on_event(name: string, t: unknown): ...unknown
 		const data = t :: Types.LobEventData
 
 		if data.Caught then
+			if Lobs[data.Caught] and (t :: any).By == Player.UserId then
+				LobFlight.Luck.Caught()
+			end
 			Lobs[data.Caught] = nil
-		elseif StateConfig.lobs and not data.Bounce and data.ID and data.Start and data.Goal and data.Icon then
-			const now = workspace:GetServerTimeNow()
-			const start_time = data.StartTime or now
-
-			Lobs[data.ID] = {
-				End = clock() + (start_time + (data.FlightTime or 2) - now),
-				Icon = data.Icon,
-				Pos = data.Goal,
-			}
-
-			EnabledTasks.lobs = true
-			CancelTask2("lobs")
+		elseif data.Bounce then
+			const lob = Lobs[data.Bounce]
+			if lob and not LobFlight.Bounce(lob, data) then
+				Lobs[data.Bounce] = nil
+			end
+		elseif StateConfig.lobs and data.ID then
+			const lob = LobFlight.Read(data)
+			if lob and (StateConfig :: any)[LobKey(lob.Name)] ~= false then
+				Lobs[data.ID] = lob
+				EnabledTasks.lobs = true
+				LobFlight.Notice(data.ID, lob)
+			end
 		end
 
 		if is_hidden("Lobs") then

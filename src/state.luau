@@ -4,7 +4,7 @@ const Listeners = require("@s/core/listeners")
 
 export type _G = {
 	atlas: ScreenGui?,
-	loading: boolean?,
+	loading: (boolean | number)?,
 
 	read dev: boolean?,
 	read hive: number?,
@@ -40,6 +40,8 @@ export type TaskSkipCondition =
 	| "SkipStatus"
 	| "ComboField"
 	| "Passive"
+	--- Errands wait, the own field is farmed
+	| "Stay"
 	| "Avoid"
 	| "Origin"
 	| "Range"
@@ -59,6 +61,8 @@ export type Context = {
 
 	--materials
 	Gumdrops: boolean?,
+	--- The round of the Robo Bear Challenge that is being played
+	RoundRBC: number?,
 
 	--puffs
 	OneSprinkler: Vector3?,
@@ -122,10 +126,21 @@ export type State = {
 	SprinklersSpot: Vector3?,
 
 	StopDig: boolean?,
+	--- The level of the boost that runs now, see plus/boost_mode
+	Boosting: string?,
+	--- Micro-Converters used in this boost, nil without one
+	BoostMicros: number?,
+	--- Empty the bag now, however full it is
+	ConvertNow: boolean?,
 	Gyro: BodyGyro?,
 
 	Console: Types.Console?,
 	Notify: Types.Notify?,
+	Window: GuiObject?,
+	--- What the console shows as current
+	StatusText: string?,
+	--- The last lines of the console, oldest first
+	Log: { string },
 }
 
 const character = Player.Character or Player.CharacterAdded:Wait() :: Model
@@ -134,6 +149,7 @@ const root = character:WaitForChild("HumanoidRootPart") :: RootPart
 
 const State: State = {
 	Context = {},
+	Log = {},
 	Active = true,
 	Bees = 0,
 

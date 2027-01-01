@@ -1,4 +1,5 @@
 const State = require("@s/state")
+const Errors = require("@s/plus/errors")
 const list: { [string]: thread? } = {}
 
 const function Cancel(name: string)
@@ -29,6 +30,7 @@ const function Add<R...>(name: string, fn: () -> R...)
 		end
 
 		if not ok then
+			Errors.Record(`background {name}`, tostring(err))
 			const notify = assert(State.Notify)
 			notify(`Task Failed`, `{name}: {err}`, { Type = "error", Persistent = true })
 		end

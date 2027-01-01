@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const State = require("@s/state")
+const Own = require("@s/plus/identity").Own
 const Listeners = require("@s/core/listeners")
 
 const Services = require("@s/services")
@@ -53,6 +54,7 @@ return function(title_text: string): Types.UI
 	main.ClipsDescendants = true
 	AddCorner(main, 5)
 	main.Parent = screen
+	State.Window = main
 
 	const tabs_frame = Instance.new("Frame")
 	tabs_frame.BackgroundColor3 = Utils.TabsBackColor
@@ -106,7 +108,7 @@ return function(title_text: string): Types.UI
 	main.Position = Utils.CenteredPosition(screen.AbsoluteSize, window.GetExpandedSize())
 	const SetMobileToggle = CreateMobileToggle(screen, main)
 
-	State.Notify = CreateNotification(screen)
+	State.Notify = Own(CreateNotification(screen))
 	local search: Types.Search?
 
 	const console = CreateConsole(screen, main)

@@ -20,6 +20,9 @@ local builders = {
 	Folder = function(title, children, options)
 		return { "folder", title, children, options }
 	end,
+	HiveMap = function(id)
+		return { "hivemap", id }
+	end,
 	Space = function(height)
 		return { "space", height }
 	end,

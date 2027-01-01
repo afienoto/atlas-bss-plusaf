@@ -1,0 +1,99 @@
+const UI = require("@s/ui_schema/builder")
+const Dapper = require("@s/plus/dapper")
+
+return UI.Tab("Toys", "", {
+	UI.NavBar("Field Boosts", {
+		UI.Folder("Boosters", {
+			UI.Switch("Farm Boosted Field", "boosters_farm", false, {
+				Tooltip = "Farms an allowed field while it has more boost stacks than the chosen field",
+			}),
+			UI.Switch("Strong Boost Before Errands", "boosters_first", false, {
+				Tooltip = "With 2 or more boost stacks, mobs, planters, toys, claims and quests wait until the boost ends",
+			}),
+			UI.Slider("Keep Of Each Kind", "boosters_dice_keep", 0, 100, 0),
+			UI.Label("Rolls the allowed dice, 12 in 15 minutes at most."),
+		}),
+	}),
+	UI.NavBar("Boost Mode", {
+		UI.Folder("The Boost", {
+			UI.Label("Only runs when you press Start Boost on Home."),
+			UI.Label("Easy: Red Extract, Glue, Enzymes, Oil"),
+			UI.Label("Medium: Purple Potion, Glitter, dice to x2"),
+			UI.Label("Max: Super Smoothie, Glitter, dice to x4"),
+			UI.Slider("Length (minutes)", "boost_length", 5, 60, 15, {
+				Tooltip = "The time starts when the field is ready. Glitter can be used again after 15 minutes",
+			}),
+			UI.Slider("Wait For Precision (seconds)", "boost_prepare", 0, 300, 90),
+			UI.Switch("Start With Precision x10", "boost_precision", true, {
+				Tooltip = "Only while Farm Precise is on",
+			}),
+			UI.Switch("Use The Field Booster First", "boost_booster", true, {
+				Tooltip = "It is free, but picks its field by luck: Pepper Patch 1 in 6 times",
+			}),
+			UI.Switch("Follow The Boost", "boost_follow", false, {
+				Tooltip = "Easy farms the field the booster picked. Medium and Max go to another field of its color when the dice gave it 2 more stacks than yours",
+			}),
+		}, { Enabled = true }),
+
+		UI.Folder("Dice And Drink", {
+			UI.Dropdown("Allowed Dice", "boost_dice", { "Field Dice", "Smooth Dice", "Loaded Dice" }, {
+				["Field Dice"] = true,
+				["Smooth Dice"] = true,
+				["Loaded Dice"] = true,
+			}, { Multiple = true }),
+			UI.Slider("Most Dice Per Boost", "boost_dice_most", 0, 50, 10),
+			UI.Slider("Drink Only From Field Boost", "boost_drink_from", 0, 4, 0, {
+				Tooltip = "Keeps the Purple Potion or Super Smoothie when the dice had no luck. 0 always drinks",
+			}),
+		}, { Enabled = true }),
+
+		UI.Folder("Extras", {
+			UI.Switch("Stingers For The Star Saw", "boost_stingers", true, {
+				Tooltip = "Only on Max, during a star, and only when you wear the Star Saw item",
+			}),
+			UI.Slider("Most Stingers Per Boost", "boost_stingers_most", 0, 200, 30),
+			UI.Slider("Most Micro-Converters Per Boost", "boost_micros_most", 0, 50, 5),
+			UI.Switch("Jelly Beans During Stars", "boost_beans", false),
+			UI.Switch("Marshmallow Bee", "boost_marshmallow", false),
+		}, { Enabled = true }),
+
+		UI.Folder("Always Keep", {
+			UI.Label("Boost Mode never goes below these."),
+			UI.Slider("Red Extract", "boost_keep_redextract", 0, 200, 0),
+			UI.Slider("Blue Extract", "boost_keep_blueextract", 0, 200, 0),
+			UI.Slider("Purple Potion", "boost_keep_purplepotion", 0, 100, 0),
+			UI.Slider("Super Smoothie", "boost_keep_supersmoothie", 0, 100, 0),
+			UI.Slider("Glue", "boost_keep_glue", 0, 200, 5),
+			UI.Slider("Enzymes", "boost_keep_enzymes", 0, 200, 5),
+			UI.Slider("Oil", "boost_keep_oil", 0, 200, 5),
+			UI.Slider("Tropical Drink", "boost_keep_tropicaldrink", 0, 200, 5),
+			UI.Slider("Glitter", "boost_keep_glitter", 0, 100, 0),
+			UI.Slider("Field Dice", "boost_keep_fielddice", 0, 200, 5),
+			UI.Slider("Smooth Dice", "boost_keep_smoothdice", 0, 200, 5),
+			UI.Slider("Loaded Dice", "boost_keep_loadeddice", 0, 100, 1),
+			UI.Slider("Stinger", "boost_keep_stinger", 0, 500, 50),
+			UI.Slider("Jelly Beans", "boost_keep_jellybeans", 0, 200, 10),
+			UI.Slider("Marshmallow Bee", "boost_keep_marshmallowbee", 0, 50, 1),
+		}, { Right = true, Enabled = true }),
+	}),
+	UI.NavBar("Items", {
+		UI.Folder("Stickers", {
+			UI.Slider("Keep Tickets (Stacker)", "stacker_keep_tickets", 0, 5000, 100),
+			UI.Switch("Collect Hidden Stickers", "hidden_stickers", false, {
+				Tooltip = "Walks to stickers that are hidden around the map and clicks them",
+			}),
+		}),
+		UI.Folder("Dapper Bear Shop", {
+			UI.Dropdown("Beequips To Buy", "dapper_beequips", nil, {}, { Multiple = true, Values = Dapper.Names }),
+			UI.Slider("Keep Tickets", "dapper_keep_tickets", 0, 5000, 500),
+			UI.Button("Show What Is For Sale", "dapper_show"),
+		}),
+	}),
+	UI.NavBar("Crafting", {
+		UI.Folder("Nectar Condenser", {
+			UI.Slider("Only From (hours)", "condenser_hours", 12, 24, 23, {
+				Tooltip = "A vial takes 12 hours. Near 24 hours more nectar would be wasted anyway",
+			}),
+		}),
+	}),
+})

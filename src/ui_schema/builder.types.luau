@@ -13,6 +13,12 @@ export type SchemaItem =
 	| SchemaSlider
 	| SchemaTextBox
 	| SchemaColorPicker
+	| SchemaHiveMap
+
+export type SchemaHiveMap = {
+	read Kind: "hivemap",
+	read ID: string,
+}
 
 export type SchemaTab = {
 	read Kind: "tab",
