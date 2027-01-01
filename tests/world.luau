@@ -50,8 +50,8 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"25 2 red 5",
 		"25 5 max",
 		"10 3 all",
-		"20 6 chaos",
-		"20 7 chaos",
+		"27 6 chaos",
+		"27 7 chaos",
 		"25 8 slow",
 		"40 9 busy",
 		"16 3 anomaly",
@@ -517,7 +517,7 @@ return function(game)
 	local home, leaves, last_field, new_quests, mob_near = 0, 0, nil, {}, {}
 	-- options a player changes, but not those that need a server or games this world does not have
 	local changes: { any }, change_ids, next_change = {}, {}, 20
-	local calm_from, calm, calm_seconds, calm_field = total - 480, false, 0, 0
+	local calm_from, calm, calm_seconds, calm_field = total - 900, false, 0, 0
 	if game.chaos then
 		local session = import("@s/plus/constants/session_options")
 		local without = { battery_saver = true, enable_websocket = true, webhook = true, rbc_enabled = true }
@@ -1164,7 +1164,8 @@ return function(game)
 		)
 		expect_later = function(expect)
 			expect(anomaly.With / (anomaly.Runs * 180) > 0.6, "it was not in the field of the anomaly")
-			expect(anomaly.Near / anomaly.With > 0.6, "it did not stay near the Brambles")
+			--in 120 games it was never below 57%, and without Farm In The Right Place never more than 46%
+			expect(anomaly.Near / anomaly.With > 0.52, "it did not stay near the Brambles")
 		end
 	end
 	print(
@@ -1209,7 +1210,8 @@ return function(game)
 		if calm_seconds > 200 then
 			expect(calm_field / calm_seconds > 0.7, "it does not farm like before after options were changed")
 		end
-		expect(longest_still < 60, `it stood still for {math.floor(longest_still)} s in {still_task}`)
+		--a booster is below a platform, and nobody falls in this world: every try there takes half a minute
+		expect(longest_still < 90, `it stood still for {math.floor(longest_still)} s in {still_task}`)
 	elseif not game.everything and not game.anomaly then
 		expect(
 			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
