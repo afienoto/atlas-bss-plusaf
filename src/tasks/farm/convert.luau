@@ -24,6 +24,8 @@ const WaitWhile = Services.WaitWhile
 const RunService = Services.RunService
 const Player = Services.LocalPlayer
 
+--- With less of the star left the bag empties itself soon enough
+const MICRO_WORTH = 8
 local lastfull: number?
 --- True when the bag takes no more pollen: then a field boost earns nothing
 const bag_blocked = Boosts.BagWatch()
@@ -197,16 +199,26 @@ const function should_convert(
 
 	const stats = Player.CoreStats
 	--only in a field, because the capacity shown elsewhere is many times smaller
-	const blocked = StateConfig.convert_after_boost
-		and FindField(root.Position) ~= nil
+	const full = FindField(root.Position) ~= nil
 		and bag_blocked(stats.Pollen.Value, stats.Capacity.Value, os.clock())
+	const blocked = StateConfig.convert_after_boost and full
+
+	--The end of a Scorching Star converts the whole bag, and that is sooner than any way to the hive and back.
+	--A Micro-Converter makes room for the x2 to x5 pollen of the star.
+	const star = if instant and StateConfig.scorching then Remotes.GetBuffTile("Scorching Star Aura") else nil
+	if star then
+		const left = star.TimerStart + star.TimerDur - now
+		if full and cache and left > MICRO_WORTH and not Remotes.GetBuffInfo("Festive Blessing") then
+			InstantConvert.Micro(cache, now)
+		end
+		return nil
+	end
 
 	if
 		instant
 		and not blocked
 		and (
 			StateConfig.pop_star and (Remotes.GetBuffInfo("Pop Star Aura") or Remotes.GetBuffInfo("Tidal Surge"))
-			or StateConfig.scorching and Remotes.GetBuffInfo("Scorching Star Aura")
 			or StateConfig.gummy_star and Remotes.GetBuffInfo("Gummy Star Aura")
 			or Remotes.GetBuffInfo("Festive Blessing")
 		)

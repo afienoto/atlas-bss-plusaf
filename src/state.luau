@@ -58,6 +58,10 @@ export type Context = {
 
 	Priority: number?,
 	XFlame: boolean?,
+	--- A token is almost reached
+	Arriving: boolean?,
+	--- Something was collected, so the farm tasks start again from the first one
+	Collected: boolean?,
 
 	--materials
 	Gumdrops: boolean?,

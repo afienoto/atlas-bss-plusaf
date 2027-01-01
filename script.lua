@@ -1128,7 +1128,7 @@ end
 local function t(u)
 local v = e.Task2
 local w = j[u]
-if v and w and not f.Avoid and w < (f.Priority or v.Priority) then
+if v and w and not f.Avoid and not f.Arriving and w < (f.Priority or v.Priority) then
 f.Cancelled2 = true
 end
 end
@@ -1884,7 +1884,263 @@ d.Snowbear = {}
 d.WindyMob = {}
 d.Commando = {}
 end
-end a.D=function()local c=a.cache.D if not c then c={c=b()}a.cache.D=c end return c.c end end do local function b()a.g()
+end a.D=function()local c=a.cache.D if not c then c={c=b()}a.cache.D=c end return c.c end end do local function b()
+local c = 2
+local d = 0.15
+local e = 6
+local f = 2
+local function g(
+h,
+i,
+j,
+k,
+l,
+m
+)
+if j <= 0 then
+return {}
+end
+local n= m or function()
+return false
+end
+local o = table.clone(k)
+if #o > e then
+table.sort(o, function(p, q)
+local r, s, t, u = p.X - h, p.Z - i, q.X - h, q.Z - i
+return r * r + s * s < t * t + u * u
+end)
+for p = #o, e + 1, -1 do
+o[p] = nil
+end
+end
+local p= {}
+local q, r = 0, math.huge
+local s= {}
+local t= {}
+local u = table.clone(l)
+local function v(w, x, y, z)
+if z > q or z == q and y < r and z > 0 then
+p = table.clone(t)
+q, r = z, y
+end
+for A, B in o do
+if s[A] then
+continue
+end
+local C, D = B.X - w, B.Z - x
+local E = math.max(math.sqrt(C * C + D * D) - c, 0) / j
+local F = y + E
+local G = n(w, x, B.X, B.Z)
+if F + d > B.Left or G then
+continue
+end
+local H = B.Group
+local I = (u[H] or 1) - 1
+s[A] = true
+u[H] = I
+table.insert(t, B.ID)
+v(B.X, B.Z, F, z + 1 + (if I == 0 then f else 0))
+table.remove(t)
+u[H] = I + 1
+s[A] = false
+end
+end
+v(h, i, 0, 0)
+return p
+end
+local h = 0.3
+local i, j = 0.25, 0.9
+local k = 0.85
+local l = 0.1
+local function m()
+local n = h
+local o = 0.5
+local p= {}
+local q= {}
+local r = {}
+local function s()
+return math.clamp(n * 1.3 + 0.1, i, j)
+end
+r.Reached=function(t, u)
+p[t] = u
+end
+r.Touched=function(t, u)
+local v = p[t]
+if v then
+n = n * 0.8 + math.clamp(u - v, 0, j) * 0.2
+end
+if not q[t] then
+o = o * 0.85 + 0.15
+end
+p[t], q[t] = nil, nil
+end
+r.Waiting=function(t, u)
+local v = p[t]
+if not v then
+return false
+elseif u - v < s() then
+return true
+end
+if not q[t] then
+q[t] = true
+o *= 0.85
+end
+p[t] = nil
+return false
+end
+r.Forget=function(t)
+p[t], q[t] = nil, nil
+end
+r.Stay=function()
+return if o >= k then 0 else l
+end
+r.Sure=function()
+return o
+end
+return r
+end
+local n = 60
+local o = 10
+local p = 10
+local function q(r, s, t, u)
+if not r or not s or s < o then
+return true
+end
+local v = n - (t - r)
+return v <= math.clamp((u or p) * 2, 20, 40)
+end
+local function r(s, t, u, v)
+if not s or not t or t < o then
+return false
+end
+local w = n - (u - s)
+return w > math.clamp((v or p) * 2, 20, 40) + 10
+end
+local function s(t, u)
+if u < 1 or u > 60 then
+return t
+end
+return if t then t * 0.7 + u * 0.3 else u
+end
+local function t(
+u,
+v,
+w
+)
+local x = #u
+local y = v * v + 0.01
+local z
+local A, B = 0, math.huge
+local function C(D, E)
+local F, G, H, I = 0, 0, 0, 0
+for J = 1, x do
+if F + x - J + 1 < A then
+return
+end
+local K = u[J]
+local L, M = K.X - D, K.Z - E
+local N = L * L + M * M
+if N <= y then
+F += 1
+G += N
+H += K.X
+I += K.Z
+end
+end
+if F == 0 or F < A then
+return
+end
+local J, K = H / F, I / F
+local L, M = 0, 0
+for N = 1, x do
+local O, P = u[N].X - J, u[N].Z - K
+local Q = O * O + P * P
+if Q <= y then
+L += 1
+M += Q
+end
+end
+if L >= F then
+F, G, D, E = L, M, J, K
+end
+if (F > A or G < B - 0.01) and (not w or w(D, E)) then
+z = { X = D, Z = E }
+A, B = F, G
+end
+end
+for D = 1, x do
+C(u[D].X, u[D].Z)
+end
+for D = 1, x - 1 do
+for E = D + 1, x do
+local F, G = u[D], u[E]
+local H, I = G.X - F.X, G.Z - F.Z
+local J = H * H + I * I
+if J > 4 * v * v or J < 0.01 then
+continue
+end
+local K, L = (F.X + G.X) / 2, (F.Z + G.Z) / 2
+local M = math.sqrt(math.max(v * v - J / 4, 0) / J)
+C(K - I * M, L + H * M)
+C(K + I * M, L - H * M)
+end
+end
+return z, A
+end
+return {
+NewConfirm = m,
+Route = g,
+NeedsPrecision = q,
+CanSpareForMark = r,
+Gap = s,
+BestSpot = t,
+}
+end a.E=function()local c=a.cache.E if not c then c={c=b()}a.cache.E=c end return c.c end end do local function b()
+local c = a.b()
+.ReplicatedStorage
+local d = a.E()
+local e = 2.5
+local f = 0.2
+local g = (function()	local g = c:FindFirstChild"Config"
+local h = if g then g:FindFirstChild"TargetPracticeBeamDur"else nil
+local i = if h and h:IsA"ValueBase"then (h ).Value else nil
+return if type(i) == "number" and i >= 1 and i <= 15 then i else e
+end)()
+local h = d.NewConfirm()
+local i
+local j
+local k = 0
+local function l(m)
+if m ~= j then
+local n = os.clock()
+j = m
+i = d.Gap(i, n - k)
+k = n
+end
+end
+local m= (setmetatable({}, {
+__index = function(m, n)
+return h.Waiting(n, os.clock()) or nil
+end,
+__newindex = function(m, n, o)
+if o then
+h.Reached(n, os.clock())
+else
+h.Forget(n)
+end
+end,
+}) )
+return {
+Seconds = g,
+Usable = g - f,
+Confirm = h,
+Collected = m,
+Made = l,
+Gap = function()
+return i
+end,
+}
+end a.F=function()local c=a.cache.F if not c then c={c=b()}a.cache.F=c end return c.c end end do local function b()a.g()
 return function(d)
 d.Avoid = {}
 d.Shower = {}
@@ -1897,16 +2153,16 @@ d.ComboCoconut = {}
 d.Coconut = {}
 d.Precise = {}
 d.PreciseGroup = {}
-d.PreciseCollected = {}
+d.PreciseCollected = a.F().Collected
 d.Guiding = {}
 d.Fuzzbomb = {}
 end
-end a.E=function()local c=a.cache.E if not c then c={c=b()}a.cache.E=c end return c.c end end do local function b()a.g()
+end a.G=function()local c=a.cache.G if not c then c={c=b()}a.cache.G=c end return c.c end end do local function b()a.g()
 return function(d)
 d.Puffshroom = {}
 d.PuffshroomSpore = {}
 end
-end a.F=function()local c=a.cache.F if not c then c={c=b()}a.cache.F=c end return c.c end end do local function b()a.g()
+end a.H=function()local c=a.cache.H if not c then c={c=b()}a.cache.H=c end return c.c end end do local function b()a.g()
 local function d()
 return (setmetatable({}, { __mode = "v" }) )
 end
@@ -1922,11 +2178,11 @@ e.PartyCogTurret = d()
 e.PartyMech = d()
 e.PartyMegaMech = d()
 end
-end a.G=function()local c=a.cache.G if not c then c={c=b()}a.cache.G=c end return c.c end end do local function b()a.g()
+end a.I=function()local c=a.cache.I if not c then c={c=b()}a.cache.I=c end return c.c end end do local function b()a.g()
 return function(d)
 d.Sprout = {}
 end
-end a.H=function()local c=a.cache.H if not c then c={c=b()}a.cache.H=c end return c.c end end do local function b()a.g()
+end a.J=function()local c=a.cache.J if not c then c={c=b()}a.cache.J=c end return c.c end end do local function b()a.g()
 local function d()
 return {
 Token = {},
@@ -1949,7 +2205,7 @@ e.TokensIdMap = {}
 e.Rare = {}
 e.TaskPrioTokens = {}
 end
-end a.I=function()local c=a.cache.I if not c then c={c=b()}a.cache.I=c end return c.c end end do local function b()a.g()
+end a.K=function()local c=a.cache.K if not c then c={c=b()}a.cache.K=c end return c.c end end do local function b()a.g()
 local d= (setmetatable({}, { __mode = "k" }) )
 local e= {}
 local f = {
@@ -1961,11 +2217,11 @@ a.A(),
 a.B(),
 a.C(),
 a.D(),
-a.E(),
-a.F(),
 a.G(),
 a.H(),
 a.I(),
+a.J(),
+a.K(),
 }
 for g, h in f do
 h(e)
@@ -1974,7 +2230,7 @@ return {
 Items = e,
 List = d,
 }
-end a.J=function()local c=a.cache.J if not c then c={c=b()}a.cache.J=c end return c.c end end do local function b()a.g()
+end a.L=function()local c=a.cache.L if not c then c={c=b()}a.cache.L=c end return c.c end end do local function b()a.g()
 local d = a.i()
 local e = a.k().State
 local f = a.o()
@@ -1984,7 +2240,7 @@ local i = g.UserInputService
 local j = a.q().ShiftLock
 local k = a.s().GetBuffInfo
 local l = a.v()
-local m = a.J().Items
+local m = a.L().Items
 local n = m.Bubble
 local o = m.Balloon
 local p = m.Bloom
@@ -2198,8 +2454,8 @@ s()
 j(false)
 end
 end
-end a.K=function()local c=a.cache.K if not c then c={c=b()}a.cache.K=c end return c.c end end do local function b()
-local c = a.J().Items
+end a.M=function()local c=a.cache.M if not c then c={c=b()}a.cache.M=c end return c.c end end do local function b()
+local c = a.L().Items
 local d = a.h()
 local e = a.b()
 .LocalPlayer.PlayerGui.ScreenGui.Alerts
@@ -2250,12 +2506,12 @@ g = 0
 c.CorruptedField = nil
 end
 end
-end a.L=function()local c=a.cache.L if not c then c={c=b()}a.cache.L=c end return c.c end end do local function b()
+end a.N=function()local c=a.cache.N if not c then c={c=b()}a.cache.N=c end return c.c end end do local function b()
 local c = a.h()
 local d = a.k().State
 local e = a.b()
 .LocalPlayer.Name
-local f = a.J().Items
+local f = a.L().Items
 local g = f.Balloon
 local function h(i)
 local j = i:WaitForChild("PlayerName", 2)
@@ -2289,11 +2545,11 @@ c.Disconnect"balloons2"
 table.clear(g)
 end
 end
-end a.M=function()local c=a.cache.M if not c then c={c=b()}a.cache.M=c end return c.c end end do local function b()
+end a.O=function()local c=a.cache.O if not c then c={c=b()}a.cache.O=c end return c.c end end do local function b()
 local c = a.n()
 local d = a.h()
 local e = a.k().State
-local f = a.J().Items
+local f = a.L().Items
 local g = f.Cloud
 local function h(i)
 local j = i:WaitForChild("Plane", 2)
@@ -2325,9 +2581,9 @@ table.clear(g)
 c.EnabledTasks.clouds = nil
 end
 end
-end a.N=function()local c=a.cache.N if not c then c={c=b()}a.cache.N=c end return c.c end end do local function b()
+end a.P=function()local c=a.cache.P if not c then c={c=b()}a.cache.P=c end return c.c end end do local function b()
 local c = a.k().State
-local d = a.J().Items
+local d = a.L().Items
 local e = a.h()
 local f = a.n()
 local g = d.Leaves
@@ -2393,11 +2649,11 @@ e.Disconnect"flowers1"
 e.Disconnect"flowers2"
 end
 end
-end a.O=function()local c=a.cache.O if not c then c={c=b()}a.cache.O=c end return c.c end end do local function b()a.g()
+end a.Q=function()local c=a.cache.Q if not c then c={c=b()}a.cache.Q=c end return c.c end end do local function b()a.g()
 local d = a.s().Events
 local e = a.h()
 local f = a.k().State
-local g = a.J().Items
+local g = a.L().Items
 local h = a.n()
 local i = h.CancelTask2
 local function j()
@@ -2444,7 +2700,7 @@ g.Scorching = nil
 e.Disconnect"passives"
 end
 end
-end a.P=function()local c=a.cache.P if not c then c={c=b()}a.cache.P=c end return c.c end end do local function b()a.g()
+end a.R=function()local c=a.cache.R if not c then c={c=b()}a.cache.R=c end return c.c end end do local function b()a.g()
 local d = a.s()
 local e = a.b()
 .ReplicatedStorage
@@ -2500,7 +2756,7 @@ end,
 }) )
 ,
 }
-return ((setmetatable(p, { __index = d }) )) end a.Q=function()local c=a.cache.Q if not c then c={c=b()}a.cache.Q=c end return c.c end end do local function b()
+return ((setmetatable(p, { __index = d }) )) end a.S=function()local c=a.cache.S if not c then c={c=b()}a.cache.S=c end return c.c end end do local function b()
 local c = 3
 local function d(e, f, g, h)
 if e.Tool and e.Tool ~= g then
@@ -2574,7 +2830,7 @@ return {
 Rank = f,
 Left = g,
 }
-end a.R=function()local c=a.cache.R if not c then c={c=b()}a.cache.R=c end return c.c end end do local function b()
+end a.T=function()local c=a.cache.T if not c then c={c=b()}a.cache.T=c end return c.c end end do local function b()
 return {
 BlueHQ = Vector3.new(282, 5, 83),
 RedHQ = Vector3.new(-325, 21, 197),
@@ -2596,9 +2852,9 @@ RoyalJellyShop = Vector3.new(-298, 52, 68),
 BasicEggShop = Vector3.new(-140, 2, 240),
 TreatShop = Vector3.new(-230, 5, 89),
 }
-end a.S=function()local c=a.cache.S if not c then c={c=b()}a.cache.S=c end return c.c end end do local function b()
-local c = a.Q()
-local d = a.S()
+end a.U=function()local c=a.cache.U if not c then c={c=b()}a.cache.U=c end return c.c end end do local function b()
+local c = a.S()
+local d = a.U()
 local e= {
 ["Gummy Mask"] = d.GummyBearShop,
 Gummyballer=d.GummyBearShop,
@@ -2634,17 +2890,17 @@ return {
 ShopMap = e,
 CanSwitchTo = f,
 }
-end a.T=function()local c=a.cache.T if not c then c={c=b()}a.cache.T=c end return c.c end end do local function b()a.g()
+end a.V=function()local c=a.cache.V if not c then c={c=b()}a.cache.V=c end return c.c end end do local function b()a.g()
 local d = a.k().State
 local e = a.u().FieldNames
-local f = a.J().Items
+local f = a.L().Items
 local g = a.r()
 local h = a.b()
 .ReplicatedStorage
-local i = a.Q()
+local i = a.S()
 local j = i.Cache
-local k = a.R()
-local l = a.T().CanSwitchTo
+local k = a.T()
+local l = a.V().CanSwitchTo
 local m = 1
 local n = 0
 local o= {
@@ -2958,9 +3214,9 @@ Reset = v,
 Score = s,
 IsCurrent = r,
 }
-end a.U=function()local c=a.cache.U if not c then c={c=b()}a.cache.U=c end return c.c end end do local function b()
+end a.W=function()local c=a.cache.W if not c then c={c=b()}a.cache.W=c end return c.c end end do local function b()
 local c = a.u().FieldNames
-local d = a.J().Items
+local d = a.L().Items
 local e = a.s().IsMobReady
 return function(f)
 return c[f] == true
@@ -2968,10 +3224,10 @@ and (f ~= "Stump Field" or not e"StumpSnail")
 and (f ~= "Coconut Field" or not e"CoconutCrab")
 and (f ~= "Mountain Top Field" or not d.Mondo)
 end
-end a.V=function()local c=a.cache.V if not c then c={c=b()}a.cache.V=c end return c.c end end do local function b()a.g()
+end a.X=function()local c=a.cache.X if not c then c={c=b()}a.cache.X=c end return c.c end end do local function b()a.g()
 local d = a.k().State
-local e = a.U().State
-local f = a.V()
+local e = a.W().State
+local f = a.X()
 local g = a.s().GetBuffInfo
 local h= {
 Common = 1,
@@ -3038,7 +3294,7 @@ IsPriorityField = m,
 IsFieldAllowed = n,
 IsAllowed = o,
 }
-end a.W=function()local c=a.cache.W if not c then c={c=b()}a.cache.W=c end return c.c end end do local function b()
+end a.Y=function()local c=a.cache.Y if not c then c={c=b()}a.cache.Y=c end return c.c end end do local function b()
 local c = a.i()
 local d = c.Context
 local e = a.k().State
@@ -3046,9 +3302,9 @@ local f = a.h()
 local g = a.u().Find
 local h = a.n()
 local i = h.EnabledTasks
-local j = a.W()
+local j = a.Y()
 local k = j.Rarities
-local l = a.J().Items
+local l = a.L().Items
 local m = l.Puffshroom
 local function n(o)
 for p, q in o:GetChildren() do
@@ -3146,7 +3402,7 @@ l.PuffshroomCurrent = nil
 l.PuffshroomLooting = nil
 h.Cancel("puffshrooms", q, c.Task1, "Cancelled", true)
 end
-end a.X=function()local c=a.cache.X if not c then c={c=b()}a.cache.X=c end return c.c end end do local function b()
+end a.Z=function()local c=a.cache.Z if not c then c={c=b()}a.cache.Z=c end return c.c end end do local function b()
 local c = a.i()
 local d = c.Context
 local e = a.k().State
@@ -3154,7 +3410,7 @@ local f = a.h()
 local g = a.u().Find
 local h = a.n()
 local i = h.EnabledTasks
-local j = a.J().Items
+local j = a.L().Items
 local k = j.Sprout
 local l = {
 ["Sage green"] = 1,
@@ -3234,10 +3490,10 @@ if not p and q and q.Name == "sprouts" then
 d.Cancelled = true
 end
 end
-end a.Y=function()local c=a.cache.Y if not c then c={c=b()}a.cache.Y=c end return c.c end end do local function b()a.g()
+end a._=function()local c=a.cache._ if not c then c={c=b()}a.cache._=c end return c.c end end do local function b()a.g()
 local d = a.n()
 local e = a.k().State
-local f = a.J()
+local f = a.L()
 local g = f.List
 local h = f.Items.Bloom
 local i = a.s().Events
@@ -3298,7 +3554,7 @@ g[l] = true
 end
 end
 end
-end a.Z=function()local c=a.cache.Z if not c then c={c=b()}a.cache.Z=c end return c.c end end do local function b()
+end a.aa=function()local c=a.cache.aa if not c then c={c=b()}a.cache.aa=c end return c.c end end do local function b()
 local c= {
 {
 Name = "Inspire",
@@ -3362,7 +3618,7 @@ IconColor = Color3.fromRGB(255, 219, 12),
 { Name = "Tornado", Icon = "3582519526", Color = Color3.fromRGB(159, 177, 197) },
 }
 return c
-end a._=function()local c=a.cache._ if not c then c={c=b()}a.cache._=c end return c.c end end do local function b()
+end a.ab=function()local c=a.cache.ab if not c then c={c=b()}a.cache.ab=c end return c.c end end do local function b()
 local c= {
 ["Brown Bear Morph"] = "rbxassetid://1472425802",
 ["Panda Bear Morph"] = "rbxassetid://1472580249",
@@ -3373,12 +3629,12 @@ local c= {
 ["Gummy Bear Morph"] = "rbxassetid://1837410537",
 }
 return c
-end a.aa=function()local c=a.cache.aa if not c then c={c=b()}a.cache.aa=c end return c.c end end do local function b()a.g()
+end a.ac=function()local c=a.cache.ac if not c then c={c=b()}a.cache.ac=c end return c.c end end do local function b()a.g()
 local d = a.n()
 local e = a.k().State
-local f = a._()
-local g = a.aa()
-local h = a.J()
+local f = a.ab()
+local g = a.ac()
+local h = a.L()
 local i = h.List
 local j = h.Items
 local k = a.s().Events
@@ -3514,12 +3770,12 @@ i[o] = true
 end
 end
 end
-end a.ab=function()local c=a.cache.ab if not c then c={c=b()}a.cache.ab=c end return c.c end end do local function b()a.g()
+end a.ad=function()local c=a.cache.ad if not c then c={c=b()}a.cache.ad=c end return c.c end end do local function b()a.g()
 local d = a.i()
 local e = a.k().State
 local f = a.b()
 .LocalPlayer
-local g = a.J()local h = g.List
+local g = a.L()local h = g.List
 local i = g.Items.Mark
 local j = g.Items.PreciseMark
 local k = "http://www.roblox.com/asset/?id=8173559749"
@@ -3613,7 +3869,7 @@ h[m] = true
 end
 end
 end
-end a.ac=function()local c=a.cache.ac if not c then c={c=b()}a.cache.ac=c end return c.c end end do local function b()a.g()
+end a.ae=function()local c=a.cache.ae if not c then c={c=b()}a.cache.ae=c end return c.c end end do local function b()a.g()
 local d = a.k()
 local e = d.OnChange
 local f = d.State
@@ -3621,17 +3877,17 @@ local g = a.i()
 local h = g.Context
 local i = a.n()
 local j = i.EnabledTasks
-local k = a.K()
-local l = a.L()
-local m = a.M()
-local n = a.N()
-local o = a.O()
-local p = a.P()
-local q = a.X()
-local r = a.Y()
-local s = a.Z()
-local t = a.ab()
-local u = a.ac()
+local k = a.M()
+local l = a.N()
+local m = a.O()
+local n = a.P()
+local o = a.Q()
+local p = a.R()
+local q = a.Z()
+local r = a._()
+local s = a.aa()
+local t = a.ad()
+local u = a.ae()
 do
 e("field", function(v)
 local w = g.Task1
@@ -3739,15 +3995,15 @@ do
 e(w, q)
 end
 return nil
-end a.ad=function()local c=a.cache.ad if not c then c={c=b()}a.cache.ad=c end return c.c end end do local function b()
-return nil
-end a.ae=function()local c=a.cache.ae if not c then c={c=b()}a.cache.ae=c end return c.c end end do local function b()
-return nil
 end a.af=function()local c=a.cache.af if not c then c={c=b()}a.cache.af=c end return c.c end end do local function b()
 return nil
 end a.ag=function()local c=a.cache.ag if not c then c={c=b()}a.cache.ag=c end return c.c end end do local function b()
 return nil
 end a.ah=function()local c=a.cache.ah if not c then c={c=b()}a.cache.ah=c end return c.c end end do local function b()
+return nil
+end a.ai=function()local c=a.cache.ai if not c then c={c=b()}a.cache.ai=c end return c.c end end do local function b()
+return nil
+end a.aj=function()local c=a.cache.aj if not c then c={c=b()}a.cache.aj=c end return c.c end end do local function b()
 local c = a.i()
 local d = a.k()
 local e = d.OnChange
@@ -3773,7 +4029,7 @@ g("Webhook", "Disconnect ID can only have numbers", { Type = "error" })
 end
 end)
 return nil
-end a.ai=function()local c=a.cache.ai if not c then c={c=b()}a.cache.ai=c end return c.c end end do local function b()a.g()
+end a.ak=function()local c=a.cache.ak if not c then c={c=b()}a.cache.ak=c end return c.c end end do local function b()a.g()
 local d = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420&assetId=4731371541"
 local e = "rbxassetid://10734950309"
 local f = "rbxassetid://10709812485"
@@ -3870,7 +4126,7 @@ Tween12 = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 Tween16 = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 LayoutTween = TweenInfo.new(0.08, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
 }
-end a.aj=function()local c=a.cache.aj if not c then c={c=b()}a.cache.aj=c end return c.c end end do local function b()
+end a.al=function()local c=a.cache.al if not c then c={c=b()}a.cache.al=c end return c.c end end do local function b()
 local function c(d, e)
 if d == "script.lua" then
 return `loadstring(game:HttpGet("https://raw.githubusercontent.com/afienoto/atlas-bss-plusaf/main/script.lua"))()`
@@ -3913,13 +4169,13 @@ return {
 GetUrl = c,
 Req = f,
 }
-end a.ak=function()local c=a.cache.ak if not c then c={c=b()}a.cache.ak=c end return c.c end end do local function b()
+end a.am=function()local c=a.cache.am if not c then c={c=b()}a.cache.am=c end return c.c end end do local function b()
 local c = a.k().State
 local d = a.t()
 local e = a.o()
 local f = a.u()
 local g = f.FieldNames
-local h = a.ak()
+local h = a.am()
 local i = h.GetUrl
 local j = a.i()
 local k = j.Context
@@ -4077,14 +4333,14 @@ FollowPlayer = u,
 GetHoneyImage = t,
 Send = s,
 }
-end a.al=function()local c=a.cache.al if not c then c={c=b()}a.cache.al=c end return c.c end end do local function b()a.g()
+end a.an=function()local c=a.cache.an if not c then c={c=b()}a.cache.an=c end return c.c end end do local function b()a.g()
 local d = a.k().State
 local e = a.i()
 local f = e.Context
 local g = a.s()
 local h = g.LocalAnimation
 local i = g.Events
-local j = a.J()
+local j = a.L()
 local k = j.List
 local l = j.Items
 local m = event_handler(i.FlyingEntityMove.OnClientEvent)
@@ -4231,11 +4487,11 @@ k[p] = true
 end
 end
 end
-end a.am=function()local c=a.cache.am if not c then c={c=b()}a.cache.am=c end return c.c end end do local function b()
+end a.ao=function()local c=a.cache.ao if not c then c={c=b()}a.cache.ao=c end return c.c end end do local function b()
 local c = a.k().OnChange
-local d = a.J().List
+local d = a.L().List
 local e = a.h()
-local f = a.aj()
+local f = a.al()
 local g = a.b()
 local h = g.Players
 local i = g.LocalPlayer
@@ -4245,8 +4501,8 @@ local l = a.s()
 local m = l.SecureCall
 local n = a.b()
 .ReplicatedStorage.LocalBees
-local o = a.al()
-local p = a.am()
+local o = a.an()
+local p = a.ao()
 c("enable_websocket", o.Connect)
 c("color", function(q)
 if type(q) == "string" then
@@ -4394,7 +4650,7 @@ end
 end)
 end
 return nil
-end a.an=function()local c=a.cache.an if not c then c={c=b()}a.cache.an=c end return c.c end end do local function b()
+end a.ap=function()local c=a.cache.ap if not c then c={c=b()}a.cache.ap=c end return c.c end end do local function b()
 local c = a.i()
 local d = a.k()
 local e = a.b()
@@ -4593,10 +4849,10 @@ Set = w,
 LoadPlayerConfig = x,
 Redirect = y,
 }
-end a.ao=function()local c=a.cache.ao if not c then c={c=b()}a.cache.ao=c end return c.c end end do local function b()
+end a.aq=function()local c=a.cache.aq if not c then c={c=b()}a.cache.aq=c end return c.c end end do local function b()
 local c = a.i()
 local d = a.k()
-local e = a.ao()
+local e = a.aq()
 local f = a.u().FieldNames
 local g = a.b()
 .HttpService
@@ -4781,13 +5037,13 @@ SaveToConfig = u,
 ImportJSON = v,
 LoadConfig = w,
 }
-end a.ap=function()local c=a.cache.ap if not c then c={c=b()}a.cache.ap=c end return c.c end end do local function b()
+end a.ar=function()local c=a.cache.ar if not c then c={c=b()}a.cache.ar=c end return c.c end end do local function b()
 local c = a.i()
 local d = a.k()
 local e = d.GetUpdateEvent
 local f = d.OnChange
-local g = a.ao()
-local h = a.ap()
+local g = a.aq()
+local h = a.ar()
 local function i()
 d.Set("config_select", c.SelectedConfig, true)
 d.Set("profile_select", c.SelectedProfile.Username, true)
@@ -4893,8 +5149,8 @@ g.Delete,
 { Message = "Deleted autoload profile", CloseDropdown = "profile_select" }
 )
 return i
-end a.aq=function()local c=a.cache.aq if not c then c={c=b()}a.cache.aq=c end return c.c end end do local function b()
-local c = a.aj()
+end a.as=function()local c=a.cache.as if not c then c={c=b()}a.cache.as=c end return c.c end end do local function b()
+local c = a.al()
 local d = c.AddCorner
 local e = a.b()
 local f = e.TweenService
@@ -4995,11 +5251,11 @@ end)
 m.Parent = j
 return m, r
 end
-end a.ar=function()local c=a.cache.ar if not c then c={c=b()}a.cache.ar=c end return c.c end end do local function b()
+end a.at=function()local c=a.cache.at if not c then c={c=b()}a.cache.at=c end return c.c end end do local function b()
 local c = a.b()
 .TweenService
-local d = a.ar()
-local e = a.aj()
+local d = a.at()
+local e = a.al()
 local function f(g, h, i)	local j = math.max(120, g.X - 16)
 local k = math.max(120, g.Y - 16)
 local l = math.min(h.X, j)
@@ -5072,8 +5328,8 @@ SetSize = t,
 GetExpandedSize = y,
 }
 end
-end a.as=function()local c=a.cache.as if not c then c={c=b()}a.cache.as=c end return c.c end end do local function b()
-local c = a.aj()
+end a.au=function()local c=a.cache.au if not c then c={c=b()}a.cache.au=c end return c.c end end do local function b()
+local c = a.al()
 local d
 return function(e, f, g)
 if not d then
@@ -5095,15 +5351,15 @@ h.Position = g
 h.Parent = e
 return h
 end
-end a.at=function()local c=a.cache.at if not c then c={c=b()}a.cache.at=c end return c.c end end do local function b()
+end a.av=function()local c=a.cache.av if not c then c={c=b()}a.cache.av=c end return c.c end end do local function b()
 local c = a.b()
 local d = c.GuiService
-local e = a.aj()
+local e = a.al()
 local f = e.AddCorner
 local g = e.AddPadding
 local h = e.AddListLayout
-local i = a.as()
-local j = a.at()
+local i = a.au()
+local j = a.av()
 local k = 8
 local l
 local function m()
@@ -5170,11 +5426,11 @@ Box = s,
 Bar = u.Bar,
 }
 end
-end a.au=function()local c=a.cache.au if not c then c={c=b()}a.cache.au=c end return c.c end end do local function b()a.g()
+end a.aw=function()local c=a.cache.aw if not c then c={c=b()}a.cache.aw=c end return c.c end end do local function b()a.g()
 local d = a.k()
 local e = a.b()
 .TweenService
-local f = a.aj()
+local f = a.al()
 local g= setmetatable({}, { __mode = "k" })
 local function h(i, j, k)
 local l = i.Parent
@@ -5320,11 +5576,11 @@ Bind = i,
 Track = j,
 SetVisible = h,
 }
-end a.av=function()local c=a.cache.av if not c then c={c=b()}a.cache.av=c end return c.c end end do local function b()a.g()
+end a.ax=function()local c=a.cache.ax if not c then c={c=b()}a.cache.ax=c end return c.c end end do local function b()a.g()
 local d = a.k()
 local e = d.GetSliderValue
-local f = a.av()
-local g = a.aj()
+local f = a.ax()
+local g = a.al()
 local h = g.AddCorner
 local i = 56
 local j
@@ -5487,7 +5743,7 @@ f.Bind(J, s and s.ShowIf)
 J.Parent = l
 return J
 end
-end a.aw=function()local c=a.cache.aw if not c then c={c=b()}a.cache.aw=c end return c.c end end do local function b()a.g()
+end a.ay=function()local c=a.cache.ay if not c then c={c=b()}a.cache.ay=c end return c.c end end do local function b()a.g()
 local d = a.i()
 return function(e, f, g)
 local h = 0
@@ -5508,15 +5764,15 @@ l(e, j, { Type = "warning" })
 return false
 end
 end
-end a.ax=function()local c=a.cache.ax if not c then c={c=b()}a.cache.ax=c end return c.c end end do local function b()a.g()
+end a.az=function()local c=a.cache.az if not c then c={c=b()}a.cache.az=c end return c.c end end do local function b()a.g()
 local d = a.i()
 local e = a.s().Cache
 local f = a.b()
 .TweenService
 local g = a.k()local h = g.State
-local i = a.ax()
-local j = a.av()
-local k = a.aj()
+local i = a.az()
+local j = a.ax()
+local k = a.al()
 local l = k.AddCorner
 local m = 3982592
 local n
@@ -5529,6 +5785,7 @@ p.BackgroundTransparency = 1
 p.Size = UDim2.new(1, -20, 0, 20)
 local q = Instance.new"TextButton"
 q.AutoButtonColor = false
+q.Text = ""
 q.BackgroundTransparency = 0.4
 q.BorderSizePixel = 0
 q.Font = Enum.Font.SourceSans
@@ -5685,10 +5942,10 @@ j.Bind(v, u and u.ShowIf)
 v.Parent = p
 return v
 end
-end a.ay=function()local c=a.cache.ay if not c then c={c=b()}a.cache.ay=c end return c.c end end do local function b()a.g()
+end a.aA=function()local c=a.cache.aA if not c then c={c=b()}a.cache.aA=c end return c.c end end do local function b()a.g()
 local d = a.k()
-local e = a.av()
-local f = a.aj()
+local e = a.ax()
+local f = a.al()
 local g
 return function(h, i, j, k)
 if not g then
@@ -5729,14 +5986,14 @@ e.Bind(m, k and k.ShowIf)
 m.Parent = h
 return l
 end
-end a.az=function()local c=a.cache.az if not c then c={c=b()}a.cache.az=c end return c.c end end do local function b()a.g()
+end a.aB=function()local c=a.cache.aB if not c then c={c=b()}a.cache.aB=c end return c.c end end do local function b()a.g()
 local d = a.k()
-local e = a.au()
-local f = a.aw()
-local g = a.ay()
-local h = a.az()
-local i = a.av()
-local j = a.aj()
+local e = a.aw()
+local f = a.ay()
+local g = a.aA()
+local h = a.aB()
+local i = a.ax()
+local j = a.al()
 local k = j.AddListLayout
 local l = 4
 local function m(n, o, p)
@@ -5808,7 +6065,7 @@ p = nil
 end)
 end
 end
-end a.aA=function()local c=a.cache.aA if not c then c={c=b()}a.cache.aA=c end return c.c end end do local function b()a.g()
+end a.aC=function()local c=a.cache.aC if not c then c={c=b()}a.cache.aC=c end return c.c end end do local function b()a.g()
 local function d(
 e,
 f,
@@ -5953,7 +6210,7 @@ Slider = l,
 TextBox = m,
 ColorPicker = n,
 }
-end a.aB=function()local c=a.cache.aB if not c then c={c=b()}a.cache.aB=c end return c.c end end do local function b()
+end a.aD=function()local c=a.cache.aD if not c then c={c=b()}a.cache.aD=c end return c.c end end do local function b()
 return {
 "Red",
 "Blue",
@@ -5969,9 +6226,9 @@ return {
 "Merigold",
 "Periwinkle",
 }
-end a.aC=function()local c=a.cache.aC if not c then c={c=b()}a.cache.aC=c end return c.c end end do local function b()a.g()
-local d = a.aB()
-local e = a.aC()
+end a.aE=function()local c=a.cache.aE if not c then c={c=b()}a.cache.aE=c end return c.c end end do local function b()a.g()
+local d = a.aD()
+local e = a.aE()
 local f = #e
 local function g(h, i)
 local j= {}
@@ -5993,7 +6250,7 @@ return {
 g("Bloom Priorities", "blooms_"),
 g("Petal Priorities", "petals_"),
 }
-end a.aD=function()local c=a.cache.aD if not c then c={c=b()}a.cache.aD=c end return c.c end end do local function b()
+end a.aF=function()local c=a.cache.aF if not c then c={c=b()}a.cache.aF=c end return c.c end end do local function b()
 return {
 {
 Version = "v1.3.0",
@@ -6002,9 +6259,9 @@ Changes = {
 },
 },
 }
-end a.aE=function()local c=a.cache.aE if not c then c={c=b()}a.cache.aE=c end return c.c end end do local function b()a.g()
-local d = a.au()
-local e = a.aE()
+end a.aG=function()local c=a.cache.aG if not c then c={c=b()}a.cache.aG=c end return c.c end end do local function b()a.g()
+local d = a.aw()
+local e = a.aG()
 local function f(g, h, i)
 local j = Instance.new"TextLabel"
 j.AutomaticSize = Enum.AutomaticSize.Y
@@ -6036,11 +6293,11 @@ f(j, `• {n}`, false)
 end
 end
 end
-end a.aF=function()local c=a.cache.aF if not c then c={c=b()}a.cache.aF=c end return c.c end end do local function b()a.g()
+end a.aH=function()local c=a.cache.aH if not c then c={c=b()}a.cache.aH=c end return c.c end end do local function b()a.g()
 local d = a.k()
-local e = a.au()
-local f = a.ay()
-local g = a._()
+local e = a.aw()
+local f = a.aA()
+local g = a.ab()
 local h
 return function(i)
 if h then
@@ -6085,14 +6342,14 @@ h = nil
 p()
 end)
 end
-end a.aG=function()local c=a.cache.aG if not c then c={c=b()}a.cache.aG=c end return c.c end end do local function b()a.g()
+end a.aI=function()local c=a.cache.aI if not c then c={c=b()}a.cache.aI=c end return c.c end end do local function b()a.g()
 local d = a.k()
 local e = a.b()
 local f = e.TextService
 local g = e.TweenService
-local h = a.ax()
-local i = a.av()
-local j = a.aj()
+local h = a.az()
+local i = a.ax()
+local j = a.al()
 local k = j.AddCorner
 local l = "rbxassetid://266543268"
 local m
@@ -6101,6 +6358,7 @@ if not m then
 local r = Instance.new"TextButton"
 m = r
 r.AutoButtonColor = false
+r.Text = ""
 r.BorderSizePixel = 0
 r.ClipsDescendants = true
 r.Font = Enum.Font.GothamBold
@@ -6140,12 +6398,12 @@ i.Bind(r, q and q.ShowIf)
 r.Parent = n
 return r
 end
-end a.aH=function()local c=a.cache.aH if not c then c={c=b()}a.cache.aH=c end return c.c end end do local function b()a.g()
+end a.aJ=function()local c=a.cache.aJ if not c then c={c=b()}a.cache.aJ=c end return c.c end end do local function b()a.g()
 local d = a.i()
 local e = a.b()
 local f = e.TweenService
-local g = a.av()
-local h = a.aj()
+local g = a.ax()
+local h = a.al()
 local i = h.AddCorner
 local j = h.AddPadding
 local k = h.AddListLayout
@@ -6162,6 +6420,7 @@ n.Size = UDim2.new(1, 0, 0, 23)
 i(n, 4)
 local o = Instance.new"TextButton"
 o.AutoButtonColor = false
+o.Text = ""
 o.BackgroundColor3 = h.FolderColor
 o.BorderSizePixel = 0
 o.ClipsDescendants = true
@@ -6336,7 +6595,7 @@ table.insert(n.Folders, S)
 end
 return S
 end
-end a.aI=function()local c=a.cache.aI if not c then c={c=b()}a.cache.aI=c end return c.c end end do local function b()
+end a.aK=function()local c=a.cache.aK if not c then c={c=b()}a.cache.aK=c end return c.c end end do local function b()
 local c= {
 {
 Name = "Impale",
@@ -6393,16 +6652,16 @@ Ability = c,
 Loot = d,
 Treats = e,
 }
-end a.aJ=function()local c=a.cache.aJ if not c then c={c=b()}a.cache.aJ=c end return c.c end end do local function b()a.g()
+end a.aL=function()local c=a.cache.aL if not c then c={c=b()}a.cache.aL=c end return c.c end end do local function b()a.g()
 local d = a.k()
-local e = a.av()
-local f = a.aj()
-local g = a.aH()
-local h = a.au()
-local i = a.aI()
-local j = a.ay()
-local k = a._()
-local l = a.aJ()
+local e = a.ax()
+local f = a.al()
+local g = a.aJ()
+local h = a.aw()
+local i = a.aK()
+local j = a.aA()
+local k = a.ab()
+local l = a.aL()
 local m = {
 { Title = "Ability Tokens", Lists = { k, l.Ability } },
 { Title = "Loot", Lists = { l.Loot } },
@@ -6493,7 +6752,7 @@ n = nil
 w()
 end)
 end
-end a.aK=function()local c=a.cache.aK if not c then c={c=b()}a.cache.aK=c end return c.c end end do local function b()a.g()
+end a.aM=function()local c=a.cache.aM if not c then c={c=b()}a.cache.aM=c end return c.c end end do local function b()a.g()
 local d = a.m()
 local e= {
 showers = "Showers",
@@ -6544,12 +6803,12 @@ Tasks = f,
 Default = table.concat(g, ","),
 Parse = h,
 }
-end a.aL=function()local c=a.cache.aL if not c then c={c=b()}a.cache.aL=c end return c.c end end do local function b()a.g()
+end a.aN=function()local c=a.cache.aN if not c then c={c=b()}a.cache.aN=c end return c.c end end do local function b()a.g()
 local d = a.k()
-local e = a.aL()
-local f = a.at()
-local g = a.au()
-local h = a.aw()
+local e = a.aN()
+local f = a.av()
+local g = a.aw()
+local h = a.ay()
 local i
 return function(j)
 if i then
@@ -6600,10 +6859,10 @@ i = nil
 q()
 end)
 end
-end a.aM=function()local c=a.cache.aM if not c then c={c=b()}a.cache.aM=c end return c.c end end do local function b()a.g()
+end a.aO=function()local c=a.cache.aO if not c then c={c=b()}a.cache.aO=c end return c.c end end do local function b()a.g()
 local d = a.i()
 local e = a.k().Values
-local f = a.Q()
+local f = a.S()
 local g = f.GetBuffInfo
 local h= {
 { Name = "Gumdrops", DefaultInterval = 2, Seconds = 2 },
@@ -6765,9 +7024,9 @@ ConfigPrefix = k,
 ConfigPrefixRBC = l,
 Run = t,
 }
-end a.aN=function()local c=a.cache.aN if not c then c={c=b()}a.cache.aN=c end return c.c end end do local function b()a.g()
-local d = a.aB()
-local e = a.aN()
+end a.aP=function()local c=a.cache.aP if not c then c={c=b()}a.cache.aP=c end return c.c end end do local function b()a.g()
+local d = a.aD()
+local e = a.aP()
 local f = {
 { Suffix = "pop", Name = "Pop Star" },
 { Suffix = "scorch", Name = "Scorching Star" },
@@ -6797,16 +7056,16 @@ end
 table.insert(g, d.Folder(j, m))
 end
 return d.Tab("Materials", "", g)
-end a.aO=function()local c=a.cache.aO if not c then c={c=b()}a.cache.aO=c end return c.c end end do local function b()a.g()
+end a.aQ=function()local c=a.cache.aQ if not c then c={c=b()}a.cache.aQ=c end return c.c end end do local function b()a.g()
 local d = a.k()
-local e = a.aN()
-local f = a.aO().Children
+local e = a.aP()
+local f = a.aQ().Children
 local g = a.b()
 .ReplicatedStorage.EggTypes
-local h = a.au()
-local i = a.aw()
-local j = a.ay()
-local k = a.aj()
+local h = a.aw()
+local i = a.ay()
+local j = a.aA()
+local k = a.al()
 local l = k.AddListLayout
 local m = 4
 local n
@@ -6886,17 +7145,17 @@ q.Instance.Destroying:Once(function()
 n = nil
 end)
 end
-end a.aP=function()local c=a.cache.aP if not c then c={c=b()}a.cache.aP=c end return c.c end end do local function b()a.g()
+end a.aR=function()local c=a.cache.aR if not c then c={c=b()}a.cache.aR=c end return c.c end end do local function b()a.g()
 local d = a.k()
 local e = a.b()
 .ReplicatedStorage.EggTypes
 local f = a.s()local g = f.MemoryMatchGameTypes
 local h = f.StickerTypes
-local i = a.av()
-local j = a.aj()
-local k = a.au()
-local l = a.aI()
-local m = a.ay()
+local i = a.ax()
+local j = a.al()
+local k = a.aw()
+local l = a.aK()
+local m = a.aA()
 local n = {
 Basic = "Memory Match",
 BadgeGuild = "Mega Memory Match",
@@ -6992,12 +7251,12 @@ x()
 end
 end)
 end
-end a.aQ=function()local c=a.cache.aQ if not c then c={c=b()}a.cache.aQ=c end return c.c end end do local function b()a.g()
+end a.aS=function()local c=a.cache.aS if not c then c={c=b()}a.cache.aS=c end return c.c end end do local function b()a.g()
 local d = a.k()
 local e = a.b()
 local f = e.TweenService
-local g = a.av()
-local h = a.aj()
+local g = a.ax()
+local h = a.al()
 local i = h.AddCorner
 local j = h.AddPadding
 local k = h.AddListLayout
@@ -7056,6 +7315,7 @@ s.ClipsDescendants = false
 s.Size = UDim2.fromOffset(200, 20)
 local t = Instance.new"TextButton"
 t.AutoButtonColor = false
+t.Text = ""
 t.BackgroundColor3 = h.ObjectColor
 t.BorderSizePixel = 0
 t.Font = Enum.Font.GothamBold
@@ -7137,6 +7397,7 @@ return m:Clone()
 end
 local t = Instance.new"TextButton"
 t.AutoButtonColor = false
+t.Text = ""
 t.BackgroundTransparency = 1
 t.BorderSizePixel = 0
 t.Font = Enum.Font.GothamBold
@@ -7433,12 +7694,12 @@ end
 J.Parent = u
 return J
 end
-end a.aR=function()local aa=a.cache.aR if not aa then aa={c=b()}a.cache.aR=aa end return aa.c end end do local function aa()a.g()
+end a.aT=function()local aa=a.cache.aT if not aa then aa={c=b()}a.cache.aT=aa end return aa.c end end do local function aa()a.g()
 local ac = a.k()
 local ad = a.s().StickerTypes
-local ae = a.aj()
-local af = a.au()
-local ag = a.aR()
+local ae = a.al()
+local af = a.aw()
+local ag = a.aT()
 local ah = a.b()
 local ai = ah.TextService
 local aj = ah.TweenService
@@ -7613,7 +7874,7 @@ y()
 r:Destroy()
 end)
 end
-end a.aS=function()local ab=a.cache.aS if not ab then ab={c=aa()}a.cache.aS=ab end return ab.c end end do local function aa()
+end a.aU=function()local ab=a.cache.aU if not ab then ab={c=aa()}a.cache.aU=ab end return ab.c end end do local function aa()
 local ab= {
 { Name = "Inspire", Ids = { 2000457501 } },
 { Name = "Glob", Ids = { 177997841 } },
@@ -7655,7 +7916,7 @@ local ab= {
 { Name = "Other Lobs" },
 }
 return ab
-end a.aT=function()local ab=a.cache.aT if not ab then ab={c=aa()}a.cache.aT=ab end return ab.c end end do local function aa()
+end a.aV=function()local ab=a.cache.aV if not ab then ab={c=aa()}a.cache.aV=ab end return ab.c end end do local function aa()
 local ab = 0.15
 local function ac(ad)
 return math.max(ad, 0) / 2
@@ -7775,10 +8036,10 @@ Pick = aj,
 Spare = ac,
 NewLuck = b,
 }
-end a.aU=function()local ab=a.cache.aU if not ab then ab={c=aa()}a.cache.aU=ab end return ab.c end end do local function aa()a.g()
-local ac = a.aB()
-local ad = a.aT()
-local ae = a.aU().Key
+end a.aW=function()local ab=a.cache.aW if not ab then ab={c=aa()}a.cache.aW=ab end return ab.c end end do local function aa()a.g()
+local ac = a.aD()
+local ad = a.aV()
+local ae = a.aW().Key
 local af = 20
 local ag= {}
 for ah, ai in ad do
@@ -7795,7 +8056,7 @@ ShowIf = { Id = ak },
 table.insert(ag, ac.Folder(aj, al))
 end
 return ac.Tab("Lob Priorities", "", ag)
-end a.aV=function()local ab=a.cache.aV if not ab then ab={c=aa()}a.cache.aV=ab end return ab.c end end do local function aa()
+end a.aX=function()local ab=a.cache.aX if not ab then ab={c=aa()}a.cache.aX=ab end return ab.c end end do local function aa()
 local ab= {
 { title = "Bear morph", value = "morph" },
 { title = "Baby love", value = "love" },
@@ -7808,9 +8069,9 @@ local ab= {
 { title = "Marks in field", value = "marks" },
 }
 return ab
-end a.aW=function()local ab=a.cache.aW if not ab then ab={c=aa()}a.cache.aW=ab end return ab.c end end do local function aa()a.g()
-local ac = a.aB()
-local ad = a.aW()
+end a.aY=function()local ab=a.cache.aY if not ab then ab={c=aa()}a.cache.aY=ab end return ab.c end end do local function aa()a.g()
+local ac = a.aD()
+local ad = a.aY()
 local ae= {}
 local af = "smiley_"
 for ag, ah in ad do
@@ -7832,9 +8093,9 @@ end
 table.insert(ae, ac.Folder(ai, ak))
 end
 return ac.Tab("Smiley Conditions", "", ae)
-end a.aX=function()local ab=a.cache.aX if not ab then ab={c=aa()}a.cache.aX=ab end return ab.c end end do local function aa()
-local ab = a.aB()
-local ac = a._()
+end a.aZ=function()local ab=a.cache.aZ if not ab then ab={c=aa()}a.cache.aZ=ab end return ab.c end end do local function aa()
+local ab = a.aD()
+local ac = a.ab()
 local ad= {}
 local ae= {}
 for af, ag in ac do
@@ -7850,17 +8111,17 @@ Multiple = true,
 }),
 }),
 })
-end a.aY=function()local ab=a.cache.aY if not ab then ab={c=aa()}a.cache.aY=ab end return ab.c end end do local function aa()
-local ab = a.aB()
-local ac = a.aL()
+end a.a_=function()local ab=a.cache.a_ if not ab then ab={c=aa()}a.cache.a_=ab end return ab.c end end do local function aa()
+local ab = a.aD()
+local ac = a.aN()
 .Default
 return ab.Tab("Farming Priorities", "", {
 ab.Folder("Farming Priorities", {
 ab.TextBox("Farming Priorities", "farm_priorities", ac),
 }),
 })
-end a.aZ=function()local ab=a.cache.aZ if not ab then ab={c=aa()}a.cache.aZ=ab end return ab.c end end do local function aa()a.g()
-local ac = a.aB()
+end a.a0=function()local ab=a.cache.a0 if not ab then ab={c=aa()}a.cache.a0=ab end return ab.c end end do local function aa()a.g()
+local ac = a.aD()
 local ad = a.s().MemoryMatchGameTypes
 local ae= {}
 for af, ag in ad do
@@ -7873,10 +8134,10 @@ Width = 250,
 table.insert(ae, ah)
 end
 return ac.Tab("Memory Match Items Blacklist", "", ae)
-end a.a_=function()local ab=a.cache.a_ if not ab then ab={c=aa()}a.cache.a_=ab end return ab.c end end do local function aa()
-local ab = a.aB()
-local ac = a._()
-local ad = a.aJ()
+end a.a1=function()local ab=a.cache.a1 if not ab then ab={c=aa()}a.cache.a1=ab end return ab.c end end do local function aa()
+local ab = a.aD()
+local ac = a.ab()
+local ad = a.aL()
 local ae= {}
 local af= {}
 for ag, ah in { ac, ad.Ability, ad.Loot, ad.Treats } do
@@ -7894,47 +8155,47 @@ Multiple = true,
 }),
 }),
 })
-end a.a0=function()local ab=a.cache.a0 if not ab then ab={c=aa()}a.cache.a0=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.a2=function()local ab=a.cache.a2 if not ab then ab={c=aa()}a.cache.a2=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 return ab.Tab("Stickers", "", {
 ab.Folder("Stickers", {
 ab.Dropdown("Stacker Stickers", "stacker_stickers", {}, nil, { Multiple = true }),
 ab.Dropdown("Discard Stickers", "discard_stickers", {}, nil, { Multiple = true }),
 }),
 })
-end a.a1=function()local ab=a.cache.a1 if not ab then ab={c=aa()}a.cache.a1=ab end return ab.c end end do local function aa()
-local ab = a.aA()
-local ac, ad = unpack(a.aD())
+end a.a3=function()local ab=a.cache.a3 if not ab then ab={c=aa()}a.cache.a3=ab end return ab.c end end do local function aa()
+local ab = a.aC()
+local ac, ad = unpack(a.aF())
 return {
-Changelogs = a.aF(),
-DupedTokens = a.aG(),
-PriorityTokens = a.aK(),
-FarmPriorities = a.aM(),
-Materials = a.aP(),
-MemoryMatch = a.aQ(),
-Stickers = a.aS(),
+Changelogs = a.aH(),
+DupedTokens = a.aI(),
+PriorityTokens = a.aM(),
+FarmPriorities = a.aO(),
+Materials = a.aR(),
+MemoryMatch = a.aS(),
+Stickers = a.aU(),
 Blooms = ab(ac),
-Lobs = ab(a.aV()),
+Lobs = ab(a.aX()),
 Petals = ab(ad),
 Smiley = ab(
-a.aX(),
+a.aZ(),
 "Will always collect if smiley expires in less than 6 seconds"
 ),
 Schemas = {
 ac,
-a.aY(),
-a.aZ(),
-a.aV(),
-a.aO(),
 a.a_(),
-ad,
 a.a0(),
 a.aX(),
+a.aQ(),
 a.a1(),
+ad,
+a.a2(),
+a.aZ(),
+a.a3(),
 },
 }
-end a.a2=function()local ab=a.cache.a2 if not ab then ab={c=aa()}a.cache.a2=ab end return ab.c end end do local function aa()a.g()
-local ac = a.a2()
+end a.a4=function()local ab=a.cache.a4 if not ab then ab={c=aa()}a.cache.a4=ab end return ab.c end end do local function aa()a.g()
+local ac = a.a4()
 local ad = a.k()
 local ae = ad.State
 local af = ad.OnChange
@@ -7989,17 +8250,17 @@ af("changelogs_open", function()
 ac.Changelogs(ag)
 end)
 end
-end a.a3=function()local ab=a.cache.a3 if not ab then ab={c=aa()}a.cache.a3=ab end return ab.c end end do local function aa()a.l()
-a.ad()
-a.ae()
+end a.a5=function()local ab=a.cache.a5 if not ab then ab={c=aa()}a.cache.a5=ab end return ab.c end end do local function aa()a.l()
 a.af()
 a.ag()
 a.ah()
 a.ai()
-a.an()
-a.aq()
-return a.a3()
-end a.a4=function()local ab=a.cache.a4 if not ab then ab={c=aa()}a.cache.a4=ab end return ab.c end end do local function aa()
+a.aj()
+a.ak()
+a.ap()
+a.as()
+return a.a5()
+end a.a6=function()local ab=a.cache.a6 if not ab then ab={c=aa()}a.cache.a6=ab end return ab.c end end do local function aa()
 local function ab(ac, ad)	local ae = table.clone(ac)
 if ad then
 ae.Children = ad
@@ -8056,7 +8317,7 @@ end
 return ae(ak, aj)
 end
 return { Merge = af }
-end a.a5=function()local ab=a.cache.a5 if not ab then ab={c=aa()}a.cache.a5=ab end return ab.c end end do local function aa()local ab = a.aB()
+end a.a7=function()local ab=a.cache.a7 if not ab then ab={c=aa()}a.cache.a7=ab end return ab.c end end do local function aa()local ab = a.aD()
 return ab.Tab("Home", "rbxassetid://10723415903", {
 ab.Folder("Home", {
 ab.Label("Uptime: 00:00:00", "uptime"),
@@ -8074,7 +8335,7 @@ ab.Label"Thanks to everyone who donated!",
 ab.Button("Copy Discord", "discord_copy"),
 }, { Right = true, Enabled = true }),
 })
-end a.a6=function()local ab=a.cache.a6 if not ab then ab={c=aa()}a.cache.a6=ab end return ab.c end end do local function aa()local ab = a.aB()
+end a.a8=function()local ab=a.cache.a8 if not ab then ab={c=aa()}a.cache.a8=ab end return ab.c end end do local function aa()local ab = a.aD()
 local ac = a.u()
 local ad = a.s().IsBeesmas
 local ae = a.b()
@@ -8346,8 +8607,8 @@ nil,
 }, { Right = true, Enabled_D = true }),
 }),
 })
-end a.a7=function()local ab=a.cache.a7 if not ab then ab={c=aa()}a.cache.a7=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.a9=function()local ab=a.cache.a9 if not ab then ab={c=aa()}a.cache.a9=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 local ac = a.s().IsBeesmas
 return ab.Tab("Combat", "rbxassetid://10734975692", {
 ab.Folder("Combat", {
@@ -8464,7 +8725,7 @@ ab.Dropdown("Mobs To Kill", "roboparty_mobs_bl", {
 }, nil, { Multiple = true, Blacklist = true, Indent = true, ShowIf = { Id = "roboparty" } }),
 }, { Right = true, ShowIf = { Id = ac } }),
 })
-end a.a8=function()local ab=a.cache.a8 if not ab then ab={c=aa()}a.cache.a8=ab end return ab.c end end do local function aa()
+end a.ba=function()local ab=a.cache.ba if not ab then ab={c=aa()}a.cache.ba=ab end return ab.c end end do local function aa()
 return {
 "Paper Planter",
 "Plastic Planter",
@@ -8478,10 +8739,10 @@ return {
 "Hydroponic Planter",
 "The Planter Of Plenty",
 }
-end a.a9=function()local ab=a.cache.a9 if not ab then ab={c=aa()}a.cache.a9=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bb=function()local ab=a.cache.bb if not ab then ab={c=aa()}a.cache.bb=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 local ac = a.u()
-local ad = a.a9()
+local ad = a.bb()
 local ae = a.s().IsBeesmas
 return ab.Tab("Quests", "rbxassetid://10709781824", {
 ab.Folder("Quests", {
@@ -8594,7 +8855,7 @@ ab.Dropdown("Allowed Bees To RJ", "quest_rj_bee_bl", {
 }, nil, { Multiple = true, Blacklist = true }),
 }, { Right = true }),
 })
-end a.ba=function()local ab=a.cache.ba if not ab then ab={c=aa()}a.cache.ba=ab end return ab.c end end do local function aa()
+end a.bc=function()local ab=a.cache.bc if not ab then ab={c=aa()}a.cache.bc=ab end return ab.c end end do local function aa()
 return {
 "Comforting",
 "Motivating",
@@ -8602,7 +8863,7 @@ return {
 "Refreshing",
 "Invigorating",
 }
-end a.bb=function()local ab=a.cache.bb if not ab then ab={c=aa()}a.cache.bb=ab end return ab.c end end do local function aa()
+end a.bd=function()local ab=a.cache.bd if not ab then ab={c=aa()}a.cache.bd=ab end return ab.c end end do local function aa()
 return {
 "Paper Planter",
 "Ticket Planter",
@@ -8619,7 +8880,7 @@ return {
 "Hydroponic Planter",
 "The Planter Of Plenty",
 }
-end a.bc=function()local ab=a.cache.bc if not ab then ab={c=aa()}a.cache.bc=ab end return ab.c end end do local function aa()
+end a.be=function()local ab=a.cache.be if not ab then ab={c=aa()}a.cache.be=ab end return ab.c end end do local function aa()
 return {
 "Plastic Planter",
 "Candy Planter",
@@ -8631,12 +8892,12 @@ return {
 "Hydroponic Planter",
 "Petal Planter",
 }
-end a.bd=function()local ab=a.cache.bd if not ab then ab={c=aa()}a.cache.bd=ab end return ab.c end end do local function aa()a.g()
-local ac = a.aB()
+end a.bf=function()local ab=a.cache.bf if not ab then ab={c=aa()}a.cache.bf=ab end return ab.c end end do local function aa()a.g()
+local ac = a.aD()
 local ad = a.u()
-local ae = a.bb()
-local af = a.bc()
-local ag = a.bd()
+local ae = a.bd()
+local af = a.be()
+local ag = a.bf()
 local ah = { "None" }
 for ai, aj in af do
 table.insert(ah, aj)
@@ -8775,10 +9036,10 @@ ak(3),
 ak(4),
 ak(5),
 })
-end a.be=function()local ab=a.cache.be if not ab then ab={c=aa()}a.cache.be=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bg=function()local ab=a.cache.bg if not ab then ab={c=aa()}a.cache.bg=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 local ac = a.u()
-local ad = a.bb()
+local ad = a.bd()
 local ae = a.s().IsBeesmas
 return ab.Tab("Toys", "rbxassetid://10747361919", {
 ab.NavBar("Toys", {
@@ -8919,8 +9180,8 @@ ab.Dropdown("Nectars", "condenser_nectars", ad, nil, { Multiple = true }),
 }, { Right = true, Enabled_D = true }),
 }),
 })
-end a.bf=function()local ab=a.cache.bf if not ab then ab={c=aa()}a.cache.bf=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bh=function()local ab=a.cache.bh if not ab then ab={c=aa()}a.cache.bh=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 local ac = a.u()
 return ab.Tab("RBC", "rbxassetid://113324128574355", {
 ab.Folder("Robo Bear Challenge", {
@@ -9056,8 +9317,8 @@ ab.Switch("Auto Keep Old", "amulet_cog_old", false),
 ab.Button("Configure Amulet (Cog)", "amulet_cog_open"),
 }, { Right = true }),
 })
-end a.bg=function()local ab=a.cache.bg if not ab then ab={c=aa()}a.cache.bg=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bi=function()local ab=a.cache.bi if not ab then ab={c=aa()}a.cache.bi=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 return ab.Tab("Webhook", "rbxassetid://10723426722", {
 ab.Folder("Webhook", {
 ab.Switch("Enable Webhook", "webhook", false),
@@ -9103,9 +9364,9 @@ ab.TextBox("API Key", "dashboard_key", ""),
 ab.Button("Copy Link", "dashboard_copy"),
 }),
 })
-end a.bh=function()local ab=a.cache.bh if not ab then ab={c=aa()}a.cache.bh=ab end return ab.c end end do local function aa()
-local ab = a.aB()
-local ac = a.aj()
+end a.bj=function()local ab=a.cache.bj if not ab then ab={c=aa()}a.cache.bj=ab end return ab.c end end do local function aa()
+local ab = a.aD()
+local ac = a.al()
 return ab.Tab("Settings", ac.SettingsIcon, {
 ab.Folder("Movement", {
 ab.Switch("Use Red Cannon", "cannon", false),
@@ -9177,11 +9438,11 @@ ab.Switch("Hide BSS UI", "hide_bss_ui", false),
 ab.Switch("Anti Lag", "hide_main", false),
 }, { Right = true, Enabled_D = true }),
 })
-end a.bi=function()local ab=a.cache.bi if not ab then ab={c=aa()}a.cache.bi=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bk=function()local ab=a.cache.bk if not ab then ab={c=aa()}a.cache.bk=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 local ac = a.i()
-local ad = a.ao()
-local ae = a.ap()
+local ad = a.aq()
+local ae = a.ar()
 return ab.Tab("Config", "rbxassetid://10747372167", {
 ab.Folder("Config", {
 ab.Label("Loaded config: ?", "config_loaded"),
@@ -9223,7 +9484,7 @@ ab.Label"This will replace your loaded config",
 ab.TextBox("Import config", "config_import", nil, { Clear = true }),
 }, { Right = true, Enabled_D = true }),
 })
-end a.bj=function()local ab=a.cache.bj if not ab then ab={c=aa()}a.cache.bj=ab end return ab.c end end do local function aa()
+end a.bl=function()local ab=a.cache.bl if not ab then ab={c=aa()}a.cache.bl=ab end return ab.c end end do local function aa()
 local ab = 60
 local function ac(ad, ae)
 local af = {}
@@ -9369,12 +9630,12 @@ Hold = ai,
 Running = ac,
 Pick = ad,
 }
-end a.bk=function()local ab=a.cache.bk if not ab then ab={c=aa()}a.cache.bk=ab end return ab.c end end do local function aa()
+end a.bm=function()local ab=a.cache.bm if not ab then ab={c=aa()}a.cache.bm=ab end return ab.c end end do local function aa()
 local ab = a.k().State
-local ac = a.Q()
+local ac = a.S()
 local ad = a.i()
 local ae = a.u()
-local af = a.bk()
+local af = a.bm()
 local function ag()
 return af.FromTiles(ae.FieldNames, ac.GetBuffTile )
 end
@@ -9447,7 +9708,7 @@ WindsField = aj,
 Strongest = al,
 Running = ak,
 }
-end a.bl=function()local ab=a.cache.bl if not ab then ab={c=aa()}a.cache.bl=ab end return ab.c end end do local function aa()a.g()
+end a.bn=function()local ab=a.cache.bn if not ab then ab={c=aa()}a.cache.bn=ab end return ab.c end end do local function aa()a.g()
 local ac = 6
 local ad = 3
 local ae= {
@@ -9925,21 +10186,121 @@ QuestDone = J,
 ConvertLeft = K,
 CanBuyDrive = M,
 }
-end a.bm=function()local ab=a.cache.bm if not ab then ab={c=aa()}a.cache.bm=ab end return ab.c end end do local function aa()
-local ab = a.k().State
-local ac = a.Q()
-local ad = a.bm()
-local function ae()
-if ab.precise then
-return true
-elseif not ab.rbc_precise then
+end a.bo=function()local ab=a.cache.bo if not ab then ab={c=aa()}a.cache.bo=ab end return ab.c end end do local function aa()
+return function(ab, ac, ad)
+if ac and ad then
+local ae = ab.X - ac.X
+local af = ab.Z - ac.Z
+local ag = ae * ae + af * af
+if ag > ad * ad then
 return false
 end
-local af = ad.Active(ac.Cache())
-return af ~= nil and af.Round >= ab.rbc_precise_min
 end
-return { WantsPrecise = ae }
-end a.bn=function()local ab=a.cache.bn if not ab then ab={c=aa()}a.cache.bn=ab end return ab.c end end do local function aa()
+return true
+end
+end a.bp=function()local ab=a.cache.bp if not ab then ab={c=aa()}a.cache.bp=ab end return ab.c end end do local function aa()a.g()
+local ac = a.i()
+.Context
+return function(ad, ae, af)	local ag, ah, ai = ae.X, ae.Y, ae.Z
+local aj = af.X - ag
+local ak = af.Y - ah
+local al = af.Z - ai
+local b = aj * aj + ak * ak + al * al
+for c, d in ad do
+local e = if typeof(c) == "Vector3" then c else c.Position
+local f = d * d
+local g, h, i = e.X - ag, e.Y - ah, e.Z - ai
+local j, k, l = g - aj, h - ak, i - al
+if j * j + k * k + l * l < f then
+return true
+end
+local m = f
+local n = g * g + h * h + i * i
+if n <= f then
+local o = if ac.AvoidMobs and typeof(c) ~= "Vector3" then d - 5 else 0
+m = o * o
+if n <= m then
+continue
+end
+end
+local o = g * aj + h * ak + i * al
+if o > 0 and o < b then
+local p = o / b
+local q = g - aj * p
+local r = h - ak * p
+local s = i - al * p
+if q * q + r * r + s * s < m then
+return true
+end
+end
+end
+return false
+end
+end a.bq=function()local ab=a.cache.bq if not ab then ab={c=aa()}a.cache.bq=ab end return ab.c end end do local function aa()a.g()
+local ac = a.i()
+local ad = a.k().State
+local ae = a.S()
+local af = a.bo()
+local ag = a.E()
+local ah = a.F()
+local ai = a.L().Items
+local aj = a.bp()
+local ak = a.bq()
+local function al()
+if ad.precise then
+return true
+elseif not ad.rbc_precise then
+return false
+end
+local b = af.Active(ae.Cache())
+return b ~= nil and b.Round >= ad.rbc_precise_min
+end
+local function b()
+local c, d = ae.GetBuffInfo"Precision"
+return ag.NeedsPrecision(c, d, workspace:GetServerTimeNow(), ah.Gap())
+end
+local function c()
+local d, e = ae.GetBuffInfo"Precision"
+return ag.CanSpareForMark(d, e, workspace:GetServerTimeNow(), ah.Gap())
+end
+local function d(e, f)
+local g = ac.Root.Position
+local h = os.clock()
+local i= {}
+local j= {}
+for k, l in ai.Precise do
+if l.Touched or l.Field ~= f or ah.Confirm.Waiting(k, h) then
+continue
+end
+local m = l.Position
+local n = ai.PreciseGroup[k] or 0
+j[n] = (j[n] or 0) + 1
+if e.XFlame and not aj(m, e.Origin, e.Range) then
+continue
+end
+table.insert(i, { ID = k, Group = n, X = m.X, Z = m.Z, Left = l.End - h })
+end
+if #i == 0 then
+return nil, nil
+end
+local k = e.Avoid
+local l = if k
+then function(l, m, n, o)
+return ak(k, Vector3.new(l, g.Y, m), Vector3.new(n, g.Y, o))
+end
+else nil
+local m = ag.Route(g.X, g.Z, ac.Humanoid.WalkSpeed, i, j, l)
+local n = m[1]
+local o = if n then ai.Precise[n] else nil
+return n, if o then o.Position else nil
+end
+return {
+WantsPrecise = al,
+NeedsPrecision = b,
+CanSpareForMark = c,
+NextTarget = d,
+}
+end a.br=function()local ab=a.cache.br if not ab then ab={c=aa()}a.cache.br=ab end return ab.c end end do local function aa()
 local ab= {
 Easy = {
 Drink = "Red Extract",
@@ -10255,7 +10616,7 @@ DiceChance = r,
 BoosterOf = s,
 NextPhase = z,
 }
-end a.bo=function()local ab=a.cache.bo if not ab then ab={c=aa()}a.cache.bo=ab end return ab.c end end do local function aa()
+end a.bs=function()local ab=a.cache.bs if not ab then ab={c=aa()}a.cache.bs=ab end return ab.c end end do local function aa()
 local ab = { "k", "M", "B", "T", "Qd", "Qn", "Sx", "Sp", "O", "N" }
 local function ac(ad)
 ad = math.round(ad)
@@ -10283,17 +10644,17 @@ return {
 FormatNum = ac,
 FormatTime = ad,
 }
-end a.bp=function()local ab=a.cache.bp if not ab then ab={c=aa()}a.cache.bp=ab end return ab.c end end do local function aa()
+end a.bt=function()local ab=a.cache.bt if not ab then ab={c=aa()}a.cache.bt=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.k()
 local ad = ac.State
-local ae = a.Q()
-local af = a.bl()
-local ag = a.bn()
-local ah = a.bo()
+local ae = a.S()
+local af = a.bn()
+local ag = a.br()
+local ah = a.bs()
 local ai = a.u()
 local aj = a.n()
-local ak = a.bp()
+local ak = a.bt()
 local al = a.b()
 .LocalPlayer
 local b = ak.FormatNum
@@ -10733,15 +11094,15 @@ return j
 end,
 FieldOf = t,
 }
-end a.bq=function()local ab=a.cache.bq if not ab then ab={c=aa()}a.cache.bq=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bu=function()local ab=a.cache.bu if not ab then ab={c=aa()}a.cache.bu=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 local ac = a.k()
 return ab.Tab("Home", "", {
 ab.Folder("Boost", {
 ab.Dropdown("Level", "boost_level", { "Easy", "Medium", "Max" }, "Easy", { Width = 200 }),
 ab.Button("Start Boost", "boost_start", {
 Confirm = function()
-return a.bq().Question(ac.State.boost_level)
+return a.bu().Question(ac.State.boost_level)
 end,
 }),
 ab.Button("Stop Boost", "boost_stop"),
@@ -10766,8 +11127,8 @@ ab.Button("Copy Farming Check", "check_copy"),
 ab.Button("Measure Again", "check_reset"),
 }, { Right = true, Enabled = true }),
 })
-end a.br=function()local ab=a.cache.br if not ab then ab={c=aa()}a.cache.br=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bv=function()local ab=a.cache.bv if not ab then ab={c=aa()}a.cache.bv=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 return ab.Tab("Farming", "", {
 ab.NavBar("Features", {
 ab.Folder("Stay In The Field", {
@@ -10797,7 +11158,7 @@ Tooltip = "The rest of the time the hive converts. Toys > Boost Mode has the mos
 }),
 }),
 })
-end a.bs=function()local ab=a.cache.bs if not ab then ab={c=aa()}a.cache.bs=ab end return ab.c end end do local function aa()
+end a.bw=function()local ab=a.cache.bw if not ab then ab={c=aa()}a.cache.bw=ab end return ab.c end end do local function aa()
 local ab = a.j().Game
 return function(ac)
 if not ac or not ac:IsA"ModuleScript"then
@@ -10840,7 +11201,7 @@ end,
 ),
 ae
 end
-end a.bt=function()local ab=a.cache.bt if not ab then ab={c=aa()}a.cache.bt=ab end return ab.c end end do local function aa()
+end a.bx=function()local ab=a.cache.bx if not ab then ab={c=aa()}a.cache.bx=ab end return ab.c end end do local function aa()
 local ab = 5
 local ac = 10
 local function ad(ae, af)
@@ -11136,7 +11497,7 @@ Share = e,
 Picture = g,
 Describe = h,
 }
-end a.bu=function()local ab=a.cache.bu if not ab then ab={c=aa()}a.cache.bu=ab end return ab.c end end do local function aa()
+end a.by=function()local ab=a.cache.by if not ab then ab={c=aa()}a.cache.by=ab end return ab.c end end do local function aa()
 local ab= {
 PollenValue = 1,
 HoneyAtHive = 0.7,
@@ -11372,7 +11733,7 @@ GradeText = i,
 Order = m,
 TipMissing = n,
 }
-end a.bv=function()local ab=a.cache.bv if not ab then ab={c=aa()}a.cache.bv=ab end return ab.c end end do local function aa()
+end a.bz=function()local ab=a.cache.bz if not ab then ab={c=aa()}a.cache.bz=ab end return ab.c end end do local function aa()
 local ab = {
 Red = {
 {
@@ -11456,7 +11817,7 @@ Worth = 0.02,
 },
 }
 return ab
-end a.bw=function()local ab=a.cache.bw if not ab then ab={c=aa()}a.cache.bw=ab end return ab.c end end do local function aa()
+end a.bA=function()local ab=a.cache.bA if not ab then ab={c=aa()}a.cache.bA=ab end return ab.c end end do local function aa()
 local ab = 1.5
 local ac = 0.25
 local ad = 0.12
@@ -11636,7 +11997,7 @@ Summarize = b,
 Advice = d,
 Changes = f,
 }
-end a.bx=function()local ab=a.cache.bx if not ab then ab={c=aa()}a.cache.bx=ab end return ab.c end end do local function aa()
+end a.bB=function()local ab=a.cache.bB if not ab then ab={c=aa()}a.cache.bB=ab end return ab.c end end do local function aa()
 local ab= {
 Red = {
 Options = {
@@ -11674,7 +12035,6 @@ convert_honey = true,
 convert_honey_at = 100,
 convert_after_boost = true,
 boosters_first = true,
-stuck_recovery = true,
 amulet_prefer = { ["Red Pollen"] = true },
 lobs = true,
 lobs_inspire_prio = 8,
@@ -11733,15 +12093,15 @@ Masks = { "Gummy Mask" },
 },
 }
 return ab
-end a.by=function()local ab=a.cache.by if not ab then ab={c=aa()}a.cache.by=ab end return ab.c end end do local function aa()a.g()
-local ac = a.Q()
+end a.bC=function()local ab=a.cache.bC if not ab then ab={c=aa()}a.cache.bC=ab end return ab.c end end do local function aa()a.g()
+local ac = a.S()
 local ad = a.k()
 local ae = a.u().FieldNames
 local af = a.b()
 .HttpService
-local ag = a.bx()
-local ah = a.by()
-local ai = a.bb()
+local ag = a.bB()
+local ah = a.bC()
+local ai = a.bd()
 local aj = "atlas/_hive_setup.json"
 local ak = 25
 local function al()	local b= {}
@@ -11872,15 +12232,15 @@ Read = b,
 Apply = f,
 Undo = g,
 }
-end a.bz=function()local ab=a.cache.bz if not ab then ab={c=aa()}a.cache.bz=ab end return ab.c end end do local function aa()a.g()
-local ac = a.Q()
+end a.bD=function()local ab=a.cache.bD if not ab then ab={c=aa()}a.cache.bD=ab end return ab.c end end do local function aa()a.g()
+local ac = a.S()
 local ad = a.b()
-local ae = a.bt()
-local af = a.bu()
-local ag = a.bv()
-local ah= (a.bw() )
+local ae = a.bx()
+local af = a.by()
+local ag = a.bz()
+local ah= (a.bA() )
 local ai = a.k().State
-local aj = a.bz().Read
+local aj = a.bD().Read
 local ak = ad.ReplicatedStorage
 local al = ad.LocalPlayer
 local b = ae(ak:FindFirstChild"HiveCombos")
@@ -12269,10 +12629,10 @@ CanFinish = M,
 Swap = N,
 ShareWith = O,
 }
-end a.bA=function()local ab=a.cache.bA if not ab then ab={c=aa()}a.cache.bA=ab end return ab.c end end do local function aa()
+end a.bE=function()local ab=a.cache.bE if not ab then ab={c=aa()}a.cache.bE=ab end return ab.c end end do local function aa()
 local ab = a.k()
-local ac = a.bA()
-local ad = a.aB()
+local ac = a.bE()
+local ad = a.aD()
 local ae = "Best Suggestion"
 local function af(ag)
 return ad.Button(`Set Up For A {ag} Hive`, `hive_setup_{string.lower(ag)}`, {
@@ -12378,8 +12738,8 @@ ad.Slider("Keep Slot Swappers", "combo_keep_swappers", 0, 50, 0),
 }, { Right = true, Enabled = true }),
 }),
 })
-end a.bB=function()local ab=a.cache.bB if not ab then ab={c=aa()}a.cache.bB=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bF=function()local ab=a.cache.bF if not ab then ab={c=aa()}a.cache.bF=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 local ac = { "Sunflower Field", "Rose Field", "Bamboo Field" }
 return ab.Tab("Beesmas", "rbxassetid://1436824376", {
 ab.NavBar("Runes", {
@@ -12437,8 +12797,8 @@ Confirm = "Go to the field above and use one Rune Shard?",
 }, { Enabled = true }),
 }),
 })
-end a.bC=function()local ab=a.cache.bC if not ab then ab={c=aa()}a.cache.bC=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bG=function()local ab=a.cache.bG if not ab then ab={c=aa()}a.cache.bG=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 return ab.Tab("Combat", "", {
 ab.Folder("Amulets", {
 ab.Label"For every amulet that is chosen automatically.",
@@ -12457,8 +12817,8 @@ ab.Dropdown("If Mixed, Decide By", "amulet_prefer", {
 ab.Label"A lost passive is up to you, unless the new one is a higher tier.",
 }),
 })
-end a.bD=function()local ab=a.cache.bD if not ab then ab={c=aa()}a.cache.bD=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bH=function()local ab=a.cache.bH if not ab then ab={c=aa()}a.cache.bH=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 local ac = {
 "Black Bear",
 "Mother Bear",
@@ -12486,7 +12846,7 @@ ab.Slider("Most Treats At Once", "quest_treats_most", 10, 10000, 1000, { ShowIf 
 ab.Slider("Keep Royal Jelly", "quest_rj_keep", 0, 1000, 0, { ShowIf = { Id = "quest_rj" } }),
 }, { Right = true, Enabled_D = true }),
 })
-end a.bE=function()local ab=a.cache.bE if not ab then ab={c=aa()}a.cache.bE=ab end return ab.c end end do local function aa()
+end a.bI=function()local ab=a.cache.bI if not ab then ab={c=aa()}a.cache.bI=ab end return ab.c end end do local function aa()
 local function ab(ac)
 local ad= {}
 for ae = 1, 6 do
@@ -12548,12 +12908,12 @@ end
 return nil
 end
 return { Offers = ab, CanPay = ac, Pick = ad }
-end a.bF=function()local ab=a.cache.bF if not ab then ab={c=aa()}a.cache.bF=ab end return ab.c end end do local function aa()
+end a.bJ=function()local ab=a.cache.bJ if not ab then ab={c=aa()}a.cache.bJ=ab end return ab.c end end do local function aa()
 local ab = a.i()
-local ac = a.Q()
-local ad = a.bp()
-local ae = a.bF()
-local af = a.bt()
+local ac = a.S()
+local ad = a.bt()
+local ae = a.bJ()
+local af = a.bx()
 local ag = a.b()
 .ReplicatedStorage
 local function ah(ai, aj)	return if ai then ai:FindFirstChild(aj) else nil
@@ -12597,9 +12957,9 @@ if #d > 0 then table.concat(d, "\n") else "No beequips for sale, or the game did
 )
 end
 return { Offers = ak, Names = al, Show = c }
-end a.bG=function()local ab=a.cache.bG if not ab then ab={c=aa()}a.cache.bG=ab end return ab.c end end do local function aa()
-local ab = a.aB()
-local ac = a.bG()
+end a.bK=function()local ab=a.cache.bK if not ab then ab={c=aa()}a.cache.bK=ab end return ab.c end end do local function aa()
+local ab = a.aD()
+local ac = a.bK()
 return ab.Tab("Toys", "", {
 ab.NavBar("Field Boosts", {
 ab.Folder("Boosters", {
@@ -12693,8 +13053,8 @@ Tooltip = "A vial takes 12 hours. Near 24 hours more nectar would be wasted anyw
 }),
 }),
 })
-end a.bH=function()local ab=a.cache.bH if not ab then ab={c=aa()}a.cache.bH=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bL=function()local ab=a.cache.bL if not ab then ab={c=aa()}a.cache.bL=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 return ab.Tab("RBC", "", {
 ab.Folder("Current Challenge", {
 ab.Label("No challenge running", "rbc_status"),
@@ -12708,8 +13068,8 @@ ab.Slider("Most A Day (0 = all passes)", "rbc_daily", 0, 10, 0),
 ab.Slider("Minimum Round (Materials)", "rbc_materials_min", 1, 25, 10),
 }),
 })
-end a.bI=function()local ab=a.cache.bI if not ab then ab={c=aa()}a.cache.bI=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bM=function()local ab=a.cache.bM if not ab then ab={c=aa()}a.cache.bM=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 return ab.Tab("Settings", "", {
 ab.Folder("Problems", {
 ab.Label("No errors", "errors_count"),
@@ -12718,8 +13078,8 @@ ab.Button("Copy Errors", "errors_copy"),
 ab.Button("Run Self Check", "self_check"),
 }, { Enabled = true }),
 })
-end a.bJ=function()local ab=a.cache.bJ if not ab then ab={c=aa()}a.cache.bJ=ab end return ab.c end end do local function aa()
-local ab = a.aB()
+end a.bN=function()local ab=a.cache.bN if not ab then ab={c=aa()}a.cache.bN=ab end return ab.c end end do local function aa()
+local ab = a.aD()
 return ab.Tab("Config", "", {
 ab.Folder("Ready-Made Config", {
 ab.Label"Red 21: Pepper Patch, for a red hive.",
@@ -12732,7 +13092,7 @@ Confirm = "Undo what you changed in Red 21 and load it?",
 }),
 }, { Enabled = true }),
 })
-end a.bK=function()local ab=a.cache.bK if not ab then ab={c=aa()}a.cache.bK=ab end return ab.c end end do local function aa()
+end a.bO=function()local ab=a.cache.bO if not ab then ab={c=aa()}a.cache.bO=ab end return ab.c end end do local function aa()
 local ab= {}
 local ac = [[
 	combo_field
@@ -12751,35 +13111,35 @@ for ad in string.gmatch(ac, "%S+") do
 ab[ad] = true
 end
 return ab
-end a.bL=function()local ab=a.cache.bL if not ab then ab={c=aa()}a.cache.bL=ab end return ab.c end end do local function aa()
-local ab = a.a5().Merge
+end a.bP=function()local ab=a.cache.bP if not ab then ab={c=aa()}a.cache.bP=ab end return ab.c end end do local function aa()
+local ab = a.a7().Merge
 local ac = {
-a.a6(),
-a.a7(),
 a.a8(),
+a.a9(),
 a.ba(),
-a.be(),
-a.bf(),
+a.bc(),
 a.bg(),
 a.bh(),
 a.bi(),
 a.bj(),
+a.bk(),
+a.bl(),
 nil,
 }
 return ab(ac, {
-a.br(),
-a.bs(),
-a.bB(),
-a.bC(),
-a.bD(),
-a.bE(),
+a.bv(),
+a.bw(),
+a.bF(),
+a.bG(),
 a.bH(),
 a.bI(),
-a.bJ(),
-a.bK(),
-}, { Hive = "Farming", Beesmas = "Toys" }, a.bL())
-end a.bM=function()local ab=a.cache.bM if not ab then ab={c=aa()}a.cache.bM=ab end return ab.c end end do local function aa()
-local ab = a.Q()
+a.bL(),
+a.bM(),
+a.bN(),
+a.bO(),
+}, { Hive = "Farming", Beesmas = "Toys" }, a.bP())
+end a.bQ=function()local ab=a.cache.bQ if not ab then ab={c=aa()}a.cache.bQ=ab end return ab.c end end do local function aa()
+local ab = a.S()
 local ac = a.b()
 local ad = ac.LocalPlayer
 local ae = ac.ReplicatedStorage
@@ -13013,7 +13373,7 @@ Error = if al then nil else tostring(b),
 end
 return ah, ai
 end
-end a.bN=function()local ab=a.cache.bN if not ab then ab={c=aa()}a.cache.bN=ab end return ab.c end end do local function aa()
+end a.bR=function()local ab=a.cache.bR if not ab then ab={c=aa()}a.cache.bR=ab end return ab.c end end do local function aa()
 local ab = 300
 local ac = 20
 local ad, ae, af = 0.2, 0.08, 0.25
@@ -13217,7 +13577,7 @@ end
 return p
 end
 return { New = f, Total = h, Advice = j, Numbers = k, LeastSeconds = ab }
-end a.bO=function()local ab=a.cache.bO if not ab then ab={c=aa()}a.cache.bO=ab end return ab.c end end do local function aa()
+end a.bS=function()local ab=a.cache.bS if not ab then ab={c=aa()}a.cache.bS=ab end return ab.c end end do local function aa()
 return {
 [382] = {
 [2725] = "BluePortal",
@@ -13304,17 +13664,17 @@ return {
 [714] = "BlueCannon",
 },
 }
-end a.bP=function()local ab=a.cache.bP if not ab then ab={c=aa()}a.cache.bP=ab end return ab.c end end do local function aa()
+end a.bT=function()local ab=a.cache.bT if not ab then ab={c=aa()}a.cache.bT=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.k()
 local ad = ac.State
-local ae = a.Q()
-local af = a.bz()
-local ag = a.bO()
-local ah = a.bp()
+local ae = a.S()
+local af = a.bD()
+local ag = a.bS()
+local ah = a.bt()
 .FormatNum
 local ai = a.h()
-local aj = a.bP()
+local aj = a.bT()
 local ak = a.b()
 local al = "Micro-Converter"
 local b= {
@@ -13470,7 +13830,7 @@ Read = t,
 Text = u,
 Wait = v,
 }
-end a.bQ=function()local ab=a.cache.bQ if not ab then ab={c=aa()}a.cache.bQ=ab end return ab.c end end do local function aa()
+end a.bU=function()local ab=a.cache.bU if not ab then ab={c=aa()}a.cache.bU=ab end return ab.c end end do local function aa()
 local function ab(ac)
 return if type(ac) == "table" then table.clone(ac) else ac
 end
@@ -13501,7 +13861,7 @@ end
 return af
 end
 return { Merge = ac, Nectars = ad }
-end a.bR=function()local ab=a.cache.bR if not ab then ab={c=aa()}a.cache.bR=ab end return ab.c end end do local function aa()
+end a.bV=function()local ab=a.cache.bV if not ab then ab={c=aa()}a.cache.bV=ab end return ab.c end end do local function aa()
 local ab= {
 Blue = {
 { Name = "Comforting", Minimum = 18 },
@@ -13526,7 +13886,7 @@ White = {
 },
 }
 return ab
-end a.bS=function()local ab=a.cache.bS if not ab then ab={c=aa()}a.cache.bS=ab end return ab.c end end do local function aa()
+end a.bW=function()local ab=a.cache.bW if not ab then ab={c=aa()}a.cache.bW=ab end return ab.c end end do local function aa()
 return {
 battery_saver = true,
 hide_tokens = true,
@@ -13543,7 +13903,7 @@ hide_decorations = true,
 hide_other_players = true,
 hide_bss_ui = true,
 hide_main = true,
-} end a.bT=function()local ab=a.cache.bT if not ab then ab={c=aa()}a.cache.bT=ab end return ab.c end end do local function aa()
+} end a.bX=function()local ab=a.cache.bX if not ab then ab={c=aa()}a.cache.bX=ab end return ab.c end end do local function aa()
 local ab= {
 ["Wealth Clock"] = "wealth_clock",
 Honeystorm = "honeystorm",
@@ -13577,7 +13937,7 @@ Stockings = "stockings",
 ["Red Field Booster"] = "boosters_enabled",
 }
 return ab
-end a.bU=function()local ab=a.cache.bU if not ab then ab={c=aa()}a.cache.bU=ab end return ab.c end end do local function aa()
+end a.bY=function()local ab=a.cache.bY if not ab then ab={c=aa()}a.cache.bY=ab end return ab.c end end do local function aa()
 local ab= {
 convert_snowflake = false,
 convert_cool_breeze = false,
@@ -13615,19 +13975,19 @@ combo_auto = false,
 shards_use = false,
 }
 return ab
-end a.bV=function()local ab=a.cache.bV if not ab then ab={c=aa()}a.cache.bV=ab end return ab.c end end do local function aa()
+end a.bZ=function()local ab=a.cache.bZ if not ab then ab={c=aa()}a.cache.bZ=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.k()
-local ad = a.Q()
+local ad = a.S()
 local ae = a.u().FieldNames
-local af = a.bz()
-local ag = a.bR()
-local ah = a.bS()
-local ai = a.bT()
-local aj = a.bU()
-local ak = a.bV()
-local al = a.ap()
-local b = a.ao()
+local af = a.bD()
+local ag = a.bV()
+local ah = a.bW()
+local ai = a.bX()
+local aj = a.bY()
+local ak = a.bZ()
+local al = a.ar()
+local b = a.aq()
 local c = a.b()
 local d = c.HttpService
 local e = c.LocalPlayer
@@ -13817,8 +14177,8 @@ Load = u,
 StartWith = v,
 FieldText = w,
 }
-end a.bW=function()local ab=a.cache.bW if not ab then ab={c=aa()}a.cache.bW=ab end return ab.c end end do local function aa()a.g()
-local ac = a.aB()
+end a.b_=function()local ab=a.cache.b_ if not ab then ab={c=aa()}a.cache.b_=ab end return ab.c end end do local function aa()a.g()
+local ac = a.aD()
 local ad = {
 { Suffix = "pop", Name = "Pop Star" },
 { Suffix = "scorch", Name = "Scorching Star" },
@@ -13869,12 +14229,12 @@ table.insert(ag, ac.Folder(aj, b))
 end
 return ag
 end
-end a.bX=function()local ab=a.cache.bX if not ab then ab={c=aa()}a.cache.bX=ab end return ab.c end end do local function aa()
-local ab = a.aN()
-local ac = a.bX()
-local ad = a.aB()
+end a.b0=function()local ab=a.cache.b0 if not ab then ab={c=aa()}a.cache.b0=ab end return ab.c end end do local function aa()
+local ab = a.aP()
+local ac = a.b0()
+local ad = a.aD()
 return ad.Tab("Materials (RBC)", "", ac(ab.ListRBC, ab.ConfigPrefixRBC))
-end a.bY=function()local ab=a.cache.bY if not ab then ab={c=aa()}a.cache.bY=ab end return ab.c end end do local function aa()
+end a.b1=function()local ab=a.cache.b1 if not ab then ab={c=aa()}a.cache.b1=ab end return ab.c end end do local function aa()
 local ab= {
 {
 Rarity = "Common",
@@ -13976,9 +14336,9 @@ Id = function(ac)
 return "rbc_upgrade_" .. (string.gsub(string.lower(ac), "[^%w]+", "_"))
 end,
 }
-end a.bZ=function()local ab=a.cache.bZ if not ab then ab={c=aa()}a.cache.bZ=ab end return ab.c end end do local function aa()a.g()
-local ac = a.aB()
-local ad = a.bZ()
+end a.b2=function()local ab=a.cache.b2 if not ab then ab={c=aa()}a.cache.b2=ab end return ab.c end end do local function aa()a.g()
+local ac = a.aD()
+local ad = a.b2()
 local ae= {}
 for af, ag in ad.Groups do
 local ah= {}
@@ -13988,7 +14348,7 @@ end
 table.insert(ae, ac.Folder(ag.Rarity, ah))
 end
 return ac.Tab("Upgrade Priorities", "", ae)
-end a.b_=function()local ab=a.cache.b_ if not ab then ab={c=aa()}a.cache.b_=ab end return ab.c end end do local function aa()
+end a.b3=function()local ab=a.cache.b3 if not ab then ab={c=aa()}a.cache.b3=ab end return ab.c end end do local function aa()
 local ab= {
 { Rarity = "Mythic", Names = { "Buoyant", "Fuzzy", "Precise", "Spicy", "Tadpole", "Vector" } },
 {
@@ -14027,9 +14387,9 @@ Id = function(ac)
 return "rbc_bee_" .. string.lower(ac)
 end,
 }
-end a.b0=function()local ab=a.cache.b0 if not ab then ab={c=aa()}a.cache.b0=ab end return ab.c end end do local function aa()a.g()
-local ac = a.aB()
-local ad = a.b0()
+end a.b4=function()local ab=a.cache.b4 if not ab then ab={c=aa()}a.cache.b4=ab end return ab.c end end do local function aa()a.g()
+local ac = a.aD()
+local ad = a.b4()
 local ae= {}
 for af, ag in ad.Groups do
 local ah= {}
@@ -14039,7 +14399,7 @@ end
 table.insert(ae, ac.Folder(ag.Rarity, ah))
 end
 return ac.Tab("Bee Priorities", "", ae)
-end a.b1=function()local ab=a.cache.b1 if not ab then ab={c=aa()}a.cache.b1=ab end return ab.c end end do local function aa()a.g()
+end a.b5=function()local ab=a.cache.b5 if not ab then ab={c=aa()}a.cache.b5=ab end return ab.c end end do local function aa()a.g()
 local ac = a.s()
 local ad= {
 Start = os.clock(),
@@ -14073,15 +14433,15 @@ State = ad,
 GetInventory = ae,
 Reset = af,
 }
-end a.b2=function()local ab=a.cache.b2 if not ab then ab={c=aa()}a.cache.b2=ab end return ab.c end end do local function aa()
+end a.b6=function()local ab=a.cache.b6 if not ab then ab={c=aa()}a.cache.b6=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.k()
 local ad = a.f()
-local ae = a.bN()
-local af = a.b2().State
-local ag = a.bp()
-local ah = a.bz()
-local ai = a.bQ()
+local ae = a.bR()
+local af = a.b6().State
+local ag = a.bt()
+local ah = a.bD()
+local ai = a.bU()
 local aj = "atlas/_report.txt"
 local function ak()
 local al = {}
@@ -14140,10 +14500,10 @@ if e then "Copied, paste it where you ask for help" else `Your executor can't co
 )
 end
 return { Text = b, Copy = c }
-end a.b3=function()local ab=a.cache.b3 if not ab then ab={c=aa()}a.cache.b3=ab end return ab.c end end do local function aa()a.g()
+end a.b7=function()local ab=a.cache.b7 if not ab then ab={c=aa()}a.cache.b7=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k()
 local ad = ac.State
-local ae = a.aj()
+local ae = a.al()
 .AddCorner
 return function(af)
 local ag = af.Main
@@ -14178,21 +14538,21 @@ ac.OnChange("window_background", ak)
 aj(ad.window_scale)
 ak(ad.window_background)
 end
-end a.b4=function()local ab=a.cache.b4 if not ab then ab={c=aa()}a.cache.b4=ab end return ab.c end end do local function aa()a.g()
+end a.b8=function()local ab=a.cache.b8 if not ab then ab={c=aa()}a.cache.b8=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k()
 local ad = ac.OnChange
 local ae = a.i()
 local af = a.f()
-local ag = a.bN()
-local ah = a.bq()
-local ai = a.bQ()
-local aj = a.bW()
-local ak = a.aA()
-local al = a.aq()
+local ag = a.bR()
+local ah = a.bu()
+local ai = a.bU()
+local aj = a.b_()
+local ak = a.aC()
+local al = a.as()
 local b = {
-a.bY(),
-a.b_(),
 a.b1(),
+a.b3(),
+a.b5(),
 }
 local c= {
 rbc_materials_open = ak(b[1], "Used in the rounds from Minimum Round (Materials) on."),
@@ -14245,8 +14605,8 @@ end
 af.Save()
 e("Errors", af.Text(), `. They are in {af.Path}`)
 end)
-ad("report_copy", a.b3().Copy)
-ad("dapper_show", a.bG()
+ad("report_copy", a.b7().Copy)
+ad("dapper_show", a.bK()
 .Show)
 ad("self_check", function()
 local f, g = ag()
@@ -14292,7 +14652,7 @@ end)
 return {
 Schemas = b,
 Setup = function(h)
-a.b4()(h)
+a.b8()(h)
 for i, j in c do
 ad(i, function()
 j(h)
@@ -14300,8 +14660,8 @@ end)
 end
 end,
 }
-end a.b5=function()local ab=a.cache.b5 if not ab then ab={c=aa()}a.cache.b5=ab end return ab.c end end do local function aa()
-local ab = a.aj()
+end a.b9=function()local ab=a.cache.b9 if not ab then ab={c=aa()}a.cache.b9=ab end return ab.c end end do local function aa()
+local ab = a.al()
 local ac = Color3.fromRGB(44, 47, 61)
 local ad = 8
 local function ae(af, ag, ah, ai)
@@ -14399,11 +14759,11 @@ return {
 CloneNotification = ah,
 CreateAction = ai,
 }
-end a.b6=function()local ab=a.cache.b6 if not ab then ab={c=aa()}a.cache.b6=ab end return ab.c end end do local function aa()
-local ab = a.b6()
+end a.ca=function()local ab=a.cache.ca if not ab then ab={c=aa()}a.cache.ca=ab end return ab.c end end do local function aa()
+local ab = a.ca()
 local ac = a.b()
 .RunService
-local ad = a.aj()
+local ad = a.al()
 local ae = {
 info = ad.OriginalColor,
 success = Color3.fromRGB(94, 196, 139),
@@ -14490,9 +14850,9 @@ return m
 end
 return aj
 end
-end a.b7=function()local ab=a.cache.b7 if not ab then ab={c=aa()}a.cache.b7=ab end return ab.c end end do local function aa()
-local ab = a.aj()
-local ac = a.at()
+end a.cb=function()local ab=a.cache.cb if not ab then ab={c=aa()}a.cache.cb=ab end return ab.c end end do local function aa()
+local ab = a.al()
+local ac = a.av()
 local ad = { "All", "Farm", "Boost", "Fights", "Errors" }
 local ae
 local function af(ag, ah, ai, aj)
@@ -14572,7 +14932,7 @@ return {
 CreateConsole = ag,
 CloneLogLabel = ah,
 }
-end a.b8=function()local ab=a.cache.b8 if not ab then ab={c=aa()}a.cache.b8=ab end return ab.c end end do local function aa()
+end a.cc=function()local ab=a.cache.cc if not ab then ab={c=aa()}a.cache.cc=ab end return ab.c end end do local function aa()
 local ab = 200
 local ac =
 { "mob", "boss", "mondo", "vicious", "windy", "ants", "snail", "snowbear", "roboparty", "gummy", "stick_bug" }
@@ -14689,7 +15049,7 @@ Line = ai,
 Watch = aj,
 ShareText = ak,
 }
-end a.b9=function()local ab=a.cache.b9 if not ab then ab={c=aa()}a.cache.b9=ab end return ab.c end end do local function aa()
+end a.cd=function()local ab=a.cache.cd if not ab then ab={c=aa()}a.cache.cd=ab end return ab.c end end do local function aa()
 local ab = { spaces = 4, highlighting = true }
 local ac = clonefunction
 local ad = string
@@ -14935,12 +15295,12 @@ ab.highlighting = u.highlighting
 k = ah(" ", ab.spaces or 4)
 end
 return t
-end a.ca=function()local ab=a.cache.ca if not ab then ab={c=aa()}a.cache.ca=ab end return ab.c end end do local function aa()
+end a.ce=function()local ab=a.cache.ce if not ab then ab={c=aa()}a.cache.ce=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.k().State
 local ad = a.b()
 .HttpService
-local ae = a.ak()
+local ae = a.am()
 local af = ae.Req
 local ag = ae.GetUrl
 local function ah()
@@ -14987,16 +15347,16 @@ CreateEmbed = ai,
 Post = aj,
 SendEmbed = ak,
 }
-end a.cb=function()local ab=a.cache.cb if not ab then ab={c=aa()}a.cache.cb=ab end return ab.c end end do local function aa()
+end a.cf=function()local ab=a.cache.cf if not ab then ab={c=aa()}a.cache.cf=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.b()
 .RunService
 local ad = a.j().Own
-local ae = a.b9()
-local af = a.ca()
-local ag = a.b8()
+local ae = a.cd()
+local af = a.ce()
+local ag = a.cc()
 local ah = a.k().State
-local ai = a.cb()
+local ai = a.cf()
 local aj = 80
 local ak = 60
 local al = 30
@@ -15188,14 +15548,14 @@ Table = ad(D),
 Status = G,
 }
 end
-end a.cc=function()local ab=a.cache.cc if not ab then ab={c=aa()}a.cache.cc=ab end return ab.c end end do local function aa()
-local ab = a.as()
-local ac = a.b8()
-local ad = a.at()
-local ae = a.cc()
+end a.cg=function()local ab=a.cache.cg if not ab then ab={c=aa()}a.cache.cg=ab end return ab.c end end do local function aa()
+local ab = a.au()
+local ac = a.cc()
+local ad = a.av()
+local ae = a.cg()
 local af = a.b()
 local ag = af.GuiService
-a.b9()
+a.cd()
 local ai = 8
 return function(aj, ak)
 local al = ac.CreateConsole()
@@ -15247,11 +15607,11 @@ Status = f.Status,
 b.Parent = aj
 return i
 end
-end a.cd=function()local ab=a.cache.cd if not ab then ab={c=aa()}a.cache.cd=ab end return ab.c end end do local function aa()a.g()
+end a.ch=function()local ab=a.cache.ch if not ab then ab={c=aa()}a.cache.ch=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
 local ad = a.b()
 .TweenService
-local ae = a.aj()
+local ae = a.al()
 local af = ae.AddCorner
 local ag = ae.AddPadding
 local ah = ae.AddListLayout
@@ -15545,8 +15905,8 @@ B(ac.Desktop)
 table.insert(q, I)
 return I
 end
-end a.ce=function()local ab=a.cache.ce if not ab then ab={c=aa()}a.cache.ce=ab end return ab.c end end do local function aa()
-local ab = a.aj()
+end a.ci=function()local ab=a.cache.ci if not ab then ab={c=aa()}a.cache.ci=ab end return ab.c end end do local function aa()
+local ab = a.al()
 local ac = ab.AddCorner
 local ad = ab.AddPadding
 local ae
@@ -15658,17 +16018,17 @@ return {
 CreateContents = af,
 CloneResult = ag,
 }
-end a.cf=function()local ab=a.cache.cf if not ab then ab={c=aa()}a.cache.cf=ab end return ab.c end end do local function aa()a.g()
+end a.cj=function()local ab=a.cache.cj if not ab then ab={c=aa()}a.cache.cj=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
 local ad = a.k()
 local ae = ad.Values
 local af = a.b()
 .UserInputService
 local ag = a.h()
-local ah = a.ce()
-local ai = a.aI()
-local aj = a.aj()
-local ak = a.cf()
+local ah = a.ci()
+local ai = a.aK()
+local aj = a.al()
+local ak = a.cj()
 local al = 50
 local function b()
 local c = ac.SelectedTab
@@ -15868,8 +16228,8 @@ Toggle = v,
 SetItems = w,
 }
 end
-end a.cg=function()local ab=a.cache.cg if not ab then ab={c=aa()}a.cache.cg=ab end return ab.c end end do local function aa()
-local ab = a.aj()
+end a.ck=function()local ab=a.cache.ck if not ab then ab={c=aa()}a.cache.ck=ab end return ab.c end end do local function aa()
+local ab = a.al()
 return function(ac, ad)
 local ae = Instance.new"ImageButton"
 ae.BackgroundTransparency = 1
@@ -15924,10 +16284,10 @@ end
 ae.Visible = al
 end
 end
-end a.ch=function()local ab=a.cache.ch if not ab then ab={c=aa()}a.cache.ch=ab end return ab.c end end do local function aa()
+end a.cl=function()local ab=a.cache.cl if not ab then ab={c=aa()}a.cache.cl=ab end return ab.c end end do local function aa()
 local ab = a.b()
 .TweenService
-local ac = a.aj()
+local ac = a.al()
 return function(ad)
 local ae = Instance.new"UIStroke"	ae.Name = "SearchHighlight"
 ae.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -15945,7 +16305,7 @@ af.Completed:Once(function() ae:Destroy() end)
 af:Play()
 end)
 end
-end a.ci=function()local ab=a.cache.ci if not ab then ab={c=aa()}a.cache.ci=ab end return ab.c end end do local function aa()
+end a.cm=function()local ab=a.cache.cm if not ab then ab={c=aa()}a.cache.cm=ab end return ab.c end end do local function aa()
 local ab
 return function(ac, ad)
 if not ab then
@@ -15961,9 +16321,9 @@ end
 ae.Parent = ac
 return ae
 end
-end a.cj=function()local ab=a.cache.cj if not ab then ab={c=aa()}a.cache.cj=ab end return ab.c end end do local function aa()
+end a.cn=function()local ab=a.cache.cn if not ab then ab={c=aa()}a.cache.cn=ab end return ab.c end end do local function aa()
 local ab = a.k()
-local ac = a.aj()
+local ac = a.al()
 local ad, ae = 5, 10
 local af, ag = 18, 2
 local ah = (af + ag) / 2
@@ -16024,10 +16384,10 @@ end
 b.Parent = ak
 return b
 end
-end a.ck=function()local ab=a.cache.ck if not ab then ab={c=aa()}a.cache.ck=ab end return ab.c end end do local function aa()a.g()
+end a.co=function()local ab=a.cache.co if not ab then ab={c=aa()}a.cache.co=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k()
-local ad = a.av()
-local ae = a.aj()
+local ad = a.ax()
+local ae = a.al()
 local af = ae.AddCorner
 local ag
 local function ah()
@@ -16125,18 +16485,18 @@ ad.Bind(k, c and c.ShowIf)
 k.Parent = ai
 return k
 end
-end a.cl=function()local ab=a.cache.cl if not ab then ab={c=aa()}a.cache.cl=ab end return ab.c end end do local function aa()a.g()
+end a.cp=function()local ab=a.cache.cp if not ab then ab={c=aa()}a.cache.cp=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k()
 local ad = a.b()
 local ae = ad.GuiService
-local af = a.at()
-local ag = a.aH()
-local ah = a.au()
-local ai = a.aw()
-local aj = a.cj()
-local ak = a.cl()
-local al = a.av()
-local b = a.aj()
+local af = a.av()
+local ag = a.aJ()
+local ah = a.aw()
+local ai = a.ay()
+local aj = a.cn()
+local ak = a.cp()
+local al = a.ax()
+local b = a.al()
 local c = b.OriginalColor
 local d
 local function e(f)
@@ -16313,21 +16673,21 @@ end
 end
 return q
 end
-end a.cm=function()local ab=a.cache.cm if not ab then ab={c=aa()}a.cache.cm=ab end return ab.c end end do local function aa()a.g()
+end a.cq=function()local ab=a.cache.cq if not ab then ab={c=aa()}a.cache.cq=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k()
-local ad = a.aj()
-local ae = a.ci()
-local af = a.ce()
-local ag = a.aI()
-local ah = a.cj()
-local ai = a.ck()
-local aj = a.az()
-local ak = a.ay()
-local al = a.aR()
-local b = a.aw()
-local c = a.cl()
-local d = a.aH()
-local e = a.cm()
+local ad = a.al()
+local ae = a.cm()
+local af = a.ci()
+local ag = a.aK()
+local ah = a.cn()
+local ai = a.co()
+local aj = a.aB()
+local ak = a.aA()
+local al = a.aT()
+local b = a.ay()
+local c = a.cp()
+local d = a.aJ()
+local e = a.cq()
 local function f(g, h, i)
 ac.Set(g, h, i)
 end
@@ -16517,7 +16877,7 @@ end
 end
 return j
 end
-end a.cn=function()local ab=a.cache.cn if not ab then ab={c=aa()}a.cache.cn=ab end return ab.c end end do local function aa()a.g()
+end a.cr=function()local ab=a.cache.cr if not ab then ab={c=aa()}a.cache.cr=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
 local ad = a.j().Own
 local ae = a.h()
@@ -16525,17 +16885,17 @@ local af = a.b()
 local ag = af.CoreGui
 local ah = af.UserInputService
 local ai = af.WaitWhile
-local aj = a.aj()
+local aj = a.al()
 local ak = aj.AddCorner
 local al = aj.AddPadding
 local b = aj.AddListLayout
-local c = a.at()
-local d = a.b7()
-local e = a.cd()
-local f = a.cg()
-local g = a.ch()
-local h = a.as()
-local i = a.cn()
+local c = a.av()
+local d = a.cb()
+local e = a.ch()
+local f = a.ck()
+local g = a.cl()
+local h = a.au()
+local i = a.cr()
 return function(j)
 if _G.atlas then
 _G.atlas:Destroy()
@@ -16650,14 +17010,14 @@ SetMobileToggle = w,
 Load = B,
 }
 end
-end a.co=function()local ab=a.cache.co if not ab then ab={c=aa()}a.cache.co=ab end return ab.c end end do local function aa()
+end a.cs=function()local ab=a.cache.cs if not ab then ab={c=aa()}a.cache.cs=ab end return ab.c end end do local function aa()
 local ab = a.i()
-local ac = a.J().List
+local ac = a.L().List
 local ad = a.h()
 local ae = a.o()
 local af = a.b()
 .WaitWhile
-local ag = a.al()
+local ag = a.an()
 .Close
 return function(ah)
 ab.Active = false
@@ -16681,7 +17041,7 @@ if _G.atlas == ah then
 _G.atlas = nil
 end
 end
-end a.cp=function()local ab=a.cache.cp if not ab then ab={c=aa()}a.cache.cp=ab end return ab.c end end do local function aa()
+end a.ct=function()local ab=a.cache.ct if not ab then ab={c=aa()}a.cache.ct=ab end return ab.c end end do local function aa()
 local function ab(ac, ad, ae)
 local af
 if ac == "BluePortal" or ac == "RedPortal" then
@@ -16694,8 +17054,8 @@ end
 return af * ae
 end
 return ab
-end a.cq=function()local ab=a.cache.cq if not ab then ab={c=aa()}a.cache.cq=ab end return ab.c end end do local function aa()a.g()
-local ac = a.cq()
+end a.cu=function()local ab=a.cache.cu if not ab then ab={c=aa()}a.cache.cu=ab end return ab.c end end do local function aa()a.g()
+local ac = a.cu()
 return function(
 ad,
 ae,
@@ -16752,10 +17112,10 @@ end
 return al
 end
 end
-end a.cr=function()local ab=a.cache.cr if not ab then ab={c=aa()}a.cache.cr=ab end return ab.c end end do local function aa()a.g()
+end a.cv=function()local ab=a.cache.cv if not ab then ab={c=aa()}a.cache.cv=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
-local ad = a.cr()
-local ae = a.cq()
+local ad = a.cv()
+local ae = a.cu()
 local function af(ag, ah)
 return ag.Priority < ah.Priority or (ag.Priority == ah.Priority and ag.Serial < ah.Serial)
 end
@@ -16922,7 +17282,7 @@ end
 end
 return nil
 end
-end a.cs=function()local ab=a.cache.cs if not ab then ab={c=aa()}a.cache.cs=ab end return ab.c end end do local function aa()
+end a.cw=function()local ab=a.cache.cw if not ab then ab={c=aa()}a.cache.cw=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.k()
 local ad = ac.State.hide_decorations == true
@@ -16986,7 +17346,7 @@ local b = if next(ai) then ai else nil
 local c = if next(aj) then aj else nil
 return if b or c then { Edges = b, Nodes = c } else nil
 end
-end a.ct=function()local ab=a.cache.ct if not ab then ab={c=aa()}a.cache.ct=ab end return ab.c end end do local function aa()
+end a.cx=function()local ab=a.cache.cx if not ab then ab={c=aa()}a.cache.cx=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.b()
 .LocalPlayer
@@ -17013,11 +17373,11 @@ ad("Toys", nil, ac, ai)
 task.wait(if af == "Red Cannon" then 0.1 else 1)
 return true
 end
-end a.cu=function()local ab=a.cache.cu if not ab then ab={c=aa()}a.cache.cu=ab end return ab.c end end do local function aa()
+end a.cy=function()local ab=a.cache.cy if not ab then ab={c=aa()}a.cache.cy=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.b()
 .WaitWhile
-local ad = a.cu()
+local ad = a.cy()
 local ae = a.p()local af = ae.HorizontalDistanceSquared
 local ag = ae.Stopped
 local ah = ae.MoveTowardFor
@@ -17050,7 +17410,7 @@ c.Jump = true
 end
 return ai(b, c)
 end
-end a.cv=function()local ab=a.cache.cv if not ab then ab={c=aa()}a.cache.cv=ab end return ab.c end end do local function aa()
+end a.cz=function()local ab=a.cache.cz if not ab then ab={c=aa()}a.cache.cz=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.p()
 local ad = ac.Stopped
@@ -17073,7 +17433,7 @@ return false
 end
 return ae(ak, al, aj, 2)
 end
-end a.cw=function()local ab=a.cache.cw if not ab then ab={c=aa()}a.cache.cw=ab end return ab.c end end do local function aa()a.g()
+end a.cA=function()local ab=a.cache.cA if not ab then ab={c=aa()}a.cache.cA=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
 local ad = a.s()
 local ae = a.b()
@@ -17478,10 +17838,10 @@ GetRoute = u,
 Glide = A,
 GlideOnly = B,
 }
-end a.cx=function()local ab=a.cache.cx if not ab then ab={c=aa()}a.cache.cx=ab end return ab.c end end do local function aa()
+end a.cB=function()local ab=a.cache.cB if not ab then ab={c=aa()}a.cache.cB=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.p().WalkTo
-local ad = a.cx().GlideOnly
+local ad = a.cB().GlideOnly
 local ae = Vector3.new(-340, 132, -378)
 return {
 DiamondGlider = ad,
@@ -17491,7 +17851,7 @@ return ac(ab.Humanoid, ab.Root, ae, 5) and ad(af)
 end,
 Diamond3 = ad,
 }
-end a.cy=function()local ab=a.cache.cy if not ab then ab={c=aa()}a.cache.cy=ab end return ab.c end end do local function aa()
+end a.cC=function()local ab=a.cache.cC if not ab then ab={c=aa()}a.cache.cC=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.b()
 .RunService.PreRender
@@ -17551,7 +17911,7 @@ DropWait = ak,
 TunnelBearDrop = al,
 Night = b,
 }
-end a.cz=function()local ab=a.cache.cz if not ab then ab={c=aa()}a.cache.cz=ab end return ab.c end end do local function aa()
+end a.cD=function()local ab=a.cache.cD if not ab then ab={c=aa()}a.cache.cD=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.b()
 local ad = ac.RunService
@@ -17600,17 +17960,17 @@ Reset = ai,
 MultiJump = ak,
 CoconutJump = al,
 }
-end a.cA=function()local ab=a.cache.cA if not ab then ab={c=aa()}a.cache.cA=ab end return ab.c end end do local function aa()
-local ab = a.cv()
-local ac = a.cu()
+end a.cE=function()local ab=a.cache.cE if not ab then ab={c=aa()}a.cache.cE=ab end return ab.c end end do local function aa()
+local ab = a.cz()
+local ac = a.cy()
 local ad= {
-KingBeetle = a.cw(),
-Glide = a.cx().Glide,
+KingBeetle = a.cA(),
+Glide = a.cB().Glide,
 }
 local ae = {
-a.cy(),
-a.cz(),
-a.cA(),
+a.cC(),
+a.cD(),
+a.cE(),
 }
 for af, ag in ae do
 for ah, ai in ag do
@@ -17662,7 +18022,7 @@ return ac(al)
 end
 return nil
 end
-end a.cB=function()local ab=a.cache.cB if not ab then ab={c=aa()}a.cache.cB=ab end return ab.c end end do local function aa()a.g()
+end a.cF=function()local ab=a.cache.cF if not ab then ab={c=aa()}a.cache.cF=ab end return ab.c end end do local function aa()a.g()
 local function ac(ad, ae, af, ag, ah)
 while af < ag do
 local ai = ae[(af + ag) // 2]
@@ -17769,14 +18129,14 @@ local b = aj or math.huge
 return (ae(ah, ai, nil, b * b, ak, al))
 end
 end
-end a.cC=function()local ab=a.cache.cC if not ab then ab={c=aa()}a.cache.cC=ab end return ab.c end end do local function aa()
+end a.cG=function()local ab=a.cache.cG if not ab then ab={c=aa()}a.cache.cG=ab end return ab.c end end do local function aa()
 return {
 Points = "47,30,479;47,30,492;47,30,505;47,30,518;47,30,531;47,30,544;47,30,557;60,30,479;60,30,492;60,30,505;60,30,518;60,30,531;60,30,544;60,30,557;73,30,479;73,30,492;73,30,505;73,30,518;73,30,531;73,30,544;73,30,557;86,30,479;86,30,492;86,30,505;86,30,518;86,30,531;86,30,544;86,30,557;31=99,30,505;99,30,518;99,30,531;99,30,544;99,30,557;38=112,30,505;112,30,518;112,30,531;112,30,544;112,30,557;89,18,-61;89,18,-48;89,18,-35;89,18,-22;89,18,-9;89,18,4;102,18,-61;102,18,-48;102,18,-35;102,18,-22;102,18,-9;102,18,4;115,18,-61;115,18,-48;115,18,-35;115,18,-22;115,18,-9;115,18,4;128,18,-61;128,18,-48;128,18,-35;128,18,-22;128,18,-9;128,18,4;141,18,-61;141,18,-48;141,18,-35;141,18,-22;141,18,-9;141,18,4;154,18,-61;154,18,-48;154,18,-35;154,18,-22;154,18,-9;154,18,4;167,18,-61;167,18,-48;167,18,-35;167,18,-22;167,18,-9;167,18,4;180,18,-61;180,18,-48;180,18,-35;180,18,-22;180,18,-9;180,18,4;193,18,-61;193,18,-48;193,18,-35;193,18,-22;193,18,-9;193,18,4;206,18,-61;206,18,-48;206,18,-35;206,18,-22;206,18,-9;206,18,4;29,18,-48;29,18,-35;29,18,-22;29,18,-9;29,18,4;29,18,17;29,18,30;29,18,43;112=42,18,-48;42,18,-35;42,18,-22;42,18,-9;42,18,4;42,18,17;42,18,30;42,18,43;121=55,18,-48;55,18,-35;55,18,-22;55,18,-9;55,18,4;55,18,17;55,18,30;55,18,43;130=68,18,-48;68,18,-35;68,18,-22;68,18,-9;68,18,4;68,18,17;68,18,30;68,18,43;139=81,18,-48;81,18,-35;81,18,-22;81,18,-9;81,18,4;82,18,8;146=81,18,43;81,18,56;-132,18,4;-132,18,17;151=-132,18,43;-132,18,56;-119,18,4;-119,18,17;-119,18,30;-119,18,43;-119,18,56;-106,18,4;-106,18,17;-106,18,30;-106,18,43;-106,18,56;169,18,20;169,18,33;169,18,46;169,18,59;182,18,20;182,18,33;182,18,46;171=195,18,20;195,18,33;195,18,46;195,18,59;176=92,34,36;92,34,49;92,34,62;105,34,23;105,34,36;105,34,49;105,34,62;118,34,23;118,34,36;118,34,49;118,34,62;188=131,34,36;131,34,49;131,34,62;192=144,34,36;144,34,49;144,34,62;157,34,23;157,34,36;157,34,49;157,34,62;121,2,149;121,2,162;121,2,175;121,2,188;121,2,201;121,2,214;121,2,227;121,2,240;134,2,149;134,2,162;134,2,175;134,2,188;134,2,201;134,2,214;134,2,227;134,2,240;147,2,149;147,2,162;147,2,175;147,2,188;147,2,201;147,2,214;147,2,227;147,2,240;160,2,149;160,2,162;160,2,175;160,2,188;160,2,201;160,2,214;160,2,227;160,2,240;173,2,149;173,2,162;173,2,175;173,2,188;173,2,201;173,2,214;173,2,227;173,2,240;186,2,149;186,2,162;186,2,175;186,2,188;186,2,201;186,2,214;186,2,227;186,2,240;199,2,149;199,2,162;199,2,175;199,2,188;199,2,201;199,2,214;199,2,227;199,2,240;212,2,149;212,2,162;212,2,175;212,2,188;212,2,201;212,2,214;212,2,227;212,2,240;225,2,149;225,2,162;225,2,175;225,2,188;225,2,201;225,2,214;225,2,227;225,2,240;238,2,149;238,2,162;238,2,175;238,2,188;238,2,201;238,2,214;238,2,227;238,2,240;29,2,68;29,2,81;29,2,94;29,2,107;29,2,120;42,2,68;42,2,81;42,2,94;42,2,107;42,2,120;55,2,68;55,2,81;55,2,94;55,2,107;55,2,120;68,2,68;68,2,81;68,2,94;68,2,107;68,2,120;81,2,68;81,2,81;81,2,94;81,2,107;81,2,120;94,2,68;94,2,81;94,2,94;94,2,107;94,2,120;107,2,68;107,2,81;107,2,94;107,2,107;107,2,120;120,2,68;120,2,81;120,2,94;120,2,107;120,2,120;133,2,68;133,2,81;133,2,94;133,2,107;133,2,120;146,2,68;146,2,81;146,2,94;146,2,107;146,2,120;159,2,68;159,2,81;159,2,94;159,2,107;159,2,120;172,2,68;172,2,81;172,2,94;172,2,107;172,2,120;185,2,68;185,2,81;185,2,94;185,2,107;185,2,120;198,2,68;198,2,81;198,2,94;198,2,107;198,2,120;211,2,68;211,2,81;211,2,94;211,2,107;211,2,120;224,2,68;224,2,81;224,2,94;224,2,107;224,2,120;237,2,68;237,2,81;237,2,94;237,2,107;237,2,120;272,2,82;272,2,95;272,2,108;272,2,121;285,2,82;285,2,95;285,2,108;285,2,121;298,2,82;298,2,95;298,2,108;298,2,121;311,2,82;311,2,95;311,2,108;311,2,121;324,2,82;324,2,95;324,2,108;324,2,121;337,2,82;337,2,95;337,2,108;337,2,121;287,56,63;287,56,76;287,56,89;300,56,63;300,56,76;300,56,89;313,56,63;313,56,76;313,56,89;326,56,63;326,56,76;326,56,89;-372,66,-214;-372,66,-201;-372,66,-188;-372,66,-175;-372,66,-162;-372,66,-149;-372,66,-136;-372,66,-123;-372,66,-110;-372,66,-97;-372,66,-84;-372,66,-71;-359,66,-214;-359,66,-201;-359,66,-188;-359,66,-175;-359,66,-162;-359,66,-149;-359,66,-136;-359,66,-123;-359,66,-110;-359,66,-97;-359,66,-84;-359,66,-71;-346,66,-214;-346,66,-201;-346,66,-188;-346,66,-175;-346,66,-162;-346,66,-149;-346,66,-136;-346,66,-123;-346,66,-110;-346,66,-97;-346,66,-84;-346,66,-71;-333,66,-214;-333,66,-201;-333,66,-188;-333,66,-175;-333,66,-162;-333,66,-149;-333,66,-136;-333,66,-123;-333,66,-110;-333,66,-97;-333,66,-84;-333,66,-71;-320,66,-214;-320,66,-201;-320,66,-188;-320,66,-175;-320,66,-162;-320,66,-149;-320,66,-136;-320,66,-123;-320,66,-110;-320,66,-97;-320,66,-84;-320,66,-71;-307,66,-214;-307,66,-201;-307,66,-188;-307,66,-175;-307,66,-162;-307,66,-149;-307,66,-136;-307,66,-123;-307,66,-110;-307,66,-97;-307,66,-84;-307,66,-71;-294,66,-214;-294,66,-201;-294,66,-188;-294,66,-175;-294,66,-162;-294,66,-149;-294,66,-136;-294,66,-123;-294,66,-110;-294,66,-97;-294,66,-84;-294,66,-71;-281,66,-214;-281,66,-201;-281,66,-188;-281,66,-175;-281,66,-162;-281,66,-149;-281,66,-136;-281,66,-123;-281,66,-110;-281,66,-97;-281,66,-84;-281,66,-71;-268,66,-214;-268,66,-201;-268,66,-188;-268,66,-175;-268,66,-162;-268,66,-149;-268,66,-136;-268,66,-123;-268,66,-110;-268,66,-97;-268,66,-84;-268,66,-71;509=-255,66,-201;-255,66,-188;-255,66,-175;-255,66,-162;514=-255,66,-136;-255,66,-123;-255,66,-110;-255,66,-97;-255,66,-84;-255,66,-71;-242,66,-214;-242,66,-201;-242,66,-188;-242,66,-175;-242,66,-162;-242,66,-149;-242,66,-136;-242,66,-123;-242,66,-110;-242,66,-97;-242,66,-84;-242,66,-71;-229,66,-214;-229,66,-201;-229,66,-188;-229,66,-175;-229,66,-162;-229,66,-149;-229,66,-136;-229,66,-123;-229,66,-110;-229,66,-97;-229,66,-84;-227,66,-68;-216,66,-214;-216,66,-201;-216,66,-188;-216,66,-175;-216,66,-162;-216,66,-149;-216,66,-136;-216,66,-123;-216,66,-110;-216,66,-97;-223,66,-82;556=-203,66,-214;-203,66,-201;-203,66,-188;-203,66,-175;-203,66,-162;-203,66,-149;-203,66,-136;-203,66,-123;-203,66,-110;-203,66,-97;-203,66,-84;568=-190,66,-214;-190,66,-201;-190,66,-188;-190,66,-175;-190,66,-162;-190,66,-149;-190,66,-136;-190,66,-123;-190,66,-110;-190,66,-97;-190,66,-84;-190,66,-71;-177,66,-214;-177,66,-201;-177,66,-188;-177,66,-175;-177,66,-162;-177,66,-149;-177,66,-136;-177,66,-123;-177,66,-110;-177,66,-97;-177,66,-84;-177,66,-71;-164,66,-214;-164,66,-201;-164,66,-188;-164,66,-175;-164,66,-162;-164,66,-149;-164,66,-136;-164,66,-123;-164,66,-110;-164,66,-97;-164,66,-84;-164,66,-71;-151,66,-214;-151,66,-201;-151,66,-188;-151,66,-175;-151,66,-162;-151,66,-149;-151,66,-136;-151,66,-123;-151,66,-110;-151,66,-97;-151,66,-84;-151,66,-71;-138,66,-214;-138,66,-201;-138,66,-188;-138,66,-175;-138,66,-162;-138,66,-149;-138,66,-136;-138,66,-123;-138,66,-110;-138,66,-97;-138,66,-84;-138,66,-71;-125,66,-214;-125,66,-201;-125,66,-188;-125,66,-175;-125,66,-162;-125,66,-149;-125,66,-136;-125,66,-123;637=-125,66,-97;-125,66,-84;640=108,31,137;108,31,150;108,31,163;108,31,176;108,31,189;108,31,202;108,31,215;108,31,228;108,31,241;108,31,254;121,31,137;121,31,150;121,31,163;121,31,176;121,31,189;121,31,202;121,31,215;121,31,228;121,31,241;121,31,254;134,31,137;134,31,150;134,31,163;134,31,176;134,31,189;134,31,202;134,31,215;134,31,228;134,31,241;134,31,254;147,31,137;147,31,150;147,31,163;147,31,176;147,31,189;147,31,202;147,31,215;147,31,228;147,31,241;147,31,254;160,31,137;160,31,150;160,31,163;160,31,176;160,31,189;160,31,202;160,31,215;160,31,228;160,31,241;160,31,254;173,31,137;173,31,150;173,31,163;173,31,176;173,31,189;173,31,202;173,31,215;173,31,228;173,31,241;173,31,254;186,31,137;186,31,150;186,31,163;186,31,176;186,31,189;186,31,202;186,31,215;186,31,228;186,31,241;186,31,254;199,31,137;199,31,150;199,31,163;199,31,176;199,31,189;199,31,202;199,31,215;199,31,228;199,31,241;199,31,254;212,31,137;212,31,150;212,31,163;212,31,176;212,31,189;212,31,202;212,31,215;212,31,228;212,31,241;212,31,254;225,31,137;225,31,150;225,31,163;225,31,176;225,31,189;225,31,202;225,31,215;225,31,228;225,31,241;740=238,31,137;238,31,150;238,31,163;238,31,176;238,31,189;238,31,202;238,31,215;238,31,228;238,31,241;750=251,31,137;251,31,150;251,31,163;251,31,176;251,31,189;251,31,202;251,31,215;251,31,228;251,31,241;760=272,31,159;272,31,172;285,31,159;285,31,172;298,31,159;298,31,172;311,31,159;311,31,172;324,31,159;324,31,172;337,31,159;337,31,172;350,31,159;350,31,172;363,31,159;363,31,172;291,49,185;291,49,198;304,49,185;304,49,198;317,49,185;317,49,198;330,49,185;330,49,198;786=300,59,209;300,59,222;313,59,209;313,59,222;326,59,209;326,59,222;339,59,209;339,59,222;308,71,228;308,71,241;308,71,254;321,71,228;321,71,241;321,71,254;334,71,228;802=334,71,254;347,71,228;347,71,241;347,71,254;-310,69,430;-310,69,443;-310,69,456;-310,69,469;-310,69,482;-310,69,495;-310,69,508;-297,69,430;-297,69,443;-297,69,456;-297,69,469;-297,69,482;-297,69,495;-297,69,508;-284,69,430;-284,69,443;-284,69,456;-284,69,469;-284,69,482;-284,69,495;-284,69,508;-271,69,430;-271,69,443;-271,69,456;-271,69,469;-271,69,482;-271,69,495;-271,69,508;-258,69,430;-258,69,443;-258,69,456;-258,69,469;-258,69,482;-258,69,495;-258,69,508;-245,69,430;-245,69,443;-245,69,456;-245,69,469;-245,69,482;-245,69,495;-245,69,508;-232,69,430;-232,69,443;-232,69,456;-232,69,469;-232,69,482;-232,69,495;-232,69,508;-219,69,430;-219,69,443;-219,69,456;-219,69,469;-219,69,482;-219,69,495;-219,69,508;-206,69,430;-206,69,443;-206,69,456;-206,69,469;-206,69,482;-206,69,495;-206,69,508;-118,2,214;-118,2,227;-118,2,240;-118,2,253;-105,2,214;-105,2,227;-105,2,240;-105,2,253;-92,2,214;-92,2,227;-92,2,240;-92,2,253;-79,2,214;-79,2,227;-79,2,240;-79,2,253;-66,2,214;-66,2,227;-66,2,240;-66,2,253;-53,2,214;-53,2,227;-53,2,240;-53,2,253;-40,2,214;-40,2,227;-40,2,240;-40,2,253;-27,2,214;-27,2,227;-27,2,240;-27,2,253;-14,2,214;-14,2,227;-14,2,240;-14,2,253;-1,2,214;-1,2,227;-1,2,240;-1,2,253;12,2,214;12,2,227;12,2,240;12,2,253;25,2,214;25,2,227;25,2,240;25,2,253;38,2,214;38,2,227;38,2,240;38,2,253;51,2,214;51,2,227;51,2,240;51,2,253;20,174,-241;929=20,174,-189;20,174,-176;20,174,-163;20,174,-150;20,174,-137;20,174,-124;20,174,-111;33,174,-241;33,174,-228;33,174,-215;33,174,-202;33,174,-189;33,174,-176;33,174,-163;33,174,-150;33,174,-137;33,174,-124;33,174,-111;46,174,-241;46,174,-228;46,174,-215;46,174,-202;46,174,-189;46,174,-176;46,174,-163;46,174,-150;46,174,-137;46,174,-124;46,174,-111;59,174,-241;59,174,-228;59,174,-215;59,174,-202;59,174,-189;59,174,-176;59,174,-163;59,174,-150;59,174,-137;59,174,-124;59,174,-111;72,174,-241;72,174,-228;72,174,-215;72,174,-202;72,174,-189;72,174,-176;72,174,-163;72,174,-150;72,174,-137;72,174,-124;72,174,-111;85,174,-241;85,174,-228;85,174,-215;85,174,-202;85,174,-189;85,174,-176;85,174,-163;85,174,-150;85,174,-137;85,174,-124;85,174,-111;98,174,-241;98,174,-228;98,174,-215;98,174,-202;98,174,-189;98,174,-176;98,174,-163;98,174,-150;98,174,-137;98,174,-124;98,174,-111;1003=111,174,-228;111,174,-215;111,174,-202;111,174,-189;111,174,-176;111,174,-163;111,174,-150;111,174,-137;111,174,-124;111,174,-111;1015=124,174,-215;124,174,-202;124,174,-189;124,174,-176;124,174,-163;124,174,-150;124,174,-137;124,174,-124;124,174,-111;1027=-44,174,-129;-44,174,-116;-44,174,-103;-31,174,-168;-31,174,-155;-31,174,-142;-31,174,-129;-31,174,-116;-31,174,-103;-18,174,-168;-18,174,-155;-18,174,-142;-18,174,-129;-18,174,-116;-18,174,-103;1048=-50,230,-591;-50,230,-578;-50,230,-565;-50,230,-552;-50,230,-539;-50,230,-526;-50,230,-513;-50,230,-500;-50,230,-487;-50,230,-474;-50,230,-461;-37,230,-591;-37,230,-578;-37,230,-565;-37,230,-552;-37,230,-539;-37,230,-526;-37,230,-513;-37,230,-500;-37,230,-487;-37,230,-474;-37,230,-461;-24,230,-591;-24,230,-578;-24,230,-565;-24,230,-552;-24,230,-539;-24,230,-526;-24,230,-513;-24,230,-500;-24,230,-487;-24,230,-474;-24,230,-461;-11,230,-591;-11,230,-578;-11,230,-565;-11,230,-552;-11,230,-539;-11,230,-526;-11,230,-513;-11,230,-500;-11,230,-487;-11,230,-474;-11,230,-461;2,230,-591;2,230,-578;2,230,-565;2,230,-552;2,230,-539;2,230,-526;2,230,-513;2,230,-500;2,230,-487;2,230,-474;2,230,-461;1110=15,230,-500;15,230,-487;15,230,-474;15,230,-461;1121=28,230,-500;28,230,-487;28,230,-474;28,230,-461;1132=41,230,-500;41,230,-487;41,230,-474;41,230,-461;1143=54,230,-500;54,230,-487;54,230,-474;54,230,-461;67,230,-591;67,230,-578;67,230,-565;67,230,-552;67,230,-539;67,230,-526;67,230,-513;67,230,-500;67,230,-487;67,230,-474;67,230,-461;80,230,-591;80,230,-578;80,230,-565;80,230,-552;80,230,-539;80,230,-526;80,230,-513;80,230,-500;80,230,-487;80,230,-474;80,230,-461;93,230,-591;93,230,-578;93,230,-565;93,230,-552;93,230,-539;93,230,-526;93,230,-513;93,230,-500;93,230,-487;93,230,-474;93,230,-461;106,230,-591;106,230,-578;106,230,-565;106,230,-552;106,230,-539;106,230,-526;106,230,-513;106,230,-500;106,230,-487;106,230,-474;106,230,-461;119,230,-591;119,230,-578;119,230,-565;119,230,-552;119,230,-539;119,230,-526;119,230,-513;119,230,-500;119,230,-487;119,230,-474;119,230,-461;-157,1,71;-157,1,84;-157,1,97;-157,1,110;-157,1,123;-157,1,136;-157,1,149;-157,1,162;-157,1,175;-157,1,188;1213=-144,1,71;-144,1,84;-144,1,97;-144,1,110;-144,1,123;-144,1,136;-144,1,149;-144,1,162;-144,1,175;-144,1,188;-144,1,201;-131,1,71;-131,1,84;-131,1,97;-131,1,110;-131,1,123;1231=-131,1,162;-131,1,175;-131,1,188;-131,1,201;-118,1,71;-118,1,84;-118,1,97;-118,1,110;-118,1,123;-118,1,136;-118,1,149;-118,1,162;-118,1,175;-118,1,188;-118,1,201;-105,1,71;-105,1,84;-105,1,97;-105,1,110;-105,1,123;-105,1,136;-105,1,149;-105,1,162;-105,1,175;-105,1,188;-105,1,201;-92,1,71;-92,1,84;-92,1,97;-92,1,110;-92,1,123;-92,1,136;-92,1,149;-92,1,162;-92,1,175;-92,1,188;-92,1,201;-79,1,71;-79,1,84;-79,1,97;-79,1,110;-79,1,123;-79,1,136;-79,1,149;-79,1,162;-79,1,175;-79,1,188;-79,1,201;-66,1,71;-66,1,84;-66,1,97;-66,1,110;-66,1,123;-66,1,136;-66,1,149;-66,1,162;-66,1,175;-66,1,188;-66,1,201;-53,1,71;-53,1,84;-53,1,97;1294=-53,1,123;-53,1,136;-53,1,149;-53,1,162;-53,1,175;-53,1,188;-53,1,201;-40,1,71;-40,1,84;-40,1,97;-40,1,110;-40,1,123;-40,1,136;-40,1,149;-40,1,162;-40,1,175;-40,1,188;-40,1,201;-27,1,71;-27,1,84;-27,1,97;-27,1,110;-27,1,123;-27,1,136;-27,1,149;-27,1,162;-27,1,175;-27,1,188;-27,1,201;-535,121,470;-535,121,483;-535,121,496;-535,121,509;-535,121,522;-535,121,535;-535,121,548;-535,121,561;-535,121,574;-535,121,587;-535,121,600;-522,121,470;-522,121,483;-522,121,496;-522,121,509;-522,121,522;-522,121,535;-522,121,548;-522,121,561;-522,121,574;-522,121,587;-522,121,600;-509,121,470;-509,121,483;-509,121,496;-509,121,509;-509,121,522;-509,121,535;-509,121,548;-509,121,561;-509,121,574;-509,121,587;-509,121,600;-496,121,470;-496,121,483;-496,121,496;-496,121,509;-496,121,522;-496,121,535;-496,121,548;-496,121,561;-496,121,574;-496,121,587;-496,121,600;-483,121,470;-483,121,483;-483,121,496;-483,121,509;-483,121,522;-483,121,535;-483,121,548;-483,121,561;-483,121,574;-483,121,587;-483,121,600;-470,121,470;-470,121,483;-470,121,496;-470,121,509;-470,121,522;-470,121,535;-470,121,548;-470,121,561;-470,121,574;-470,121,587;-470,121,600;-457,121,470;-457,121,483;-457,121,496;-457,121,509;-457,121,522;-457,121,535;-457,121,548;-457,121,561;-457,121,574;-457,121,587;-457,121,600;-444,121,470;-444,121,483;-444,121,496;-444,121,509;-444,121,522;-444,121,535;-444,121,548;-444,121,561;-444,121,574;-444,121,587;-444,121,600;-544,136,369;-544,136,382;-544,136,395;-544,136,408;-544,136,421;-544,136,434;-544,136,447;-544,136,460;-531,136,369;-531,136,382;-531,136,395;-531,136,408;-531,136,421;-531,136,434;-531,136,447;-531,136,460;-518,136,369;-518,136,382;-518,136,395;-518,136,408;-518,136,421;-518,136,434;-518,136,447;-518,136,460;-505,136,369;1437=-505,136,395;-505,136,408;-505,136,421;1442=-505,136,460;-492,136,369;-492,136,382;-492,136,395;1448=-492,136,434;-492,136,447;-492,136,460;-479,136,369;-479,136,382;-479,136,395;1456=-479,136,434;-479,136,447;-479,136,460;-466,136,369;-466,136,382;-466,136,395;-466,136,408;-466,136,421;-466,136,434;-466,136,447;-466,136,460;-453,136,369;-453,136,382;-453,136,395;-453,136,408;-453,136,421;-453,136,434;-453,136,447;-453,136,460;-440,136,369;-440,136,382;-440,136,395;-440,136,408;-440,136,421;-440,136,434;-440,136,447;-440,136,460;-372,66,-252;-372,66,-239;-372,66,-226;-359,66,-252;-359,66,-239;-359,66,-226;-346,66,-252;-346,66,-239;-346,66,-226;-333,66,-252;-333,66,-239;-333,66,-226;-320,66,-252;-320,66,-239;-320,66,-226;-307,66,-252;-307,66,-239;-307,66,-226;-294,66,-252;-294,66,-239;-294,66,-226;-281,66,-252;-281,66,-239;-281,66,-226;-268,66,-252;-268,66,-239;-268,66,-226;-255,66,-252;-255,66,-239;-255,66,-226;-242,66,-252;-242,66,-239;-242,66,-226;1517=-435,66,-48;-435,66,-35;-435,66,-22;-435,66,-9;-435,66,4;-435,66,17;-435,66,30;1526=-422,66,-61;-422,66,-48;-422,66,-35;-422,66,-22;-422,66,-9;-422,66,4;-422,66,17;-422,66,30;-422,66,43;1536=-409,66,-61;-409,66,-48;-409,66,-35;-409,66,-22;-409,66,-9;-409,66,4;-409,66,17;-409,66,30;-409,66,43;-409,66,56;-396,66,-61;-396,66,-48;-396,66,-35;-396,66,-22;-396,66,-9;-396,66,4;-396,66,17;-396,66,30;-396,66,43;-396,66,56;-383,66,-61;-383,66,-48;-383,66,-35;-383,66,-22;-383,66,-9;-383,66,4;-383,66,17;-383,66,30;-383,66,43;-383,66,56;-474,66,-110;-474,66,-97;-474,66,-84;-461,66,-110;-461,66,-97;-461,66,-84;1573=-448,66,-97;-448,66,-84;1576=-435,66,-97;-435,66,-84;1580=-422,66,-84;1583=-409,66,-84;1585=-396,66,-97;-396,66,-84;-383,66,-110;-383,66,-97;-383,66,-84;-474,88,-129;-474,88,-116;-461,88,-129;-461,88,-116;-448,88,-129;-448,88,-116;-435,88,-129;-435,88,-116;-422,88,-129;-422,88,-116;-409,88,-129;-409,88,-116;-396,88,-129;-396,88,-116;-383,88,-129;-383,88,-116;-396,88,-245;-396,88,-232;-396,88,-219;-396,88,-206;-396,88,-193;-396,88,-180;-396,88,-167;-396,88,-154;-396,88,-141;-383,88,-245;-383,88,-232;-383,88,-219;-383,88,-206;-383,88,-193;-383,88,-180;-383,88,-167;-383,88,-154;-383,88,-141;-472,102,-247;-472,102,-234;-472,102,-221;-472,102,-208;-459,102,-247;-459,102,-234;-459,102,-221;-459,102,-208;-446,102,-247;-446,102,-234;-446,102,-221;-446,102,-208;-470,109,-188;-470,109,-175;-470,109,-162;-470,109,-149;-470,109,-136;-457,109,-188;1644=-457,109,-149;-457,109,-136;-444,109,-188;1649=-444,109,-149;-444,109,-136;-431,109,-188;-431,109,-175;1655=-431,109,-136;-418,109,-188;-418,109,-175;-418,109,-162;-418,109,-149;-418,109,-136;-405,109,-188;-405,109,-175;-405,109,-162;-405,109,-149;-405,109,-136;1667=-531,66,-10;-531,66,3;-531,66,16;1671=-518,66,-23;1675=-518,66,29;-505,66,-23;1680=-505,66,29;-492,66,-23;-492,66,-10;-492,66,3;-492,66,16;-492,66,29;-479,66,-23;-479,66,-10;-479,66,3;-479,66,16;-479,66,29;-466,66,-23;-466,66,-10;-466,66,3;-466,66,16;-466,66,29;197,66,-247;197,66,-234;197,66,-221;197,66,-208;197,66,-195;197,66,-182;197,66,-169;210,66,-247;210,66,-234;210,66,-221;210,66,-208;210,66,-195;210,66,-182;210,66,-169;223,66,-247;223,66,-234;223,66,-221;223,66,-208;223,66,-195;223,66,-182;223,66,-169;236,66,-247;236,66,-234;236,66,-221;236,66,-208;236,66,-195;236,66,-182;236,66,-169;249,66,-247;249,66,-234;249,66,-221;249,66,-208;249,66,-195;249,66,-182;249,66,-169;262,66,-247;262,66,-234;262,66,-221;262,66,-208;262,66,-195;262,66,-182;262,66,-169;275,66,-247;275,66,-234;275,66,-221;275,66,-208;275,66,-195;275,66,-182;275,66,-169;288,66,-247;288,66,-234;288,66,-221;288,66,-208;288,66,-195;288,66,-182;288,66,-169;301,66,-247;301,66,-234;301,66,-221;301,66,-208;301,66,-195;301,66,-182;301,66,-169;314,66,-247;314,66,-234;314,66,-221;314,66,-208;314,66,-195;314,66,-182;314,66,-169;130,66,-139;130,66,-126;130,66,-113;130,66,-100;130,66,-87;143,66,-139;143,66,-126;143,66,-113;143,66,-100;143,66,-87;156,66,-139;156,66,-126;156,66,-113;156,66,-100;156,66,-87;169,66,-139;169,66,-126;169,66,-113;169,66,-100;169,66,-87;182,66,-139;182,66,-126;182,66,-113;182,66,-100;182,66,-87;1792=195,66,-126;195,66,-113;195,66,-100;195,66,-87;1797=208,66,-126;208,66,-113;208,66,-100;208,66,-87;221,66,-139;221,66,-126;221,66,-113;221,66,-100;221,66,-87;234,66,-139;234,66,-126;234,66,-113;234,66,-100;234,66,-87;247,66,-139;247,66,-126;247,66,-113;247,66,-100;247,66,-87;260,66,-139;260,66,-126;260,66,-113;260,66,-100;260,66,-87;273,66,-139;273,66,-126;273,66,-113;273,66,-100;273,66,-87;286,66,-139;286,66,-126;286,66,-113;286,66,-100;286,66,-87;-389,18,90;-389,18,103;-389,18,116;1838=-376,18,90;-376,18,103;-376,18,116;-376,18,129;-376,18,142;-376,18,155;-376,18,168;-363,18,90;-363,18,103;-363,18,116;-363,18,129;-363,18,142;-363,18,155;-363,18,168;-350,18,90;-350,18,103;-350,18,116;-350,18,129;-350,18,142;-350,18,155;-350,18,168;-337,18,90;-337,18,103;-337,18,116;-337,18,129;-337,18,142;-337,18,155;-337,18,168;-324,18,90;-324,18,103;-324,18,116;-324,18,129;-324,18,142;-324,18,155;-324,18,168;-311,18,90;-311,18,103;-311,18,116;-311,18,129;-311,18,142;-311,18,155;-311,18,168;-298,18,90;-298,18,103;-298,18,116;-298,18,129;-298,18,142;-298,18,155;-298,18,168;-285,18,90;-285,18,103;-285,18,116;-285,18,129;-285,18,142;-285,18,155;-285,18,168;-272,18,90;-272,18,103;-272,18,116;-272,18,129;-272,18,142;-272,18,155;-272,18,168;1906=-379,18,188;-379,18,201;-379,18,214;-379,18,227;-379,18,240;-366,18,188;-366,18,201;-366,18,214;-366,18,227;-366,18,240;-353,18,188;-353,18,201;-353,18,214;-353,18,227;-353,18,240;-340,18.210371017456055,190;-340,18,201;-340,18,214;-340,18,227;-340,18,240;-327,18.210371017456055,190;-327,18,201;-327,18,214;-327,18,227;-327,18,240;-314,18.210371017456055,193;-305,18.210371017456055,206;-314,18,214;-314,18,227;-314,18,240;-423,44,264;-423,44,277;-423,44,290;-423,44,303;-410,44,264;1943=-410,44,303;-397,44,264;-397,44,277;-397,44,290;-397,44,303;-384,44,264;-384,44,277;-384,44,290;-384,44,303;-371,44,264;-371,44,277;-371,44,290;-371,44,303;-358,44,264;-358,44,277;-358,44,290;-358,44,303;1961=-345,44,277;-345,44,290;-345,44,303;1965=-332,44,277;-332,44,290;-332,44,303;1969=-319,44,277;-319,44,290;-319,44,303;1973=-306,44,277;-306,44,290;-306,44,303;1977=-293,44,277;-293,44,290;-293,44,303;-385,18,317;-385,18,330;-372,18,317;1984=-359,18,317;-359,18,330;-346,18,317;-346,18,330;-333,18,317;-333,18,330;-320,18,317;-320,18,330;-307,18,317;-307,18,330;-294,18,317;-294,18,330;-281,18,317;-281,18,330;-382,66,175;-382,66,188;2005=-369,66,175;-369,66,188;2010=-369,66,240;-369,66,253;-356,66,175;-356,66,188;2017=-356,66,240;-356,66,253;-343,66,175;-343,66,188;-343,66,201;-343,66,214;-343,66,227;-343,66,240;2026=-330,66,175;-330,66,188;-330,66,201;-330,66,214;-330,66,227;-330,66,240;2033=-317,66,175;-317,66,188;-317,66,201;-317,66,214;-317,66,227;-316,66,237;-317,66,253;-304,66,175;-304,66,188;-304,66,201;-304,66,214;-304,66,227;-304,66,240;-304,66,253;-379,48,359;-379,48,372;-379,48,385;-379,48,398;-366,48,359;-366,48,372;-366,48,385;-366,48,398;-353,48,359;-353,48,372;-353,48,385;2059=-340,48,359;-340,48,372;-340,48,385;-340,48,398;-327,48,359;-327,48,372;-327,48,385;-327,48,398;-314,48,359;-314,48,372;-314,48,385;-314,48,398;-301,48,359;-301,48,372;-301,48,385;-301,48,398;-523,48,384;-523,48,397;-523,48,410;-510,48,384;-510,48,397;-510,48,410;-497,48,384;-497,48,397;2084=-484,48,384;-484,48,397;2087=-471,48,384;-471,48,397;2090=-458,48,384;-458,48,397;2093=-445,48,384;-445,48,397;2096=-432,48,384;-432,48,397;2099=-419,48,384;-419,48,397;2103=-406,48,397;2105=-393,48,384;-393,48,397;-393,48,410;2120=-496,48,427;-496,48,440;-496,48,453;-496,48,466;-496,48,479;-496,48,492;-496,48,505;-496,48,518;-496,48,531;-496,48,544;-496,48,557;-496,48,570;2144=-432,70,426;-432,70,439;-432,70,452;-432,70,465;-419,70,426;-419,70,439;-419,70,452;-419,70,465;-406,70,426;-406,70,439;-406,70,452;-406,70,465;-393,70,426;-393,70,439;-393,70,452;-393,70,465;2168=-358,80,449;-358,80,462;-345,80,436;-345,80,449;-345,80,462;-332,80,436;-332,80,449;-332,80,462;-319,80,436;-319,80,449;-319,80,462;-14,2,162;-14,2,175;-14,2,188;-14,2,201;-1,2,162;-1,2,175;-1,2,188;-1,2,201;12,2,162;12,2,175;12,2,188;12,2,201;25,2,162;25,2,175;25,2,188;25,2,201;38,2,162;38,2,175;38,2,188;38,2,201;51,2,162;51,2,175;51,2,188;51,2,201;-196,2,267;-196,2,280;-196,2,293;-196,2,306;-196,2,319;-196,2,332;2210=-183,2,267;-183,2,280;-183,2,293;-183,2,306;-183,2,319;-183,2,332;2217=-170,2,267;-170,2,280;-170,2,293;-170,2,306;-170,2,319;-170,2,332;2224=-157,2,267;-157,2,280;-157,2,293;-157,2,306;-157,2,319;-157,2,332;2231=-144,2,267;-144,2,280;-144,2,293;-144,2,306;-144,2,319;-144,2,332;2238=-131,2,267;-131,2,280;-131,2,293;-131,2,306;-131,2,319;-131,2,332;2245=-118,2,267;-118,2,280;-118,2,293;-118,2,306;-118,2,319;-118,2,332;2252=-105,2,267;-105,2,280;-105,2,293;-105,2,306;-105,2,319;-105,2,332;2259=-92,2,267;-92,2,280;-92,2,293;-92,2,306;-92,2,319;-92,2,332;2267=-79,2,280;-79,2,293;-79,2,306;-79,2,319;-79,2,332;2273=-66,2,267;-66,2,280;-66,2,293;-66,2,306;-66,2,319;-66,2,332;2280=-53,2,267;2282=-53,2,293;-53,2,306;-53,2,319;-53,2,332;2287=-40,2,267;2289=-40,2,293;-40,2,306;-40,2,319;-40,2,332;2294=-27,2,267;-27,2,280;-27,2,293;-27,2,306;-27,2,319;-27,2,332;2302=-14,2,280;-14,2,293;-14,2,306;-14,2,319;-14,2,332;2309=-1,2,280;-1,2,293;-1,2,306;-1,2,319;-1,2,332;2315=12,2,267;12,2,280;12,2,293;12,2,306;12,2,319;12,2,332;12,2,345;25,2,267;25,2,280;25,2,293;25,2,306;25,2,319;2329=38,2,267;38,2,280;38,2,293;38,2,306;38,2,319;2336=51,2,267;51,2,280;51,2,293;51,2,306;51,2,319;2343=-273,2,288;-273,2,301;2346=-260,2,288;-260,2,301;-260,2,314;-247,2,288;-247,2,301;-247,2,314;-234,2,288;-234,2,301;-234,2,314;-221,2,288;-221,2,301;-221,2,314;-208,2,288;-208,2,301;-208,2,314;25,2,133;25,2,146;38,2,133;38,2,146;2366=51,2,146;67,17,167;67,17,180;67,17,193;67,17,206;67,17,219;67,17,232;67,17,245;80,17,167;80,17,180;80,17,193;80,17,206;80,17,219;80,17,232;80,17,245;93,17,167;93,17,180;93,17,193;93,17,206;93,17,219;93,17,232;2388=-94,18,-61;-94,18,-48;-94,18,-35;-94,18,-22;-94,18,-9;-94,18,4;-94,18,17;-94,18,30;-94,18,43;-81,18,-61;-81,18,-48;-81,18,-35;-81,18,-22;-81,18,-9;-81,18,4;-81,18,17;-81,18,30;-81,18,43;-68,18,-61;-68,18,-48;-68,18,-35;-68,18,-22;-68,18,-9;-68,18,4;-68,18,17;-68,18,30;-68,18,43;-55,18,-61;-55,18,-48;-55,18,-35;-55,18,-22;-55,18,-9;-55,18,4;-55,18,17;-55,18,30;-55,18,43;-42,18,-61;-42,18,-48;-42,18,-35;-42,18,-22;-42,18,-9;-42,18,4;-42,18,17;-42,18,30;-42,18,43;-29,18,-61;-29,18,-48;-29,18,-35;-29,18,-22;-29,18,-9;-29,18,4;-29,18,17;-29,18,30;-29,18,43;-16,18,-61;-16,18,-48;-16,18,-35;-16,18,-22;-16,18,-9;-16,18,4;-16,18,17;-16,18,30;-16,18,43;-3,18,-61;-3,18,-48;-3,18,-35;-3,18,-22;-3,18,-9;-3,18,4;-3,18,17;-3,18,30;-3,18,43;10,18,-61;10,18,-48;10,18,-35;10,18,-22;10,18,-9;10,18,4;10,18,17;10,18,30;10,18,43;2470=64,63,272;64,63,285;2473=64,63,311;64,63,324;77,63,259;77,63,272;77,63,285;77,63,298;77,63,311;77,63,324;90,63,259;90,63,272;90,63,285;90,63,298;90,63,311;90,63,324;103,63,259;103,63,272;103,63,285;103,63,298;103,63,311;2493=-218,18,-61;-218,18,-48;-218,18,-35;-218,18,-22;-218,18,-9;-218,18,4;-218,18,17;-218,18,30;-218,18,43;-205,18,-61;-205,18,-48;-205,18,-35;-205,18,-22;-205,18,-9;-205,18,4;-205,18,17;-205,18,30;-205,18,43;-192,18,-61;-192,18,-48;-192,18,-35;-192,18,-22;-192,18,-9;-192,18,4;-192,18,17;-192,18,30;-192,18,43;-179,18,-61;-179,18,-48;-179,18,-35;-179,18,-22;-179,18,-9;-179,18,4;-179,18,17;-179,18,30;-179,18,43;-166,18,-61;-166,18,-48;-166,18,-35;-166,18,-22;-166,18,-9;-166,18,4;-166,18,17;-166,18,30;-166,18,43;-153,18,-61;-153,18,-48;-153,18,-35;-153,18,-22;-153,18,-9;-153,18,4;-153,18,17;-153,18,30;-153,18,43;-140,18,-61;-140,18,-48;-140,18,-35;-140,18,-22;-140,18,-9;-140,18,4;-140,18,17;-140,18,30;-140,18,43;378,94,-221;378,94,-208;378,94,-195;378,94,-182;378,94,-169;378,94,-156;378,94,-143;378,94,-130;391,94,-221;391,94,-208;391,94,-195;391,94,-182;391,94,-169;391,94,-156;391,94,-143;391,94,-130;404,94,-221;404,94,-208;404,94,-195;404,94,-182;404,94,-169;404,94,-156;404,94,-143;404,94,-130;417,94,-221;417,94,-208;417,94,-195;417,94,-182;417,94,-169;417,94,-156;417,94,-143;417,94,-130;430,94,-221;430,94,-208;430,94,-195;430,94,-182;430,94,-169;430,94,-156;430,94,-143;430,94,-130;443,94,-221;443,94,-208;443,94,-195;443,94,-182;443,94,-169;443,94,-156;443,94,-143;443,94,-130;456,94,-221;456,94,-208;456,94,-195;456,94,-182;456,94,-169;456,94,-156;456,94,-143;456,94,-130;469,94,-221;469,94,-208;469,94,-195;469,94,-182;469,94,-169;469,94,-156;469,94,-143;469,94,-130;-246,2,71;-246,2,84;-246,2,97;-246,2,110;-246,2,123;-246,2,136;-246,2,149;-246,2,162;-246,2,175;-246,2,188;-246,2,201;-246,2,214;-246,2,227;-246,2,240;2635=-233,2,71;-233,2,84;-233,2,97;-233,2,110;-233,2,123;-233,2,136;-233,2,149;-233,2,162;-233,2,175;-233,2,188;-233,2,201;-233,2,214;-233,2,227;-233,2,240;-232,2,247;-220,2,71;-220,2,84;-220,2,97;-220,2,110;-220,2,123;-220,2,136;-220,2,149;-220,2,162;-220,2,175;-220,2,188;-220,2,201;-220,2,214;-220,2,227;-220,2,240;-220,2,253;-207,2,71;-207,2,84;-207,2,97;-207,2,110;-207,2,123;-207,2,136;-207,2,149;-207,2,162;-207,2,175;-207,2,188;-207,2,201;-207,2,214;-207,2,227;-207,2,240;-207,2,253;-194,2,71;-194,2,84;-194,2,97;-194,2,110;-194,2,123;-194,2,136;-194,2,149;-194,2,162;-194,2,175;-194,2,188;-194,2,201;-194,2,214;-194,2,227;-194,2,240;-194,2,253;-181,2,71;-181,2,84;-181,2,97;-181,2,110;-181,2,123;-181,2,136;-181,2,149;-181,2,162;-181,2,175;-181,2,188;-181,2,201;-181,2,214;-181,2,227;-181,2,240;-181,2,253;-168,2,71;-168,2,84;-168,2,97;-168,2,110;-168,2,123;-168,2,136;-168,2,149;-168,2,162;-168,2,175;-168,2,188;-168,2,201;-168,2,214;-168,2,227;-168,2,240;-168,2,253;-283,17,380;314,134,20;219,2,150;123,2,140;34,6,336;31,14,350;18,14,360;87,12,332;69,12,335;59,14,343;61,14,357;50,14,373;27,14,397;5,14,406;29,14,374;82,25,348;74,26,367;63,25,384;40,33,426;3,32,418;52,32,458;68,32,452;226,45,481;206,45,464;186,45,445;152,45,443;169,45,461;190,45,484;169,45,503;148,45,480;131,45,462;140,32,405;151,32,417;129,33,437;114,33,426;96,32,440;107,32,457;95,32,468;96,32,488;121,33,495;137,33,512;119,43,468;81,32,447;76,32,466;165,32,521;176,32,545;170,32,573;166,32,706;107,32,701;19,32,692;16,50,627;14,66,554;14,66,535;14,72,515;14,73,484;8,72,461;-7,63,460;32,72,492;146,32,527;150,32,557;166,32,558;135,32,557;123,32,556;122,32,544;133,32,544;122,33,530;132,32,530;33,22,414;27,11,348;16,11,353;75,5,293;-213,13,341;2798=-230.31602478027344,15.47502326965332,345.19586181640625;2800=-247,18,341;-245,18,351;-233,17,365;-233,18,387;-261,17,326;-232,4,278;2807=-222,4,270;-207,2,261;-131,5,254;-131,5,239;-131,5,227;-144,5,253;-144,5,238;-157,4,253;-155,5,238;-152,4,219;-141,5,223;11,8,146;-1,8,146;-14,8,146;11,11,132;-1,11,132;-14,11,132;11,14,117;-1,14,117;-14,14,117;11,17,102;-1,17,102;-14,17,102;11,20,87;-1,20,87;-14,20,87;11,20,72;-1,20,72;-11,20,75;10,20,58;-2,20,57;-21,20,70;-15,20,57;-281,17,362;-290,19,351;-281,19,343;-261,17,364;-259,17,342;-238,17,356;-200,6,337;-47,5,287;-52,5,278;-42,5,278;2851=-225,4,319;-256,17,337;-265,17,343;55,2,128;-206,5,323;-202,3,328;-221.02188110351562,14.73867130279541,350.0121765136719;-216,4,319;56,5,218;104,34,180;78,23,149;256,34,156;259,33,184;282,33,183;261,45,252;261,45,240;261,45,227;261,45,215;261,40,202;278,45,252;278,46,240;278,46,227;282,40,204;292,48,219;102,19,173;102,19,186;60,4,218;288,47,202;247,4,107;247,4,94;262,4,94;262,4,107;279,4,133;291,4,133;304,4,133;345,4,77;331,4,66;345,13,101;344,24,131;289,48,132;266,58,131;268,58,118;319,58,133;286,58,112;304,62,105;273,58,85;256,58,77;256,58,91;256,58,115;256,58,131;247,49,103;-76,20,56;-95,20,56;167,20,51;205,28,6;206,36,32;209,41,51;217,41,49;216,41,55;234,41,55;217,48,27;217,54,9;217,61,-14;217,68,-37;217,68,-60;236,49,27;237,54,8;238,62,-16;239,68,-38;241,68,-63;217,68,-81;250,68,-36;251,68,-15;251,68,14;251,75,24;251,71,35;256,67,52;250,64,62;262,70,66;275,70,66;289,70,66;303,70,66;317,70,66;317,84,80;303,83,80;289,83,80;275,83,80;262,83,80;275,92,93;289,92,93;303,92,93;317,92,93;317,92,116;303,92,116;289,92,116;275,92,116;262,83,128;275,83,128;289,83,128;303,83,128;317,83,128;317,70,142;303,70,142;289,70,142;275,70,142;251,20,61;252,20,49;254,20,37;258,29,36;266,29,37;266,29,49;279,29,49;279,29,37;294,37,49;294,37,37;314,37,49;314,37,37;-124,20,20;-106,33,-23;-115,33,-23;-122,33,-23;-130,33,-23;-129,33,-34;-122,33,-34;-115,33,-34;-106,33,-34;-129,28,-13;-118,26,-14;-112,25,-13;-113,20,-4;163,20,50;107,22,-64;69,19,48;62,19,52;66,19,62;52,19,56;72,19,61;37,19,59;31,19,53;284,66,-72;284,88,-51;284,88,-46;284,6,-46;403,6,-37;166,67,-158;166,66,-68;148,66,-68;223,66,-154;234,66,-154;247,66,-154;260,66,-154;273,66,-154;286,66,-154;299,66,-154;312,66,-154;325,66,-154;338,66,-154;310,66,-142;326,66,-142;342,66,-142;296,66,-133;296,66,-120;296,66,-107;296,66,-94;296,66,-81;296,66,-72;272,66,-72;272,66,-62;279,66,-62;302,66,-35;283,66,-35;261,66,-36;261,66,-53;302,66,-62;293,82,-45;270,82,-45;342,66,-126;342,66,-112;359,66,-126;359,66,-112;374,66,-106;374,66,-84;395,66,-71;418,66,-74;431,70,-81;310,74,-120;326,74,-120;326,79,-104;310,79,-104;310,84,-90;326,84,-90;326,89,-75;310,89,-75;310,94,-60;326,94,-60;326,99,-45;310,99,-45;310,103,-28;326,103,-28;336,91,-76;336,91,-90;349,92,-84;364,91,-76;363,92,-90;349,91,-98;326,103,-18;310,103,-18;310,103,-5;326,103,-5;287,103,-25;287,103,-14;287,103,-2;275,103,0;263,103,0;285,103,12;275,103,12;263,103,12;284,103,26;275,103,26;263,103,26;275,109,-10;275,110,-30;264,110,-30;265,109,-11;264,110,-21;314,133,4;314,135,31;296,122,12;296,122,39;329,69,-184;329,72,-199;365,93,-215;370,85,-240;372,88,-250;374,88,-269;392,88,-271;411,88,-273;430,88,-275;447,88,-276;394,88,-259;413,88,-259;436,88,-259;478,88,-253;487,88,-240;443,101,-288;421,101,-286;400,101,-284;387,101,-283;402,101,-302;384,101,-323;404,117,-316;389,116,-331;384,115,-340;401,116,-358;417,117,-374;432,117,-389;448,117,-405;455,123,-413;461,130,-408;462,130,-381;402,130,-334;417,130,-353;432,130,-372;447,130,-391;417,130,-323;423,131,-333;431,130,-314;485,130,-406;457,130,-356;445,133,-303;444,130,-338;447,130,-332;460,137,-320;461,137,-313;494,138,-345;504,138,-324;496,138,-365;523,138,-316;554,142,-363;535,138,-384;464,130,-295;475,130,-289;514,130,-276;562,130,-300;609,130,-324;613,123,-332;609,112,-340;600,104,-352;599,104,-362;617,104,-372;603,104,-382;-304,66,-65;-396,66,-107;-402,66,-96;-447,68,-103;-422,68,-91;-405,79,-110;-411,79,-110;-424,79,-110;-437,79,-110;-416,79,-102;-407,88,-206;-418,88,-206;-407,88,-219;-418,88,-219;-428,89,-225;-417,89,-233;-415,89,-246;-423,96,-247;-424,96,-235;-431,96,-236;-433,96,-245;-441,103,-233;-436,103,-206;-432,110,-196;-406,110,-196;-194,87,-224;-141,110,-224;-116,118,-224;-117,118,-186;-117,118,-169;-95,118,-166;-87,118,-147;-87,118,-95;-79,118,-86;-103,119,-81;17,148,-83;84,176,-81;99,177,-71;45,161,-71;17,148,-71;-34,125,-71;17,148,-60;17,88,-60;-88,118,-125;-97,127,-103;-97,127,-122;-105,128,-114;-118,127,-114;-113,119,-81;-113,119,-71;-103,119,-71;-454,66,-8;-454,66,6;-365,68,-66;-360,68,-55;-358,68,55;-358,68,73;-378,68,70;-414,63,81;-327,68,-70;-351,68,-69;-317,68,-65;-328,54,-26;-328,36,21;-328,20,77;-350,54,-26;-350,36,21;-350,20,77;-445,42,111;-392,20,111;-392,20,97;-419,25,103;-420,23,154;-420,25,140;-435,41,131;-436,37,157;-460,41,132;-472,47,130;-474,60,112;-449,41,143;-477,48,143;-446,37,160;-462,37,158;-483,37,162;-446,30,172;-464,30,168;-491,30,172;-456,30,165;-429,30,95;-439,37,91;-450,37,86;-464,37,86;-483,37,83;-426,30,85;-414,26,90;-407,26,126;-438,30,79;-458,30,81;-468,30,81;-263,18,159;-263,18,174;-278,18,174;-263,18,189;-278,18,189;-263,18,204;-278,18,204;-263,18,219;-278,18,219;-263,18,234;-278,18,234;-285,18,189;-285,18,204;-285,18,221;-268,18,247;-262,18,245;-268,27,262;-249,27,270;-251,27,253;-282,20,245;-263,30,134;-263,50,88;-238,34,77;-206,34,77;-194,29,63;-269,51,70;-275,51,58;-293,51,52;-312,51,52;-312,69,36;-315,68,5;-308,68,5;-280,74,0;-268,74,0;-251,55,-1;-228,55,-1;-260,45,-52;-260,45,-23;-260,45,3;-259,45,23;-267,51,81;-276,51,74;-287,51,73;-298,51,80;-311,51,80;-306,68,-13;-298,74,4;-285,74,22;-317,68,-26;-339,44,271;-321,44,271;-339,66,253;-397,28,128;-353,73,222;-353,73,213;-353,73,204;-184,28,53;-229,35,50;-227,68,-54;-318,51,45;-307,51,44;-304,52,52;-340,46,256;-331,46,259;-350,46,259;-467,47,125;-471,47,125;-483,47,125;-483,47,130;-477,47,133;-468,47,134;-471,116,-71;-456,116,-71;-441,116,-71;-426,116,-71;-411,116,-71;-396,116,-71;3320=-471,116,-56;-456,116,-56;-441,116,-56;-426,116,-56;-411,116,-56;-396,116,-56;-381,116,-56;3328=-471,116,-41;-456,116,-41;-441,116,-41;-426,116,-41;-411,116,-41;-396,116,-41;-381,116,-41;-366,116,-41;-471,116,-26;-456,116,-26;-441,116,-26;-426,116,-26;-411,116,-26;-396,116,-26;-381,116,-26;-366,116,-26;-471,116,-11;-456,116,-11;-441,116,-11;-426,116,-11;-411,116,-11;-396,116,-11;-381,116,-11;-366,116,-11;-471,116,4;-456,116,4;-441,116,4;-426,116,4;-411,116,4;-396,116,4;-381,116,4;-366,116,4;-471,116,19;-456,116,19;-441,116,19;-426,116,19;-411,116,19;-396,116,19;-381,116,19;-366,116,19;-471,116,34;3370=-441,116,34;-426,116,34;-411,116,34;-396,116,34;-381,116,34;-366,116,34;-471,116,49;-456,116,49;-441,116,49;-426,116,49;-411,116,49;-396,116,49;-381,116,49;-366,116,49;-471,116,64;-456,116,64;-441,116,64;-426,116,64;-411,116,64;-396,116,64;-381,116,64;3392=-463,116,40;-451,116,28;-457,116,33;16,176,-88;-17,176,-179;-39,177,-189;-4,176,-189;-51,184,-210;-29,184,-210;-2,184,-210;-2,184,-224;-34,184,-227;-11,184,-238;-39,194,-241;-38,206,-250;-130,232,-250;-340,134,-250;-340,132,-265;-340,132,-292;-340,132,-301;-340,132,-338;-340,132,-349;-340,132,-380;-20,176,-188;-25,176,-198;10,179,-232;10,179,-208;142,182,-219;125,182,-232;201,162,-199;132,170,-179;132,170,-187;144,169,-182;153,160,-185;163,160,-154;200,160,-162;225,160,-196;147,160,-162;49,229,-408;44,232,-418;23,229,-409;21,232,-418;94,229,-424;140,229,-455;152,231,-450;163,231,-444;173,241,-429;182,241,-422;187,248,-398;187,248,-387;186,256,-368;185,256,-354;184,263,-340;179,263,-329;172,273,-318;163,273,-309;154,279,-295;144,279,-289;131,285,-277;119,285,-278;90,310,-284;34,304,-298;-18,310,-283;-17,313,-270;34,304,-325;35,199,-330;21,192,-300;11,195,-301;-46,195,-303;-86,183,-323;-92,183,-296;-60,183,-305;33,236,-512;-494,52,410;-300,17,343;-324,33,349;-413,50,412;-434,50,407;-380,72,458;-381,72,446;-406,50,387;-320,95,471;-320,95,481;-320,95,491;-320,95,501;-320,95,511;-328,95,471;-328,95,481;-328,95,491;-328,95,501;-328,95,511;-328,95,521;-336,95,471;-336,95,481;-336,95,491;-336,95,501;-336,95,511;-336,95,521;-344,95,471;-344,95,481;-344,95,491;-344,95,501;-344,95,511;-344,95,521;-352,95,471;-352,95,481;-352,95,491;-352,95,501;-352,95,511;-352,95,521;-360,95,471;-360,95,481;-360,95,491;-360,95,501;-360,95,511;-360,95,521;-368,95,471;-368,95,481;-368,95,491;-368,95,501;-368,95,511;-376,95,471;-376,95,481;-376,95,491;-376,95,501;-376,95,511;-384,95,471;-384,95,481;-384,95,491;-384,95,501;-392,95,471;-392,95,481;-392,95,491;-392,95,501;-400,95,471;-400,95,481;-400,95,491;-400,95,501;-408,95,471;-408,95,481;-408,95,491;-416,95,471;-416,95,481;-416,95,491;-424,95,471;-424,95,481;-432,95,471;-432,95,481;-344,95,528;-433,109,604;-433,109,594;-433,109,584;-433,109,574;-433,109,564;-433,109,554;-433,109,544;-433,109,534;-433,109,524;-433,109,514;-433,109,504;-433,109,494;-423,109,604;-423,109,594;-423,109,584;-423,109,574;-423,109,564;-423,109,554;-423,109,544;-423,109,534;-423,109,524;-423,109,514;-423,109,504;-413,109,594;-413,109,584;-413,109,574;3568=-413,109,554;-413,109,544;-413,109,534;-413,109,524;-413,109,514;-403,109,584;-403,109,574;3576=-403,109,554;-403,109,544;-403,109,534;-403,109,524;-403,109,514;-393,109,574;3583=-393,109,554;-393,109,544;-393,109,534;-393,109,524;-393,109,514;-383,109,564;-383,109,554;-383,109,544;-383,109,534;-383,109,524;-373,109,554;-373,109,544;-373,109,534;-373,109,524;-363,109,544;-363,109,534;-353,109,534;-413,109,504;-184,72,509;-138,72,499;-178,73,533;-368,81,459;-368,81,449;-483,142,411;-543,123,462;-534,123,462;-525,123,462;-516,123,462;-507,123,462;-498,123,462;-489,123,462;-480,123,462;-471,123,462;-462,123,462;-453,123,462;-444,123,462;-204,17,370;-315,82,415;-285,79,416;-370,88,436;-352,89,431;-334,89,423;-335,88,406;-350,88,411;-371,87,420;-378,81,410;-387,81,395;-393,81,374;-398,92,361;-410,101,349;-394,91,348;-394,90,308;-353,46,350;-458,122,347;131,65,281;142,65,270;114,65,296;152,65,259;121,65,259;127,65,311;146,65,297;129,65,335;173,66,309;175,65,329;157,65,345;165,71,353;182,71,338;192,71,351;177,71,364;197,77,357;183,77,370;204,77,391;216,77,381;221,84,387;209,84,397;236,84,407;228,84,414;242,89,414;234,89,420;252,91,435;158,65,327;276,25251,-715;284,25253,-723;277,25255,-730;271,25257,-725;263,25255,-730;256,25253,-723;264,25251,-714;271,25283,-837;271,25292,-844;258,25285,-846;263,25292,-848;285,25285,-846;280,25292,-848;286,25290,-866;258,25290,-866;271,25292,-866;3681=172,66,-83;74,19,38;3686=-326,66,253;3689=-228,2,266;-220.18682861328125,9.702600479125977,338.8411560058594",
 Links = "1:1,7,8,2744;2:1,6,7,8;3:1,6,7,8;4:1,6,7,8;5:1,6,7,8;6:1,6,7,8;7:6,7;8:1,7,8,2737,2760;9:1,6,7,8;10:1,6,7,8;11:1,6,7,8;12:1,6,7,8;13:1,6,7,8;14:6,7;15:1,7,8,2730,2753;16:1,6,7,8;17:1,6,7,8;18:1,6,7,8;19:1,6,7,8;20:1,6,7,8;21:6,7;22:1,2740,2741,2746;23:1,8,2740;24:1,7,8;25:1,6,7,8;26:1,6,7,8;27:1,6,7,8;28:6,7;31:1,7,8,2732;32:1,6,7,8;33:1,6,7,8;34:1,6,7,8;35:6,7;38:1,2725,2726,2727,2752,2753;39:1,2726,2751,2752;40:1,2725,2748,2750;41:1,2746,2747,2749;42:2745,2746;43:1,6,7;44:1,6,7,86,95,96;45:1,5,6,7,85,94,95,96;46:1,5,6,7,94,95,96;47:1,5,6,7,94,95,96;48:5,6,94,95,96;49:1,7,2933;50:1,6,7;51:1,5,6,7;52:1,5,6,7;53:1,5,6,7;54:5,6,88,89,90;55:1,6,7;56:1,5,6,7;57:1,5,6,7;58:1,5,6,7;59:1,5,6,7;60:5,6;61:1,6,7;62:1,5,6,7;63:1,5,6,7;64:1,5,6,7;65:1,5,6,7;66:5,6;67:1,6,7;68:1,5,6,7;69:1,5,6,7;70:1,5,6,7;71:1,5,6,7;72:5,6;73:1,6,7;74:1,5,6,7;75:1,5,6,7;76:1,5,6,7;77:1,5,6,7;78:5,6,85;79:1,6,7;80:1,5,6,7;81:1,5,6,7;82:1,5,6,7;83:1,5,6,7;84:5,6,79,83;85:1,6;86:1,6,7;87:1,5,6,7;88:1,5,6,7;89:1,5,6,7;90:5,6,73,77,81;91:1,6;92:1,6,7;93:1,5,6,7;94:1,5,6,7;95:1,5,6,7;96:5,6,71,75;97:1;98:1;99:1;100:1,2805;101:1;102:69;103:1,9,10,2357,2358,2359;104:1,8,9,10,2357,2358,2359;105:1,8,9,10,2357,2358,2359;106:1,8,9,10,2357,2358,2359;107:1,8,9,10,2357,2358,2359;108:1,8,9,10,2357,2358,2359;109:1,8,9,10,2357,2358,2359;110:8,9,2357,2358,2879;112:1,9,10;113:1,8,9,10;114:1,8,9,10;115:1,8,9,10;116:1,8,9,10;117:1,8,9,10;118:1,8,9,10;119:8,9;121:1,9,10;122:1,8,9,10;123:1,8,9,10;124:1,8,9,10;125:1,8,9,10;126:1,8,9,10;127:1,8,9,10,3555;128:8,9;130:1,9,10;131:1,8,9,10;132:1,8,9,10;133:1,8,9,10;134:1,8,9,10;135:1,8,9;136:1,8,3546;137:3545;139:1;140:1;141:1;142:1;143:1;146:1,2837,2841;147:2836,2840;148:1,5,6,2403,2404,2405,2832;149:4,5,2403,2404,2405,2819;151:1,5,6,2395,2404;152:4,5,2394,2403,3145;153:1,5,6,2240,2398,2399,2400,2827;154:1,4,5,6,2814;155:1,4,5,6,2813;156:1,4,5,6;157:4,5,2398;158:1,2234,2235,2236,2822;159:1,2234,2235,2236;160:1,2234,2235,2236;161:1,2234,2235,2244,2742;162:2234,2741;163:1,4,5;164:1,3,4,5;165:1,3,4,2739;166:3,2738;167:1,4,5;168:1,3,4,5;169:3,4,5,2735;171:1;172:1;173:1;176:1,4,5;177:1,3,4,5;178:3,4;179:1,4,5;180:1,3,4,5;181:1,3,4,5;182:3,4;183:1,5;184:1,4,5;185:1,3,4,5;186:3,4;188:1,4,5;189:1,3,4,5;190:3,4;192:1,4,5;193:1,3,4,5;194:3,4;195:1;196:1;197:1,2707;199:1,8,9,2529;200:1,7,8,9;201:1,7,8,9;202:1,7,8,9;203:1,7,8,9;204:1,7,8,9;205:1,7,8,9;206:7,8;207:1,8,9,2521;208:1,7,8,9;209:1,7,8,9;210:1,7,8,9;211:1,7,8,9;212:1,7,8,9;213:1,7,8,9;214:7,8;215:1,8,9;216:1,7,8,9;217:1,7,8,9;218:1,7,8,9;219:1,7,8,9;220:1,7,8,9;221:1,7,8,9;222:7,8;223:1,8,9;224:1,7,8,9;225:1,7,8,9;226:1,7,8,9;227:1,7,8,9;228:1,7,8,9;229:1,7,8,9;230:7,8;231:1,8,9;232:1,7,8,9;233:1,7,8,9;234:1,7,8,9;235:1,7,8,9;236:1,7,8,9;237:1,7,8,9;238:7,8;239:1,8,9;240:1,7,8,9;241:1,7,8,9;242:1,7,8,9;243:1,7,8,9;244:1,7,8,9;245:1,7,8,9;246:7,8;247:1,8,9;248:1,7,8,9;249:1,7,8,9;250:1,7,8,9;251:1,7,8,9;252:1,7,8,9;253:1,7,8,9;254:7,8;255:1,8,9,2472;256:1,7,8,9,2471;257:1,7,8,9;258:1,7,8,9;259:1,7,8,9;260:1,7,8,9;261:1,7,8,9;262:7,8;263:1,8,9,2464;264:1,7,8,9,2463;265:1,7,8,9;266:1,7,8,9;267:1,7,8,9;268:1,7,8,9;269:1,7,8,9;270:7,8;271:1;272:1;273:1;274:1;275:1;276:1;277:1;279:1,5,6;280:1,4,5,6;281:1,4,5,6;282:1,4,5,6;283:4,5,2078,2080;284:1,5,6;285:1,4,5,6;286:1,4,5,6;287:1,4,5,6;288:4,5,2073,2075,2566;289:1,5,6;290:1,4,5,6;291:1,4,5,6;292:1,4,5,6;293:4,5,2070,2561;294:1,5,6;295:1,4,5,6;296:1,4,5,6;297:1,4,5,6;298:4,5,2556;299:1,5,6;300:1,4,5,6;301:1,4,5,6;302:1,4,5,6;303:4,5;304:1,5,6;305:1,4,5,6;306:1,4,5,6;307:1,4,5,6;308:4,5;309:1,5,6;310:1,4,5,6;311:1,4,5,6;312:1,4,5,6;313:4,5;314:1,5,6;315:1,4,5,6;316:1,4,5,6;317:1,4,5,6;318:4,5;319:1,5,6;320:1,4,5,6;321:1,4,5,6;322:1,4,5,6;323:4,5;324:1,5,6;325:1,4,5,6;326:1,4,5,6;327:1,4,5,6;328:4,5;329:1,5,6;330:1,4,5,6;331:1,4,5,6;332:1,4,5,6;333:4,5;334:1,5,6;335:1,4,5,6;336:1,4,5,6;337:1,4,5,6;338:4,5;339:1,5,6;340:1,4,5,6;341:1,4,5,6;342:1,4,5,6;343:4,5;344:1,5,6;345:1,4,5,6;346:1,4,5,6;347:1,4,5,6;348:4,5;349:1,5,6;350:1,4,5,6;351:1,4,5,6;352:1,4,5,6;353:4,5;354:1,5,6;355:1,4,5,6;356:1,4,5,6;357:1,4,5,6;358:4,5;359:1;360:1,2520;361:1,2518,2519;362:1,2517,2518;363:2516;364:1,4,5,2517;365:1,3,4,5,2516,2517;366:1,3,4,5,2515,2516;367:3,4,2516;368:1,4,5;369:1,3,4,5;370:1,3,4,5;371:3,4,2512,2513;372:1,4,5;373:1,3,4,5,2512;374:1,3,4,5;375:3,4,2509,2510;376:1,4,5;377:1,3,4,5;378:1,3,4,5;379:3,4,2506;380:1,4,5,2507;381:1,3,4,5;382:1,3,4;384:1,2502,2503;385:1;386:1;388:1,3,4;389:1,2,3,4;390:2,3,2502,2504,2506;391:1,3,4;392:1,2,3,4;393:2,3;394:1,3,4;395:1,2,3,4;396:2,3;397:1;398:1;400:1,12,13,1084,1085,1088;401:1,11,12,13,1084;402:1,11,12,13;403:1,11,12,13;404:1,11,12,13;405:1,11,12,13;406:1,11,12,13;407:1,11,12,13,1180;408:1,11,12,13,1179,1180;409:1,11,12,13,1178,1179,1180;410:1,11,12,13,1146,1176,1178,1179;411:11,12,1145,1146,1178,2784;412:1,12,13,1073,1076,1079;413:1,11,12,13;414:1,11,12,13;415:1,11,12,13;416:1,11,12,13;417:1,11,12,13;418:1,11,12,13;419:1,11,12,13;420:1,11,12,13;421:1,11,12,13;422:1,11,12,13;423:11,12,1133,2772,2773,2779;424:1,12,13,1064,1067,1070;425:1,11,12,13;426:1,11,12,13;427:1,11,12,13;428:1,11,12,13;429:1,11,12,13;430:1,11,12,13;431:1,11,12,13;432:1,11,12,13;433:1,11,12,13;434:1,11,12,13;435:11,12,2767;436:1,12,13,1055,1058,1061;437:1,11,12,13;438:1,11,12,13;439:1,11,12,13;440:1,11,12,13;441:1,11,12,13;442:1,11,12,13;443:1,11,12,13;444:1,11,12,13;445:1,11,12,13;446:1,11,12,13;447:11,12,2754;448:1,12,13,1046,1049,1052;449:1,11,12,13;450:1,11,12,13;451:1,11,12,13;452:1,11,12,13;453:1,11,12,13;454:1,11,12,13;455:1,11,12,13;456:1,11,12,13;457:1,11,12,13;458:1,11,12,13;459:11,12,2742,2744;460:1,12,13,1037,1040,1043;461:1,11,12,13;462:1,11,12,13;463:1,11,12,13;464:1,11,12,13;465:1,11,12,13;466:1,11,12,13;467:1,11,12,13;468:1,11,12,13;469:1,11,12,13;470:1,11,12,13;471:11,12,2671,2732;472:1,12,13,1028,1031,1034;473:1,11,12,13;474:1,11,12,13;475:1,11,12,13;476:1,11,12,13;477:1,11,12,13;478:1,11,12,13;479:1,11,12,13;480:1,11,12,13;481:1,11,12,13;482:1,11,12,13;483:11,12,2659;484:1,12,13,1019,1022,1025;485:1,11,12,13;486:1,11,12,13;487:1,11,12,13;488:1,11,12,13;489:1,11,12,13;490:1,11,12,13;491:1,11,12,13;492:1,11,12,13;493:1,11,12,13;494:1,11,12,13;495:11,12,2647;496:1,13,1010,1013,1016;497:1,12,13;498:1,11,12,13;499:1,11,12,13;500:1,11,12;501:1,11,13;502:1,12,13;503:1,11,12,13;504:1,12,13;505:1,11,12,13;506:1,11,12;509:1,11,12,13;510:1,11,12,13;511:1,11,12,13;512:11,12;514:1,11,12,13;515:11,12;516:1,11,12,13;517:1,11,12,13;518:1,11,12,13;519:11,12,2756;520:1,12,13,992,994,995;521:1,11,12,13;522:1,11,12,13;523:1,11,12,13;524:1,11,12,13;525:1,11,12,13;526:1,11,12,13;527:1,11,12,13;528:1,11,12,13;529:1,11,12,13;530:1,11,12,13;531:11,12,2744,2768;532:1,12,13,983;533:1,11,12,13;534:1,11,12,13;535:1,11,12,13;536:1,11,12,13;537:1,11,12,13;538:1,11,12,13;539:1,11,12,13;540:1,11,12,13;541:1,11,12,13;542:1,11,12;543:11,2732,2756;544:1,12,13;545:1,11,12,13;546:1,11,12,13;547:1,11,12,13;548:1,11,12,13;549:1,11,12,13;550:1,11,12,13;551:1,11,12,13;552:1,11,12,13;553:1,11,12,13;554:11,12;556:1,12,13;557:1,11,12,13;558:1,11,12,13;559:1,11,12,13;560:1,11,12,13;561:1,11,12,13;562:1,11,12,13;563:1,11,12,13;564:1,11,12,13;565:1,11,12,13;566:11,12,13;568:1,12,13;569:1,11,12,13;570:1,11,12,13;571:1,11,12,13;572:1,11,12,13;573:1,11,12,13;574:1,11,12,13;575:1,11,12,13;576:1,11,12,13;577:1,11,12,13;578:1,11,12,13;579:11,12;580:1,12,13;581:1,11,12,13;582:1,11,12,13;583:1,11,12,13;584:1,11,12,13;585:1,11,12,13;586:1,11,12,13;587:1,11,12,13;588:1,11,12,13;589:1,11,12,13;590:1,11,12,13;591:11,12;592:1,12,13;593:1,11,12,13;594:1,11,12,13;595:1,11,12,13;596:1,11,12,13;597:1,11,12,13;598:1,11,12,13;599:1,11,12,13;600:1,11,12,13;601:1,11,12,13;602:1,11,12,13;603:11,12;604:1,12,13;605:1,11,12,13;606:1,11,12,13;607:1,11,12,13;608:1,11,12,13;609:1,11,12,13;610:1,11,12,13;611:1,11,12,13;612:1,11,12,13;613:1,11,12,13;614:1,11,12,13;615:11,12;616:1,12,13;617:1,11,12,13;618:1,11,12,13;619:1,11,12,13;620:1,11,12,13;621:1,11,12,13;622:1,11,12,13;623:1,11,12;624:1,11,13;625:1,12,13;626:1,11,12;627:11;628:1;629:1;630:1;631:1;632:1;633:1;634:1;637:1;640:1,10,11;641:1,9,10,11;642:1,9,10,11;643:1,9,10,11,2217;644:1,9,10,11,2216;645:1,9,10,11;646:1,9,10,11;647:1,9,10,11;648:1,9,10,11;649:9,10;650:1,10,11;651:1,9,10,11;652:1,9,10,11;653:1,9,10,11,2207;654:1,9,10,11,2206;655:1,9,10,11;656:1,9,10,11;657:1,9,10,11;658:1,9,10,11;659:9,10;660:1,10,11;661:1,9,10,11;662:1,9,10,11;663:1,9,10,11;664:1,9,10,11;665:1,9,10,11;666:1,9,10,11;667:1,9,10,11;668:1,9,10,11;669:9,10;670:1,10,11;671:1,9,10,11;672:1,9,10,11;673:1,9,10,11;674:1,9,10,11;675:1,9,10,11;676:1,9,10,11;677:1,9,10,11;678:1,9,10,11;679:9,10;680:1,10,11;681:1,9,10,11;682:1,9,10,11;683:1,9,10,11;684:1,9,10,11;685:1,9,10,11;686:1,9,10,11;687:1,9,10,11;688:1,9,10,11;689:9,10;690:1,10,11;691:1,9,10,11;692:1,9,10,11;693:1,9,10,11;694:1,9,10,11;695:1,9,10,11;696:1,9,10,11;697:1,9,10,11;698:1,9,10,11;699:9,10;700:1,10,11;701:1,9,10,11;702:1,9,10,11;703:1,9,10,11;704:1,9,10,11;705:1,9,10,11;706:1,9,10,11;707:1,9,10,11;708:1,9,10,11;709:9,10;710:1,10,11;711:1,9,10,11;712:1,9,10,11;713:1,9,10,11;714:1,9,10,11;715:1,9,10,11;716:1,9,10,11;717:1,9,10,11;718:1,9,10,11;719:9,10;720:1,10,11;721:1,9,10,11;722:1,9,10,11;723:1,9,10,11;724:1,9,10,11;725:1,9,10,11;726:1,9,10,11;727:1,9,10,11;728:1,9,10;729:9;730:1,10,11;731:1,9,10,11;732:1,9,10,11;733:1,9,10,11;734:1,9,10,11;735:1,9,10,11;736:1,9,10,11;737:1,9,10,11;738:9,10;740:1,10,11;741:1,9,10;742:1,10,11;743:1,9,10,11;744:1,9,10,11;745:1,9,10,11;746:1,9,10,11;747:1,9,10,11;748:9,10;750:1;751:1,9,2111;752:1,8,9,2110;753:1,8,2110;754:1,2109;755:1;756:1;757:1;760:1,2,3,2102;761:1,2,2101,2102,2103;762:1,2,3;763:1,2,2101;764:1,2,3;765:1,2;766:1,2,3;767:1,2;768:1,2,3;769:1,2;770:1,2,3;771:1,2;772:1,2,3;773:1,2;774:1;776:1,2,3;777:1,2,2097,2101;778:1,2,3;779:1,2,2099;780:1,2,3;781:1,2;782:1;786:1,2,3;787:1,2;788:1,2,3;789:1,2;790:1,2,3;791:1,2;792:1;794:1,3,4;795:1,2,3,4;796:2,3;797:1,3;798:1,2,4;799:3;800:3,4;802:3;803:1;804:1;806:1,7,8;807:1,6,7,8;808:1,6,7,8;809:1,6,7,8;810:1,6,7,8;811:1,6,7,8;812:6,7;813:1,7,8;814:1,6,7,8;815:1,6,7,8;816:1,6,7,8;817:1,6,7,8;818:1,6,7,8;819:6,7;820:1,7,8;821:1,6,7,8;822:1,6,7,8;823:1,6,7,8;824:1,6,7,8;825:1,6,7,8;826:6,7;827:1,7,8;828:1,6,7,8;829:1,6,7,8;830:1,6,7,8;831:1,6,7,8;832:1,6,7,8;833:6,7;834:1,7,8;835:1,6,7,8;836:1,6,7,8;837:1,6,7,8;838:1,6,7,8;839:1,6,7,8;840:6,7;841:1,7,8;842:1,6,7,8;843:1,6,7,8;844:1,6,7,8;845:1,6,7,8;846:1,6,7,8;847:6,7;848:1,7,8;849:1,6,7,8;850:1,6,7,8;851:1,6,7,8;852:1,6,7,8;853:1,6,7,8;854:6,7;855:1,7,8;856:1,6,7,8;857:1,6,7,8;858:1,6,7,8;859:1,6,7,8;860:1,6,7,8;861:6,7;862:1;863:1;864:1;865:1,2736;866:1,2735,2736;867:1,2734,2735;868:2733,2734;869:1,4,5,365,376,387,1942;870:1,3,4,5,1940,1941;871:1,3,4,5,1939,1940;872:3,4,1366,1373,1380,1937,1938;873:1,4,5,372,383,394;874:1,3,4,5;875:1,3,4,5;876:3,4,1369,1376;877:1,4,5,379,390,401;878:1,3,4,5;879:1,3,4,5;880:3,4;881:1,4,5,386,397,408;882:1,3,4,5;883:1,3,4,5;884:3,4;885:1,4,5,393,404,415;886:1,3,4,5;887:1,3,4,5;888:3,4;889:1,4,5,400,411,422;890:1,3,4,5;891:1,3,4,5;892:3,4,1381,1388,1395;893:1,4,5,407,418,429;894:1,3,4,5;895:1,3,4,5;896:3,4,1384,1391,1398;897:1,4,5,414,425,1285;898:1,3,4,5;899:1,3,4,5;900:3,4,1387,1394;901:1,4,5,421,1281,1285;902:1,3,4,5;903:1,3,4,5;904:3,4;905:1,4,5,1277,1281,1285;906:1,3,4,5;907:1,3,4,5;908:3,4;909:1,4,5,1277,1281,1285;910:1,3,4,5;911:1,3,4,5;912:3,4;913:1,4,5,1277,1281,1285;914:1,3,4,5;915:1,3,4,5;916:3,4;917:1,4,5,1277,1281,1285;918:1,3,4,5;919:1,3,4,5;920:3,4;921:1,1277,1281,1938;922:1,1937;923:1;925:11,12,2532,2533;929:1,10,11,12,2467,2469;930:1,10,11,12,2466;931:1,10,11,12;932:1,10,11,12;933:1,10,11,12;934:1,10,11,12;935:10,11;936:1,11,12,2521,2522;937:1,10,11,12;938:1,10,11,12;939:1,10,11,12;940:1,10,11,12;941:1,10,11,12;942:1,10,11,12;943:1,10,11,12;944:1,10,11,12;945:1,10,11,12;946:10,11;947:1,11,12,2483,2510,2511;948:1,10,11,12;949:1,10,11,12;950:1,10,11,12;951:1,10,11,12;952:1,10,11,12;953:1,10,11,12;954:1,10,11,12;955:1,10,11,12;956:1,10,11,12;957:10,11;958:1,11,12;959:1,10,11,12;960:1,10,11,12;961:1,10,11,12;962:1,10,11,12;963:1,10,11,12;964:1,10,11,12;965:1,10,11,12;966:1,10,11,12;967:1,10,11,12;968:10,11;969:1,11,12;970:1,10,11,12;971:1,10,11,12;972:1,10,11,12;973:1,10,11,12;974:1,10,11,12;975:1,10,11,12;976:1,10,11,12;977:1,10,11,12;978:1,10,11,12;979:10,11;980:1,11,12;981:1,10,11,12;982:1,10,11,12;983:1,10,11,12;984:1,10,11,12;985:1,10,11,12;986:1,10,11,12;987:1,10,11,12;988:1,10,11,12;989:1,10,11,12;990:10,11,2188,2189;991:1,12;992:1,11,12;993:1,10,11,12;994:1,10,11,12;995:1,10,11,12;996:1,10,11,12;997:1,10,11,12;998:1,10,11,12;999:1,10,11,12;1000:1,10,11,12;1001:10,11,2177,2178;1003:1,12;1004:1,11,12;1005:1,10,11,12;1006:1,10,11,12;1007:1,10,11,12;1008:1,10,11,12;1009:1,10,11,12;1010:1,10,11,12;1011:1,10,11,12;1012:10,11,2166,2167;1015:1;1016:1;1017:1;1018:1;1019:1;1020:1;1021:1;1022:1;1027:1,5,6,7;1028:1,5,6,7;1029:5,6;1030:1,6,7;1031:1,5,6,7;1032:1,5,6,7;1033:1,5,6,7;1034:1,5,6,7;1035:5,6;1036:1,2360;1037:1;1038:1;1039:1;1040:1;1048:1,11,12;1049:1,10,11,12;1050:1,10,11,12;1051:1,10,11,12;1052:1,10,11,12;1053:1,10,11,12;1054:1,10,11,12;1055:1,10,11,12;1056:1,10,11,12;1057:1,10,11,12;1058:10,11;1059:1,11,12;1060:1,10,11,12;1061:1,10,11,12;1062:1,10,11,12;1063:1,10,11,12;1064:1,10,11,12;1065:1,10,11,12;1066:1,10,11,12;1067:1,10,11,12;1068:1,10,11,12;1069:10,11;1070:1,11,12;1071:1,10,11,12;1072:1,10,11,12;1073:1,10,11,12;1074:1,10,11,12;1075:1,10,11,12;1076:1,10,11,12;1077:1,10,11,12;1078:1,10,11,12;1079:1,10,11,12;1080:10,11;1081:1,11,12;1082:1,10,11,12;1083:1,10,11,12;1084:1,10,11,12;1085:1,10,11,12;1086:1,10,11,12;1087:1,10,11,12;1088:1,10,11,12;1089:1,10,11,12;1090:1,10,11,12;1091:10,11;1092:1;1093:1;1094:1;1095:1;1096:1;1097:1;1098:1,12;1099:1,11,12;1100:1,10,11,12;1101:1,10,11,12;1102:10,11,2331;1110:1,11,12;1111:1,10,11,12;1112:1,10,11,12;1113:10,11,2318,2320;1121:1,11,12;1122:1,10,11,12;1123:1,10,11,12;1124:10,11,2307,2309;1132:1,11,12;1133:1,10,11,12;1134:1,10,11,12;1135:10,11,2296,2298;1143:1,10,11,12;1144:1,10,11,12;1145:1,10,11,12;1146:10,11,2285;1147:1,11,12;1148:1,10,11,12;1149:1,10,11,12;1150:1,10,11,12;1151:1,10,11,12;1152:1,10,11,12;1153:1,10,11,12;1154:1,10,11,12;1155:1,10,11,12;1156:1,10,11,12;1157:10,11,2274;1158:1,11,12;1159:1,10,11,12;1160:1,10,11,12;1161:1,10,11,12;1162:1,10,11,12;1163:1,10,11,12;1164:1,10,11,12;1165:1,10,11,12;1166:1,10,11,12;1167:1,10,11,12;1168:10,11;1169:1,11,12;1170:1,10,11,12;1171:1,10,11,12;1172:1,10,11,12;1173:1,10,11,12;1174:1,10,11,12;1175:1,10,11,12;1176:1,10,11,12;1177:1,10,11,12;1178:1,10,11,12;1179:10,11;1180:1,11,12;1181:1,10,11,12;1182:1,10,11,12;1183:1,10,11,12;1184:1,10,11,12;1185:1,10,11,12;1186:1,10,11,12;1187:1,10,11,12;1188:1,10,11,12;1189:1,10,11,12;1190:10,11;1191:1;1192:1;1193:1;1194:1;1195:1;1196:1;1197:1;1198:1;1199:1;1200:1;1202:1,11,12;1203:1,10,11,12;1204:1,10,11,12;1205:1,10,11,12;1206:1,10,11,12;1207:1,10,11,12;1208:1,10,11,12,1508,1509;1209:1,10,11,12,1507,1508,1509;1210:1,10,11,12,1507,1508;1211:10,11,12;1213:1,11,12;1214:1,10,11,12;1215:1,10,11,12;1216:1,10,11,12;1217:1,10,11;1218:1,10;1219:1,12;1220:1,11,12;1221:1,10,11,12;1222:1,10,11,12;1223:10,11;1224:1,11,12;1225:1,10,11,12;1226:1,10,11,12;1227:1,10,11,12;1228:10,11,12;1231:1,10,11,12;1232:1,10,11,12;1233:1,10,11,12;1234:10,11;1235:1,11,12;1236:1,10,11,12;1237:1,10,11,12;1238:1,10,11,12;1239:1,10,11,12;1240:1,10,11,12;1241:1,10,11,12;1242:1,10,11,12;1243:1,10,11,12;1244:1,10,11,12;1245:10,11;1246:1,11,12;1247:1,10,11,12;1248:1,10,11,12;1249:1,10,11,12;1250:1,10,11,12;1251:1,10,11,12;1252:1,10,11,12;1253:1,10,11,12;1254:1,10,11,12;1255:1,10,11,12;1256:10,11;1257:1,11,12;1258:1,10,11,12;1259:1,10,11,12;1260:1,10,11,12;1261:1,10,11,12;1262:1,10,11,12;1263:1,10,11,12;1264:1,10,11,12;1265:1,10,11,12;1266:1,10,11,12;1267:10,11;1268:1,11,12;1269:1,10,11,12;1270:1,10,11,12;1271:1,10,11,12;1272:1,10,11,12;1273:1,10,11,12;1274:1,10,11,12;1275:1,10,11,12;1276:1,10,11,12;1277:1,10,11,12;1278:10,11;1279:1,11,12;1280:1,10,11,12;1281:1,10,11;1282:1,12;1283:1,11,12;1284:1,10,11,12;1285:1,10,11,12;1286:1,10,11,12;1287:1,10,11,12;1288:1,10,11,12;1289:10,11;1290:1,11,12;1291:1,10,11,12;1292:10,11,12;1294:1,10,11,12;1295:1,10,11,12;1296:1,10,11,12;1297:1,10,11,12;1298:1,10,11,12;1299:1,10,11,12;1300:10,11;1301:1,11,12;1302:1,10,11,12;1303:1,10,11,12;1304:1,10,11,12;1305:1,10,11,12;1306:1,10,11,12;1307:1,10,11,12;1308:1,10,11,12;1309:1,10,11,12;1310:1,10,11,12;1311:10,11;1312:1;1313:1;1314:1;1315:1;1316:1;1317:1;1318:1;1319:1,860,861,1501;1320:1,859,860,861;1321:1,859,860,861;1322:859,860;1323:1,11,12,2284,2285,2286;1324:1,10,11,12;1325:1,10,11,12;1326:1,10,11,12;1327:1,10,11,12;1328:1,10,11,12;1329:1,10,11,12;1330:1,10,11,12;1331:1,10,11,12;1332:1,10,11,12;1333:10,11;1334:1,11,12,2274,2275,2276,2277;1335:1,10,11,12;1336:1,10,11,12;1337:1,10,11,12;1338:1,10,11,12;1339:1,10,11,12;1340:1,10,11,12;1341:1,10,11,12;1342:1,10,11,12;1343:1,10,11,12;1344:10,11;1345:1,11,12,2265,2266,2267;1346:1,10,11,12;1347:1,10,11,12;1348:1,10,11,12;1349:1,10,11,12;1350:1,10,11,12;1351:1,10,11,12;1352:1,10,11,12;1353:1,10,11,12;1354:1,10,11,12;1355:10,11;1356:1,11,12,2255,2256,2257,2258;1357:1,10,11,12;1358:1,10,11,12;1359:1,10,11,12;1360:1,10,11,12;1361:1,10,11,12;1362:1,10,11,12;1363:1,10,11,12;1364:1,10,11,12;1365:1,10,11,12;1366:10,11;1367:1,11,12,2245,2246,2247,2248;1368:1,10,11,12;1369:1,10,11,12;1370:1,10,11,12;1371:1,10,11,12;1372:1,10,11,12;1373:1,10,11,12;1374:1,10,11,12;1375:1,10,11,12;1376:1,10,11,12;1377:10,11;1378:1,11,12,2236,2237,2238,2239;1379:1,10,11,12;1380:1,10,11,12;1381:1,10,11,12;1382:1,10,11,12;1383:1,10,11,12;1384:1,10,11,12;1385:1,10,11,12;1386:1,10,11,12;1387:1,10,11,12;1388:10,11;1389:1,11,12,2226,2227,2228,2229;1390:1,10,11,12;1391:1,10,11,12;1392:1,10,11,12;1393:1,10,11,12;1394:1,10,11,12;1395:1,10,11,12;1396:1,10,11,12;1397:1,10,11,12;1398:1,10,11,12;1399:10,11;1400:1,2217,2218;1401:1;1402:1;1403:1;1404:1;1405:1;1406:1;1407:1;1408:1;1409:1;1411:1,8,9;1412:1,7,8,9;1413:1,7,8,9;1414:1,7,8,9;1415:1,7,8,9;1416:1,7,8,9;1417:1,7,8,9;1418:7,8;1419:1,8,9;1420:1,7,8,9;1421:1,7,8,9;1422:1,7,8,9;1423:1,7,8,9;1424:1,7,8,9;1425:1,7,8,9;1426:7,8;1427:1,8;1428:1,7,9;1429:1,8,9;1430:1,7,8,9;1431:1,7,8;1432:1,7;1433:1,9;1434:8;1435:8,9;1437:1,7,8,2169;1438:1,7,2168;1439:9,2167;1442:7,8;1443:1,8,9;1444:1,7,8,9;1445:7,8,2161;1448:1,8,9,2158;1449:1,7,8,9;1450:7,8;1451:1,8,9;1452:1,7,8,9;1453:7,8,9,2153;1456:1,7,8,9,2150;1457:1,7,8,9;1458:7,8;1459:1,8,9;1460:1,7,8,9;1461:1,7,8,9,2145;1462:1,7,8,9,2144;1463:1,7,8,9,2143;1464:1,7,8,9,2142;1465:1,7,8,9;1466:7,8;1467:1,8,9;1468:1,7,8,9;1469:1,7,8,9;1470:1,7,8,9;1471:1,7,8,9;1472:1,7,8,9;1473:1,7,8,9;1474:7,8;1475:1;1476:1;1477:1;1478:1;1479:1;1480:1;1481:1;1483:1,3,4;1484:1,2,3,4;1485:2,3;1486:1,3,4;1487:1,2,3,4;1488:2,3;1489:1,3,4;1490:1,2,3,4;1491:2,3;1492:1,3,4;1493:1,2,3,4;1494:2,3;1495:1,3,4;1496:1,2,3,4;1497:2,3;1498:1,3,4;1499:1,2,3,4;1500:2,3;1501:1,3,4;1502:1,2,3,4;1503:2,3;1504:1,3,4;1505:1,2,3,4;1506:2,3;1507:1,3,4;1508:1,2,3,4;1509:2,3;1510:1,3,4;1511:1,2,3,4;1512:2,3;1513:1;1514:1,1653;1515:1652;1517:1,9,10,11;1518:1,9,10,11;1519:1,9,10,11;1520:1,9,10,11,1673,1674;1521:1,9,10,11,1672,1673;1522:1,9,10,11;1523:9,10,11;1526:1,10,11;1527:1,9,10,11;1528:1,9,10,11;1529:1,9,10,11;1530:1,9,10,11;1531:1,9,10,11;1532:1,9,10,11;1533:1,9,10,11;1534:9,10,11;1536:1,10,11;1537:1,9,10,11;1538:1,9,10,11;1539:1,9,10,11;1540:1,9,10,11;1541:1,9,10,11;1542:1,9,10,11;1543:1,9,10,11;1544:1,9,10,11;1545:9,10;1546:1,10,11;1547:1,9,10,11;1548:1,9,10,11;1549:1,9,10,11;1550:1,9,10,11;1551:1,9,10,11;1552:1,9,10,11;1553:1,9,10,11;1554:1,9,10,11;1555:9,10;1556:1,1639;1557:1,1638;1558:1;1559:1;1560:1;1561:1;1562:1;1563:1;1564:1;1566:1,3,4;1567:1,2,3,4;1568:2,3;1569:1,4,1576;1570:1,3,4;1571:2,3;1573:1,3,4,1572;1574:2,3;1576:1,4,1569,1570;1577:3;1580:3,1566;1583:2,3,1561,1563;1585:1,2,3,4,1558,1559;1586:2,3;1587:1,1556;1588:1;1590:1,2,3;1591:1,2;1592:1,2,3;1593:1,2;1594:1,2,3;1595:1,2;1596:1,2,3;1597:1,2;1598:1,2,3;1599:1,2;1600:1,2,3,14;1601:1,2;1602:1,2,3,11,12,21;1603:1,2,11;1604:1,10,18,19;1605:18;1606:1,9,10,1551,1552;1607:1,8,9,10,1550,1551;1608:1,8,9,10,1544,1546,1549,1550;1609:1,8,9,10,1543,1545,1546,1549;1610:1,8,9,10;1611:1,8,9,10;1612:1,8,9,10;1613:1,8,9,10;1614:8,9;1615:1;1616:1;1617:1;1618:1;1619:1;1620:1;1621:1;1622:1;1624:1,4,5;1625:1,3,4,5;1626:1,3,4,5;1627:3,4,14;1628:1,4,5;1629:1,3,4,5;1630:1,3,4,5;1631:3,4,5,15;1632:1,1531;1633:1,1530;1634:1,1529,1530;1635:6,16,1529;1636:1,5;1637:1,4;1638:1,6;1639:1,5,6;1640:4,5;1641:5;1644:1,5,6;1645:4,5;1646:5,6,1519;1649:1,6;1650:5;1651:1,5,6,1514,1515;1652:4,5,6;1655:4,5;1656:1,5,6,1509,1510;1657:1,4,5,6;1658:1,4,5,6;1659:1,4,5,6;1660:4,5;1661:1,1505;1662:1;1663:1;1664:1;1667:1,4;1668:1;1669:6;1671:5;1675:5;1676:5,6;1680:4,5;1681:1,5,6;1682:1,4,5,6;1683:1,4,5,6;1684:1,4,5,6;1685:4,5;1686:1,5,6;1687:1,4,5,6;1688:1,4,5,6;1689:1,4,5,6;1690:4,5;1691:1,1502;1692:1,1501,1502;1693:1,1500,1501;1694:1,1500;1695:1499;1696:1,7,8;1697:1,6,7,8;1698:1,6,7,8;1699:1,6,7,8;1700:1,6,7,8;1701:1,6,7,8;1702:6,7;1703:1,7,8;1704:1,6,7,8;1705:1,6,7,8;1706:1,6,7,8;1707:1,6,7,8;1708:1,6,7,8;1709:6,7,1289;1710:1,7,8;1711:1,6,7,8;1712:1,6,7,8;1713:1,6,7,8;1714:1,6,7,8;1715:1,6,7,8;1716:6,7,1282,1283;1717:1,7,8;1718:1,6,7,8;1719:1,6,7,8;1720:1,6,7,8;1721:1,6,7,8;1722:1,6,7,8;1723:6,7,1275,1276,1277;1724:1,7,8;1725:1,6,7,8;1726:1,6,7,8;1727:1,6,7,8;1728:1,6,7,8;1729:1,6,7,8;1730:6,7,1269,1270,1271;1731:1,7,8;1732:1,6,7,8;1733:1,6,7,8;1734:1,6,7,8;1735:1,6,7,8;1736:1,6,7,8;1737:6,7,1263,1264,1265;1738:1,7,8;1739:1,6,7,8;1740:1,6,7,8;1741:1,6,7,8;1742:1,6,7,8;1743:1,6,7,8;1744:6,7,1257,1258,1259;1745:1,7,8;1746:1,6,7,8;1747:1,6,7,8;1748:1,6,7,8;1749:1,6,7,8;1750:1,6,7,8;1751:6,7,1251,1252,1253;1752:1,7,8;1753:1,6,7,8;1754:1,6,7,8;1755:1,6,7,8;1756:1,6,7,8;1757:1,6,7,8;1758:6,7,1245,1246,1247;1759:1;1760:1;1761:1;1762:1,1319;1763:1,1317,1318;1764:1,1316;1765:1239,1240;1766:1,5,6;1767:1,4,5,6;1768:1,4,5,6;1769:1,4,5,6;1770:4,5,1227;1771:1,5,6;1772:1,4,5,6;1773:1,4,5,6;1774:1,4,5,6;1775:4,5,1221,1222;1776:1,5,6;1777:1,4,5,6;1778:1,4,5,6;1779:1,4,5,6;1780:4,5,1216,1217;1781:1,5,6,1214;1782:1,4,5,6;1783:1,4,5,6;1784:1,4,5,6;1785:4,5,1211,1212,1896;1786:1;1787:1,5,6;1788:1,4,5,6;1789:1,4,5,6;1790:4,5,1891;1792:1,5,6;1793:1,4,5,6;1794:1,4,5,6;1795:4,5;1797:1,4,5,6;1798:1,4,5,6;1799:1,4,5,6;1800:4,5,1121;1801:1,5,6,1197,1198;1802:1,4,5,6;1803:1,4,5,6;1804:1,4,5,6;1805:4,5,1115,1116;1806:1,5,6,1192,1193,1194;1807:1,4,5,6;1808:1,4,5,6;1809:1,4,5,6;1810:4,5,1105,1110,1111;1811:1,5,6,1188,1189,1190;1812:1,4,5,6;1813:1,4,5,6;1814:1,4,5,6;1815:4,5,1100,1105;1816:1,5,6,1184,1185,1186;1817:1,4,5,6;1818:1,4,5,6;1819:1,4,5,6;1820:4,5,1197,1203;1821:1,5,6,1180,1181,1182;1822:1,4,5,6;1823:1,4,5,6;1824:1,4,5,6;1825:4,5,1192,1198;1826:1,1176,1177,1178,1182,1185;1827:1,1184,1185;1828:1,1184,1185;1829:1,1184,1185;1830:1160,1184,1185,1187;1831:1,7,8,1381;1832:1,6,7,8,1379,1380;1833:6,7,8,1378;1838:1,7,8,1374;1839:1,6,7,8,1372,1373;1840:1,6,7,8,1371;1841:1,6,7,8;1842:1,6,7,8;1843:1,6,7,8;1844:6,7;1845:1,7,8,1364;1846:1,6,7,8;1847:1,6,7,8;1848:1,6,7,8;1849:1,6,7,8;1850:1,6,7,8;1851:6,7;1852:1,7,8,1354,1357;1853:1,6,7,8;1854:1,6,7,8;1855:1,6,7,8;1856:1,6,7,8;1857:1,6,7,8;1858:6,7;1859:1,7,8,1347,1350;1860:1,6,7,8;1861:1,6,7,8;1862:1,6,7,8;1863:1,6,7,8;1864:1,6,7,8;1865:6,7;1866:1,7,8,1340;1867:1,6,7,8;1868:1,6,7,8;1869:1,6,7,8;1870:1,6,7,8;1871:1,6,7,8;1872:6,7;1873:1,7,8;1874:1,6,7,8;1875:1,6,7,8;1876:1,6,7,8;1877:1,6,7,8;1878:1,6,7,8;1879:6,7;1880:1,7,8;1881:1,6,7,8;1882:1,6,7,8;1883:1,6,7,8;1884:1,6,7,8;1885:1,6,7,8;1886:6,7;1887:1,7,8;1888:1,6,7,8;1889:1,6,7,8;1890:1,6,7,8;1891:1,6,7,8;1892:1,6,7,8;1893:6,7,1350,1359;1894:1;1895:1;1896:1;1897:1;1898:1;1899:1,1342;1900:1341,1342,1343;1906:1,5,6;1907:1,4,5,6;1908:1,4,5,6;1909:1,4,5,6;1910:4,5;1911:1,5,6;1912:1,4,5,6;1913:1,4,5,6;1914:1,4,5,6;1915:4,5,37;1916:1,5,6;1917:1,4,5,6;1918:1,4,5,6;1919:1,4,5,6;1920:4,5;1921:1,5,6;1922:1,4,5,6;1923:1,4,5,6;1924:1,4,5,6;1925:4,5;1926:1,5,6;1927:1,4,5,6;1928:1,4,5,6;1929:1,4,5,6;1930:4,5;1931:1;1932:1,1321,1322;1933:1,1320,1321;1934:1,1319,1320;1936:1,4;1937:1;1938:1,5;1939:4;1940:4,5;1943:3,4;1944:1,4,5;1945:1,3,4,5;1946:1,3,4,5;1947:3,4;1948:1,4,5;1949:1,3,4,5;1950:1,3,4,5;1951:3,4;1952:1,4,5;1953:1,3,4,5;1954:1,3,4,5;1955:3,4;1956:1,5,1334,1349;1957:1,4,5;1958:1,3,4,5;1959:3,4;1961:1,4,5,1329,1344;1962:1,3,4,5;1963:3,4;1965:1,4,5,1325,1326,1339;1966:1,3,4,5;1967:3,4;1969:1,4,5,1322;1970:1,3,4,5;1971:3,4;1973:1,4,5,1318;1974:1,3,4,5;1975:3,4;1977:1;1978:1;1980:1,2;1981:1;1982:2,3;1984:1,2,3;1985:1,2;1986:1,2,3;1987:1,2;1988:1,2,3;1989:1,2;1990:1,2,3;1991:1,2;1992:1,2,3;1993:1,2,1473;1994:1,2,3;1995:1,2,847,1471;1996:1,808;1997:807,845;1998:1,7,8;1999:6,7;2005:1,7,8;2006:6,7;2010:1,7,8;2011:6,7;2012:1,7,8;2013:6,7;2017:1,6,7,1275;2018:6,1274;2019:1,7,8;2020:1,6,7,8;2021:1,6,7,8;2022:1,6,7,8;2023:1,6,7,8;2024:6,7,1268;2026:1,7,8;2027:1,6,7,8;2028:1,6,7,8;2029:1,6,7,8;2030:1,6,7,8;2031:6,7,1261,1655;2033:1,7,8;2034:1,6,7,8;2035:1,6,7,8;2036:1,6,7,8;2037:1,6,7,8;2038:6,7;2039:7,1647;2040:1;2041:1;2042:1;2043:1;2044:1;2045:1;2047:1,4,5;2048:1,3,4,5,57;2049:1,3,4,5,56,57;2050:3,4,55,56,57;2051:1,4,5;2052:1,3,4,5;2053:1,3,4;2054:3;2055:1,4,5;2056:1,3,4,5;2057:3,4,5;2059:1,4,5,1409;2060:1,3,4,5;2061:1,3,4,5;2062:3,4;2063:1,4,5;2064:1,3,4,5;2065:1,3,4,5;2066:3,4;2067:1,4,5;2068:1,3,4,5;2069:1,3,4,5;2070:3,4;2071:1;2072:1;2073:1;2075:1,3,4;2076:1,2,3,4;2077:2,3;2078:1,3,4;2079:1,2,3,1386;2080:2,40,1385;2081:1,3,4;2082:2,3,1383;2084:1,3,4;2085:2,3,1380;2087:1,3,4;2088:2,3,1377;2090:1,3,4;2091:2,3;2093:1,3,4;2094:2,3,1375;2096:1,3,4;2097:2,3,1372;2099:1,4,1373;2100:3,1368,1369,1372;2103:2,3,4,1365,1369;2105:1,1367;2106:1,1362,1366;2107:1361;2120:1,1345;2121:1;2122:1;2123:1;2124:1;2125:1;2126:1;2127:1;2128:1;2129:1;2130:1;2144:1,4,5;2145:1,3,4,5;2146:1,3,4,5;2147:3,4;2148:1,4,5,1322,1323;2149:1,3,4,5;2150:1,3,4,5;2151:3,4;2152:1,4,5;2153:1,3,4,5;2154:1,3,4,5;2155:3,4;2156:1;2157:1,1313,1314;2158:1,1312,1313;2159:1311,1312;2168:1,2,3,4,1436,1437;2169:2,3,1435,1436;2170:1,3,4;2171:1,2,3,4;2172:2,3;2173:1,3,4,1447;2174:1,2,3,4;2175:2,3;2176:1,1444;2177:1;2179:1,4,5,640,641;2180:1,3,4,5;2181:1,3,4,5;2182:3,4;2183:1,4,5,635,636;2184:1,3,4,5;2185:1,3,4,5;2186:3,4;2187:1,4,5,631,632;2188:1,3,4,5;2189:1,3,4,5;2190:3,4;2191:1,4,5,171,173;2192:1,3,4,5;2193:1,3,4,5;2194:3,4;2195:1,4,5,167,169,171;2196:1,3,4,5;2197:1,3,4,5;2198:3,4;2199:1,165,167;2200:1;2201:1;2203:1,7,8,155,605;2204:1,6,7,8,154,155,604;2205:1,6,7,8,150,153,154,155;2206:1,6,7,8,152,153,154;2207:1,6,7,8,150,152,153,648,649;2208:6,7,152,638,648;2210:1,7,8;2211:1,6,7,8;2212:1,6,7,8;2213:1,6,7,8;2214:1,6,7,8;2215:6,7,631;2218:1,6,7,8;2219:1,6,7,8;2220:1,6,7,8;2221:1,6,7,8;2222:6,7;2224:1,7,8,588;2225:1,6,7,8;2226:1,6,7,8;2227:1,6,7,8;2228:1,6,7,8;2229:6,7;2231:1,7,8,581,583;2232:1,6,7,8;2233:1,6,7,8;2234:1,6,7,8;2235:1,6,7,8;2236:6,7;2238:1,7,8,571,574;2239:1,6,7,8;2240:1,6,7,8;2241:1,6,7,8;2242:1,6,7,8;2243:6,7;2245:1,7,8,564;2246:1,6,7,8;2247:1,6,7,8;2248:1,6,7,8;2249:1,6,7,8;2250:6,7;2252:1,7,8;2253:1,6,7,8;2254:1,6,7,8;2255:1,6,7,8;2256:1,6,7,8;2257:6,7;2259:1,8;2260:1,7,8;2261:1,6,7,8;2262:1,6,7,8;2263:1,6,7,8;2264:6,7;2267:1,7,8;2268:1,6,7,8;2269:1,6,7,8;2270:1,6,7,8;2271:6,7;2273:1,7,575;2274:1,6,8,574;2275:1,7,8;2276:1,6,7,8;2277:1,6,7,8;2278:6,7;2280:7,568,569;2282:1,7,8,565;2283:1,6,7,8;2284:1,6,7,8;2285:6,7;2287:7,8,561,562;2289:1,6,7,8,558;2290:1,6,7,8;2291:1,6,7,8;2292:6,7;2294:1,8,555;2295:1,7,8,554;2296:1,6,7,8;2297:1,6,7,8;2298:1,6,7,8;2299:6,7;2302:1,7,8;2303:1,6,7,8;2304:1,6,7,8;2305:1,6,7,8;2306:6,7;2309:1,6,7,8;2310:1,6,7,8;2311:1,6,7,8;2312:1,6,7,8;2313:6,7,8;2315:1,7,8;2316:1,6,7,8;2317:1,6,7,8;2318:1,6,7,8;2319:1,6,7;2320:1,6;2322:1,7,8;2323:1,6,7,8;2324:1,6,7,8;2325:1,6,7,8;2326:6,7;2329:1,7,8;2330:1,6,7,8;2331:1,6,7,8;2332:1,6,7,8;2333:6,7;2336:1;2337:1;2338:1,457;2339:1;2343:1,3,4;2344:2,3,4;2346:1,3,4;2347:1,2,3,4;2348:2,3;2349:1,3,4,456;2350:1,2,3,4;2351:2,3;2352:1,3,4,453;2353:1,2,3,4;2354:2,3,497,504;2355:1,3,4,450,452,453;2356:1,2,3,4;2357:2,3,494,501;2358:1,449,450;2359:1;2360:436,495,497,498,1330;2361:1,2,3;2362:1,2;2363:1,3,491;2364:2,490;2366:488;2367:1,7,8;2368:1,6,7,8;2369:1,6,7,8;2370:1,6,7,8;2371:1,4,6,7,8,11,488;2372:1,6,7,8;2373:6,7;2374:1,7,8;2375:1,6,7,8;2376:1,6,7,8;2377:1,6,7,8;2378:1,6,7,8;2379:1,6,7;2380:6;2381:1,494;2382:1,478;2383:1,493;2384:1;2385:1;2388:1,9,10;2389:1,8,9,10;2390:1,8,9,10;2391:1,8,9,10;2392:1,8,9,10,588;2393:1,8,9,10,587;2394:1,8,9,10;2395:1,8,9,10;2396:8,9,506,507;2397:1,9,10;2398:1,8,9,10;2399:1,8,9,10;2400:1,8,9,10;2401:1,8,9,10;2402:1,8,9,10;2403:1,8,9,10;2404:1,8,9,10;2405:8,9,497,498;2406:1,9,10;2407:1,8,9,10;2408:1,8,9,10;2409:1,8,9,10;2410:1,8,9,10;2411:1,8,9,10;2412:1,8,9,10;2413:1,8,9,10;2414:8,9,488;2415:1,9,10;2416:1,8,9,10;2417:1,8,9,10;2418:1,8,9,10;2419:1,8,9,10;2420:1,8,9,10;2421:1,8,9,10;2422:1,8,9,10;2423:8,9,479;2424:1,9,10;2425:1,8,9,10;2426:1,8,9,10;2427:1,8,9,10;2428:1,8,9,10;2429:1,8,9,10;2430:1,8,9,10;2431:1,8,9,10;2432:8,9,470;2433:1,9,10;2434:1,8,9,10;2435:1,8,9,10;2436:1,8,9,10;2437:1,8,9,10;2438:1,8,9,10;2439:1,8,9,10;2440:1,8,9,10;2441:8,9;2442:1,9,10;2443:1,8,9,10;2444:1,8,9,10;2445:1,8,9,10;2446:1,8,9,10;2447:1,8,9,10;2448:1,8,9,10;2449:1,8,9,10;2450:8,9,387,389;2451:1,9,10;2452:1,8,9,10;2453:1,8,9,10;2454:1,8,9,10;2455:1,8,9,10;2456:1,8,9,10;2457:1,8,9,10;2458:1,8,9,10;2459:8,9,377,378,380;2460:1;2461:1;2462:1;2463:1;2464:1;2465:1;2466:1;2467:1;2468:368,369;2470:1,5,6,7;2471:5,6,7;2473:1,6,7;2474:5,6;2475:1,6,7;2476:1,5,6,7;2477:1,5,6,7;2478:1,5,6,7;2479:1,5,6,7;2480:5,6;2481:1,6,7;2482:1,5,6,7;2483:1,5,6,7;2484:1,5,6,7;2485:1,5,6;2486:5;2487:1,1150,1154;2488:1,1149,1151,1152,1153,1175;2489:1,1148,1150,1151,1152;2490:1,1149;2491:1148;2493:1,9,10;2494:1,8,9,10;2495:1,8,9,10;2496:1,8,9,10;2497:1,8,9,10;2498:1,8,9,10;2499:1,8,9,10;2500:1,8,9,10;2501:8,9;2502:1,9,10;2503:1,8,9,10;2504:1,8,9,10;2505:1,8,9,10;2506:1,8,9,10;2507:1,8,9,10;2508:1,8,9,10;2509:1,8,9,10;2510:8,9;2511:1,9,10;2512:1,8,9,10;2513:1,8,9,10;2514:1,8,9,10;2515:1,8,9,10;2516:1,8,9,10;2517:1,8,9,10;2518:1,8,9,10;2519:8,9;2520:1,9,10;2521:1,8,9,10;2522:1,8,9,10;2523:1,8,9,10;2524:1,8,9,10;2525:1,8,9,10;2526:1,8,9,10;2527:1,8,9,10;2528:8,9;2529:1,9,10;2530:1,8,9,10;2531:1,8,9,10;2532:1,8,9,10;2533:1,8,9,10;2534:1,8,9,10;2535:1,8,9,10;2536:1,8,9,10;2537:8,9;2538:1,9,10;2539:1,8,9,10;2540:1,8,9,10;2541:1,8,9,10;2542:1,8,9,10;2543:1,8,9,10;2544:1,8,9,10;2545:1,8,9,10;2546:8,9;2547:1;2548:1;2549:1;2550:1;2551:1;2552:1;2553:1;2554:1;2556:1,8,9,526;2557:1,7,8,9,525;2558:1,7,8,9,524;2559:1,7,8,9;2560:1,7,8,9;2561:1,7,8,9;2562:1,7,8,9;2563:7,8;2564:1,8,9;2565:1,7,8,9;2566:1,7,8,9;2567:1,7,8,9;2568:1,7,8,9;2569:1,7,8,9;2570:1,7,8,9;2571:7,8;2572:1,8,9;2573:1,7,8,9;2574:1,7,8,9;2575:1,7,8,9;2576:1,7,8,9;2577:1,7,8,9;2578:1,7,8,9;2579:7,8;2580:1,8,9;2581:1,7,8,9;2582:1,7,8,9;2583:1,7,8,9;2584:1,7,8,9;2585:1,7,8,9;2586:1,7,8,9;2587:7,8;2588:1,8,9;2589:1,7,8,9;2590:1,7,8,9;2591:1,7,8,9;2592:1,7,8,9;2593:1,7,8,9;2594:1,7,8,9;2595:7,8;2596:1,8,9;2597:1,7,8,9;2598:1,7,8,9;2599:1,7,8,9;2600:1,7,8,9;2601:1,7,8,9;2602:1,7,8,9;2603:7,8;2604:1,8,9;2605:1,7,8,9;2606:1,7,8,9;2607:1,7,8,9;2608:1,7,8,9;2609:1,7,8,9;2610:1,7,8,9;2611:7,8;2612:1;2613:1;2614:1;2615:1;2616:1;2617:1;2618:1;2620:1,15,16;2621:1,14,15,16;2622:1,14,15,16;2623:1,14,15,16;2624:1,14,15,16;2625:1,14,15,16;2626:1,14,15,16;2627:1,14,15,16;2628:1,14,15,16;2629:1,14,15,16;2630:1,14,15,16;2631:1,14,15,16;2632:1,14,15,16;2633:14,15,16;2635:1,15,16;2636:1,14,15,16;2637:1,14,15,16;2638:1,14,15,16;2639:1,14,15,16;2640:1,14,15,16;2641:1,14,15,16;2642:1,14,15,16;2643:1,14,15,16;2644:1,14,15,16;2645:1,14,15,16;2646:1,14,15,16;2647:1,14,15,16;2648:1,14,15,16;2649:14,15,158,1040;2650:1,15,16;2651:1,14,15,16;2652:1,14,15,16;2653:1,14,15,16;2654:1,14,15,16;2655:1,14,15,16;2656:1,14,15,16;2657:1,14,15,16;2658:1,14,15,16;2659:1,14,15,16;2660:1,14,15,16;2661:1,14,15,16;2662:1,14,15,16;2663:1,14,15,16;2664:14,15,143,144,1025;2665:1,15,16;2666:1,14,15,16;2667:1,14,15,16;2668:1,14,15,16;2669:1,14,15,16;2670:1,14,15,16;2671:1,14,15,16;2672:1,14,15,16;2673:1,14,15,16;2674:1,14,15,16;2675:1,14,15,16;2676:1,14,15,16;2677:1,14,15,16;2678:1,14,15,16;2679:14,15,128,129;2680:1,15,16;2681:1,14,15,16;2682:1,14,15,16;2683:1,14,15,16;2684:1,14,15,16;2685:1,14,15,16;2686:1,14,15,16;2687:1,14,15,16;2688:1,14,15,16;2689:1,14,15,16;2690:1,14,15,16;2691:1,14,15,16;2692:1,14,15,16;2693:1,14,15,16;2694:14,15;2695:1,15,16;2696:1,14,15,16;2697:1,14,15,16;2698:1,14,15,16;2699:1,14,15,16;2700:1,14,15,16;2701:1,14,15,16;2702:1,14,15,16;2703:1,14,15,16;2704:1,14,15,16;2705:1,14,15,16;2706:1,14,15,16;2707:1,14,15,16;2708:1,14,15,16;2709:14,15;2710:1;2711:1;2712:1;2713:1;2714:1;2715:1;2716:1;2717:1;2718:1;2719:1;2720:1;2721:1;2722:1;2723:1;2725:79,115,118;2726:350,351;2730:1,4,6,8,9;2731:7,8;2732:1;2733:1,2;2734:1,5;2735:1;2736:1,3;2737:1,2;2738:1,6;2741:1;2743:1,2,3;2744:1,2;2745:1,23;2746:0,21,22;2747:1,5;2748:1,3,4;2749:2;2750:1,4,5;2751:1,2,3,4;2752:1,2;2753:1;2754:1;2755:11;2756:1,3;2757:1;2758:1,2,3;2759:1,2;2760:1,7;2761:1,6;2762:1,5,6;2763:1,3;2764:1,26,27;2765:18,25,26;2767:1;2769:1,14;2770:1,15;2771:1,14;2772:1;2773:1;2774:1;2775:1;2776:1;2778:1,4;2779:1,3;2780:2;2783:1,6,8;2784:1,5,7;2785:1;2786:1,3;2787:1;2788:1,2;2789:1;2790:1;2796:59,823,894;2798:2,3,46,47,59,821;2800:1,44;2801:1,42,43,44;2802:1,41,43,55,817;2804:38,40,48,49;2805:2,884;2807:1,882;2809:1,3,4;2810:1,2,3,7;2811:2,6;2812:1,2,3;2813:1,2;2814:1;2815:1;2816:1;2818:1,3,4;2819:1,2,3,4;2820:2,3;2821:1,3,4;2822:1,2,3,4;2823:2,3;2824:1,3,4;2825:1,2,3,4;2826:2,3;2827:1,3,4;2828:1,2,3,4;2829:2,3;2830:1,3,4;2831:1,2,3,4;2832:2,3;2833:1,3,4;2834:1,2,3,5;2835:2,3;2836:1;2837:2;2838:1;2840:1,2,3,4;2841:1,625;2842:1,2,3,624;2843:1,2;2844:9;2845:12,774;2847:1,2;2848:1;2851:7;2852:1;2855:835;2857:762,833;2858:832;2863:1,6,9,10;2864:5,8,9;2865:1,5,6;2866:1,4,5,6;2867:1,4,5,6;2868:1,4,5;2869:4;2870:1;2871:1;2872:1;2879:1,2;2880:1;2881:1;2883:1;2884:1;2886:1,2;2888:1;2889:1;2890:1;2891:1,3;2892:2,4;2894:2;2902:1;2905:1;2906:1;2907:1,2;2908:1,3,8;2909:1;2910:6;2911:1,5,6;2912:1,5,6;2913:1,4,5,6;2914:1,4,5,6;2915:4,5,6,7;2916:1;2917:1;2918:1,4;2919:1,3;2920:1,2;2921:1;2922:1;2923:1;2925:1;2926:1,2;2927:1,2;2929:1,8,9;2930:1,6,7,8;2931:1,4,5,6;2932:1,2,3,4;2933:1,2;2934:1,7,8;2935:1,5,6,7;2936:1,3,4,5;2937:1,2,3;2938:1;2939:1,6,7;2940:1,4,5,6;2941:1,2,3,4;2942:1,2;2943:1,2,7,8;2944:1,5,6,7;2945:1,3,4,5;2946:1,2,3;2947:1,2,8;2948:1,6,7;2949:1,3,4,5,6;2950:1,2,3,4;2951:1,2;2952:1;2953:1;2954:1;2956:1;2957:1;2959:1,2;2960:1,2,3;2961:1,2;2962:1;2964:1,2,3;2965:1,2;2966:1;2969:1,6,7;2970:1,4,5,6;2971:1,2,3,4;2972:1,2;2973:1;2974:2;2975:1;2977:1;2978:1;2983:4;2984:1,2;2985:1;2988:1;2990:1,26,27;2993:1;2996:1,685;2997:684;2998:1;2999:1;3000:1;3001:1;3002:1;3003:1;3004:1,4;3005:1,3,4;3006:1,2,3,4;3007:2,3;3008:1,3,28;3009:1,28;3010:17,19;3011:1;3012:1;3013:1;3014:1;3015:1;3016:8;3017:1,6;3018:1,5;3020:1,4;3021:1;3022:1;3027:1,2,3;3028:1,2;3029:1,2;3030:1;3031:1,2,3,4;3032:1;3033:1;3034:1;3036:1,2,3;3037:1,2;3038:1,2,3;3039:1,2;3040:1,2,3;3041:1,2;3042:1,2,3;3043:1,2;3044:1,2,3;3045:1,2;3046:1,2,3;3047:1,2;3048:1,8,9,12,13,14;3049:7,8;3050:1,2;3051:1,4;3052:1,2,3;3053:1;3054:1;3056:1,2,3;3057:1,2,3,4,5;3058:1,3,4;3060:1;3061:1;3062:1,3,4;3063:1,2,3,4;3064:2,3;3065:1,3;3066:1,2,3,4;3067:2,3;3068:1;3069:1;3071:1,2,3,4;3072:1,2,3;3073:2;3074:1;3078:1;3080:1;3082:1;3084:1,6;3085:1,5;3086:1,4,5;3087:1,3,4,5;3088:1,3,4;3089:3,4;3090:1;3091:1;3092:1;3093:1;3095:1,4;3096:1,3;3097:1,2,3;3098:1,2;3099:1;3101:1;3102:1;3103:1;3104:1;3105:1;3106:1;3109:1,5,9;3110:4,8,9;3111:1,4,5;3112:1,4;3113:1;3115:1,2,6,7;3116:1,5;3117:3,4,6,7;3119:2;3120:3,4,9;3121:1;3123:1,2,3,6;3124:1,2;3125:1,2,4,5;3126:2,3;3127:1,2,3;3128:1;3131:1;3132:1;3133:1;3134:1;3138:1;3139:1,2;3140:1;3142:61,144,147;3143:1;3147:1,4;3148:1,3;3149:1,2;3150:1;3152:1,2,3;3153:1,2,3;3154:1,2,3,4;3155:1,2;3157:1;3159:1,2,3;3160:1,2;3161:1;3163:1;3165:1;3167:1;3168:1;3169:1,3;3170:1,2;3171:1;3172:1;3173:2,12;3174:1,2,11,18;3175:1,2,7,10,17;3176:6,14,15,16;3177:1,3,4,5;3178:1,2;3179:1;3180:1;3181:1,2;3182:10;3186:1,2;3187:1;3188:1;3190:1,2;3191:1;3193:1;3195:1;3196:1;3197:1,2;3198:1;3201:1,2,3,6;3202:2,5;3203:83,86;3204:1;3205:1,4;3206:2,3;3207:1;3208:1;3210:6,8;3211:1;3213:23,24;3215:22,78;3216:2,5;3217:6;3218:3;3219:1,3,91,92;3220:90;3222:87,88;3223:1;3224:1;3226:1,3;3227:2;3230:5;3231:1;3232:1;3233:1;3235:3;3236:1;3237:56;3239:1;3241:1,20;3242:1,2,3;3243:1,2,9;3244:1,2,3;3245:1,2,7,8;3246:1,2,3;3247:1,2,5,6,7;3248:1,2,3;3249:1,2,4,5;3250:1,5,6;3251:3,4,9;3252:1;3253:1;3255:1,5;3257:1,2;3258:1;3261:1;3262:4,19;3263:1,12,17,34,35;3264:16,34;3265:32;3266:1,15,16;3267:1,15;3268:1,15,16,17,34;3269:1,14,15,16,33;3270:1,2;3271:1,15,18;3272:14,17;3273:1,14,15;3275:1,23;3276:22,23;3277:1;3278:1;3279:1;3281:1,2,3;3282:1,2;3283:1;3284:1;3287:1;3290:1,2;3291:13;3292:394;3294:1;3295:1;3297:1;3300:1;3301:1;3303:1,2;3306:5;3308:1;3309:1;3312:1,8,9;3313:1,7,8,9;3314:1,7,8,9;3315:1,7,8,9;3316:1,7,8,9;3317:7,8,9;3320:1,8,9;3321:1,7,8,9;3322:1,7,8,9;3323:1,7,8,9;3324:1,7,8,9;3325:1,7,8,9;3326:7,8,9;3328:1,8,9;3329:1,7,8,9;3330:1,7,8,9;3331:1,7,8,9;3332:1,7,8,9;3333:1,7,8,9;3334:1,7,8,9;3335:7,8;3336:1,8,9;3337:1,7,8,9;3338:1,7,8,9;3339:1,7,8,9;3340:1,7,8,9;3341:1,7,8,9;3342:1,7,8,9;3343:7,8;3344:1,8,9;3345:1,7,8,9;3346:1,7,8,9;3347:1,7,8,9;3348:1,7,8,9;3349:1,7,8,9;3350:1,7,8,9;3351:7,8;3352:1,8,9;3353:1,7,8,9;3354:1,7,8,9;3355:1,7,8,9;3356:1,7,8,9;3357:1,7,8,9;3358:1,7,8,9;3359:7,8;3360:1,8,32;3361:1,7,9,31,32;3362:1,8,9,31;3363:1,7,8,9;3364:1,7,8,9;3365:1,7,8,9;3366:1,7,8,9;3367:7,8;3368:8,9,24,25;3370:1,7,8,9,23;3371:1,7,8,9;3372:1,7,8,9;3373:1,7,8,9;3374:1,7,8,9;3375:7,8;3376:1,8,9,16;3377:1,7,8,9,15;3378:1,7,8,9;3379:1,7,8,9;3380:1,7,8,9;3381:1,7,8,9;3382:1,7,8;3383:7;3384:1;3385:1;3386:1;3387:1;3388:1;3389:1;3392:2;3393:1;3396:1,2,19;3397:18,19;3398:17;3399:1,4;3400:1,2,3,4;3401:1,2;3402:1,2;3403:1;3406:1;3408:1;3410:1;3412:1;3415:1;3417:1;3419:1;3421:4,5,6,7,8;3422:1,2;3425:1,2,3;3426:1,3;3427:1,2;3428:1;3430:2,4,27,28;3431:2;3432:25,26;3434:1;3436:1;3438:1;3440:1;3442:1;3444:1;3446:1;3448:1;3450:1;3452:1;3453:1;3454:1;3457:1;3459:1;3461:1,2;3462:1;3470:1;3473:1,5,6;3474:1,4,5,6;3475:1,4,5,6;3476:1,4,5,6;3477:4,5,6;3478:1,6,7;3479:1,5,6,7;3480:1,5,6,7;3481:1,5,6,7;3482:1,5,6,7;3483:5,6,57;3484:1,6,7;3485:1,5,6,7;3486:1,5,6,7;3487:1,5,6,7;3488:1,5,6,7;3489:5,6,51;3490:1,6,7;3491:1,5,6,7;3492:1,5,6,7;3493:1,5,6,7;3494:1,5,6,7;3495:5,6,45;3496:1,6,7;3497:1,5,6,7;3498:1,5,6,7;3499:1,5,6,7;3500:1,5,6,7;3501:5,6,39;3502:1,6,7;3503:1,5,6,7;3504:1,5,6,7;3505:1,5,6,7;3506:1,5,6;3507:5,10,33;3508:1,5,6;3509:1,4,5,6;3510:1,4,5,6;3511:1,4,5,6;3512:4,5;3513:1,5,6;3514:1,4,5,6;3515:1,4,5,6;3516:1,4,5;3517:4,8,12;3518:1,4,5;3519:1,3,4,5;3520:1,3,4,5;3521:3,4;3522:1,4,5;3523:1,3,4,5;3524:1,3,4,5;3525:3,4;3526:1,4,5;3527:1,3,4,5;3528:1,3,4;3529:3,6;3530:1,3,4;3531:1,2,3,4;3532:2,3;3533:1,3,4;3534:1,2,3;3535:2,4;3536:1,2,3;3537:1,2;3538:1;3541:1,12,13;3542:1,11,12,13;3543:1,11,12,13;3544:1,11,12,13;3545:1,11,12,13;3546:1,11,12,13;3547:1,11,12,13;3548:1,11,12,13;3549:1,11,12,13;3550:1,11,12,13;3551:1,11,12;3552:11;3553:1,11;3554:1,10,11;3555:1,9,10,11;3556:1,9,10;3557:1,9,11;3558:1,10,11;3559:1,9,10,11;3560:1,9,10,11;3561:1,9,10,11;3562:1,9,10,38;3563:37;3564:1,9;3565:1,8,9;3566:7,8;3568:1,8,9;3569:1,7,8,9;3570:1,7,8,9;3571:1,7,8,9;3572:7,8,28;3573:1,8;3574:7;3576:1,7,8;3577:1,6,7,8;3578:1,6,7,8;3579:1,6,7,8;3580:6,7,20;3581:7;3583:1,5,6,7;3584:1,5,6,7;3585:1,5,6,7;3586:1,5,6;3588:1,5;3589:1,4,5;3590:1,3,4,5;3591:1,3,4,5;3592:3,4;3593:1,4;3594:1,3,4;3595:1,3;3597:1,2;3598:1;3601:1,2;3602:1;3604:1;3607:1;3608:1;3609:1;3610:1;3611:1;3612:1;3613:1;3614:1;3615:1;3616:1;3617:1;3620:1;3622:1,3,4,5;3623:1,2,3,4;3624:1,3;3625:1;3626:1;3628:1;3629:1;3631:2;3633:1;3637:1,2,4,5,6,26;3638:2,3;3639:3,4,24;3640:1;3642:1,2,3,4,5,21;3643:1,2,3,4,20;3644:1,2,3;3645:1,2;3646:1;3648:1,2,3;3649:1,2;3650:1;3652:1,2,3;3653:1,2;3654:1;3656:1,2,3;3657:1,2;3658:1;3660:1,2;3661:1;3664:1;3665:1,6;3666:1,2,5;3667:1,4;3668:1,3;3669:1,2;3671:2,4;3672:2,4,7;3673:5;3674:5;3675:2;3676:3;3677:2;3678:1",
 Special = "147>290=;147>295=;147>300=;152>1213=;152>1224=;157>1224=;157>1235=;157>1246=;162>1235=;162>1246=;162>1257=;166>329=;166>330=;166>334=;166>335=;166>339=;166>340=;166>345=;174>335=;174>339=;174>340=;174>344=;174>345=;174>349=;174>350=;176>135=;176>146=;177>146=;177>147=;177>290=;177>3682=;178>147=;178>295=;178>300=;178>305=;178>310=;179>48=;179>54=;182>305=;182>310=;182>315=;183>54=;183>60=;183>66=;186>310=;186>315=;186>320=;190>315=;190>320=;190>325=;194>320=;194>325=;194>330=;195>72=;195>78=;195>90=;195>163=;195>164=;195>165=;195>167=;195>168=;196>90=;196>163=;196>164=;196>165=;196>167=;196>168=;196>169=;197>164=;197>165=;197>166=;197>168=;198>165=;198>166=;198>169=;198>325=;198>330=;198>335=;358>2727=KingBeetle;390>2895=Jump1;393>2895=Jump1;396>2895=Jump1;603>2522=;603>2531=;603>2540=;603>2541=;603>2551=;615>2531=;615>2540=;615>2549=;627>2531=;627>2540=;627>2548=;627>2549=;640>308=;640>313=;640>318=;642>2381=;642>2861=;643>2381=;643>2382=;644>2382=;644>2383=;645>2383=;645>2384=;646>2384=;646>2385=;647>2385=;647>2386=;648>2386=;650>313=;650>318=;650>323=;660>318=;660>323=;660>328=;670>323=;670>328=;670>333=;680>328=;680>333=;680>338=;690>333=;690>338=;690>343=;700>338=;700>343=;700>348=;730>2879=;740>352=;740>357=;740>363=;740>2879=;750>363=;750>2879=;776>761=;776>763=;776>765=;776>2863=;777>2863=;778>765=;778>767=;780>767=;780>769=;782>769=;782>771=;786>777=;786>779=;786>781=;788>779=;788>781=;788>783=;790>781=;790>783=;792>783=;794>786=;794>787=;794>788=;794>789=;794>791=;795>787=;795>789=;797>787=;797>788=;797>789=;797>790=;797>791=;797>793=;800>789=;800>790=;800>791=;800>792=;800>793=;803>791=;803>792=;803>793=;804>793=;806>2176=Jump1;806>3620=Jump;806>3621=Jump;807>2176=Jump1;807>2177=Jump1;808>2177=Jump1;808>2178=Jump1;809>2178=Jump1;813>3620=Jump;813>3621=Jump;820>3621=Jump;827>2840=;827>2843=;834>2840=;834>2843=;841>2840=;841>2843=;841>3619=;848>2840=;848>2843=;848>3619=;855>3619=;862>3619=;925>3417=Jump;935>3395=;938>3418=Jump;939>3418=Jump;1015>3419=Jump;1016>3424=;1017>3423=;1017>3424=;1018>3422=;1018>3424=;1019>3429=;1020>3426=;1020>3429=;1110>3464=Jump;1121>3464=Jump;1132>3464=Jump;1143>3464=Jump;1201>3435=;1345>1442=Jump1;1356>1450=Jump1;1367>1450=Jump1;1367>1458=Jump1;1378>1458=Jump1;1378>1466=Jump1;1389>1466=Jump1;1389>1474=Jump1;1390>3551=;1391>3550=;1391>3551=;1392>3549=;1392>3550=;1392>3551=;1393>3547=;1393>3548=;1393>3549=;1393>3550=;1393>3551=;1394>3546=;1394>3547=;1394>3548=;1394>3549=;1395>3545=;1395>3546=;1395>3547=;1395>3548=;1396>3544=;1396>3545=;1396>3546=;1396>3547=;1397>3542=;1397>3543=;1397>3544=;1398>3541=;1398>3542=;1400>2152=;1400>2153=;1400>2158=;1400>3533=;1400>3534=;1400>3535=;1401>2152=;1401>2153=;1401>3533=;1401>3534=;1401>3535=;1401>3536=;1402>2153=;1402>3531=;1402>3536=;1402>3537=;1402>3563=;1403>3524=;1403>3561=;1403>3562=;1403>3563=;1404>3560=;1404>3561=;1404>3562=;1405>3559=;1405>3560=;1405>3561=;1406>3558=;1406>3559=;1406>3560=;1407>3558=;1407>3559=;1408>3556=;1408>3558=;1409>3557=;1409>3566=;1410>3554=;1410>3555=;1410>3565=;1418>1323=;1426>1323=;1426>1334=;1434>1323=;1434>1334=;1434>1345=;1442>1334=;1442>1345=;1442>1356=;1450>1345=;1450>1356=;1450>1367=;1458>1356=;1458>1367=;1458>1378=;1466>1367=;1466>1378=;1466>1389=;1474>1378=;1474>1389=;1474>1400=;1475>3472=;1475>3631=;1475>3632=;1476>2103=;1476>3472=;1477>2103=;1477>2105=;1477>2106=;1477>3468=;1477>3472=;1478>2103=;1478>2105=;1478>2106=;1478>2107=;1478>3468=;1478>3472=;1479>2103=;1479>2105=;1479>2106=;1479>2107=;1479>2148=;1479>2149=;1479>3468=;1479>3472=;1480>2106=;1480>2148=;1480>2149=;1480>2153=;1480>2158=;1480>3468=;1481>2107=;1481>2152=;1481>2153=;1481>2154=;1481>2156=;1481>2158=;1482>1389=;1482>1400=;1482>2107=;1482>2153=;1482>2154=;1482>2155=;1482>2156=;1482>2158=;1482>2159=;1576>3149=Jump;1583>3151=Jump;1591>1566=;1593>1569=;1597>3150=;1599>3149=;1601>3148=;1602>3147=;1604>406=;1604>407=;1605>407=;1605>408=;1605>1587=;1615>1483=;1615>1484=;1616>1484=;1616>1485=;1617>400=;1617>1485=;1618>400=;1618>401=;1619>401=;1619>402=;1620>402=;1620>403=;1621>403=;1621>404=;1622>404=;1622>405=;1623>405=;1623>406=;1627>1636=Jump;1631>1641=Jump;1632>3159=;1632>3160=;1634>3155=;1635>1646=Jump;1636>1627=;1640>1590=;1640>1592=;1641>1631=;1645>1592=;1645>1594=;1646>1635=;1650>1594=;1650>1596=;1655>1596=;1655>1598=;1660>1598=;1660>1600=;1661>1610=;1661>1611=;1662>1611=;1662>1612=;1663>1612=;1663>1613=;1664>1613=;1664>1614=;1665>1600=;1665>1602=;1665>1614=;1833>3237=Jump1;1833>3293=Jump;1955>1982=;1955>1984=;1959>1982=;1959>1984=;1959>1986=;1963>1984=;1963>1986=;1963>1988=;1967>1986=;1967>1988=;1967>1990=;1971>1988=;1971>1990=;1971>1992=;1975>1990=;1975>1992=;1975>1994=;1977>3257=;1977>3260=;1978>2343=;1978>2344=;1979>1994=;1979>1996=;1979>2343=;1979>2344=;1996>2347=;1996>2348=;1998>1843=;1998>1850=;2005>1843=;2005>1850=;2005>1857=;2011>1952=;2011>1956=;2012>1850=;2012>1857=;2012>1864=;2018>1956=;2018>1961=;2019>1857=;2019>1864=;2019>1871=;2021>3296=Jump1;2022>3295=Jump1;2023>3294=Jump1;2026>1864=;2026>1871=;2026>1878=;2033>1871=;2033>1878=;2033>1885=;2039>1969=;2039>1973=;2040>1878=;2040>1885=;2046>1973=;2046>1977=;2052>3635=;2059>3467=;2067>3466=;2071>2842=;2148>3468=;2148>3469=;2152>2107=;2152>3468=;2156>2050=;2156>2100=;2168>3622=Jump1;2168>3623=Jump1;2170>3623=Jump1;2170>3624=Jump1;2171>3623=Jump1;2173>3623=Jump1;2173>3624=Jump1;2176>806=;2176>807=;2176>3624=Jump1;2177>807=;2177>808=;2178>808=;2178>809=;2321>2730=MultiJump;2321>2731=MultiJump;2326>2729=Jump;2333>2729=Jump;2367>2199=;2367>2200=;2367>2861=Jump;2368>2200=;2368>2201=;2369>2201=;2369>2202=;2370>921=;2370>2202=;2371>921=;2371>922=;2372>922=;2372>923=;2373>923=;2373>924=;2374>2861=Jump;2381>2861=Jump;2470>2329=;2470>2330=;2470>2331=;2471>2329=;2471>2330=;2471>2331=;2471>2332=;2473>2331=;2473>2332=;2473>2333=;2474>2332=;2474>2333=;2474>2734=;2475>923=;2475>2372=;2475>2373=;2475>2379=;2480>2734=;2480>2740=;2481>2372=;2481>2373=;2481>2379=;2486>2733=;2486>2740=;2487>648=;2487>658=;2487>2379=;2487>2385=;2528>3265=Jump1;2528>3297=Jump1;2537>3297=Jump;2551>2977=Jump;2556>3090=;2557>3080=;2558>3080=;2558>3081=;2559>3007=;2559>3080=;2559>3081=;2560>3007=;2560>3080=;2561>3010=;2562>3010=;2562>3029=;2563>3010=;2563>3029=;2564>3090=;2572>3090=;2572>3091=;2580>3091=;2580>3092=;2588>3091=;2588>3092=;2596>3092=;2604>3093=;2612>3093=;2612>3094=;2726>3078=;2726>3079=;2728>318=Jump;2729>2319=;2729>2326=;2729>2333=;2729>2730=Jump;2730>2321=;2730>2729=;2731>2321=;2731>2793=;2731>2794=;2734>2729=;2735>2729=;2740>2732=;2740>2734=;2740>2735=;2741>2735=;2741>2736=;2741>2740=;2742>2735=;2742>2736=;2743>2737=;2745>2737=;2753>2769=;2753>2770=;2766>38=;2766>2762=;2766>2764=;2776>4=;2776>5=;2776>6=;2777>4=;2777>5=;2777>6=;2777>2778=Jump1;2778>2=;2778>3=;2778>4=;2778>5=;2778>2777=;2779>2781=;2780>2737=;2780>2744=;2780>2781=;2781>2744=;2781>2779=Jump;2782>8=;2782>9=;2782>10=;2782>11=;2793>2320=;2793>2321=;2793>2333=;2793>2731=Jump;2794>2321=;2794>2731=Jump;2796>2798=Jump;2796>2846=;2796>2856=;2798>2796=;2804>2347=;2804>2350=;2804>2351=;2804>2353=;2804>2354=;2818>2191=;2818>2361=;2820>1318=;2821>283=;2821>2362=;2823>1305=;2823>1307=;2824>282=;2824>283=;2824>2362=;2826>1305=;2826>1306=;2827>282=;2827>283=;2827>2361=;2829>1304=;2829>1305=;2830>281=;2830>283=;2832>1303=;2832>1304=;2833>280=;2833>281=;2838>1302=;2846>2796=Jump;2846>2857=Jump;2856>2796=Jump;2857>2846=;2861>2367=;2861>2374=;2861>2381=;2865>758=;2866>757=;2866>758=;2867>756=;2867>757=;2867>758=;2868>755=;2868>756=;2868>757=;2869>754=;2869>755=;2869>756=;2872>2874=Jump1;2873>2878=Jump1;2874>2871=;2874>2872=;2874>2873=;2877>2859=Reset;2878>2873=;2888>381=;2888>382=;2890>2894=Jump;2893>2890=;2894>2890=;2894>2895=Jump1;2895>390=;2895>393=;2895>396=;2895>2890=;2895>2894=;2897>355=;2897>356=;2897>360=;2898>355=;2898>356=;2898>357=;2899>356=;2899>357=;2899>358=;2900>362=;2900>363=;2900>741=;2900>750=;2900>751=;2901>355=;2901>356=;2901>357=;2902>1257=;2902>1268=;2902>1279=;2903>1246=;2903>1257=;2903>1268=;2905>95=;2905>96=;2905>171=;2906>90=;2906>169=;2907>167=;2907>340=;2907>345=;2907>350=;2907>355=;2907>360=;2907>2904=;2909>345=;2909>350=;2909>355=;2909>360=;2910>350=;2910>355=;2910>360=;2923>2917=;2923>2918=;2923>2919=;2924>2917=;2924>2918=;2924>2925=Jump;2925>2908=;2925>2910=;2925>2911=;2925>2912=;2925>2917=;2925>2918=;2925>2924=;2926>2908=;2926>2910=;2926>2911=;2926>2912=;2928>354=;2928>360=;2928>2910=;2928>2916=;2956>359=;2956>360=;2958>2959=Jump;2959>2957=;2959>2958=;2964>2962=;2964>2963=;2965>2962=;2965>2963=;2969>2390=;2969>2391=;2969>2392=;2970>2978=;2970>2979=;2971>2977=;2971>2978=;2972>2549=;2972>2550=;2972>2551=;2972>2977=;2973>2549=;2973>2550=;2976>2390=;2976>2391=;2977>148=;2977>153=;2977>2551=;2977>2552=;2977>2971=Jump;2977>2972=Jump;2978>2970=Jump;2978>2971=Jump;2978>2980=;2979>2980=;2980>2978=Jump;2980>2979=Jump;2981>2904=Reset;2985>295=;2985>300=;2987>290=;2987>295=;2987>300=;2987>305=;2991>2992=TunnelBearDrop;2992>2993=DropWait;2996>69=;2996>74=;2996>75=;2996>80=;2996>81=;2996>86=;2996>87=;2996>93=;2997>63=;2997>68=;2997>69=;2997>74=;2997>75=;2997>80=;2997>81=;2997>87=;3007>2559=MultiJump;3007>2560=MultiJump;3025>3024=;3026>1820=;3026>3018=;3036>3011=;3036>3012=;3036>3013=;3037>3007=;3037>3010=;3038>3007=;3038>3010=;3039>3012=;3039>3013=;3039>3014=;3040>3013=;3040>3014=;3041>3051=Jump;3042>3050=Jump;3043>3014=;3043>3015=;3044>3015=;3044>3016=;3050>3042=;3051>3041=;3054>3028=;3054>3030=;3055>3027=;3055>3028=;3055>3030=;3060>3072=Jump1;3061>3071=Jump;3061>3072=Jump;3062>3071=Jump;3063>3071=Jump;3063>3074=Jump;3064>2917=Jump;3064>3074=Jump;3067>2916=Jump;3067>2917=Jump;3070>2910=Jump;3070>2916=Jump;3070>2917=Jump;3070>2927=Jump;3071>3061=;3071>3062=;3071>3063=;3072>3026=;3072>3060=;3072>3061=;3073>3026=;3074>3063=;3074>3064=;3076>3057=;3076>3061=;3076>3062=;3077>2931=Jump;3077>2932=Jump;3077>2933=Jump;3077>3079=;3078>3048=;3078>3061=;3078>3062=;3078>3066=;3078>3076=;3079>2930=Jump;3079>2931=Jump;3079>2932=Jump;3080>2557=MultiJump;3080>2558=MultiJump;3080>2559=MultiJump;3080>2560=MultiJump;3081>2558=MultiJump;3081>2559=MultiJump;3081>3082=;3082>3081=MultiJump;3083>3084=Jump;3084>3083=;3089>3095=MultiJump;3090>2556=Jump;3090>2564=Jump;3090>2572=Jump;3090>3082=;3090>3083=;3091>2572=Jump;3091>2580=Jump;3091>2588=Jump;3092>2580=Jump;3092>2588=Jump;3092>2596=Jump;3093>2604=Jump;3093>2612=Jump;3094>2612=Jump;3095>3089=;3096>3087=;3096>3088=;3097>3086=;3097>3087=;3098>3085=;3098>3086=;3100>3103=MultiJump;3101>3099=;3103>3100=;3107>3108=Jump;3108>3107=;3108>3109=Jump;3109>3108=;3111>3097=;3111>3098=;3111>3101=;3112>3103=;3112>3104=;3112>3105=;3113>3104=;3113>3105=;3113>3106=;3114>3105=;3114>3106=;3114>3107=;3115>3096=;3115>3097=;3115>3098=;3117>3096=;3117>3097=;3120>3091=;3120>3092=;3120>3096=;3120>3131=;3122>3123=Jump;3123>3116=;3123>3122=;3124>3116=;3124>3131=;3131>3091=;3131>3092=;3131>3120=Jump;3131>3124=Jump;3132>3091=;3132>3092=;3135>3136=;3136>3135=Jump;3136>3137=;3137>3136=Jump;3137>3138=;3138>3137=Jump;3143>3147=Jump;3144>3147=Jump;3144>3151=Jump;3145>3150=Jump;3146>3151=Jump;3147>1602=Jump;3147>3143=;3147>3144=;3148>1601=Jump;3149>1576=;3149>1599=Jump;3150>1597=Jump;3150>3145=;3151>1583=;3151>3144=;3151>3146=;3156>3160=Jump;3156>3161=Jump;3157>3160=Jump;3158>3159=Jump;3159>3158=;3160>3156=;3160>3157=;3161>3156=;3161>3163=Jump;3162>3163=Jump;3163>3161=;3163>3162=;3164>3153=;3164>3155=;3164>3165=Jump;3165>3164=;3166>1609=;3166>1610=;3174>3186=Jump1;3179>46=;3179>52=;3179>58=;3179>141=;3180>105=;3180>114=;3180>123=;3180>132=;3182>2417=;3182>2426=;3182>2435=;3182>2444=;3183>3184=DropWait;3185>3187=Jump1;3186>3174=;3187>3185=;3189>611=;3189>612=;3189>623=;3189>624=;3190>612=Jump;3190>613=Jump;3190>614=Jump;3190>615=Jump;3191>148=Jump;3191>2392=Jump;3191>2400=Jump;3191>2401=Jump;3191>2540=Jump;3191>2551=Jump;3191>2552=Jump;3192>2392=Jump;3192>2400=Jump;3192>2401=Jump;3197>1859=;3197>1866=;3198>1838=;3198>1839=;3198>1853=;3198>1861=;3198>1866=;3198>1867=;3198>3200=;3199>3200=;3200>3210=Jump;3210>3213=;3210>3230=;3210>3231=;3210>3232=;3210>3233=;3210>3237=;3211>3213=Jump1;3211>3237=Jump1;3212>3213=Jump1;3212>3236=Jump1;3213>3210=MultiJump;3213>3211=;3213>3212=;3213>3230=Jump;3214>3215=Jump1;3214>3217=MultiJump;3215>3214=;3215>3216=MultiJump;3216>3211=;3216>3212=;3216>3215=;3216>3217=;3216>3237=;3217>3214=;3217>3215=;3217>3216=Jump1;3217>3221=Jump1;3218>3219=Jump1;3218>3224=;3219>3218=;3220>3210=;3220>3213=;3220>3216=;3221>3217=;3221>3223=;3221>3224=;3222>3221=;3222>3225=;3223>3221=Jump1;3223>3226=;3223>3229=;3224>3218=Jump1;3224>3221=Jump1;3224>3227=;3224>3229=;3225>3222=Jump1;3225>3227=;3225>3228=;3226>3223=Jump1;3227>3224=Jump1;3228>3225=Jump1;3229>3223=Jump1;3229>3224=Jump1;3230>3210=MultiJump;3230>3213=;3230>3231=Jump1;3230>3236=;3231>3210=Jump1;3231>3230=;3231>3235=;3231>3238=;3232>3210=Jump1;3232>3238=;3232>3239=;3233>3210=Jump1;3233>3240=;3235>3231=Jump1;3235>3236=;3236>1831=;3236>3212=;3236>3230=Jump1;3236>3235=Jump1;3237>1833=;3237>3211=;3238>3231=Jump1;3238>3232=Jump1;3239>3232=Jump1;3240>3233=Jump1;3241>2628=;3241>2641=;3241>2642=;3241>3243=;3242>2628=;3242>2629=;3242>2643=;3242>2644=;3244>2628=;3244>2629=;3244>2630=;3244>2643=;3244>2644=;3244>2645=;3246>2629=;3246>2630=;3246>2631=;3246>2644=;3246>2645=;3246>2646=;3248>2630=;3248>2631=;3248>2632=;3248>2645=;3248>2646=;3248>2647=;3250>2632=;3250>2633=;3250>2647=;3250>2648=;3250>2649=;3255>3257=Jump1;3256>3257=Jump1;3256>3259=Jump1;3257>3255=;3257>3256=;3257>3260=;3258>2349=;3258>2352=;3258>2649=;3258>2805=;3259>2648=;3259>2649=;3259>3256=;3260>3257=Jump1;3262>1888=;3262>2638=;3262>3263=;3263>2623=;3263>2638=;3263>2653=;3264>2653=;3264>2668=;3264>2683=;3264>3265=;3265>2528=;3265>3264=Jump;3270>3288=Jump;3271>3204=;3271>3206=;3271>3209=;3272>3287=Jump;3272>3288=Jump;3274>3275=Jump;3275>3279=;3275>3280=;3276>2505=;3276>2506=;3276>2507=;3276>2508=;3279>3275=Jump;3280>3275=Jump;3281>3263=;3284>1874=;3284>1881=;3284>1888=;3285>1867=;3285>1874=;3285>1881=;3286>3287=Jump;3287>3272=;3287>3286=;3288>3270=;3288>3272=;3289>3205=;3289>3208=;3292>1961=;3292>1965=;3293>1833=;3294>2017=;3294>2023=;3294>2024=;3295>2022=;3296>2006=;3296>2013=;3296>2020=;3296>2021=;3297>2528=;3297>2537=;3299>2504=;3306>3218=;3307>3306=Reset;3308>3307=Reset;3312>3145=;3313>1576=;3313>3145=;3313>3146=;3314>1576=;3314>1583=;3314>3145=;3314>3146=;3315>1576=;3315>1583=;3315>1585=;3315>1586=;3315>3146=;3316>1585=;3316>1586=;3316>3144=;3316>3146=;3317>408=;3317>421=;3317>422=;3317>423=;3317>3144=;3326>409=;3326>421=;3326>422=;3326>423=;3326>434=;3335>422=;3335>434=;3335>447=;3335>459=;3343>435=;3343>447=;3343>459=;3343>3205=;3343>3207=;3343>3208=;3351>435=;3351>447=;3351>459=;3351>3205=;3351>3206=;3351>3208=;3359>447=;3359>459=;3359>3206=;3367>3206=;3375>1866=;3375>3198=;3375>3206=;3383>1866=;3383>3198=;3383>3211=;3388>1846=;3388>1853=;3389>1846=;3389>1852=;3389>1853=;3389>3200=;3390>1853=;3390>1866=;3390>3198=;3390>3200=;3395>3177=DropWait;3399>3169=;3399>3170=;3399>3171=;3399>3173=;3400>3416=;3401>3418=;3402>937=;3402>938=;3402>939=;3402>3417=;3403>3405=Jump;3404>3417=;3405>3399=;3405>3400=;3405>3401=;3405>3403=;3405>3406=Jump;3406>3405=;3407>3408=DiamondGlider;3408>424=;3408>436=;3408>448=;3408>460=;3408>472=;3408>1503=;3408>1506=;3409>3410=Diamond1;3410>3409=Diamond3;3411>3412=Diamond1;3412>3411=Diamond3;3413>3414=Diamond1;3414>3413=Diamond2;3416>3400=Jump;3417>925=;3417>3402=Jump;3418>938=;3418>939=;3418>3401=Jump;3419>1015=;3419>3421=;3419>3423=;3419>3426=;3419>3427=;3420>1003=;3420>1004=;3422>1018=Jump;3423>1017=Jump;3424>3425=;3425>3424=Jump;3426>1777=;3426>1782=;3426>1787=;3427>1806=;3427>2999=;3428>1734=;3428>1736=;3428>1737=;3428>3000=;3430>3431=Jump;3431>3430=;3431>3432=;3432>3433=Jump;3433>3430=;3433>3432=;3435>1201=Jump;3435>3436=Night;3436>3435=Night;3437>3438=Night;3438>3437=Night;3439>3440=Night;3440>3439=Night;3441>3442=Night;3442>3441=Night;3443>3444=Night;3444>3443=Night;3445>3446=Night;3446>3445=Night;3447>3448=Night;3448>3447=Night;3449>3450=Night;3450>3449=Night;3451>3452=Night;3452>3451=Night;3453>3456=;3455>3453=;3456>3457=;3458>3459=Jump1;3459>3458=;3460>3461=;3460>3462=;3460>3463=;3463>3460=Jump;3464>1097=;3464>1098=;3464>1110=;3464>1121=;3464>1132=;3464>1143=;3464>1152=;3464>1153=;3466>3467=Jump1;3467>2059=Jump1;3467>3466=;3468>2148=CoconutJump;3469>2148=CoconutJump;3470>3604=Jump1;3470>3605=Jump1;3471>3604=Jump1;3471>3605=Jump1;3473>814=;3473>815=;3473>816=;3473>817=;3473>2173=;3473>2176=;3474>816=;3474>817=;3474>818=;3475>817=;3475>818=;3476>817=;3476>818=;3476>819=;3477>818=;3477>819=;3478>2171=;3478>2173=;3478>2174=;3478>2176=;3478>2177=;3484>2171=;3484>2174=;3484>2177=;3490>2168=;3490>2171=;3490>2173=;3490>2174=;3496>2171=;3496>2173=;3496>3604=;3502>2168=;3502>2171=;3507>3595=Jump1;3508>2168=;3508>3604=;3513>2157=;3513>3604=;3517>3586=Jump1;3517>3592=Jump1;3518>2158=;3519>3604=;3522>2154=;3522>2158=;3526>2154=;3526>2158=;3529>3572=Jump1;3530>2150=;3530>2154=;3530>2158=;3533>2146=;3533>2150=;3533>2154=;3535>3563=Jump1;3536>2146=;3536>2150=;3536>2154=;3538>2146=;3538>2150=;3541>1398=Jump1;3542>1397=Jump1;3542>1398=Jump1;3543>1397=Jump1;3544>1396=Jump1;3544>1397=Jump1;3545>1395=Jump1;3545>1396=Jump1;3546>1394=Jump1;3546>1395=Jump1;3546>1396=Jump1;3547>1393=Jump1;3547>1394=Jump1;3547>1395=Jump1;3547>1396=Jump1;3548>1393=Jump1;3548>1394=Jump1;3548>1395=Jump1;3549>1392=Jump1;3549>1393=Jump1;3549>1394=Jump1;3550>1391=Jump1;3550>1392=Jump1;3550>1393=Jump1;3551>1390=Jump1;3551>1391=Jump1;3551>1392=Jump1;3551>1393=Jump1;3552>3534=;3552>3537=;3552>3539=;3563>3535=;3572>3529=;3586>3517=;3587>3516=;3587>3520=;3587>3521=;3587>3524=;3592>3517=;3595>3507=;3596>3500=;3596>3501=;3596>3506=;3596>3511=;3596>3516=;3599>3483=;3599>3488=;3599>3489=;3599>3494=;3599>3500=;3599>3506=;3600>3523=;3600>3524=;3600>3527=;3600>3528=;3600>3531=;3600>3532=;3600>3534=;3600>3535=;3600>3537=;3604>3470=;3604>3471=;3604>3508=Jump1;3604>3513=Jump1;3604>3519=Jump1;3605>3470=;3605>3471=;3605>3622=Jump1;3620>806=;3620>813=;3620>2061=;3620>2065=;3620>2069=;3620>2073=;3620>2843=;3621>806=;3621>813=;3621>820=;3621>2066=;3621>2070=;3621>2840=;3621>2843=;3622>2168=;3622>3605=;3623>2168=;3623>2170=;3623>2171=;3623>2173=;3624>2170=;3624>2173=;3624>2176=;3624>3620=;3625>2057=;3625>2061=;3625>2065=;3625>2069=;3626>2061=;3626>2062=;3626>2065=;3627>3628=;3628>2056=;3628>2100=;3628>3627=Jump1;3630>2051=;3630>2052=;3630>2055=;3630>3631=Jump1;3631>2051=;3631>2052=;3631>2096=;3631>2097=;3631>3468=;3631>3630=;3631>3632=Jump1;3632>1987=;3632>2047=;3632>2096=;3632>2097=;3632>2100=;3632>2103=;3632>3631=;3632>3634=;3633>1987=;3634>1946=;3634>1950=;3634>1954=;3634>1955=;3635>2052=Jump1;3636>3631=;3636>3632=;3640>668=;3640>678=;3640>688=;3640>698=;3640>708=;3641>648=;3641>658=;3641>668=;3641>678=;3641>688=;3641>2386=;3646>3649=Jump1;3647>3648=Jump1;3648>3647=;3649>3646=;3650>3652=Jump1;3651>3653=Jump1;3652>3650=;3653>3651=;3654>3657=Jump1;3655>3656=Jump1;3656>3655=;3657>3654=;3658>3660=Jump1;3659>3661=Jump1;3660>3658=;3661>3659=;3662>3663=;3671>3672=Jump1;3672>3671=;3673>3674=Jump1;3674>3673=;3675>3676=Jump1;3676>3675=;3686>1965=;3686>1969=",
 }
-end a.cD=function()local ab=a.cache.cD if not ab then ab={c=aa()}a.cache.cD=ab end return ab.c end end do local function aa()a.g()
-local ac = a.cD()
+end a.cH=function()local ab=a.cache.cH if not ab then ab={c=aa()}a.cache.cH=ab end return ab.c end end do local function aa()a.g()
+local ac = a.cH()
 local ad= {}
 local ae= {}
 do
@@ -17804,9 +18164,9 @@ return {
 Waypoints = ad,
 Connections = ae,
 }
-end a.cE=function()local ab=a.cache.cE if not ab then ab={c=aa()}a.cache.cE=ab end return ab.c end end do local function aa()a.g()
-local ac = a.cC()
-local ad= a.cE().Waypoints
+end a.cI=function()local ab=a.cache.cI if not ab then ab={c=aa()}a.cache.cI=ab end return ab.c end end do local function aa()a.g()
+local ac = a.cG()
+local ad= a.cI().Waypoints
 local ae
 local af= {
 workspace.Map,
@@ -17865,7 +18225,7 @@ return {
 Find = aj,
 HasObstacle = ak,
 }
-end a.cF=function()local ab=a.cache.cF if not ab then ab={c=aa()}a.cache.cF=ab end return ab.c end end do local function aa()
+end a.cJ=function()local ab=a.cache.cJ if not ab then ab={c=aa()}a.cache.cJ=ab end return ab.c end end do local function aa()
 return {
 Requires35Bees = {
 {
@@ -17924,7 +18284,7 @@ To = 2414,
 },
 },
 }
-end a.cG=function()local ab=a.cache.cG if not ab then ab={c=aa()}a.cache.cG=ab end return ab.c end end do local function aa()
+end a.cK=function()local ab=a.cache.cK if not ab then ab={c=aa()}a.cache.cK=ab end return ab.c end end do local function aa()
 return {
 RequiresDecorationsDestroyed = {
 3263,
@@ -17932,7 +18292,7 @@ RequiresDecorationsDestroyed = {
 3265,
 },
 }
-end a.cH=function()local ab=a.cache.cH if not ab then ab={c=aa()}a.cache.cH=ab end return ab.c end end do local function aa()
+end a.cL=function()local ab=a.cache.cL if not ab then ab={c=aa()}a.cache.cL=ab end return ab.c end end do local function aa()
 return {
 [334] = {
 [166] = "Jump1",
@@ -18023,14 +18383,14 @@ return {
 [2743] = "Jump",
 },
 }
-end a.cI=function()local ab=a.cache.cI if not ab then ab={c=aa()}a.cache.cI=ab end return ab.c end end do local function aa()a.g()
+end a.cM=function()local ab=a.cache.cM if not ab then ab={c=aa()}a.cache.cM=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
 local ad = a.k().State
-local ae = a.cs()
-local af = a.ct()
-local ag = a.cB()
-local ah = a.cx().GetRoute
-local ai = a.cF()
+local ae = a.cw()
+local af = a.cx()
+local ag = a.cF()
+local ah = a.cB().GetRoute
+local ai = a.cJ()
 local aj = ai.Find
 local ak = ai.HasObstacle
 local al = a.p()
@@ -18042,13 +18402,13 @@ local f = al.WalkRoute
 local g = a.b()
 local h = g.WaitWhile
 local i = g.LocalPlayer
-local j = a.cE()
+local j = a.cI()
 local k= j.Waypoints
 local l= j.Connections
-local m = (a.cG() )
-local n = (a.cH() )
-local o = (a.bP()
-)local p = (a.cI() )
+local m = (a.cK() )
+local n = (a.cL() )
+local o = (a.bT()
+)local p = (a.cM() )
 local q = false
 local r = false
 local function s(t, u)
@@ -18173,45 +18533,12 @@ return {
 GetPath = t,
 Pathfind = u,
 }
-end a.cJ=function()local ab=a.cache.cJ if not ab then ab={c=aa()}a.cache.cJ=ab end return ab.c end end do local function aa()a.g()
-local ac = a.i()
-.Context
-return function(ad, ae, af)	local ag, ah, ai = ae.X, ae.Y, ae.Z
-local aj = af.X - ag
-local ak = af.Y - ah
-local al = af.Z - ai
-local b = aj * aj + ak * ak + al * al
-for c, d in ad do
-local e = if typeof(c) == "Vector3" then c else c.Position
-local f = d * d
-local g, h, i = e.X - ag, e.Y - ah, e.Z - ai
-local j, k, l = g - aj, h - ak, i - al
-if j * j + k * k + l * l < f then
-return true
+end a.cN=function()local ab=a.cache.cN if not ab then ab={c=aa()}a.cache.cN=ab end return ab.c end end do local function aa()
+return function(ab, ac, ad)
+local ae = ac * ad
+return if ab < ae * ae then math.sqrt(ab) / ae else 1
 end
-local m = f
-local n = g * g + h * h + i * i
-if n <= f then
-local o = if ac.AvoidMobs and typeof(c) ~= "Vector3" then d - 5 else 0
-m = o * o
-if n <= m then
-continue
-end
-end
-local o = g * aj + h * ak + i * al
-if o > 0 and o < b then
-local p = o / b
-local q = g - aj * p
-local r = h - ak * p
-local s = i - al * p
-if q * q + r * r + s * s < m then
-return true
-end
-end
-end
-return false
-end
-end a.cK=function()local ab=a.cache.cK if not ab then ab={c=aa()}a.cache.cK=ab end return ab.c end end do local function aa()
+end a.cO=function()local ab=a.cache.cO if not ab then ab={c=aa()}a.cache.cO=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = ab.Context
 local ad = a.b()
@@ -18290,8 +18617,8 @@ return {
 Gui = ag,
 Run = al,
 }
-end a.cL=function()local ab=a.cache.cL if not ab then ab={c=aa()}a.cache.cL=ab end return ab.c end end do local function aa()a.g()
-local ac = a.J().Items
+end a.cP=function()local ab=a.cache.cP if not ab then ab={c=aa()}a.cache.cP=ab end return ab.c end end do local function aa()a.g()
+local ac = a.L().Items
 local ad = a.i()
 local ae = ad.Context
 local af = a.b()
@@ -18299,67 +18626,69 @@ local ag = af.RunService
 local ah = af.LocalPlayer
 local ai = af.WaitWhile
 local aj = a.s()
-local ak = a.S()
-local al = a.cJ().Pathfind
-local b = a.cK()
+local ak = a.U()
+local al = a.cN().Pathfind
+local b = a.bq()
 local c = a.p()
-local d = c.Stopped
-local e = a.cL()
-local f = e.Run
-local g = 500
-local h = Vector3.new(-2, 0, 8)
-local i = RaycastParams.new()
-i.IncludeInstances = { workspace.Cave }
-local j
-local k
-local function l(m, n, o, p)
-if n == "Glue Dispenser" or n == "Gummy Mask" or n == "Gummyballer" then
-return k(m)
+local d = a.F()
+local e = a.cO()
+local f = c.Stopped
+local g = a.cP()
+local h = g.Run
+local i = 500
+local j = Vector3.new(-2, 0, 8)
+local k = RaycastParams.new()
+k.IncludeInstances = { workspace.Cave }
+local l
+local m
+local function n(o, p, q, r)
+if p == "Glue Dispenser" or p == "Gummy Mask" or p == "Gummyballer" then
+return m(o)
 end
-if not p and (ad.Root.Position - m).Magnitude > 9 and not j() then
+if not r and (ad.Root.Position - o).Magnitude > 9 and not l() then
 return false
 end
-local q = ad.Root
-if (q.Position - m).Magnitude > 9 then
-if not al(m, n, o) then
+local s = ad.Root
+if (s.Position - o).Magnitude > 9 then
+if not al(o, p, q) then
 return false
 end
 ai(function()
-return q.AssemblyLinearVelocity.Magnitude > 0.1
+return s.AssemblyLinearVelocity.Magnitude > 0.1
 end, 2)
-if (q.Position - m).Magnitude > 9 then
+if (s.Position - o).Magnitude > 9 then
 return false
 end
 end
 return true
 end
-k = function(m)
-local n = ad.Character
-local o = ad.Humanoid
-local p = ad.Root
-if (p.Position - m).Magnitude > g then
-local q = workspace.Toys:FindFirstChild"Gummy Bee Claimer"
-local r = if q then q:FindFirstChild"Platform"else nil
+m = function(o)
+local p = ad.Character
+local q = ad.Humanoid
+local r = ad.Root
+if (r.Position - o).Magnitude > i then
+local s = workspace.Toys:FindFirstChild"Gummy Bee Claimer"
+local t = if s then s:FindFirstChild"Platform"else nil
 if
-not r
-or not r:IsA"BasePart"
-or not l(r.Position + h, "Gummy Bee Claimer", nil, true)
+not t
+or not t:IsA"BasePart"
+or not n(t.Position + j, "Gummy Bee Claimer", nil, true)
 then
 return false
 end
-local s = workspace:GetServerTimeNow()
-local t = aj.Cache().PlayerActiveTimes.Gumdrops
-local u = if type(t) == "number" then math.clamp(2 - (s - t), 0, 2) else 0
-while u > 0 and not d(o) do
-u -= ag.Heartbeat:Wait()
+local u = workspace:GetServerTimeNow()
+local v = aj.Cache().PlayerActiveTimes.Gumdrops
+local w = if type(v) == "number" then math.clamp(2 - (u - v), 0, 2) else 0
+while w > 0 and not f(q) do
+w -= ag.Heartbeat:Wait()
 end
-if not c.WaitUntilLanded(n, o) then
+if not c.WaitUntilLanded(p, q) then
 return false
 end
 c.Jump()
-local v = os.clock() + 4
-while not ac.GummyBee and os.clock() < v and ag.Heartbeat:Wait() do
-if d(o) then
+local y = os.clock() + 4
+while not ac.GummyBee and os.clock() < y and ag.Heartbeat:Wait() do
+if f(q) then
 return false
 end
 end
@@ -18368,39 +18697,39 @@ Name = "Gumdrops",
 }
 if
 not ai(function()
-return not d(o) and (p.Position - m).Magnitude > g
-end, 4) or d(o)
+return not f(q) and (r.Position - o).Magnitude > i
+end, 4) or f(q)
 then
 return false
 end
-if not c.WaitUntilLanded(n, o) then
+if not c.WaitUntilLanded(p, q) then
 return false
 end
 end
-return c.WalkTo(o, p, m, 8, true)
+return c.WalkTo(q, r, o, 8, true)
 end
-j = function()
-if (ad.Root.Position - ak.GummyBearShop).Magnitude >= g then
+l = function()
+if (ad.Root.Position - ak.GummyBearShop).Magnitude >= i then
 return true
 end
 if table.find(aj.Cache().Accessories, "Gummy Mask") then
-local m = workspace.NPCs["Gummy Bear"]
-if not l(m.Platform.Position, "Gummy Bear", nil, true) then
+local o = workspace.NPCs["Gummy Bear"]
+if not n(o.Platform.Position, "Gummy Bear", nil, true) then
 return false
 end
-aj.Button("NPCs", nil, ah, m)
-local n = ai(function() return not e.Gui.Visible end, 4)
-if not n then
-return false
-end
-local o = ad.Root
-local p = f()
+aj.Button("NPCs", nil, ah, o)
+local p = ai(function() return not g.Gui.Visible end, 4)
 if not p then
+return false
+end
+local q = ad.Root
+local r = h()
+if not r then
 return false
 end
 if
 not ai(function()
-return (o.Position - m.Platform.Position).Magnitude < g
+return (q.Position - o.Platform.Position).Magnitude < i
 end, 4)
 then
 return false
@@ -18412,90 +18741,106 @@ task.wait(1)
 end
 return not ae.Cancelled
 end
-local m = {
+local o = 100
+local p = {
 "Cloud Boost",
 "Cloud Boost+",
 }
-local function n(
-o,
-p,
-q,
+local function q(
 r,
 s,
 t,
 u,
-v
+v,
+w,
+y,
+z
 )
-local w = ad.Root
-local y = ad.Humanoid
-local z = p * p
-local A = os.clock()
-local B, C = w.Position
-local D = 0
+local A = ad.Root
+local B = ad.Humanoid
+local C = s * s
+local D = os.clock()
+local E, F = A.Position
+local G = 0
+local H
+local I = 1.6666666666666665E-2
 while true do
-if ae.Cancelled or ae.Cancelled2 or q and r and not q[r] then
+if ae.Cancelled or ae.Cancelled2 or t and u and not t[u] then
 return false
 end
-local E = w.Position
-local F = if u then o.Position else o
-local G = F.X - E.X
-local H = F.Z - E.Z
-local I = G * G + H * H
-if I < z then
-if v then
-local J = workspace:GetServerTimeNow()
-for K, L in m do
-local M = aj.GetBuffInfo(L)
-if M and J - M < 1 then
-v = nil
+local J = A.Position
+local K = if y then r.Position else r
+local L = K.X - J.X
+local M = K.Z - J.Z
+local N = L * L + M * M
+local O= if w and t and u then t[u] else nil
+if N < C or O and O.Touched then
+if z then
+local P = workspace:GetServerTimeNow()
+for Q, R in p do
+local S = aj.GetBuffInfo(R)
+if S and P - S < 1 then
+z = nil
 break
 end
 end
-if not (C and I > 9) then
-C = nil
+if not (F and N > 9) then
+F = nil
 ag.Heartbeat:Wait()
 continue
 end
 else
-if t and r then
-ac.PreciseCollected[r] = true
-elseif s and q and r then
-q[r] = nil
+if w and u then
+if O and not O.Touched then
+local P = os.clock()
+H = H or P
+if P - H < d.Confirm.Stay() then
+B:Move(if N > 0.25 then Vector3.new(L, 0, M).Unit else Vector3.zero, false)
+ag.PreRender:Wait()
+continue
+end
+d.Confirm.Reached(u, P)
+end
+elseif v and t and u then
+t[u] = nil
+ae.Collected = true
 end
 return true
 end
 end
-local J = if ae.AvoidMobs then ae.Avoid else nil
-if J and b(J, E, F) then
+local P = if ae.AvoidMobs then ae.Avoid else nil
+if P and b(P, J, K) then
 return false
 end
-C = true
-y:Move(Vector3.new(G, 0, H).Unit, false)
-local K = ag.PreRender:Wait()
-if os.clock() - A > 0.2 and (w.Position - B).Magnitude < 0.1 then
-D += K
-if D > 0.1 then
+ae.Arriving = v and N < o or nil
+F = true
+B:Move(Vector3.new(L, 0, M).Unit * e(N, B.WalkSpeed, I), false)
+local Q = ag.PreRender:Wait()
+I = Q
+if os.clock() - D > 0.2 and (A.Position - E).Magnitude < 0.1 then
+G += Q
+if G > 0.1 then
 return false
 end
 else
-B = w.Position
-D = 0
+E = A.Position
+G = 0
 end
 end
 end
 return {
-Move = l,
-GummyLeave = j,
-FarmParticle = n,
+Move = n,
+GummyLeave = l,
+FarmParticle = q,
 }
-end a.cM=function()local ab=a.cache.cM if not ab then ab={c=aa()}a.cache.cM=ab end return ab.c end end do local function aa()
+end a.cQ=function()local ab=a.cache.cQ if not ab then ab={c=aa()}a.cache.cQ=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.b()
 local ad = ac.RunService
 local ae = ac.LocalPlayer
 local af = ac.WaitWhile
 local ag = a.s().Button
-local ah = a.cM().Move
+local ah = a.cQ().Move
 local function ai(aj)
 local ak = (workspace.Honeycombs:FindFirstChild(`Hive{aj}`) )
 if ak and not ak.Owner.Value then
@@ -18556,8 +18901,8 @@ af(function()
 return ae.SpawnPos.Value.Position.Y < 0
 end, 4)
 end
-end a.cN=function()local ab=a.cache.cN if not ab then ab={c=aa()}a.cache.cN=ab end return ab.c end end do local function aa()
-local ab = a.J().Items
+end a.cR=function()local ab=a.cache.cR if not ab then ab={c=aa()}a.cache.cR=ab end return ab.c end end do local function aa()
+local ab = a.L().Items
 local ac = a.h()
 local ad = a.o()
 local ae = a.b()
@@ -18666,7 +19011,7 @@ ai(ak(j, 0.05, 1))
 end
 end)
 return nil
-end a.cO=function()local ab=a.cache.cO if not ab then ab={c=aa()}a.cache.cO=ab end return ab.c end end do local function aa()
+end a.cS=function()local ab=a.cache.cS if not ab then ab={c=aa()}a.cache.cS=ab end return ab.c end end do local function aa()
 local ab = a.h()
 local ac = a.o()
 local ad = a.k()
@@ -18674,9 +19019,9 @@ local ae = ad.State
 local af = ad.OnChange
 local ag = a.i()
 local ah = ag.Context
-local ai = a.ak()
+local ai = a.am()
 .GetUrl
-local aj = a.cb()
+local aj = a.cf()
 local ak = a.b()
 local al = ak.GuiService local b = ak.TeleportService
 local c = ak.ExperienceService
@@ -18887,9 +19232,9 @@ end
 end))
 ab.Add("disconnect", al.ErrorMessageChanged:Connect(v))
 return nil
-end a.cP=function()local ab=a.cache.cP if not ab then ab={c=aa()}a.cache.cP=ab end return ab.c end end do local function aa()a.g()
+end a.cT=function()local ab=a.cache.cT if not ab then ab={c=aa()}a.cache.cT=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().State
-local ad = a.J().Items
+local ad = a.L().Items
 local ae = a.i()
 local af = ae.Context
 local ag = a.n()
@@ -19047,9 +19392,9 @@ for j, k in i:GetChildren() do
 task.spawn(g, k)
 end
 return nil
-end a.cQ=function()local ab=a.cache.cQ if not ab then ab={c=aa()}a.cache.cQ=ab end return ab.c end end do local function aa()
+end a.cU=function()local ab=a.cache.cU if not ab then ab={c=aa()}a.cache.cU=ab end return ab.c end end do local function aa()
 local ab = a.k().State
-local ac = a.J().Items
+local ac = a.L().Items
 local ad = a.h()
 local ae = a.i()
 local af = ae.Context
@@ -19115,10 +19460,10 @@ local h = workspace.Particles
 ad.Add("particles1", h.ChildAdded:Connect(f))
 ad.Add("particles2", h.ChildRemoved:Connect(g))
 return nil
-end a.cR=function()local ab=a.cache.cR if not ab then ab={c=aa()}a.cache.cR=ab end return ab.c end end do local function aa()
+end a.cV=function()local ab=a.cache.cV if not ab then ab={c=aa()}a.cache.cV=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.s().Events
-local ad = a.J()
+local ad = a.L()
 local ae = ad.List
 local af = ad.Items
 local ag = event_handler(ac.ReceiveAlert.OnClientEvent)
@@ -19144,9 +19489,9 @@ ah = hookfunction(ag, newcclosure(ai))
 ae[ag] = true
 end
 return nil
-end a.cS=function()local ab=a.cache.cS if not ab then ab={c=aa()}a.cache.cS=ab end return ab.c end end do local function aa()a.g()
+end a.cW=function()local ab=a.cache.cW if not ab then ab={c=aa()}a.cache.cW=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().State
-local ad = a.J()
+local ad = a.L()
 local ae = ad.List
 local af = ad.Items.KillTime
 local ag = a.s().Events
@@ -19170,10 +19515,10 @@ ai = hookfunction(ah, newcclosure(aj))
 ae[ah] = true
 end
 return nil
-end a.cT=function()local ab=a.cache.cT if not ab then ab={c=aa()}a.cache.cT=ab end return ab.c end end do local function aa()
+end a.cX=function()local ab=a.cache.cX if not ab then ab={c=aa()}a.cache.cX=ab end return ab.c end end do local function aa()
 local ab = a.i()
 .Context
-local ac = a.J().List
+local ac = a.L().List
 local ad = a.s().CameraTools.DisablePlayerMovement
 local ae
 local function af()
@@ -19185,14 +19530,14 @@ ae = hookfunction(ad, newcclosure(af))
 ac[ad] = true
 end
 return nil
-end a.cU=function()local ab=a.cache.cU if not ab then ab={c=aa()}a.cache.cU=ab end return ab.c end end do local function aa()a.g()
+end a.cY=function()local ab=a.cache.cY if not ab then ab={c=aa()}a.cache.cY=ab end return ab.c end end do local function aa()a.g()
 local ac = a.b()
 local ad = a.i()
 local ae = a.n()
-local af = a.J().Items.Lob
-local ag = a.bt()
-local ah = a.aU()
-local ai = a.aT()
+local af = a.L().Items.Lob
+local ag = a.bx()
+local ah = a.aW()
+local ai = a.aV()
 local aj = ac.ReplicatedStorage
 local ak = ag(aj:FindFirstChild"LobPath")
 local al = 5
@@ -19403,7 +19748,7 @@ Read = l,
 Bounce = m,
 Luck = ah.NewLuck(),
 }
-end a.cV=function()local ab=a.cache.cV if not ab then ab={c=aa()}a.cache.cV=ab end return ab.c end end do local function aa()a.g()
+end a.cZ=function()local ab=a.cache.cZ if not ab then ab={c=aa()}a.cache.cZ=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k().State
 local ae = a.b()
@@ -19412,32 +19757,33 @@ local af = a.i()
 local ag = af.Context
 local ah = a.u()local ai = ah.FieldNames
 local aj = ah.Find
-local ak = a.J()
+local ak = a.L()
 local al = ak.List
 local b = ak.Items
-local c = a.W()
-local d = a.cV()
-local e = a.aU().Key
-local f = ac.EnabledTasks
-local g = ac.CancelTask1
-local h = ac.CancelTask2
-local i = b.Shower
-local j = b.Lob
-local k = b.Bubble
-local l = b.CogSaw
-local m = b.Flame
-local n = b.CrabCoconut
-local o = b.ComboCoconut
-local p = b.Coconut
-local q = b.Precise
-local r = b.PreciseGroup
-local s = b.Field
-local t = workspace.ServerTime
-local u = os.clock
-local v = a.s().Events
-local w = event_handler(v.LocalFX.OnClientEvent)
-local y
-local z = {
+local c = a.Y()
+local d = a.F()
+local e = a.cZ()
+local f = a.aW().Key
+local g = ac.EnabledTasks
+local h = ac.CancelTask1
+local i = ac.CancelTask2
+local j = b.Shower
+local k = b.Lob
+local l = b.Bubble
+local m = b.CogSaw
+local n = b.Flame
+local o = b.CrabCoconut
+local p = b.ComboCoconut
+local q = b.Coconut
+local r = b.Precise
+local s = b.PreciseGroup
+local t = b.Field
+local u = workspace.ServerTime
+local v = os.clock
+local w = a.s().Events
+local y = event_handler(w.LocalFX.OnClientEvent)
+local z
+local A = {
 AquaWave = true,
 BeamShot = true,
 BubbleBloatCollect = true,
@@ -19476,284 +19822,297 @@ StickerTokenBeam = true,
 SweepArch = true,
 WaterRipple = true,
 }
-local function A(B)
-return ad.hide_particles and not ad.hide_particles_bl[B]
+local function B(C)
+return ad.hide_particles and not ad.hide_particles_bl[C]
 end
-local function B(C, D)
-if C == "FallingStar" or C == "BeesmasLightsFallingStar" then
-local E = D
-if E.Target == ae and ad.showers then
-local F = u()
-i[E.Pos] = {
-Start = F,
-End = F + 2,
+local function C(D, E)
+if D == "FallingStar" or D == "BeesmasLightsFallingStar" then
+local F = E
+if F.Target == ae and ad.showers then
+local G = v()
+j[F.Pos] = {
+Start = G,
+End = G + 2,
 }
-f.showers = true
-h"showers"
+g.showers = true
+i"showers"
 end
-if A"Showers"then
+if B"Showers"then
 return
 end
-elseif C == "PluckedPetal" then
-local E = D
-if (ad.petals or ad.quest_petals) and ai[E.ZoneName] then
-local F = s[E.ZoneName]
-F.Petal[E.GoalPos] = {
-End = u() + E.Duration,
-Color = E.Color,
+elseif D == "PluckedPetal" then
+local F = E
+if (ad.petals or ad.quest_petals) and ai[F.ZoneName] then
+local G = t[F.ZoneName]
+G.Petal[F.GoalPos] = {
+End = v() + F.Duration,
+Color = F.Color,
 }
-f.petals = true
-h"petals"
+g.petals = true
+i"petals"
 end
-if A"Petals"then
+if B"Petals"then
 return
 end
-elseif C == "Lob" then
-local E = D
-if E.Caught then
-if j[E.Caught] and (D ).By == ae.UserId then
-d.Luck.Caught()
+elseif D == "Lob" then
+local F = E
+if F.Caught then
+if k[F.Caught] and (E ).By == ae.UserId then
+e.Luck.Caught()
 end
-j[E.Caught] = nil
-elseif E.Bounce then
-local F = j[E.Bounce]
-if F and not d.Bounce(F, E) then
-j[E.Bounce] = nil
+k[F.Caught] = nil
+elseif F.Bounce then
+local G = k[F.Bounce]
+if G and not e.Bounce(G, F) then
+k[F.Bounce] = nil
 end
-elseif ad.lobs and E.ID then
-local F = d.Read(E)
-if F and (ad )[e(F.Name)] ~= false then
-j[E.ID] = F
-f.lobs = true
-d.Notice(E.ID, F)
+elseif ad.lobs and F.ID then
+local G = e.Read(F)
+if G and (ad )[f(G.Name)] ~= false then
+k[F.ID] = G
+g.lobs = true
+e.Notice(F.ID, G)
 end
 end
-if A"Lobs"then
+if B"Lobs"then
 return
 end
-elseif C == "Bubble" then
-local E = D
-local F = E.Action or "Spawn"
-if F == "Pop" then
-k[E.ID] = nil
-elseif F == "TurnGold" then
-local G = k[E.ID]
-if G then
-G.Gold = true
+elseif D == "Bubble" then
+local F = E
+local G = F.Action or "Spawn"
+if G == "Pop" then
+l[F.ID] = nil
+elseif G == "TurnGold" then
+local H = l[F.ID]
+if H then
+H.Gold = true
 end
 elseif
-F == "Spawn"
+G == "Spawn"
 and (ad.bubbles or ad.pop_star or ad.face_bubbles or ad.face_gbubbles)
 then
-k[E.ID] = {
-Position = E.Pos,
-Gold = E.Gold,
-End = u() + (E.Dur or 4),
+l[F.ID] = {
+Position = F.Pos,
+Gold = F.Gold,
+End = v() + (F.Dur or 4),
 }
-f.bubbles = true
-h"bubbles"
+g.bubbles = true
+i"bubbles"
 end
-if A"Bubbles"then
+if B"Bubbles"then
 return
 end
-elseif C == "CogSawProjectile" then
-local E = D
-local F = {
-Start = E.Pos1,
-EndPos = E.Pos2,
-End = u() + (E.EndTime - t.Value),
+elseif D == "CogSawProjectile" then
+local F = E
+local G = {
+Start = F.Pos1,
+EndPos = F.Pos2,
+End = v() + (F.EndTime - u.Value),
 }
-l[F] = true
-local G = af.Task1
-if af.Status == "farm" and G and G.Name == "rbc" then
+m[G] = true
+local H = af.Task1
+if af.Status == "farm" and H and H.Name == "rbc" then
 ag.Cancelled2 = true
 end
-elseif C == "FallingCoconut" then
-local E = D
-local F = E.Radius
-if E.Target == ae or E.Combo then
-if F == 20 then
-n[E.Pos] = {
-Start = u(),
-End = u() + E.FallDuration,
+elseif D == "FallingCoconut" then
+local F = E
+local G = F.Radius
+if F.Target == ae or F.Combo then
+if G == 20 then
+o[F.Pos] = {
+Start = v(),
+End = v() + F.FallDuration,
 }
 if af.Status == "farm" then
 ag.Cancelled2 = true
 end
-elseif F == 13 and E.Friendly then
-if E.Points and ad.combo then
-o[E.Pos] = {
-End = u() + E.Dur,
-Points = E.Points,
+elseif G == 13 and F.Friendly then
+if F.Points and ad.combo then
+p[F.Pos] = {
+End = v() + F.Dur,
+Points = F.Points,
 }
-f.combo = true
+g.combo = true
 if ad.combo_field then
-f.combo_field = true
-g"combo_field"
+g.combo_field = true
+h"combo_field"
 else
-h"combo"
+i"combo"
 end
 elseif ad.coconuts or ad.convert_coconut_stand then
-p[E.Pos] = {
-Start = u(),
-End = u() + E.Dur,
+q[F.Pos] = {
+Start = v(),
+End = v() + F.Dur,
 }
-f.coconuts = true
-h"coconuts"
+g.coconuts = true
+i"coconuts"
 end
 end
 end
-if F ~= 20 and A(E.Combo and "Combo Coconuts" or "Coconuts") then
+if G ~= 20 and B(F.Combo and "Combo Coconuts" or "Coconuts") then
 return
 end
-elseif C == "PrecisionPopUp" then
-local E = D
-if E.Player ~= ae or A"Precise Targets"then
+elseif D == "PrecisionPopUp" then
+local F = E
+if F.Player ~= ae or B"Precise Targets"then
 return
 end
-elseif C == "LocalTargetPracticeBeam" then
-local E = D
-local F = E.Action
-if F == "Make" then
+elseif D == "LocalTargetPracticeBeam" then
+local F = E
+local G = F.Action
+if G == "Make" then
 if
-E.Player == ae
+F.Player == ae
 and (
 ad.precise
 or ad.precise_mark
 or ad.convert_precise_stand
 or ad.xflame
+or ad.rbc_precise
 )
 then
-local G = E.Pos
-local H = aj(G)
+local H = F.Pos
+local I = aj(H)
+if I then
+local J = F.ID
+s[J] = F.FEID
+d.Made(F.FEID)
+r[J] = {
+Field = I,
+Position = H,
+End = v() + d.Usable,
+Mark = F.Mark,
+}
+g.precise = true
+g.precise_avoid = true
+g.precise_maintain = true
+local K = af.Task2
+local L = ag.Precise
+if not (K and K.Name == "precise" and L and L.Action == "Collect") then
+i"precise_avoid"
+end
+end
+end
+if F.Player ~= ae or B"Precise Targets"then
+return
+end
+elseif G == "Touch" then
+local H = r[F.ID]
 if H then
-local I = E.ID
-r[I] = E.FEID
-q[I] = {
-Field = H,
-Position = G,
-End = u() + 2.5,
-Mark = E.Mark,
-}
-f.precise = true
-f.precise_avoid = true
-f.precise_maintain = true
-h"precise_avoid"
+if not H.Touched then
+d.Confirm.Touched(F.ID, v())
 end
+H.Touched = true
 end
-if E.Player ~= ae or A"Precise Targets"then
+if B"Precise Targets"then
 return
 end
-elseif F == "Touch" then
-local G = q[E.ID]
-if G then
-G.Touched = true
-end
-if A"Precise Targets"then
+elseif G == "TurnPurple" and B"Precise Targets"then
 return
 end
-elseif F == "TurnPurple" and A"Precise Targets"then
-return
-end
-elseif C == "LocalFlames" then
-local E = D
-if E.PID == ae.UserId and (ad.flames or ad.scorching or ad.face_fires) then
-local F = E.P
-local G = m[F]
-local H = u() + math.min(E.T, 12)
-if not G then
-m[F] = {
+elseif D == "LocalFlames" then
+local F = E
+if F.PID == ae.UserId and (ad.flames or ad.scorching or ad.face_fires) then
+local G = F.P
+local H = n[G]
+local I = v() + math.min(F.T, 12)
+if not H then
+n[G] = {
 Active = true,
-Position = F,
-Dark = E.D,
-End = H,
+Position = G,
+Dark = F.D,
+End = I,
 }
-f.flames = true
+g.flames = true
 if ad.scorching then
-h"xflame"
+i"xflame"
 end
-h"flames"
+i"flames"
 else
-G.Active = true
-G.Dark = E.D
-G.End = H
+H.Active = true
+H.Dark = F.D
+H.End = I
 end
 end
-if A"Flames"then
+if B"Flames"then
 return
 end
 elseif
-C == "PuffshroomSporeThrow"
+D == "PuffshroomSporeThrow"
 and (ad.puffs_enabled or ad.quest_enabled and ad.quest_puffs)
 then
-local E = D
-local F, G = E.Start, E.End
-for H, I in b.Puffshroom do
-if I.Pos.X ~= F.X or I.Pos.Z ~= F.Z then
+local F = E
+local G, H = F.Start, F.End
+for I, J in b.Puffshroom do
+if J.Pos.X ~= G.X or J.Pos.Z ~= G.Z then
 continue
 end
-local J = aj(G)
-if J and c.IsAllowed(I) and c.IsFieldAllowed(J) then
-local K = math.pow((G - F).Magnitude, 0.7) / 6 + 0.2
-b.PuffshroomSpore[G] = {
-End = u() + K,
-Field = J,
+local K = aj(H)
+if K and c.IsAllowed(J) and c.IsFieldAllowed(K) then
+local L = math.pow((H - G).Magnitude, 0.7) / 6 + 0.2
+b.PuffshroomSpore[H] = {
+End = v() + L,
+Field = K,
 }
-f.puffshrooms = true
-g"puffshrooms"
+g.puffshrooms = true
+h"puffshrooms"
 end
 break
 end
-elseif C == "MythicMeteor" then
-elseif C == "Triangulate" then
-if A"Triangulate"then
+elseif D == "MythicMeteor" then
+elseif D == "Triangulate" then
+if B"Triangulate"then
 return
 end
-elseif C == "StarSaw" then
-if A"Star Saw"then
+elseif D == "StarSaw" then
+if B"Star Saw"then
 return
 end
-elseif z[C] and ad.hide_particles then
+elseif A[D] and ad.hide_particles then
 return
 end
-return y(C, D)
+return z(D, E)
 end
-if w then
-y = hookfunction(w, newcclosure(B))
-al[w] = true
+if y then
+z = hookfunction(y, newcclosure(C))
+al[y] = true
 end
 return nil
-end a.cW=function()local ab=a.cache.cW if not ab then ab={c=aa()}a.cache.cW=ab end return ab.c end end do local function aa()a.g()
+end a.c_=function()local ab=a.cache.c_ if not ab then ab={c=aa()}a.cache.c_=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().State
 local ad = a.u().Find
-local ae = a.aa()
-local af = a._()
-local ag = a.aJ()
-local ah = a.J()
-local ai = ah.List
-local aj = ah.Items
-local ak = aj.Field
-local al = aj.TokensIdMap
-local b = aj.TaskPrioTokens
-local c= {}
-for d, e in { af, ag.Ability, ag.Loot, ag.Treats } do
-for f, g in e do
-c[`rbxassetid://{g.Icon}`] = g.Name
-c[`http://www.roblox.com/asset/?id={g.Icon}`] = g.Name
+local ae = a.ac()
+local af = a.ab()
+local ag = a.aL()
+local ah = a.i()
+local ai = ah.Context
+local aj = a.n()
+local ak = a.bp()
+local al = a.L()
+local b = al.List
+local c = al.Items
+local d = c.Field
+local e = c.TokensIdMap
+local f = c.TaskPrioTokens
+local g= {}
+for h, i in { af, ag.Ability, ag.Loot, ag.Treats } do
+for j, k in i do
+g[`rbxassetid://{k.Icon}`] = k.Name
+g[`http://www.roblox.com/asset/?id={k.Icon}`] = k.Name
 end
 end
-local d= {}
-for e, f in ae do
-d[f] = true
+local h= {}
+for i, j in ae do
+h[j] = true
 end
-local e= {}
-for f, g in a.b()
+local i= {}
+for j, k in a.b()
 .ReplicatedStorage.EggTypes:GetChildren() do
-if g:IsA"Decal"then
-e[g.Texture] = true
+if k:IsA"Decal"then
+i[k.Texture] = true
 end
 end
-local f= {
+local j= {
 ["rbxassetid://1629649299"] = "Focus",
 ["rbxassetid://1472256444"] = "Baby Love",
 ["rbxassetid://4097473201"] = "Dark Heat",
@@ -19763,147 +20122,159 @@ local f= {
 ["rbxassetid://1442859163"] = "Red Boost",
 ["rbxassetid://1442863423"] = "Blue Boost",
 }
-local g = "rbxassetid://1472135114"
-local h = "rbxassetid://2028574353"
-local i = "rbxassetid://1629547638"
-local j = a.s().Events
-local k = event_handler(j.CollectibleEvent.OnClientEvent)
-local l
-local function m(n, o)
-if n == "Spawn" then
-local p = o
-local q, r, s, t = p.Dur, p.Pos, p.ID, p.Icon
-local u = p.Rainbow
-if not q or not r or not s or not t then
-return l(n, p)
+local k = "rbxassetid://1472135114"
+local l = "rbxassetid://2028574353"
+local m = "rbxassetid://1629547638"
+local n = a.s().Events
+local o = event_handler(n.CollectibleEvent.OnClientEvent)
+local p
+local function q(r, s)
+if r == "Spawn" then
+local t = s
+local u, v, w, y = t.Dur, t.Pos, t.ID, t.Icon
+local z = t.Rainbow
+if not u or not v or not w or not y then
+return p(r, t)
 end
-local v = ad(r) or "None"
-local w = ak[v]
-if w then
-local y= w.Token
-local z
-local A= r
-if t == g or t == h then
-y = w.TreatToken
-elseif t == i then
-y = w.TokenLink
-elseif u then
-y = w.PriorityToken
-z = w.Sticker
-elseif d[t] then
-y = w.PriorityToken
+local A = ad(v) or "None"
+local B = d[A]
+if B then
+local C= B.Token
+local D
+local E= v
+if y == k or y == l then
+C = B.TreatToken
+elseif y == m then
+C = B.TokenLink
+elseif z then
+C = B.PriorityToken
+D = B.Sticker
+elseif h[y] then
+C = B.PriorityToken
 else
-local B = f[t]
-local C = c[t]
-if C and (ac.priority_tokens[C] or b[C]) then
-y = w.PriorityToken
-elseif B then
-y = w.BuffToken
-A = { Pos = r, Name = B }
+local F = j[y]
+local G = g[y]
+if G and (ac.priority_tokens[G] or f[G]) then
+C = B.PriorityToken
+elseif F then
+C = B.BuffToken
+E = { Pos = v, Name = F }
 end
-if e[t] then
-z = w.ItemToken
+if i[y] then
+D = B.ItemToken
 end
 end
-y[s] = A
-if z then
-z[s] = r
+C[w] = E
+if D then
+D[w] = v
 end
-al[s] = {
-End = os.clock() + q,
-Bucket1 = y,
-Bucket2 = z,
+e[w] = {
+End = os.clock() + u,
+Bucket1 = C,
+Bucket2 = D,
 }
-end
-if not ac.hide_tokens or ac.hide_honey_tokens and t ~= g then
-return l(n, p)
-end
-elseif n == "Collect" then
-local p = o
-local q = p.ID
-local r = al[q]
-if r then
-al[q] = nil
-r.Bucket1[q] = nil
-local s = r.Bucket2
-if s then
-s[q] = nil
+local F = ah.Task2
+if
+F
+and F.Name == "flower"
+and A == ah.FieldName
+and (C ~= B.TreatToken or ac.honey_tokens)
+and not ac.balloons
+and not ac.marks
+and ak(v, ai.Origin, ai.Range)
+then
+aj.CancelTask2"token"
 end
 end
+if not ac.hide_tokens or ac.hide_honey_tokens and y ~= k then
+return p(r, t)
 end
-if n ~= "Spawn" then
-return l(n, o)
+elseif r == "Collect" then
+local t = s
+local u = t.ID
+local v = e[u]
+if v then
+e[u] = nil
+v.Bucket1[u] = nil
+local w = v.Bucket2
+if w then
+w[u] = nil
 end
 end
-if k then
-l = hookfunction(k, newcclosure(m))
-ai[k] = true
+end
+if r ~= "Spawn" then
+return p(r, s)
+end
+end
+if o then
+p = hookfunction(o, newcclosure(q))
+b[o] = true
 end
 return nil
-end a.cX=function()local ab=a.cache.cX if not ab then ab={c=aa()}a.cache.cX=ab end return ab.c end end do local function aa()
+end a.c0=function()local ab=a.cache.c0 if not ab then ab={c=aa()}a.cache.c0=ab end return ab.c end end do local function aa()
 local ab = a.f()
 .Load
 ab("listeners/expire_items", function()
-return a.cO()
+return a.cS()
 end)
 ab("listeners/events/disconnect", function()
-return a.cP()
+return a.cT()
 end)
 ab("listeners/events/monsters", function()
-return a.cQ()
+return a.cU()
 end)
 ab("listeners/events/particles", function()
-return a.cR()
+return a.cV()
 end)
 ab("listeners/events/clouds", function()
-local ac = a.N()
-ac()
-return nil
-end)
-ab("listeners/events/passives", function()
 local ac = a.P()
 ac()
 return nil
 end)
+ab("listeners/events/passives", function()
+local ac = a.R()
+ac()
+return nil
+end)
 ab("listeners/hooks/alerts", function()
-return a.cS()
-end)
-ab("listeners/hooks/monsters", function()
-return a.cT()
-end)
-ab("listeners/hooks/movement", function()
-return a.cU()
-end)
-ab("listeners/hooks/particles", function()
 return a.cW()
 end)
-ab("listeners/hooks/tokens", function()
+ab("listeners/hooks/monsters", function()
 return a.cX()
 end)
+ab("listeners/hooks/movement", function()
+return a.cY()
+end)
+ab("listeners/hooks/particles", function()
+return a.c_()
+end)
+ab("listeners/hooks/tokens", function()
+return a.c0()
+end)
 ab("listeners/hooks/marks", function()
-local ac = a.ac()
+local ac = a.ae()
 ac()
 return nil
 end)
 ab("listeners/hooks/duped", function()
-local ac = a.ab()
+local ac = a.ad()
 ac()
 return nil
 end)
 ab("integrations/websocket", function()
-local ac = a.al()
+local ac = a.an()
 .Connect
 ac()
 return nil
 end)
 return nil
-end a.cY=function()local ab=a.cache.cY if not ab then ab={c=aa()}a.cache.cY=ab end return ab.c end end do local function aa()local ab = a.b()
+end a.c1=function()local ab=a.cache.c1 if not ab then ab={c=aa()}a.cache.c1=ab end return ab.c end end do local function aa()local ab = a.b()
 .LocalPlayer
 local ac = a.o()
 local ad = a.k()local ae = ad.GetUpdateEvent
 local af = ad.OnChange
-local ag = a.b2()local ah = ag.State
-local ai = a.bp()
+local ag = a.b6()local ah = ag.State
+local ai = a.bt()
 local aj = ai.FormatNum
 local ak = ai.FormatTime
 local al = ae"uptime"
@@ -19978,7 +20349,7 @@ l = 1
 m = 0
 end)
 return nil
-end a.cZ=function()local ab=a.cache.cZ if not ab then ab={c=aa()}a.cache.cZ=ab end return ab.c end end do local function aa()a.g()
+end a.c2=function()local ab=a.cache.c2 if not ab then ab={c=aa()}a.cache.c2=ab end return ab.c end end do local function aa()a.g()
 local ac = a.o()
 local ad = a.n()
 local ae = a.k()
@@ -20019,11 +20390,11 @@ end
 ae.OnChange("autofarm", b)
 b(af.autofarm)
 return nil
-end a.c_=function()local ab=a.cache.c_ if not ab then ab={c=aa()}a.cache.c_=ab end return ab.c end end do local function aa()
+end a.c3=function()local ab=a.cache.c3 if not ab then ab={c=aa()}a.cache.c3=ab end return ab.c end end do local function aa()
 local ab = a.o()
 local ac = a.k().GetUpdateEvent
 local ad = a.s().GetMobCooldown
-local ae = a.bp()
+local ae = a.bt()
 .FormatTime
 local af = {
 { Name = "Commando Chick", Spawner = "Commando Chick", Update = ac"boss_timer_commando"},
@@ -20049,7 +20420,7 @@ task.wait(1)
 end
 end)
 return nil
-end a.c0=function()local ab=a.cache.c0 if not ab then ab={c=aa()}a.cache.c0=ab end return ab.c end end do local function aa()
+end a.c4=function()local ab=a.cache.c4 if not ab then ab={c=aa()}a.cache.c4=ab end return ab.c end end do local function aa()
 local ab= {
 Comforting = { "Pine Tree Forest", "Bamboo Field", "Dandelion Field" },
 Motivating = { "Rose Field", "Spider Field", "Stump Field", "Mushroom Field" },
@@ -20058,9 +20429,9 @@ Refreshing = { "Coconut Field", "Strawberry Field", "Blue Flower Field" },
 Invigorating = { "Pepper Patch", "Mountain Top Field", "Cactus Field", "Clover Field" },
 }
 return ab
-end a.c1=function()local ab=a.cache.c1 if not ab then ab={c=aa()}a.cache.c1=ab end return ab.c end end do local function aa()a.g()
+end a.c5=function()local ab=a.cache.c5 if not ab then ab={c=aa()}a.cache.c5=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
-local ad = a.c1()
+local ad = a.c5()
 local ae = a.b()
 local af = ae.LocalPlayer
 local ag = ae.HttpService
@@ -20201,19 +20572,7 @@ GetAvailable = i,
 FindBest = k,
 FindSpecific = l,
 }
-end a.c2=function()local ab=a.cache.c2 if not ab then ab={c=aa()}a.cache.c2=ab end return ab.c end end do local function aa()
-return function(ab, ac, ad)
-if ac and ad then
-local ae = ab.X - ac.X
-local af = ab.Z - ac.Z
-local ag = ae * ae + af * af
-if ag > ad * ad then
-return false
-end
-end
-return true
-end
-end a.c3=function()local ab=a.cache.c3 if not ab then ab={c=aa()}a.cache.c3=ab end return ab.c end end do local function aa()
+end a.c6=function()local ab=a.cache.c6 if not ab then ab={c=aa()}a.cache.c6=ab end return ab.c end end do local function aa()
 local ab = 600
 local ac = 120
 local ad = 120
@@ -20284,11 +20643,11 @@ local function ak(al, b, c)
 return if al.Phase == "Home" and c > 0 then math.max(c - (b - al.Since), 0) else nil
 end
 return { New = ae, Go = ag, Look = ah, Passed = ai, Home = aj, Left = ak }
-end a.c4=function()local ab=a.cache.c4 if not ab then ab={c=aa()}a.cache.c4=ab end return ab.c end end do local function aa()
+end a.c7=function()local ab=a.cache.c7 if not ab then ab={c=aa()}a.cache.c7=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.k().State
-local ad = a.J().Items
-local ae = a.Q()
+local ad = a.L().Items
+local ae = a.S()
 .GetBuffInfo
 local af = 200
 local ag = 26
@@ -20301,12 +20660,12 @@ and (ad.Scorching ~= nil and ad.Scorching >= ag or ae"Scorching Star Aura"~= nil
 or ac.pop_star and ae"Pop Star Aura"~= nil
 or ac.gummy_star and ae"Gummy Star Aura"~= nil
 end
-end a.c5=function()local ab=a.cache.c5 if not ab then ab={c=aa()}a.cache.c5=ab end return ab.c end end do local function aa()
+end a.c8=function()local ab=a.cache.c8 if not ab then ab={c=aa()}a.cache.c8=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.k().State
-local ad = a.c4()
-local ae = a.c5()
-local af = a.bp()
+local ad = a.c7()
+local ae = a.c8()
+local af = a.bt()
 .FormatTime
 local ag = ad.New()
 local ah
@@ -20374,7 +20733,7 @@ Home = e,
 Go = f,
 Describe = g,
 }
-end a.c6=function()local ab=a.cache.c6 if not ab then ab={c=aa()}a.cache.c6=ab end return ab.c end end do local function aa()a.g()
+end a.c9=function()local ab=a.cache.c9 if not ab then ab={c=aa()}a.cache.c9=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().State
 local ad = a.i()
 local ae = ad.Context
@@ -20387,7 +20746,7 @@ local ak = a.s().IsPlayerFrozen
 local al = a.b()
 .RunService
 local b = a.f()
-local c = a.c6()
+local c = a.c9()
 local d = "field_winds"
 local e = a.d()
 .NewBreaker()
@@ -20404,6 +20763,8 @@ end
 local function i(j, k)
 ae.Cancelled = nil
 ae.Cancelled2 = nil
+ae.Arriving = nil
+ae.Collected = nil
 if k then
 ad.Task2 = j
 local l = af.Priorities.move_to_field
@@ -20449,9 +20810,13 @@ if
 ag[l.Name]
 and not e.Paused(l.Name, os.clock())
 and not (l.SkipConditions and g(l.SkipConditions))
-and not i(l, true)
 then
+local m = i(l, true)
+if not m then
 return false
+elseif m == "again" or ae.Collected then
+return true
+end
 end
 end
 return true
@@ -20505,15 +20870,15 @@ return {
 Farm = k,
 Start = l,
 }
-end a.c7=function()local ab=a.cache.c7 if not ab then ab={c=aa()}a.cache.c7=ab end return ab.c end end do local function aa()a.g()
+end a.da=function()local ab=a.cache.da if not ab then ab={c=aa()}a.cache.da=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
 .Context
-local ad = a.J().Items
+local ad = a.L().Items
 local ae = a.b()
 .RunService.Heartbeat
 local af = a.u()
-local ag = a.c3()
-local ah = a.c7().Farm
+local ag = a.bp()
+local ah = a.da().Farm
 local ai= {
 NoFarm = true,
 LootOnly = true,
@@ -20574,19 +20939,19 @@ ah(g)
 ae:Wait()
 end
 end
-end a.c8=function()local ab=a.cache.c8 if not ab then ab={c=aa()}a.cache.c8=ab end return ab.c end end do local function aa()a.g()
+end a.db=function()local ab=a.cache.db if not ab then ab={c=aa()}a.cache.db=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().Values
 local ad = a.i()
 local ae = ad.Context
-local af = a.c2()
+local af = a.c6()
 local ag = af.State
 local ah = af.RetryAt
 local ai = a.b()
 .WaitWhile
 local aj = a.s()local ak = aj.PlanterTypes
 local al = a.u()
-local b = a.cM().Move
-local c = a.c8()
+local b = a.cQ().Move
+local c = a.db()
 local d= {
 Ticket = true,
 Sticker = true,
@@ -20689,14 +21054,14 @@ FullyGrownOnly = d,
 CanHarvest = i,
 Harvest = j,
 }
-end a.c9=function()local ab=a.cache.c9 if not ab then ab={c=aa()}a.cache.c9=ab end return ab.c end end do local function aa()a.g()
+end a.dc=function()local ab=a.cache.dc if not ab then ab={c=aa()}a.cache.dc=ab end return ab.c end end do local function aa()a.g()
 local ac = a.b()
 .WaitWhile
-local ad = a.cM().Move
+local ad = a.cQ().Move
 local ae = a.i()
 local af = ae.Context
 local ag = a.s()local ah = ag.PlanterTypes
-local ai = a.c2().RetryAt
+local ai = a.c6().RetryAt
 local aj = a.u()
 local function ak()
 return not af.Cancelled and #ag.GetPlanters() < 3 and os.clock() >= (ai.Plant or 0)
@@ -20740,7 +21105,7 @@ return {
 CanPlant = ak,
 Plant = b,
 }
-end a.da=function()local ab=a.cache.da if not ab then ab={c=aa()}a.cache.da=ab end return ab.c end end do local function aa()a.g()
+end a.dd=function()local ab=a.cache.dd if not ab then ab={c=aa()}a.cache.dd=ab end return ab.c end end do local function aa()a.g()
 local ac= {
 Gumdrops = {
 { Planter = "Candy", Fields = { "Blue Flower Field", "Strawberry Field", "Pineapple Patch" } },
@@ -20807,18 +21172,18 @@ Neonberry = {
 },
 }
 return ac
-end a.db=function()local ab=a.cache.db if not ab then ab={c=aa()}a.cache.db=ab end return ab.c end end do local function aa()a.g()
+end a.de=function()local ab=a.cache.de if not ab then ab={c=aa()}a.cache.de=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().State
 local ad = a.u()
 local ae = a.s()
 local af = ae.PlanterTypes
 local ag = ae.GetPlanters
-local ah = a.c2()
+local ah = a.c6()
 local ai = ah.State.QuestFields
-local aj = a.c9()
-local ak = a.da()
-local al = a.db()
-local b = a.c1()
+local aj = a.dc()
+local ak = a.dd()
+local al = a.de()
+local b = a.c5()
 local function c(d, e)
 local f = ad.Find(d.Pos)
 if e.Type == "Planter Items" then
@@ -20963,17 +21328,17 @@ IsForQuests = f,
 Harvest = g,
 Plant = k,
 }
-end a.dc=function()local ab=a.cache.dc if not ab then ab={c=aa()}a.cache.dc=ab end return ab.c end end do local function aa()a.g()
-local ac = a.bp()
+end a.df=function()local ab=a.cache.df if not ab then ab={c=aa()}a.cache.df=ab end return ab.c end end do local function aa()a.g()
+local ac = a.bt()
 .FormatTime
 local ad = a.k()local ae = ad.State
 local af = ad.Values
 local ag = a.s().PlanterTypes
 local ah = a.u()
-local ai = a.c2().State
-local aj = a.c9()
-local ak = a.U()
-local al = a.dc()
+local ai = a.c6().State
+local aj = a.dc()
+local ak = a.W()
+local al = a.df()
 local function b(c)
 local d = ae.planters_method
 if d == "Nectar" then
@@ -21046,11 +21411,11 @@ return {
 GetTimer = d,
 GetText = e,
 }
-end a.dd=function()local ab=a.cache.dd if not ab then ab={c=aa()}a.cache.dd=ab end return ab.c end end do local function aa()
+end a.dg=function()local ab=a.cache.dg if not ab then ab={c=aa()}a.cache.dg=ab end return ab.c end end do local function aa()
 local ab = a.o()
 local ac = a.k().GetUpdateEvent
 local ad = a.s().GetPlanters
-local ae = a.dd().GetText
+local ae = a.dg().GetText
 local af = {
 ac"planter_timer1",
 ac"planter_timer2",
@@ -21067,7 +21432,7 @@ task.wait(1)
 end
 end)
 return nil
-end a.de=function()local ab=a.cache.de if not ab then ab={c=aa()}a.cache.de=ab end return ab.c end end do local function aa()
+end a.dh=function()local ab=a.cache.dh if not ab then ab={c=aa()}a.cache.dh=ab end return ab.c end end do local function aa()
 local ab= {
 Comforting = "<:Comforting:1281650571295719465>",
 Motivating = "<:Motivating:1281650572386107473>",
@@ -21146,8 +21511,8 @@ Drives = ae,
 Beequips = af,
 PolarPower = "<:PolarPower:1290695100439072798>",
 }
-end a.df=function()local ab=a.cache.df if not ab then ab={c=aa()}a.cache.df=ab end return ab.c end end do local function aa()
-local ab = a.b2()
+end a.di=function()local ab=a.cache.di if not ab then ab={c=aa()}a.cache.di=ab end return ab.c end end do local function aa()
+local ab = a.b6()
 local ac= {
 Treat="Treats",
 ["Sunflower Seed"] = "Treats",
@@ -21230,25 +21595,25 @@ end
 end
 return if #ai > 0 then table.concat(ai, "\n\n") else nil
 end
-end a.dg=function()local ab=a.cache.dg if not ab then ab={c=aa()}a.cache.dg=ab end return ab.c end end do local function aa()a.g()
+end a.dj=function()local ab=a.cache.dj if not ab then ab={c=aa()}a.cache.dj=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().State
 local ad = a.b()
 .LocalPlayer
 local ae = a.s()
-local af = a.bp()
+local af = a.bt()
 local ag = af.FormatNum
 local ah = af.FormatTime
-local ai = a.df()
-local aj = a.bb()
-local ak = a.cb()
-local al = a.al()
+local ai = a.di()
+local aj = a.bd()
+local ak = a.cf()
+local al = a.an()
 .GetHoneyImage
-local b = a.b2().State
-local c = a.dg()
+local b = a.b6().State
+local c = a.dj()
 local d = a.u().Find
-local e = a.c2()local f = a.c9()
+local e = a.c6()local f = a.dc()
 .GetName
-local g = a.dd().GetTimer
+local g = a.dg().GetTimer
 local h = 3800
 local i = 1000
 local function j()	local k= {}
@@ -21447,10 +21812,10 @@ ak.SendEmbed("Items", `\`\`\`{J}\`\`\``)
 end
 end
 end
-end a.dh=function()local ab=a.cache.dh if not ab then ab={c=aa()}a.cache.dh=ab end return ab.c end end do local function aa()a.g()
+end a.dk=function()local ab=a.cache.dk if not ab then ab={c=aa()}a.cache.dk=ab end return ab.c end end do local function aa()a.g()
 local ac = a.s()
-local ad = a.cb()
-local ae = a.df()
+local ad = a.cf()
+local ae = a.di()
 local af= {
 ["Black Bear"] = true,
 ["Mother Bear"] = true,
@@ -21521,10 +21886,10 @@ task.wait(1)
 al(ad.CanSend())
 end
 end
-end a.di=function()local ab=a.cache.di if not ab then ab={c=aa()}a.cache.di=ab end return ab.c end end do local function aa()a.g()
+end a.dl=function()local ab=a.cache.dl if not ab then ab={c=aa()}a.cache.dl=ab end return ab.c end end do local function aa()a.g()
 local ac = a.h()
 local ad = a.k().State
-local ae = a.cb()
+local ae = a.cf()
 local af = a.s()
 local ag = af.Events
 local ah = af.BeequipTypes
@@ -21588,15 +21953,15 @@ elseif not ac.Get"item_packs"then
 ac.Add("item_packs", ag.ServerItemPackEvent.OnClientEvent:Connect(g))
 end
 end
-end a.dj=function()local ab=a.cache.dj if not ab then ab={c=aa()}a.cache.dj=ab end return ab.c end end do local function aa()
+end a.dm=function()local ab=a.cache.dm if not ab then ab={c=aa()}a.cache.dm=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.o()
 local ad = a.k()
 local ae = ad.State
 local af = ad.OnChange
-local ag = a.dh()
-local ah = a.di()
-local ai = a.dj()
+local ag = a.dk()
+local ah = a.dl()
+local ai = a.dm()
 local function aj(ak)
 ac.Cancel"webhook"
 if ae.webhook then
@@ -21643,7 +22008,7 @@ end)
 aj(4)
 ak()
 return nil
-end a.dk=function()local ab=a.cache.dk if not ab then ab={c=aa()}a.cache.dk=ab end return ab.c end end do local function aa()a.g()
+end a.dn=function()local ab=a.cache.dn if not ab then ab={c=aa()}a.cache.dn=ab end return ab.c end end do local function aa()a.g()
 local ac = a.b()
 .LocalPlayer
 local ad = a.s().Events
@@ -21812,18 +22177,18 @@ ag(af.hide_textures)
 ae.OnChange("hide_decorations", ah)
 ah(af.hide_decorations)
 return nil
-end a.dl=function()local ab=a.cache.dl if not ab then ab={c=aa()}a.cache.dl=ab end return ab.c end end do local function aa()
-local ab = a.aq()
+end a.dp=function()local ab=a.cache.dp if not ab then ab={c=aa()}a.cache.dp=ab end return ab.c end end do local function aa()
+local ab = a.as()
 ab()
 return nil
-end a.dm=function()local ab=a.cache.dm if not ab then ab={c=aa()}a.cache.dm=ab end return ab.c end end do local function aa()
+end a.dq=function()local ab=a.cache.dq if not ab then ab={c=aa()}a.cache.dq=ab end return ab.c end end do local function aa()
 local ab = a.i()
 return function(ac)
 local ad = ab.Window
 local ae = ab.SelectedTab
 return ad ~= nil and ad.Visible and ae ~= nil and ae.Name == ac
 end
-end a.dn=function()local ab=a.cache.dn if not ab then ab={c=aa()}a.cache.dn=ab end return ab.c end end do local function aa()
+end a.dr=function()local ab=a.cache.dr if not ab then ab={c=aa()}a.cache.dr=ab end return ab.c end end do local function aa()
 local ab = 43200
 local function ac(ad, ae)
 local af = ad.LastUsed
@@ -21900,14 +22265,14 @@ Stands = af,
 NearestField = ag,
 WakeWatch = ah,
 }
-end a.dp=function()local ab=a.cache.dp if not ab then ab={c=aa()}a.cache.dp=ab end return ab.c end end do local function aa()a.g()
-local ac = a.Q()
+end a.ds=function()local ab=a.cache.ds if not ab then ab={c=aa()}a.cache.ds=ab end return ab.c end end do local function aa()a.g()
+local ac = a.S()
 local ad = a.i()
 local ae = a.b()
 local af = a.h()
-local ag = a.bt()
-local ah = a.dp()
-local ai = a.bA()
+local ag = a.bx()
+local ah = a.ds()
+local ai = a.bE()
 .GuidesOfShape
 local aj = ae.ReplicatedStorage
 local ak = ae.LocalPlayer
@@ -22099,7 +22464,7 @@ InReach = s,
 StandAt = t,
 Press = u,
 }
-end a.dq=function()local ab=a.cache.dq if not ab then ab={c=aa()}a.cache.dq=ab end return ab.c end end do local function aa()
+end a.dt=function()local ab=a.cache.dt if not ab then ab={c=aa()}a.cache.dt=ab end return ab.c end end do local function aa()
 local ab = 1.6666666666666665E-2
 local ac = 0.35
 local function ad(ae, af, ag, ah)
@@ -22181,14 +22546,14 @@ PickGoal = ad,
 PickLight = aj,
 MayUseShards = ak,
 }
-end a.dr=function()local ab=a.cache.dr if not ab then ab={c=aa()}a.cache.dr=ab end return ab.c end end do local function aa()a.g()
-local ac = a.Q()
+end a.du=function()local ab=a.cache.du if not ab then ab={c=aa()}a.cache.du=ab end return ab.c end end do local function aa()a.g()
+local ac = a.S()
 local ad = a.h()
 local ae = a.n()
 local af = a.i()
 local ag = a.k().State
-local ah = a.dq()
-local ai = a.dr()
+local ah = a.dt()
+local ai = a.du()
 local aj = 300
 local ak = 15
 local al= {}
@@ -22380,12 +22745,12 @@ Claim = d,
 Spot = v,
 InRoboBear = i,
 }
-end a.ds=function()local ab=a.cache.ds if not ab then ab={c=aa()}a.cache.ds=ab end return ab.c end end do local function aa()
-local ab = a.Q()
+end a.dv=function()local ab=a.cache.dv if not ab then ab={c=aa()}a.cache.dv=ab end return ab.c end end do local function aa()
+local ab = a.S()
 local ac = a.i()
 local ad = a.b()
-local ae = a.bt()
-local af = a.ds()
+local ae = a.bx()
+local af = a.dv()
 local ag, ah = "Rune Shards", "RuneShards"
 local ai = 20
 local aj = ad.ReplicatedStorage:FindFirstChild"Gui"local
@@ -22442,19 +22807,19 @@ LastUse = c,
 Cooldown = d,
 Use = f,
 }
-end a.dt=function()local ab=a.cache.dt if not ab then ab={c=aa()}a.cache.dt=ab end return ab.c end end do local function aa()a.g()
+end a.dw=function()local ab=a.cache.dw if not ab then ab={c=aa()}a.cache.dw=ab end return ab.c end end do local function aa()a.g()
 local ac = a.o()
 local ad = a.k()
-local ae = a.dn()
+local ae = a.dr()
 local af = ad.State
 local ag = ad.GetUpdateEvent
 local ah = a.i()
-local ai = a.bp()
-local aj = a.dq()
-local ak = a.dp()
+local ai = a.bt()
+local aj = a.dt()
+local ak = a.ds()
 .WakeWatch
-local al = a.ds()
-local b = a.dt()
+local al = a.dv()
+local b = a.dw()
 local c = 3
 local function d(e, f)
 local g = ag(e)
@@ -22530,14 +22895,14 @@ task.wait(1)
 end
 end)
 return true
-end a.du=function()local ab=a.cache.du if not ab then ab={c=aa()}a.cache.du=ab end return ab.c end end do local function aa()
+end a.dx=function()local ab=a.cache.dx if not ab then ab={c=aa()}a.cache.dx=ab end return ab.c end end do local function aa()
 local ab = a.o()
 local ac = a.k()
 local ad = a.i()
-local ae = a.dn()
-local af = a.bz()
-local ag = a.bA()
-local ah = a.bu()
+local ae = a.dr()
+local af = a.bD()
+local ag = a.bE()
+local ah = a.by()
 .Describe
 local ai = 6
 local aj = 5
@@ -22624,10 +22989,10 @@ if c then `Put back {c} options` else "There is no setup to undo",
 )
 end)
 return true
-end a.dv=function()local ab=a.cache.dv if not ab then ab={c=aa()}a.cache.dv=ab end return ab.c end end do local function aa()
+end a.dy=function()local ab=a.cache.dy if not ab then ab={c=aa()}a.cache.dy=ab end return ab.c end end do local function aa()
 local ab = a.o()
 local ac = a.f()
-local ad = a.dn()
+local ad = a.dr()
 local ae = a.k().GetUpdateEvent
 ab.Add("errors_label", function()
 while true do
@@ -22640,7 +23005,7 @@ task.wait(1)
 end
 end)
 return true
-end a.dw=function()local ab=a.cache.dw if not ab then ab={c=aa()}a.cache.dw=ab end return ab.c end end do local function aa()
+end a.dz=function()local ab=a.cache.dz if not ab then ab={c=aa()}a.cache.dz=ab end return ab.c end end do local function aa()
 local ab= { Bronze = 1, Silver = 2, Gold = 3, Diamond = 4, Supreme = 5 }
 local function ac(ad)
 local ae = string.match(ad, "^%a+")
@@ -22717,12 +23082,12 @@ end
 return ae(b, al, ak or {})
 end
 return { Compare = af }
-end a.dx=function()local ab=a.cache.dx if not ab then ab={c=aa()}a.cache.dx=ab end return ab.c end end do local function aa()
-local ab = a.Q()
+end a.dA=function()local ab=a.cache.dA if not ab then ab={c=aa()}a.cache.dA=ab end return ab.c end end do local function aa()
+local ab = a.S()
 local ac = a.i()
 local ad = a.k().Values
-local ae = a.dx()
-local af = a.bt()
+local ae = a.dA()
+local af = a.bx()
 local ag = a.b()
 local ah = ag.LocalPlayer
 local ai = ag.ReplicatedStorage
@@ -22806,9 +23171,9 @@ end
 end
 end
 return { Offer = b, Answer = e }
-end a.dy=function()local ab=a.cache.dy if not ab then ab={c=aa()}a.cache.dy=ab end return ab.c end end do local function aa()
+end a.dB=function()local ab=a.cache.dB if not ab then ab={c=aa()}a.cache.dB=ab end return ab.c end end do local function aa()
 local ab = a.o()
-local ac = a.dy()
+local ac = a.dB()
 local ad = 1
 ab.Add("amulets", function()
 while true do
@@ -22821,7 +23186,7 @@ end
 end
 end)
 return true
-end a.dz=function()local ab=a.cache.dz if not ab then ab={c=aa()}a.cache.dz=ab end return ab.c end end do local function aa()
+end a.dC=function()local ab=a.cache.dC if not ab then ab={c=aa()}a.cache.dC=ab end return ab.c end end do local function aa()
 local ab = {
 { Item = "LoadedDice", Name = "Loaded Dice" },
 { Item = "SmoothDice", Name = "Smooth Dice" },
@@ -22880,14 +23245,14 @@ return true
 end
 end
 return { Choose = ac, WantsGlitter = af, Limit = ah }
-end a.dA=function()local ab=a.cache.dA if not ab then ab={c=aa()}a.cache.dA=ab end return ab.c end end do local function aa()
+end a.dD=function()local ab=a.cache.dD if not ab then ab={c=aa()}a.cache.dD=ab end return ab.c end end do local function aa()
 local ab = a.o()
 local ac = a.k()
 local ad = ac.State
 local ae = a.i()
-local af = a.Q()
-local ag = a.bl()
-local ah = a.dA()
+local af = a.S()
+local ag = a.bn()
+local ah = a.dD()
 local ai = a.u()
 local aj = 4
 local ak = 12
@@ -22947,19 +23312,19 @@ pcall(d)
 end
 end)
 return true
-end a.dB=function()local ab=a.cache.dB if not ab then ab={c=aa()}a.cache.dB=ab end return ab.c end end do local function aa()
+end a.dE=function()local ab=a.cache.dE if not ab then ab={c=aa()}a.cache.dE=ab end return ab.c end end do local function aa()
 local ab = a.o()
 local ac = a.i()
 local ad = a.k().State
-local ae = a.Q()
-local af = a.bl()
+local ae = a.S()
+local af = a.bn()
 local ag = a.u()
-local ah = a.U()
-local ai = a.b9()
-local aj = a.bp()
+local ah = a.W()
+local ai = a.cd()
+local aj = a.bt()
 local ak = a.f()
-local al = a.J().Items
-local b = a.bQ()
+local al = a.L().Items
+local b = a.bU()
 local c = a.b()
 .LocalPlayer
 local d = 0.5
@@ -23161,16 +23526,16 @@ J = K
 end
 end)
 return true
-end a.dC=function()local ab=a.cache.dC if not ab then ab={c=aa()}a.cache.dC=ab end return ab.c end end do local function aa()
+end a.dF=function()local ab=a.cache.dF if not ab then ab={c=aa()}a.cache.dF=ab end return ab.c end end do local function aa()
 local ab = a.o()
 local ac = a.k()
-local ad = a.c6()
+local ad = a.c9()
 local ae = a.i()
-local af = a.dn()
-local ag = a.bz()
-local ah = a.bQ()
-local ai = a.bA()
-local aj = a.bu()
+local af = a.dr()
+local ag = a.bD()
+local ah = a.bU()
+local ai = a.bE()
+local aj = a.by()
 .Describe
 local ak, al = 30, 5
 local function b(c, d)
@@ -23230,12 +23595,12 @@ task.wait(0.5)
 end
 end)
 return true
-end a.dD=function()local ab=a.cache.dD if not ab then ab={c=aa()}a.cache.dD=ab end return ab.c end end do local function aa()
+end a.dG=function()local ab=a.cache.dG if not ab then ab={c=aa()}a.cache.dG=ab end return ab.c end end do local function aa()
 local ab = a.o()
 local ac = a.k()
 local ad = a.f()
-local ae = a.dn()
-local af = a.bq()
+local ae = a.dr()
+local af = a.bu()
 local ag = 0.5
 local ah = 4
 local function ai()
@@ -23263,14 +23628,14 @@ task.wait(ag)
 end
 end)
 return true
-end a.dE=function()local ab=a.cache.dE if not ab then ab={c=aa()}a.cache.dE=ab end return ab.c end end do local function aa()a.g()
+end a.dH=function()local ab=a.cache.dH if not ab then ab={c=aa()}a.cache.dH=ab end return ab.c end end do local function aa()a.g()
 local ac = a.o()
 local ad = a.k()
 local ae = a.i()
-local af = a.dn()
-local ag = a.bA()
-local ah = a.bu()
-local ai = a.bv()
+local af = a.dr()
+local ag = a.bE()
+local ah = a.by()
+local ai = a.bz()
 local aj, ak, al = 5, 10, 3
 local b = 30
 local c = "Best Suggestion"
@@ -23445,9 +23810,9 @@ end
 k("Worth Discovering", l, "Nothing to tell for the color of your hive")
 end)
 return true
-end a.dF=function()local ab=a.cache.dF if not ab then ab={c=aa()}a.cache.dF=ab end return ab.c end end do local function aa()
+end a.dI=function()local ab=a.cache.dI if not ab then ab={c=aa()}a.cache.dI=ab end return ab.c end end do local function aa()
 return nil
-end a.dG=function()local ab=a.cache.dG if not ab then ab={c=aa()}a.cache.dG=ab end return ab.c end end do local function aa()a.g()
+end a.dJ=function()local ab=a.cache.dJ if not ab then ab={c=aa()}a.cache.dJ=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().Values
 local ad = a.i()
 local ae = ad.Context
@@ -23695,17 +24060,17 @@ end
 g.Status(true, `{al[h.GameType.Name]} Rewards: {table.concat(t, ", ")}`)
 return true
 end
-end a.dH=function()local ab=a.cache.dH if not ab then ab={c=aa()}a.cache.dH=ab end return ab.c end end do local function aa()
+end a.dK=function()local ab=a.cache.dK if not ab then ab={c=aa()}a.cache.dK=ab end return ab.c end end do local function aa()
 local ab = a.n()
-local ac = a.U()
+local ac = a.W()
 local ad = a.i()
 local ae = ad.Context
 local af = a.b()
 local ag = af.LocalPlayer
-local ah = a.dH()
+local ah = a.dK()
 local ai = ag.PlayerGui.ScreenGui.MinigameLayer
 local aj = ag.PlayerGui.ScreenGui.NPC
-local ak = a.cL()
+local ak = a.cP()
 .Run
 local al = 15
 local b, c = 0, 0
@@ -23768,13 +24133,13 @@ return true
 end)
 ab.EnabledTasks.menus = true
 return nil
-end a.dI=function()local ab=a.cache.dI if not ab then ab={c=aa()}a.cache.dI=ab end return ab.c end end do local function aa()
+end a.dL=function()local ab=a.cache.dL if not ab then ab={c=aa()}a.cache.dL=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = ab.Context
 local ad = a.b()
 .WaitWhile
-local ae = a.cM().Move
-local af = a.cJ().GetPath
+local ae = a.cQ().Move
+local af = a.cN().GetPath
 local ag = a.k().State
 local ah = a.b()
 .LocalPlayer
@@ -23803,14 +24168,14 @@ end
 end
 return false
 end
-end a.dJ=function()local ab=a.cache.dJ if not ab then ab={c=aa()}a.cache.dJ=ab end return ab.c end end do local function aa()a.g()
+end a.dM=function()local ab=a.cache.dM if not ab then ab={c=aa()}a.cache.dM=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().State
 local ad = a.i()
 local ae = ad.Context
 local af = a.s()
 local ag = a.b()
 .WaitWhile
-local ah = a.bp()
+local ah = a.bt()
 .FormatNum
 local ai
 local function aj(ak)	return (string.gsub(string.lower(ak), "%s", ""))
@@ -23879,18 +24244,18 @@ GetCooldown = d,
 Donate = e,
 CheckFavour = f,
 }
-end a.dK=function()local ab=a.cache.dK if not ab then ab={c=aa()}a.cache.dK=ab end return ab.c end end do local function aa()a.g()
-local ac = a.J().Items.Sprout
+end a.dN=function()local ab=a.cache.dN if not ab then ab={c=aa()}a.cache.dN=ab end return ab.c end end do local function aa()a.g()
+local ac = a.L().Items.Sprout
 local ad = a.i()
 local ae = ad.Context
 local af = a.k().State
 local ag = a.s()
-local ah = a.dJ()
-local ai = a.bl()
-local aj = a.dK()
-local ak = a.J().Items
-local al = a.c7().Farm
-local b = a.cM()
+local ah = a.dM()
+local ai = a.bn()
+local aj = a.dN()
+local ak = a.L().Items
+local al = a.da().Farm
+local b = a.cQ()
 local c = a.u()
 local d = a.b()
 local e = d.LocalPlayer
@@ -24199,15 +24564,15 @@ return {
 DoToy = r,
 GetCooldown = o,
 }
-end a.dL=function()local ab=a.cache.dL if not ab then ab={c=aa()}a.cache.dL=ab end return ab.c end end do local function aa()
+end a.dO=function()local ab=a.cache.dO if not ab then ab={c=aa()}a.cache.dO=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.k().State
-local ae = a.Q()
+local ae = a.S()
 local af = a.u()
-local ag = a.dL()
-local ah = a.bo()
-local ai = a.bq()
+local ag = a.dO()
+local ah = a.bs()
+local ai = a.bu()
 local function aj(ak)
 local al = ah.BoosterOf(ak)
 local b = ad.rbc_enabled and ad.rbc_boosters and ad.rbc_booster_srbc
@@ -24241,14 +24606,14 @@ b.Status(true, `{al.Level} boost: {ai.Describe()}`)
 return "farm"
 end)
 return nil
-end a.dM=function()local ab=a.cache.dM if not ab then ab={c=aa()}a.cache.dM=ab end return ab.c end end do local function aa()a.g()
+end a.dP=function()local ab=a.cache.dP if not ab then ab={c=aa()}a.cache.dP=ab end return ab.c end end do local function aa()a.g()
 local _=a.k()
 .State
 local ad = a.i()
 local ae = ad.Context
 local af = a.s()
-local ag = a.S()
-local ah = a.cM().Move
+local ag = a.U()
+local ah = a.cQ().Move
 local ai = {
 ["Gummy Mask"] = ag.GummyBearShop,
 Gummyballer=ag.GummyBearShop,
@@ -24322,11 +24687,11 @@ end
 return {
 Equip = ak,
 }
-end a.dN=function()local ab=a.cache.dN if not ab then ab={c=aa()}a.cache.dN=ab end return ab.c end end do local function aa()
-local ab = a.Q()
+end a.dQ=function()local ab=a.cache.dQ if not ab then ab={c=aa()}a.cache.dQ=ab end return ab.c end end do local function aa()
+local ab = a.S()
 local ac = a.k()
 local ad = ac.State
-local ae = a.bt()
+local ae = a.bx()
 local af = a.b()
 .ReplicatedStorage
 local ag = ae(af:FindFirstChild"StickerStack")
@@ -24350,7 +24715,7 @@ end
 return nil, nil
 end
 return { Available = ag ~= nil, Next = ai }
-end a.dO=function()local ab=a.cache.dO if not ab then ab={c=aa()}a.cache.dO=ab end return ab.c end end do local function aa()
+end a.dR=function()local ab=a.cache.dR if not ab then ab={c=aa()}a.cache.dR=ab end return ab.c end end do local function aa()
 local ab = a.b()
 .LocalPlayer.UserId
 local function ac()
@@ -24378,7 +24743,7 @@ pcall(writefile, ae, `{af} {ag}`)
 end,
 }
 end
-end a.dP=function()local ab=a.cache.dP if not ab then ab={c=aa()}a.cache.dP=ab end return ab.c end end do local function aa()
+end a.dS=function()local ab=a.cache.dS if not ab then ab={c=aa()}a.cache.dS=ab end return ab.c end end do local function aa()
 local ab = a.i()
 .Context
 local ac = a.n()
@@ -24402,7 +24767,7 @@ ad.Add("rbc2", ag:Connect(ai))
 else
 ad.Disconnect"rbc1"		ad.Disconnect"rbc2"	end
 end
-end a.dQ=function()local ab=a.cache.dQ if not ab then ab={c=aa()}a.cache.dQ=ab end return ab.c end end do local function aa()a.g()
+end a.dT=function()local ab=a.cache.dT if not ab then ab={c=aa()}a.cache.dT=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
@@ -24410,25 +24775,25 @@ local af = ad.Values
 local ag = a.i()
 local ah = a.b()
 .LocalPlayer
-local ai = a.J().Items
-local aj = a.Q()
+local ai = a.L().Items
+local aj = a.S()
 local ak = aj.Event
-local al = a.cM().Move
-local b = a.S()
-local c = a.u()local d = a.dN().Equip
-local e = a.bm()
-local f = a.dL()
-local g = a.dO()
-local h = a.bl()
-local i = a.bA()
+local al = a.cQ().Move
+local b = a.U()
+local c = a.u()local d = a.dQ().Equip
+local e = a.bo()
+local f = a.dO()
+local g = a.dR()
+local h = a.bn()
+local i = a.bE()
 .ShareWith
-local j = a.b0()
+local j = a.b4()
 .Id
-local k = a.bZ()
+local k = a.b2()
 .Id
 local l = e.State
-local m = a.dP()"rbc"local n, o = false, false
-a.dQ()
+local m = a.dS()"rbc"local n, o = false, false
+a.dT()
 local p = 0.5
 local q = 1
 local r = 15
@@ -25037,13 +25402,13 @@ ad.OnChange("rbc_preset", function()
 ax = 0
 end)
 return nil
-end a.dR=function()local ab=a.cache.dR if not ab then ab={c=aa()}a.cache.dR=ab end return ab.c end end do local function aa()
+end a.dU=function()local ab=a.cache.dU if not ab then ab={c=aa()}a.cache.dU=ab end return ab.c end end do local function aa()
 return nil
-end a.dS=function()local ab=a.cache.dS if not ab then ab={c=aa()}a.cache.dS=ab end return ab.c end end do local function aa()
+end a.dV=function()local ab=a.cache.dV if not ab then ab={c=aa()}a.cache.dV=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.u()
-local ae = a.bl()
+local ae = a.bn()
 ab.Add("field_boost", function()
 local af = ae.HoldField()
 if not af then
@@ -25056,13 +25421,13 @@ return "farm"
 end)
 ab.EnabledTasks.field_boost = true
 return nil
-end a.dT=function()local ab=a.cache.dT if not ab then ab={c=aa()}a.cache.dT=ab end return ab.c end end do local function aa()
+end a.dW=function()local ab=a.cache.dW if not ab then ab={c=aa()}a.cache.dW=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
-local ae = a.Q()
-local af = a.c6()
-local ag = a.dL()
+local ae = a.S()
+local af = a.c9()
+local ag = a.dO()
 local ah = { "Red Field Booster", "Blue Field Booster", "Field Booster" }
 local ai = 5
 local aj = 0
@@ -25113,14 +25478,14 @@ end
 end)
 end
 return nil
-end a.dU=function()local ab=a.cache.dU if not ab then ab={c=aa()}a.cache.dU=ab end return ab.c end end do local function aa()
+end a.dX=function()local ab=a.cache.dX if not ab then ab={c=aa()}a.cache.dX=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
 local ae = a.i()
 local af = a.u()
-local ag = a.ds()
-local ah = a.bp()
+local ag = a.dv()
+local ah = a.bt()
 .FormatTime
 local ai local aj
 local function ak()
@@ -25162,24 +25527,24 @@ ac.OnChange("anomaly_farm", al)
 ac.OnChange("anomaly_fields_bl", al)
 al()
 return nil
-end a.dV=function()local ab=a.cache.dV if not ab then ab={c=aa()}a.cache.dV=ab end return ab.c end end do local function aa()a.g()
+end a.dY=function()local ab=a.cache.dY if not ab then ab={c=aa()}a.cache.dY=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
 local af = a.i()
 local ag = af.Context
-local ah = a.Q()
-local ai = a.J().Items
+local ah = a.S()
+local ai = a.L().Items
 local aj = a.u()
-local ak = a.bl()
-local al = a.U()
-local am = a.dJ()
-local an = a.dL()
-local ao = a.c6()
-local ap = a.cM().FarmParticle
-local aq = a.aN()
+local ak = a.bn()
+local al = a.W()
+local am = a.dM()
+local an = a.dO()
+local ao = a.c9()
+local ap = a.cQ().FarmParticle
+local aq = a.aP()
 .Run
-local ar = a.O()
+local ar = a.Q()
 local as = a.b()
 local at = as.LocalPlayer
 local au = as.WaitWhile
@@ -25338,15 +25703,15 @@ ad.Subscribe("quest_ants", c)
 ad.OnChange("ant_buy_pass", c)
 ad.Subscribe("quest_enabled", c)
 return nil
-end a.dW=function()local ab=a.cache.dW if not ab then ab={c=aa()}a.cache.dW=ab end return ab.c end end do local function aa()
-return nil
-end a.dX=function()local ab=a.cache.dX if not ab then ab={c=aa()}a.cache.dX=ab end return ab.c end end do local function aa()
-return nil
-end a.dY=function()local ab=a.cache.dY if not ab then ab={c=aa()}a.cache.dY=ab end return ab.c end end do local function aa()
-return nil
 end a.dZ=function()local ab=a.cache.dZ if not ab then ab={c=aa()}a.cache.dZ=ab end return ab.c end end do local function aa()
 return nil
 end a.d_=function()local ab=a.cache.d_ if not ab then ab={c=aa()}a.cache.d_=ab end return ab.c end end do local function aa()
+return nil
+end a.d0=function()local ab=a.cache.d0 if not ab then ab={c=aa()}a.cache.d0=ab end return ab.c end end do local function aa()
+return nil
+end a.d1=function()local ab=a.cache.d1 if not ab then ab={c=aa()}a.cache.d1=ab end return ab.c end end do local function aa()
+return nil
+end a.d2=function()local ab=a.cache.d2 if not ab then ab={c=aa()}a.cache.d2=ab end return ab.c end end do local function aa()
 local ab = 7
 local function ac(ad, ae, af, ag)
 local ah= {}
@@ -25555,7 +25920,7 @@ Build = ac,
 Nearest = ad,
 Step = ah,
 }
-end a.d0=function()local ab=a.cache.d0 if not ab then ab={c=aa()}a.cache.d0=ab end return ab.c end end do local function aa()
+end a.d3=function()local ab=a.cache.d3 if not ab then ab={c=aa()}a.cache.d3=ab end return ab.c end end do local function aa()
 local ab = 4
 local ac = 0.25
 local ad = 4
@@ -25622,12 +25987,12 @@ end
 return {
 Pick = ag,
 }
-end a.d1=function()local ab=a.cache.d1 if not ab then ab={c=aa()}a.cache.d1=ab end return ab.c end end do local function aa()a.g()
+end a.d4=function()local ab=a.cache.d4 if not ab then ab={c=aa()}a.cache.d4=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
-local ad = a.J().Items.TokensIdMap
-local ae = a.d1().Pick
-local af = a.c3()
-local ag = a.cK()
+local ad = a.L().Items.TokensIdMap
+local ae = a.d4().Pick
+local af = a.bp()
+local ag = a.bq()
 local ah = 6
 local ai = 60
 return function(
@@ -25648,7 +26013,7 @@ if
 not aj.IgnoreHeight and math.abs(aw.Y - am.Y) > ah
 or not al and not af(aw, aj.Origin, aj.Range)
 or ap and ag(ap, am, aw)
-or at and not at(aw, av)
+or at and not at(aw, av, au)
 then
 continue
 end
@@ -25671,20 +26036,20 @@ return nil, nil, nil, nil
 end
 return ar.Bucket, ar.ID, ar.Position, ar.Distance
 end
-end a.d2=function()local ab=a.cache.d2 if not ab then ab={c=aa()}a.cache.d2=ab end return ab.c end end do local function aa()a.g()
+end a.d5=function()local ab=a.cache.d5 if not ab then ab={c=aa()}a.cache.d5=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
 local ad = ac.Context
 local ae = a.k().State
-local af = a.d0()
-local ag = a.J().Items
-local ah = a.aN()
+local af = a.d3()
+local ag = a.L().Items
+local ah = a.aP()
 .Run
-local ai = a.d2()
-local aj = a.cM().FarmParticle
+local ai = a.d5()
+local aj = a.cQ().FarmParticle
 local ak = a.b()
 .RunService
-local al= a.cE().Waypoints
-local am = a.cE().Connections
+local al= a.cI().Waypoints
+local am = a.cI().Connections
 local an = 0.2
 local ao = 40
 local ap = 32
@@ -25817,7 +26182,7 @@ Entrance = aB,
 Fight = aC,
 LootAround = aD,
 }
-end a.d3=function()local ab=a.cache.d3 if not ab then ab={c=aa()}a.cache.d3=ab end return ab.c end end do local function aa()a.g()
+end a.d6=function()local ab=a.cache.d6 if not ab then ab={c=aa()}a.cache.d6=ab end return ab.c end end do local function aa()a.g()
 local ac = a.u()
 local function ad(ae, af)
 local ag = math.huge
@@ -25845,7 +26210,7 @@ end
 return aj
 end
 return ae
-end a.d4=function()local ab=a.cache.d4 if not ab then ab={c=aa()}a.cache.d4=ab end return ab.c end end do local function aa()
+end a.d7=function()local ab=a.cache.d7 if not ab then ab={c=aa()}a.cache.d7=ab end return ab.c end end do local function aa()
 local ab = 8
 local ac = 4
 local ad = 20
@@ -25882,12 +26247,12 @@ local function ag(ah, ai, aj, ak)
 return ae(ai, ai, aj) >= ak and ae(ah, ah, ai) >= 2 and ae(ah, ai, aj) >= ad
 end
 return { Closest = ae, Escape = af, Good = ag }
-end a.d5=function()local ab=a.cache.d5 if not ab then ab={c=aa()}a.cache.d5=ab end return ab.c end end do local function aa()
+end a.d8=function()local ab=a.cache.d8 if not ab then ab={c=aa()}a.cache.d8=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = ab.Context
 local ad = a.b()
 .RunService
-local ae = a.d5()
+local ae = a.d8()
 local af = 3
 local ag = 3
 local ah = 0.7
@@ -25919,7 +26284,7 @@ ad.PreRender:Wait()
 end
 return not ao
 end
-end a.d6=function()local ab=a.cache.d6 if not ab then ab={c=aa()}a.cache.d6=ab end return ab.c end end do local function aa()a.g()
+end a.d9=function()local ab=a.cache.d9 if not ab then ab={c=aa()}a.cache.d9=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
@@ -25929,16 +26294,16 @@ local ah = a.b()
 local ai = ah.LocalPlayer
 local aj = ah.WaitWhile
 local ak = ah.RunService
-local al = a.Q()
-local am = a.J().Items
+local al = a.S()
+local am = a.L().Items
 local an = a.u()
-local ao = a.c7().Farm
-local ap = a.c8()
-local aq = a.dJ()
-local ar = a.d3()
-local as = a.d4()
-local at = a.d6()
-local au = a.aN()
+local ao = a.da().Farm
+local ap = a.db()
+local aq = a.dM()
+local ar = a.d6()
+local as = a.d7()
+local at = a.d9()
+local au = a.aP()
 .Run
 local av= {
 {
@@ -26152,9 +26517,9 @@ for aN, aO in av do
 ad.OnChange(aO.Setting, aM)
 end
 return nil
-end a.d7=function()local ab=a.cache.d7 if not ab then ab={c=aa()}a.cache.d7=ab end return ab.c end end do local function aa()
+end a.ea=function()local ab=a.cache.ea if not ab then ab={c=aa()}a.cache.ea=ab end return ab.c end end do local function aa()
 return nil
-end a.d8=function()local ab=a.cache.d8 if not ab then ab={c=aa()}a.cache.d8=ab end return ab.c end end do local function aa()
+end a.eb=function()local ab=a.cache.eb if not ab then ab={c=aa()}a.cache.eb=ab end return ab.c end end do local function aa()
 local ab = 40
 local ac = 6
 local ad = 1.5
@@ -26180,18 +26545,18 @@ end
 return aj
 end
 return { Choose = ae }
-end a.d9=function()local ab=a.cache.d9 if not ab then ab={c=aa()}a.cache.d9=ab end return ab.c end end do local function aa()a.g()
+end a.ec=function()local ab=a.cache.ec if not ab then ab={c=aa()}a.cache.ec=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
 local af = a.i()
 local ag = af.Context
-local ah = a.Q()
+local ah = a.S()
 local ai = a.u()
-local aj = a.dL()
-local ak = a.aN()
+local aj = a.dO()
+local ak = a.aP()
 .Run
-local al = a.d9()
+local al = a.ec()
 local am = a.b()
 .LocalPlayer
 local an = "Robo Party Cake"
@@ -26289,17 +26654,17 @@ for az, aA in { "roboparty", "roboparty_spawn", "roboparty_mobs_bl" } do
 ad.OnChange(aA, ay)
 end
 return nil
-end a.ea=function()local ab=a.cache.ea if not ab then ab={c=aa()}a.cache.ea=ab end return ab.c end end do local function aa()a.g()
+end a.ed=function()local ab=a.cache.ed if not ab then ab={c=aa()}a.cache.ed=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
 local af = a.i()
 local ag = af.Context
-local ah = a.Q()
-local ai = a.J().Items
+local ah = a.S()
+local ai = a.L().Items
 local aj = a.u()
-local ak = a.dL()
-local al = a.d9()
+local ak = a.dO()
+local al = a.ec()
 local am = "Gummy Beacon"
 local an = 15
 local ao = 300
@@ -26386,9 +26751,9 @@ for ay, az in { "gummy_beacon", "gummy_beacon_activate", "gummy_beacon_fields_bl
 ad.OnChange(az, ax)
 end
 return nil
-end a.eb=function()local ab=a.cache.eb if not ab then ab={c=aa()}a.cache.eb=ab end return ab.c end end do local function aa()
+end a.ee=function()local ab=a.cache.ee if not ab then ab={c=aa()}a.cache.ee=ab end return ab.c end end do local function aa()
 return nil
-end a.ec=function()local ab=a.cache.ec if not ab then ab={c=aa()}a.cache.ec=ab end return ab.c end end do local function aa()
+end a.ef=function()local ab=a.cache.ef if not ab then ab={c=aa()}a.cache.ef=ab end return ab.c end end do local function aa()
 local ab = 5
 local ac = 150
 local function ad(ae, af, ag)
@@ -26436,7 +26801,7 @@ local am = ah(aj, ak)
 return am <= al or am >= af - ag
 end
 return { Choose = ae, MayUseMicro = ad, MondoIn = ah, WaitForMondo = ai }
-end a.ed=function()local ab=a.cache.ed if not ab then ab={c=aa()}a.cache.ed=ab end return ab.c end end do local function aa()
+end a.eg=function()local ab=a.cache.eg if not ab then ab={c=aa()}a.cache.eg=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
@@ -26445,11 +26810,11 @@ local af = ae.Context
 local ag = a.b()
 local ah = ag.RunService
 local ai = ag.LocalPlayer
-local aj = a.J().Items
+local aj = a.L().Items
 local ak = a.u()
-local al = a.c7().Farm
-local am = a.c8()
-local an = a.ed().WaitForMondo
+local al = a.da().Farm
+local am = a.db()
+local an = a.eg().WaitForMondo
 local ao = a.h()
 local ap = "Mountain Top Field"
 local aq = 900
@@ -26536,7 +26901,7 @@ end
 aA()
 ac.OnChange("mondo", aA)
 return nil
-end a.ee=function()local ab=a.cache.ee if not ab then ab={c=aa()}a.cache.ee=ab end return ab.c end end do local function aa()
+end a.eh=function()local ab=a.cache.eh if not ab then ab={c=aa()}a.cache.eh=ab end return ab.c end end do local function aa()
 local ab = a.b()
 local ac = `atlas/_vicious_{ab.LocalPlayer.UserId}.txt`
 local function ad()
@@ -26556,17 +26921,17 @@ return {
 Record = af,
 Claimed = function()return ae == ad() end,
 }
-end a.ef=function()local ab=a.cache.ef if not ab then ab={c=aa()}a.cache.ef=ab end return ab.c end end do local function aa()
+end a.ei=function()local ab=a.cache.ei if not ab then ab={c=aa()}a.cache.ei=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
 local ae = a.i()
 local af = a.u()
-local ag = a.J().Items
-local ah = a.cM()
-local ai = a.ef()
+local ag = a.L().Items
+local ah = a.cQ()
+local ai = a.ei()
 local aj = a.h()
-local ak = a.Q()
+local ak = a.S()
 .Events
 a.g()
 local am
@@ -26658,19 +27023,19 @@ end
 ac.Subscribe("vicious", at)
 at()
 return nil
-end a.eg=function()local ab=a.cache.eg if not ab then ab={c=aa()}a.cache.eg=ab end return ab.c end end do local function aa()
-return a.dP()"windy"end a.eh=function()local ab=a.cache.eh if not ab then ab={c=aa()}a.cache.eh=ab end return ab.c end end do local function aa()a.g()
+end a.ej=function()local ab=a.cache.ej if not ab then ab={c=aa()}a.cache.ej=ab end return ab.c end end do local function aa()
+return a.dS()"windy"end a.ek=function()local ab=a.cache.ek if not ab then ab={c=aa()}a.cache.ek=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
 local af = a.i()
 local ag = a.u()
-local ah = a.J().Items
+local ah = a.L().Items
 local ai = a.h()
-local aj = a.Q()
+local aj = a.S()
 .Events
-local ak = a.d6()
-local al = a.eh()
+local ak = a.d9()
+local al = a.ek()
 local am = a.b()
 .LocalPlayer
 local an = 14
@@ -26774,12 +27139,12 @@ end
 ay()
 ad.Subscribe("windy", ay)
 return nil
-end a.ei=function()local ab=a.cache.ei if not ab then ab={c=aa()}a.cache.ei=ab end return ab.c end end do local function aa()a.g()
+end a.el=function()local ab=a.cache.el if not ab then ab={c=aa()}a.cache.el=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k().State
 local ae = a.i()
 local af = ae.Context
-local ag = a.J().Items
+local ag = a.L().Items
 local ah = ag.Sprout
 local ai = a.b()
 local aj = ai.Lighting
@@ -26790,10 +27155,10 @@ local an = am.Cache
 local ao = a.u()
 local ap = ao.Find
 local aq = ao.Set
-local ar = a.cM()
-local as = a.cJ().Pathfind
-local at = a.c7().Farm
-local au = a.V()
+local ar = a.cQ()
+local as = a.cN().Pathfind
+local at = a.da().Farm
+local au = a.X()
 local av = a.k()
 local aw = 0
 local ax
@@ -27001,17 +27366,17 @@ end
 return if aA() then aC() else true
 end)
 return nil
-end a.ej=function()local ab=a.cache.ej if not ab then ab={c=aa()}a.cache.ej=ab end return ab.c end end do local function aa()a.g()
+end a.em=function()local ab=a.cache.em if not ab then ab={c=aa()}a.cache.em=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.i()
 local ae = ad.Context
 local af = a.k().State
 local ag = a.b()
 .RunService
-local ah = a.U()local ai = a.W()
+local ah = a.W()local ai = a.Y()
 local aj = a.u().Set
-local ak = a.c7().Farm
-local al = a.J().Items
+local ak = a.da().Farm
+local al = a.L().Items
 local am = al.Puffshroom
 local an = al.PuffshroomSpore
 local function ao(ap)
@@ -27122,11 +27487,11 @@ end
 return true
 end)
 return nil
-end a.ek=function()local ab=a.cache.ek if not ab then ab={c=aa()}a.cache.ek=ab end return ab.c end end do local function aa()
+end a.en=function()local ab=a.cache.en if not ab then ab={c=aa()}a.cache.en=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.k().State
-local ae = a.J().Items
+local ae = a.L().Items
 local af = a.s().GetBuffInfo
 ab.Add("interrupt", function(ag)
 local ah = ac.FarmingField
@@ -27146,8 +27511,8 @@ return true
 end)
 ab.EnabledTasks.interrupt = ad.scorching or ad.pop_star or ad.gummy_star or nil
 return nil
-end a.el=function()local ab=a.cache.el if not ab then ab={c=aa()}a.cache.el=ab end return ab.c end end do local function aa()a.g()
-local ac = a.J().Items.Mob
+end a.eo=function()local ab=a.cache.eo if not ab then ab={c=aa()}a.cache.eo=ab end return ab.c end end do local function aa()a.g()
+local ac = a.L().Items.Mob
 local ad = a.p()
 local ae = a.k()
 local af = ae.State
@@ -27274,7 +27639,7 @@ return {
 GetAvoid = az,
 IsChasing = av,
 }
-end a.em=function()local ab=a.cache.em if not ab then ab={c=aa()}a.cache.em=ab end return ab.c end end do local function aa()
+end a.ep=function()local ab=a.cache.ep if not ab then ab={c=aa()}a.cache.ep=ab end return ab.c end end do local function aa()
 local ab= {
 Ladybug = "ladybug",
 ["Rhino Beetle"] = "beetle",
@@ -27299,9 +27664,9 @@ return {
 Settings = ab,
 Spawners = ac,
 }
-end a.en=function()local ab=a.cache.en if not ab then ab={c=aa()}a.cache.en=ab end return ab.c end end do local function aa()
+end a.eq=function()local ab=a.cache.eq if not ab then ab={c=aa()}a.cache.eq=ab end return ab.c end end do local function aa()
 local ab = a.n()
-local ac = a.J().Items
+local ac = a.L().Items
 local ad = a.b()
 .RunService.Heartbeat
 local ae = a.k()local af = ae.State
@@ -27310,11 +27675,11 @@ local ah = a.i()
 local ai = ah.Context
 local aj = a.s()
 local ak = a.u()
-local al = a.U()
-local am = a.c7().Farm
-local an = a.c8()
-local ao = a.em()
-local ap = a.en()
+local al = a.W()
+local am = a.da().Farm
+local an = a.db()
+local ao = a.ep()
+local ap = a.eq()
 local aq = ap.Settings
 local ar = ap.Spawners
 local as = workspace.FlowerZones
@@ -27455,18 +27820,18 @@ end
 ae.OnChange("quest_mobs", ay)
 ay()
 return ay
-end a.eo=function()local ab=a.cache.eo if not ab then ab={c=aa()}a.cache.eo=ab end return ab.c end end do local function aa()a.g()
+end a.er=function()local ab=a.cache.er if not ab then ab={c=aa()}a.cache.er=ab end return ab.c end end do local function aa()a.g()
 local ac = a.u()
 local ad = a.s().GetPlanters
 local ae = a.k()
 local af = ae.State
 local ag = ae.Values
-local ah = a.c2()
+local ah = a.c6()
 local ai = ah.State
-local aj = a.c9()
-local ak = a.da()
-local al = a.c1()
-local am = a.bb()
+local aj = a.dc()
+local ak = a.dd()
+local al = a.c5()
+local am = a.bd()
 local function an()
 if not next(af.planters_nectar_allowed_planters) then
 return "You must select at least one planter"
@@ -27567,12 +27932,12 @@ Check = an,
 Harvest = ao,
 Plant = aq,
 }
-end a.ep=function()local ab=a.cache.ep if not ab then ab={c=aa()}a.cache.ep=ab end return ab.c end end do local function aa()a.g()
+end a.es=function()local ab=a.cache.es if not ab then ab={c=aa()}a.cache.es=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().Values
-local ad = a.c2()
+local ad = a.c6()
 local ae = ad.State
-local af = a.c9()
-local ag = a.da()
+local af = a.dc()
+local ag = a.dd()
 local ah = 5
 local ai
 local function aj(ak, al)
@@ -27676,12 +28041,12 @@ Check = an,
 Harvest = ao,
 Plant = ap,
 }
-end a.eq=function()local ab=a.cache.eq if not ab then ab={c=aa()}a.cache.eq=ab end return ab.c end end do local function aa()a.g()
+end a.et=function()local ab=a.cache.et if not ab then ab={c=aa()}a.cache.et=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().Values
-local ad = a.c2()
+local ad = a.c6()
 local ae = ad.State
-local af = a.c9()
-local ag = a.da()
+local af = a.dc()
+local ag = a.dd()
 local function ah()
 local ai, aj = false, false
 for ak = 1, 3 do
@@ -27756,22 +28121,22 @@ Check = ah,
 Harvest = ai,
 Plant = aj,
 }
-end a.er=function()local ab=a.cache.er if not ab then ab={c=aa()}a.cache.er=ab end return ab.c end end do local function aa()a.g()
+end a.eu=function()local ab=a.cache.eu if not ab then ab={c=aa()}a.cache.eu=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.i()
 local ae = ad.Context
 local af = a.k()
 local ag = af.State
 local ah = a.s().GetPlanters
-local ai = a.c2().RetryAt
-local aj = a.U()
-local ak = a.dc()
-local al = a.bb()
-local am = a.bS()
+local ai = a.c6().RetryAt
+local aj = a.W()
+local ak = a.df()
+local al = a.bd()
+local am = a.bW()
 local an= {
-Nectar = a.ep(),
-Cycles = a.eq(),
-Manual = a.er(),
+Nectar = a.es(),
+Cycles = a.et(),
+Manual = a.eu(),
 }
 local ao = 1
 local ap = 0
@@ -27872,7 +28237,7 @@ af.OnChange(av .. "_min", as)
 end
 ar()
 return nil
-end a.es=function()local ab=a.cache.es if not ab then ab={c=aa()}a.cache.es=ab end return ab.c end end do local function aa()a.g()
+end a.ev=function()local ab=a.cache.ev if not ab then ab={c=aa()}a.cache.ev=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.i()
 local ae = ad.Context
@@ -27881,10 +28246,10 @@ local ag = af.State
 local ah = a.b()
 local ai = ah.LocalPlayer
 local aj = ah.WaitWhile
-local ak = a.cL()
+local ak = a.cP()
 .Gui
 local al = ai.PlayerGui.ScreenGui.QuestionBox
-local am = a.cM().Move
+local am = a.cQ().Move
 local an = a.s()
 local ao = a.r()
 local ap = ai.PlayerGui.Camera.Controllers.NPC
@@ -28044,14 +28409,14 @@ end
 aD()
 af.OnChange("quest_claim", aD)
 return nil
-end a.et=function()local ab=a.cache.et if not ab then ab={c=aa()}a.cache.et=ab end return ab.c end end do local function aa()
+end a.ew=function()local ab=a.cache.ew if not ab then ab={c=aa()}a.cache.ew=ab end return ab.c end end do local function aa()
 return nil
-end a.eu=function()local ab=a.cache.eu if not ab then ab={c=aa()}a.cache.eu=ab end return ab.c end end do local function aa()
+end a.ex=function()local ab=a.cache.ex if not ab then ab={c=aa()}a.cache.ex=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
 local ae = a.i()
-local af = a.dJ()
+local af = a.dM()
 local ag = a.b()
 local ah = ag.LocalPlayer
 local ai = ag.WaitWhile
@@ -28125,12 +28490,12 @@ end
 ar()
 ac.OnChange("hidden_stickers", ar)
 return nil
-end a.ev=function()local ab=a.cache.ev if not ab then ab={c=aa()}a.cache.ev=ab end return ab.c end end do local function aa()
+end a.ey=function()local ab=a.cache.ey if not ab then ab={c=aa()}a.cache.ey=ab end return ab.c end end do local function aa()
 return nil
-end a.ew=function()local ab=a.cache.ew if not ab then ab={c=aa()}a.cache.ew=ab end return ab.c end end do local function aa()a.g()
+end a.ez=function()local ab=a.cache.ez if not ab then ab={c=aa()}a.cache.ez=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
 local ad = a.s()
-local ae = a.bp()
+local ae = a.bt()
 .FormatTime
 local af = "Gingerbread House"
 return function()
@@ -28159,19 +28524,19 @@ local ap = math.max(ao // 1, 1)
 local aq = ae((ap + 1 - ao) * ak.Value)
 ai(af, `Gingerbread Bears ready: {ap}\nNext one in {aq}`)
 end
-end a.ex=function()local ab=a.cache.ex if not ab then ab={c=aa()}a.cache.ex=ab end return ab.c end end do local function aa()a.g()
+end a.eA=function()local ab=a.cache.eA if not ab then ab={c=aa()}a.cache.eA=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.i()
 local ae = a.k()
 local af = ae.State
-local ag = a.cM()
-local ah = a.cJ().GetPath
-local ai = a.S()
-local aj = a.Q()
-local ak = a.dL()
-local al = a.dK()
-local am = a.bl()
-local an = a.U()
+local ag = a.cQ()
+local ah = a.cN().GetPath
+local ai = a.U()
+local aj = a.S()
+local ak = a.dO()
+local al = a.dN()
+local am = a.bn()
+local an = a.W()
 local ao = a.b()
 .LocalPlayer
 local ap, aq = 0, 0
@@ -28200,7 +28565,7 @@ local function ax()
 table.clear(as)
 table.clear(at)
 end
-local ay = a.bU()
+local ay = a.bY()
 local az = {
 ["Wealth Clock"] = ay["Wealth Clock"],
 }
@@ -28427,18 +28792,18 @@ end
 aH()
 end)
 ae.OnChange("windshrine_check_favour", al.CheckFavour)
-ae.OnChange("check_gingerbread_house", a.ex())
+ae.OnChange("check_gingerbread_house", a.eA())
 return nil
-end a.ey=function()local ab=a.cache.ey if not ab then ab={c=aa()}a.cache.ey=ab end return ab.c end end do local function aa()
+end a.eB=function()local ab=a.cache.eB if not ab then ab={c=aa()}a.cache.eB=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
 local ae = a.i()
-local af = a.Q()
-local ag = a.dJ()
-local ah = a.S()
-local ai = a.bG()
-local aj = a.bF()
+local af = a.S()
+local ag = a.dM()
+local ah = a.U()
+local ai = a.bK()
+local aj = a.bJ()
 local ak = a.b()
 .LocalPlayer
 local al = 30
@@ -28487,20 +28852,20 @@ for aq, ar in { "dapper", "dapper_beequips", "dapper_keep_tickets" } do
 ac.OnChange(ar, ap)
 end
 return nil
-end a.ez=function()local ab=a.cache.ez if not ab then ab={c=aa()}a.cache.ez=ab end return ab.c end end do local function aa()
+end a.eC=function()local ab=a.cache.eC if not ab then ab={c=aa()}a.cache.eC=ab end return ab.c end end do local function aa()
 return nil
-end a.eA=function()local ab=a.cache.eA if not ab then ab={c=aa()}a.cache.eA=ab end return ab.c end end do local function aa()
+end a.eD=function()local ab=a.cache.eD if not ab then ab={c=aa()}a.cache.eD=ab end return ab.c end end do local function aa()
 return nil
-end a.eB=function()local ab=a.cache.eB if not ab then ab={c=aa()}a.cache.eB=ab end return ab.c end end do local function aa()
+end a.eE=function()local ab=a.cache.eE if not ab then ab={c=aa()}a.cache.eE=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
 local ae = a.i()
-local af = a.Q()
-local ag = a.dJ()
-local ah = a.c2()
-local ai = a.dO()
-local aj = a.bb()
+local af = a.S()
+local ag = a.dM()
+local ah = a.c6()
+local ai = a.dR()
+local aj = a.bd()
 local ak = 20
 local al = 600
 local am = 35
@@ -28572,19 +28937,19 @@ for at, au in { "stacker", "stacker_tickets", "condenser", "condenser_nectars", 
 ac.OnChange(au, as)
 end
 return nil
-end a.eC=function()local ab=a.cache.eC if not ab then ab={c=aa()}a.cache.eC=ab end return ab.c end end do local function aa()a.g()
+end a.eF=function()local ab=a.cache.eF if not ab then ab={c=aa()}a.cache.eF=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
 local af = a.i()
-local ag = a.dq()
-local ah = a.dp()
-local ai = a.ds()
-local aj = a.dJ()
+local ag = a.dt()
+local ah = a.ds()
+local ai = a.dv()
+local aj = a.dM()
 local ak = a.b()
 .WaitWhile
-local al = a.cJ().GetPath
-local am = a.cM().FarmParticle
+local al = a.cN().GetPath
+local am = a.cQ().FarmParticle
 local an = a.b()
 .LocalPlayer
 local ao = 5
@@ -28700,18 +29065,18 @@ ad.OnChange("rune_change", ax)
 ad.OnChange("rune_fields_bl", ax)
 ax()
 return nil
-end a.eD=function()local ab=a.cache.eD if not ab then ab={c=aa()}a.cache.eD=ab end return ab.c end end do local function aa()a.g()
+end a.eG=function()local ab=a.cache.eG if not ab then ab={c=aa()}a.cache.eG=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
 local af = a.i()
-local ag = a.Q()
-local ah = a.dJ()
-local ai = a.dq()
-local aj = a.bA()
-local ak = a.bu()
+local ag = a.S()
+local ah = a.dM()
+local ai = a.dt()
+local aj = a.bE()
+local ak = a.by()
 local al = ak.Choose
-local am = a.bv()
+local am = a.bz()
 .Grade
 local an = a.b()
 local ao = an.LocalPlayer
@@ -28897,7 +29262,7 @@ aD()
 end)
 aD()
 return nil
-end a.eE=function()local ab=a.cache.eE if not ab then ab={c=aa()}a.cache.eE=ab end return ab.c end end do local function aa()
+end a.eH=function()local ab=a.cache.eH if not ab then ab={c=aa()}a.cache.eH=ab end return ab.c end end do local function aa()
 local ab= {
 MagicBean = true,
 LoadedDice = true,
@@ -29006,18 +29371,18 @@ TreatsFor = ag,
 Next = ac,
 PickBee = ad,
 }
-end a.eF=function()local ab=a.cache.eF if not ab then ab={c=aa()}a.cache.eF=ab end return ab.c end end do local function aa()a.g()
+end a.eI=function()local ab=a.cache.eI if not ab then ab={c=aa()}a.cache.eI=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
 local af = a.i()
-local ag = a.Q()
-local ah = a.S()
-local ai = a.dJ()
-local aj = a.U()
-local ak = a.eF()
-local al = a.bA()
-local am = a.bu()
+local ag = a.S()
+local ah = a.U()
+local ai = a.dM()
+local aj = a.W()
+local ak = a.eI()
+local al = a.bE()
+local am = a.by()
 .Key
 local an = a.b()
 .LocalPlayer
@@ -29242,16 +29607,16 @@ ad.OnChange(aK, aI)
 end
 ad.Subscribe("quest_enabled", aI)
 return nil
-end a.eG=function()local ab=a.cache.eG if not ab then ab={c=aa()}a.cache.eG=ab end return ab.c end end do local function aa()
+end a.eJ=function()local ab=a.cache.eJ if not ab then ab={c=aa()}a.cache.eJ=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
 local ae = a.i()
 local af = a.u()
-local ag = a.dJ()
-local ah = a.dt()
-local ai = a.ds()
-local aj = a.dr()
+local ag = a.dM()
+local ah = a.dw()
+local ai = a.dv()
+local aj = a.du()
 .MayUseShards
 local ak = 5
 local al = 600
@@ -29336,11 +29701,11 @@ aq()
 end)
 aq()
 return nil
-end a.eH=function()local ab=a.cache.eH if not ab then ab={c=aa()}a.cache.eH=ab end return ab.c end end do local function aa()
+end a.eK=function()local ab=a.cache.eK if not ab then ab={c=aa()}a.cache.eK=ab end return ab.c end end do local function aa()
 return nil
-end a.eI=function()local ab=a.cache.eI if not ab then ab={c=aa()}a.cache.eI=ab end return ab.c end end do local function aa()
+end a.eL=function()local ab=a.cache.eL if not ab then ab={c=aa()}a.cache.eL=ab end return ab.c end end do local function aa()
 return nil
-end a.eJ=function()local ab=a.cache.eJ if not ab then ab={c=aa()}a.cache.eJ=ab end return ab.c end end do local function aa()
+end a.eM=function()local ab=a.cache.eM if not ab then ab={c=aa()}a.cache.eM=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.n()
 local ad = a.u()
@@ -29349,7 +29714,7 @@ local af = ae.State
 local ag = a.b()
 .Players
 local ah = a.t()
-local ai = a.al()
+local ai = a.an()
 ac.Add("follow", function(aj)
 if not ah.Field or not ah.Following then
 local ak = ag:FindFirstChild(af.follow)
@@ -29387,14 +29752,14 @@ aj()
 ai.FollowPlayer()
 end)
 return nil
-end a.eK=function()local ab=a.cache.eK if not ab then ab={c=aa()}a.cache.eK=ab end return ab.c end end do local function aa()
+end a.eN=function()local ab=a.cache.eN if not ab then ab={c=aa()}a.cache.eN=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.k()
 local ae = ad.State
 local af = a.u()
 local ag = af.FieldNames
-local ah = a.V()
+local ah = a.X()
 local ai = a.s().GetBuffTile
 local aj = 60
 ab.Add("field_winds", function(ak)
@@ -29445,13 +29810,13 @@ end
 ak()
 ad.OnChange("winds_farm", ak)
 return nil
-end a.eL=function()local ab=a.cache.eL if not ab then ab={c=aa()}a.cache.eL=ab end return ab.c end end do local function aa()
+end a.eO=function()local ab=a.cache.eO if not ab then ab={c=aa()}a.cache.eO=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
 local ae = a.i()
 local af = a.u()
-local ag = a.J().Items
+local ag = a.L().Items
 local function ah(ai)
 local aj = ag.Guiding[ai]
 if aj and aj.Field then
@@ -29488,16 +29853,16 @@ ai()
 ac.OnChange("guiding", ai)
 ac.OnChange("guidingfieldsbl", ai)
 return nil
-end a.eM=function()local ab=a.cache.eM if not ab then ab={c=aa()}a.cache.eM=ab end return ab.c end end do local function aa()
+end a.eP=function()local ab=a.cache.eP if not ab then ab={c=aa()}a.cache.eP=ab end return ab.c end end do local function aa()
 return nil
-end a.eN=function()local ab=a.cache.eN if not ab then ab={c=aa()}a.cache.eN=ab end return ab.c end end do local function aa()
+end a.eQ=function()local ab=a.cache.eQ if not ab then ab={c=aa()}a.cache.eQ=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
 local ae = a.i()
 local af = a.u()
-local ag = a.Q()
-local ah = a.J().Items
+local ag = a.S()
+local ah = a.L().Items
 local ai = "Stump Field"
 ab.Add("stump_snail", function()
 if not af.FieldNames[ai] or not ah.StumpSnail and not ag.IsMobReady"StumpSnail"then
@@ -29514,7 +29879,7 @@ end
 aj()
 ac.OnChange("snail", aj)
 return nil
-end a.eO=function()local ab=a.cache.eO if not ab then ab={c=aa()}a.cache.eO=ab end return ab.c end end do local function aa()
+end a.eR=function()local ab=a.cache.eR if not ab then ab={c=aa()}a.cache.eR=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.k().State
@@ -29540,7 +29905,7 @@ end
 return true
 end)
 return nil
-end a.eP=function()local ab=a.cache.eP if not ab then ab={c=aa()}a.cache.eP=ab end return ab.c end end do local function aa()
+end a.eS=function()local ab=a.cache.eS if not ab then ab={c=aa()}a.cache.eS=ab end return ab.c end end do local function aa()
 local ab= {
 White = { "Dandelion Field", "Spider Field", "Coconut Field" },
 Red = { "Pepper Patch", "Mushroom Field", "Strawberry Field", "Rose Field" },
@@ -29556,25 +29921,25 @@ Violet = { "Rose Field", "Clover Field" },
 Merigold = { "Sunflower Field", "Mountain Top Field" },
 }
 return ab
-end a.eQ=function()local ab=a.cache.eQ if not ab then ab={c=aa()}a.cache.eQ=ab end return ab.c end end do local function aa()a.g()
+end a.eT=function()local ab=a.cache.eT if not ab then ab={c=aa()}a.cache.eT=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.i()
 local ae = a.k()
 local af = ae.State
-local ag = a.U()
+local ag = a.W()
 local ah = ag.State
-local ai = a.R()
+local ai = a.T()
 .Rank
 local aj = ah.Tasks
 local ak = a.u()local al = ak.FieldNames
-local am = a.J().Items
-local an = a.Q()
-local ao = a.c6()
+local am = a.L().Items
+local an = a.S()
+local ao = a.c9()
 local ap = an.IsMobReady
 local aq = an.Cache
-local ar = a.dN().Equip
-local as = a.T().CanSwitchTo
-local at = a.eQ()
+local ar = a.dQ().Equip
+local as = a.V().CanSwitchTo
+local at = a.eT()
 local au= {
 ["Stump Field"] = { "Pine Tree Forest", "Bamboo Field" },
 ["Coconut Field"] = { "Spider Field" },
@@ -29744,10 +30109,10 @@ ah.Current = nil
 aE()
 return not aH.Cancelled
 end)
-local aH = a.O()
+local aH = a.Q()
 ae.OnChange("quest_ants", aH)
 aH()
-local aI = a.Z()
+local aI = a.aa()
 ae.OnChange("quest_near_blooms", aI)
 aI()
 local function aJ()
@@ -29775,7 +30140,7 @@ ae.OnChange(aL, aJ)
 end
 aJ()
 return nil
-end a.eR=function()local ab=a.cache.eR if not ab then ab={c=aa()}a.cache.eR=ab end return ab.c end end do local function aa()
+end a.eU=function()local ab=a.cache.eU if not ab then ab={c=aa()}a.cache.eU=ab end return ab.c end end do local function aa()
 local function ab(ac, ad)
 local function ae(af)
 return af.Goal - af.Current
@@ -29803,12 +30168,12 @@ end
 return af
 end
 return { Choose = ab }
-end a.eS=function()local ab=a.cache.eS if not ab then ab={c=aa()}a.cache.eS=ab end return ab.c end end do local function aa()
-local ab = a.Q()
+end a.eV=function()local ab=a.cache.eV if not ab then ab={c=aa()}a.cache.eV=ab end return ab.c end end do local function aa()
+local ab = a.S()
 local ac = a.b()
 .ReplicatedStorage
-local ad = a.bt()
-a.eS()
+local ad = a.bx()
+a.eV()
 local af = ad(ac:FindFirstChild"Badges")
 local function ag(ah)
 if not af then
@@ -29858,15 +30223,15 @@ Ready = ah,
 Claim = ai,
 InFields = aj,
 }
-end a.eT=function()local ab=a.cache.eT if not ab then ab={c=aa()}a.cache.eT=ab end return ab.c end end do local function aa()
+end a.eW=function()local ab=a.cache.eW if not ab then ab={c=aa()}a.cache.eW=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
 local ad = ac.State
 local ae = a.i()
 local af = a.o()
 local ag = a.u()
-local ah = a.eT()
-local ai = a.eS()
+local ah = a.eW()
+local ai = a.eV()
 local aj = 60
 local ak = 60
 local al
@@ -29926,12 +30291,12 @@ ac.OnChange(ar, ao)
 end
 ac.OnChange("badges_claim", ap)
 return nil
-end a.eU=function()local ab=a.cache.eU if not ab then ab={c=aa()}a.cache.eU=ab end return ab.c end end do local function aa()
+end a.eX=function()local ab=a.cache.eX if not ab then ab={c=aa()}a.cache.eX=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.u()
-local ae = a.c6()
-local af = a.bl()
+local ae = a.c9()
+local af = a.bn()
 local ag = a.s().IsMobReady
 local ah = a.k()
 local ai = ah.State
@@ -29966,389 +30331,408 @@ return "farm"
 end)
 ab.EnabledTasks.set_field = true
 return nil
-end a.eV=function()local ab=a.cache.eV if not ab then ab={c=aa()}a.cache.eV=ab end return ab.c end end do local function aa()a.g()
+end a.eY=function()local ab=a.cache.eY if not ab then ab={c=aa()}a.cache.eY=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().State
 local ad = a.i()
 local ae = ad.Context
 local af = a.s()
-local ag = a.dL()
-local ah = a.dN().Equip
+local ag = a.dO()
+local ah = a.dQ().Equip
 local ai = a.u().Find
-local aj = a.cM().GummyLeave
+local aj = a.cQ().GummyLeave
 local ak = a.b()
 local al = ak.LocalPlayer
 local am = ak.WaitWhile
-local an = a.ed().MayUseMicro
+local an = a.eg().MayUseMicro
 local ao = 60
-local ap= {}
-local function aq()
-local ar = al.CoreStats
-return ar.Pollen.Value / ar.Capacity.Value * 100
-end
+local ap = 5
+local aq= {}
 local function ar()
-local as = ad.FieldName
-return as ~= nil and ai(ad.Root.Position) == as
+local as = al.CoreStats
+return as.Pollen.Value / as.Capacity.Value * 100
 end
-local function as(at)
-local au = workspace.Toys:FindFirstChild(at)
-local av = if au then au:FindFirstChild"Platform"else nil
-if au and av and av:IsA"BasePart"then
+local function as()
+local at = ad.FieldName
+return at ~= nil and ai(ad.Root.Position) == at
+end
+local function at(au)
+local av = workspace.Toys:FindFirstChild(au)
+local aw = if av then av:FindFirstChild"Platform"else nil
+if av and aw and aw:IsA"BasePart"then
 return {
-Instance = au,
-Position = av.Position,
+Instance = av,
+Position = aw.Position,
 }
 end
 return nil
 end
-local function at(au, av, aw)
-if os.clock() < (ap[au] or 0) then
+local function au(av, aw, ax)
+if os.clock() < (aq[av] or 0) then
 return false
 end
-if ac.convert_field and not ar() and (ad.Root.Position - av.Position).Magnitude >= 20 then
+if ac.convert_field and not as() and (ad.Root.Position - aw.Position).Magnitude >= 20 then
 return false
 end
-return ag.GetCooldown(au, av.Instance, aw) <= 0
+return ag.GetCooldown(av, aw.Instance, ax) <= 0
 end
-local function au(av, aw)
+local function av(aw, ax)
 if
-av == "Honey Wreath"
+aw == "Honey Wreath"
 and ac.convert_honey_mask_wreath
 and not ad.Character:FindFirstChild"Honey Mask"
 and not ah"Honey Mask"
 then
 return
 end
-local ax = ad.Task2
-local ay = aj() and ag.DoToy(av, aw)
-ad.Task2 = ax
-local az = ay and am(function()
-return not ae.Cancelled and aq() >= ac.convert_honey_at
+local ay = ad.Task2
+local az = aj() and ag.DoToy(aw, ax)
+ad.Task2 = ay
+local aA = az and am(function()
+return not ae.Cancelled and ar() >= ac.convert_honey_at
 end, 2)
-if not az and not ae.Cancelled then
-ap[av] = os.clock() + ao
+if not aA and not ae.Cancelled then
+aq[aw] = os.clock() + ao
 end
 end
-local function av(aw, ax)
-local ay = ac.convert_allowed_instants
-local az = not ae.Passive
-local aA = aw.Eggs
-local aB = as"Honey Wreath"
-if ay["Honey Wreath"] and az and aB and at("Honey Wreath", aB, aw) then
-au("Honey Wreath", aB)
+local function aw(ax, ay)
+local az = ax.PlayerActiveTimes["Micro-Converter"]
+local aA = ad.BoostMicros
+local aB = an(ac.convert_micro_boost, aA, ac.boost_micros_most)
+if
+ac.convert_instant
+and ac.convert_allowed_instants["Micro Converter"]
+and not (az and ay - az < ap)
+and aB
+and (ax.Eggs["Micro-Converter"] or 0) > ac.convert_micro_keep
+and as()
+then
+ad.BoostMicros = if aA then aA + 1 else nil
+af.Event.PlayerActivesCommand{ Name = "Micro-Converter" }
+ax.PlayerActiveTimes["Micro-Converter"] = ay
+return true
+end
+return false
+end
+local function ax(ay, az)
+local aA = ac.convert_allowed_instants
+local aB = not ae.Passive
+local aC = ay.Eggs
+local aD = at"Honey Wreath"
+if aA["Honey Wreath"] and aB and aD and au("Honey Wreath", aD, ay) then
+av("Honey Wreath", aD)
 return "restart"
 end
-local aC = ad.BoostMicros
-local aD = an(ac.convert_micro_boost, aC, ac.boost_micros_most)
-if
-ay["Micro Converter"]
-and aD
-and (aA["Micro-Converter"] or 0) > ac.convert_micro_keep
-and ar()
-then
-ad.BoostMicros = if aC then aC + 1 else nil
-af.Event.PlayerActivesCommand{ Name = "Micro-Converter" }
-aw.PlayerActiveTimes["Micro-Converter"] = ax
+if aw(ay, az) then
 return "used"
 end
-if ay["Ticket Converters"] and az and (aA.Ticket or 0) > 0 then
+if aA["Ticket Converters"] and aB and (aC.Ticket or 0) > 0 then
 local aE, aF
 local aG = math.huge
 for aH, aI in { "Instant Converter", "Instant Converter B", "Instant Converter C" } do
-local aJ = as(aI)
+local aJ = at(aI)
 local aK = if aJ then (ad.Root.Position - aJ.Position).Magnitude else math.huge
-if aJ and aK < aG and at(aI, aJ, aw) then
+if aJ and aK < aG and au(aI, aJ, ay) then
 aE, aF, aG = aI, aJ, aK
 end
 end
 if aE and aF then
-au(aE, aF)
+av(aE, aF)
 return "restart"
 end
 end
 return nil
 end
 return {
-Run = av,
-GetBagPercentage = aq,
+Run = ax,
+Micro = aw,
+GetBagPercentage = ar,
 }
-end a.eW=function()local ab=a.cache.eW if not ab then ab={c=aa()}a.cache.eW=ab end return ab.c end end do local function aa()a.g()
+end a.eZ=function()local ab=a.cache.eZ if not ab then ab={c=aa()}a.cache.eZ=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
 local af = a.s()
 local ag = af.Cache
-local ah = a.S()
+local ah = a.U()
 local ai = a.u().Find
-local aj = a.cM().Move
-local ak = a.eW()
-local al = a.aN()
+local aj = a.cQ().Move
+local ak = a.eZ()
+local al = a.aP()
 .Run
-local am = a.dN().Equip
-local an = a.bl()
+local am = a.dQ().Equip
+local an = a.bn()
 local ao = a.i()
 local ap = ao.Context
 local aq = a.b()
 local ar = aq.WaitWhile
 local as = aq.RunService
 local at = aq.LocalPlayer
-local au
-local av = an.BagWatch()
-local function aw()
-au = nil
-end
-ad.Subscribe("convert_wait", aw)
-ad.Subscribe("convert_honey_at", aw)
+local au = 8
+local av
+local aw = an.BagWatch()
 local function ax()
-local ay = ak.GetBagPercentage()
-if ae.convert_wait then
-local az = math.min(ae.convert_honey_at, 95)
-if not au and ay >= az then
-au = os.clock()
-elseif ay < az then
-au = nil
+av = nil
 end
-end
-return ay
-end
+ad.Subscribe("convert_wait", ax)
+ad.Subscribe("convert_honey_at", ax)
 local function ay()
+local az = ak.GetBagPercentage()
+if ae.convert_wait then
+local aA = math.min(ae.convert_honey_at, 95)
+if not av and az >= aA then
+av = os.clock()
+elseif az < aA then
+av = nil
+end
+end
+return az
+end
+local function az()
 ao.Humanoid.Health = 0
 at.CharacterAdded:Wait()
 ap.Cancelled = nil
 task.wait(1)
 end
-local function az(aA)
-local aB = at.SpawnPos.Value.Position
-local aC = ao.Root
-local aD = workspace:GetServerTimeNow()
-local aE = aA.Whirligig
-if (not aE or aD - aE > 180) and (aB - aC.Position).Magnitude > 9 then
+local function aA(aB)
+local aC = at.SpawnPos.Value.Position
+local aD = ao.Root
+local aE = workspace:GetServerTimeNow()
+local aF = aB.Whirligig
+if (not aF or aE - aF > 180) and (aC - aD.Position).Magnitude > 9 then
 af.Event.PlayerActivesCommand{
 Name = "Whirligig",
 }
-local function aF()
+local function aG()
 if ap.Cancelled or ap.Cancelled2 then
 return false
 end
-local aG = aB.X - aC.Position.X
-local aH = aB.Z - aC.Position.Z
-local aI = aG * aG + aH * aH
-return aI >= 81
+local aH = aC.X - aD.Position.X
+local aI = aC.Z - aD.Position.Z
+local aJ = aH * aH + aI * aI
+return aJ >= 81
 end
-if not ar(aF, 4) or ap.Cancelled or ap.Cancelled2 then
+if not ar(aG, 4) or ap.Cancelled or ap.Cancelled2 then
 return false
 end
 end
 return true
 end
-local function aA()
+local function aB()
 if not ae.convert_balloon_bag then
 return false
 elseif not ae.convert_balloon_bloat then
 return true
 end
-local aB = af.GetBuffTile"Bubble Bloat"
-local aC = if aB then aB.Obj:FindFirstChild"BG"else nil
-local aD = if aC then aC:FindFirstChild"Bar"else nil
-return aD ~= nil and aD:IsA"Frame"and aD.Size.Y.Scale > 0.8
+local aC = af.GetBuffTile"Bubble Bloat"
+local aD = if aC then aC.Obj:FindFirstChild"BG"else nil
+local aE = if aD then aD:FindFirstChild"Bar"else nil
+return aE ~= nil and aE:IsA"Frame"and aE.Size.Y.Scale > 0.8
 end
-local function aB(
-aC,
+local function aC(
 aD,
 aE,
 aF,
-aG
+aG,
+aH
 )
-local aH = ao.FieldName
-if not aH or af.GetBuffInfo"Festive Blessing"then
+local aI = ao.FieldName
+if not aI or af.GetBuffInfo"Festive Blessing"then
 return false
 end
-local aI = aC.Eggs
-local aJ = ae.convert_snowflake
-and aE >= ae.convert_snowflake_at
-and (aI.Snowflake or 0) > 0
-and (not aD.Snowflake or aF - aD.Snowflake> 3)
+local aJ = aD.Eggs
+local aK = ae.convert_snowflake
+and aF >= ae.convert_snowflake_at
+and (aJ.Snowflake or 0) > 0
+and (not aE.Snowflake or aG - aE.Snowflake> 3)
 and not af.GetBuffInfo"Cool Breeze"
-local aK = ae.convert_coconut_stand
+local aL = ae.convert_coconut_stand
 and ae.convert_coconut_use
-and aE >= ae.convert_coconut_use_at
-and (aI.Coconut or 0) > 0
-and (not aD.Coconut or aF - aD.Coconut> 10)
-if not (aJ or aK) or ai(aG.Position) ~= aH then
+and aF >= ae.convert_coconut_use_at
+and (aJ.Coconut or 0) > 0
+and (not aE.Coconut or aG - aE.Coconut> 10)
+if not (aK or aL) or ai(aH.Position) ~= aI then
 return false
-end
-if aJ then
-af.Event.PlayerActivesCommand{ Name = "Snowflake" }
-aD.Snowflake= aF
-return true
 end
 if aK then
+af.Event.PlayerActivesCommand{ Name = "Snowflake" }
+aE.Snowflake= aG
+return true
+end
+if aL then
 af.Event.PlayerActivesCommand{ Name = "Coconut" }
-aD.Coconut= aF
+aE.Coconut= aG
 return true
 end
 return false
 end
-local function aC(aD, aE, aF)
+local function aD(aE, aF, aG)
 if
-aD
+aE
 and ae.convert_honey_mask
-and not aE:FindFirstChild"Honey Mask"
+and not aF:FindFirstChild"Honey Mask"
 and not am"Honey Mask"
 then
 return "restart"
 end
-if aD and ae.convert_reset then
-ay()
-elseif aD and ae.convert_instant and ae.convert_allowed_instants.Whirligig then
-az(aF or ag().PlayerActiveTimes)
+if aE and ae.convert_reset then
+az()
+elseif aE and ae.convert_instant and ae.convert_allowed_instants.Whirligig then
+aA(aG or ag().PlayerActiveTimes)
 end
 return "balloon"
 end
-local function aD(
-aE,
+local function aE(
 aF,
-aG
+aG,
+aH
 )
 if ap.Cancelled or ap.Cancelled2 then
 return nil
 end
-local aH = ax()
-local aI = if aE then ag() else nil
-local aJ = if aI then aI.PlayerActiveTimes else nil
-local aK = workspace:GetServerTimeNow()
-if aJ then
-local aL = aJ["Micro-Converter"]
-local aM = aJ.Coconut
-if aL and aK - aL < 5 or aM and aK - aM < 10 then
+local aI = ay()
+local aJ = if aF then ag() else nil
+local aK = if aJ then aJ.PlayerActiveTimes else nil
+local aL = workspace:GetServerTimeNow()
+if aK then
+local aM = aK["Micro-Converter"]
+local aN = aK.Coconut
+if aM and aL - aM < 5 or aN and aL - aN < 10 then
 return nil
 end
 end
-local aL = ao.Character
-local aM = ao.Root
-if aI and aJ and aB(aI, aJ, aH, aK, aM) then
+local aM = ao.Character
+local aN = ao.Root
+if aJ and aK and aC(aJ, aK, aI, aL, aN) then
 return nil
 end
-local aN = at.CoreStats
-local aO = ae.convert_after_boost
-and ai(aM.Position) ~= nil
-and av(aN.Pollen.Value, aN.Capacity.Value, os.clock())
+local aO = at.CoreStats
+local b = ai(aN.Position) ~= nil
+and aw(aO.Pollen.Value, aO.Capacity.Value, os.clock())
+local c = ae.convert_after_boost and b
+local d = if aF and ae.scorching then af.GetBuffTile"Scorching Star Aura"else nil
+if d then
+local e = d.TimerStart + d.TimerDur - aL
+if b and aJ and e > au and not af.GetBuffInfo"Festive Blessing"then
+ak.Micro(aJ, aL)
+end
+return nil
+end
 if
-aE
-and not aO
+aF
+and not c
 and (
 ae.pop_star and (af.GetBuffInfo"Pop Star Aura"or af.GetBuffInfo"Tidal Surge")
-or ae.scorching and af.GetBuffInfo"Scorching Star Aura"
 or ae.gummy_star and af.GetBuffInfo"Gummy Star Aura"
 or af.GetBuffInfo"Festive Blessing"
 )
 then
 return nil
 end
-if aE and not aF and ao.ConvertNow and aH > 5 then
-local b = if aI and ae.convert_instant then ak.Run(aI, aK) else nil
-if b then
-return if b == "restart" then "restart" else nil
+if aF and not aG and ao.ConvertNow and aI > 5 then
+local e = if aJ and ae.convert_instant then ak.Run(aJ, aL) else nil
+if e then
+return if e == "restart" then "restart" else nil
 end
 return "honey"
 end
-if aE and not aG and not aO and an.DelayConvert() then
+if aF and not aH and not c and an.DelayConvert() then
 return nil
 end
 if
-aI
+aJ
+and not aH
 and not aG
-and not aF
 and ae.convert_honey
 and ae.convert_instant
-and aH >= ae.convert_honey_at
+and aI >= ae.convert_honey_at
 then
-local b = ak.Run(aI, aK)
-if b then
-return if b == "restart" then "restart" else nil
+local e = ak.Run(aJ, aL)
+if e then
+return if e == "restart" then "restart" else nil
 end
 end
-if aF and aH > 0 then
+if aG and aI > 0 then
 return "honey"
 end
-local b = if ae.convert_balloon then ag().HiveBalloon else nil
-if aF and b and aA() then
+local e = if ae.convert_balloon then ag().HiveBalloon else nil
+if aG and e and aB() then
 return "balloon"
 end
-if b then
-local c = af.GetBuffInfo"Balloon Blessing"
-if not c or 3600 - (aK - c) <= ae.convert_balloon_at * 60 then
-return aC(aE, aL, aJ)
+if e then
+local f = af.GetBuffInfo"Balloon Blessing"
+if not f or 3600 - (aL - f) <= ae.convert_balloon_at * 60 then
+return aD(aF, aM, aK)
 end
 end
-if ae.convert_wait and (not au or os.clock() - au < ae.convert_wait_time) then
+if ae.convert_wait and (not av or os.clock() - av < ae.convert_wait_time) then
 return nil
 end
 if
-(b or ae.convert_honey)
-and aH >= ae.convert_honey_at
+(e or ae.convert_honey)
+and aI >= ae.convert_honey_at
 and (
 not ae.convert_field
-or au == 0
-or ao.FieldName and ai(aM.Position) == ao.FieldName
-or (aM.Position - ah.MasterRoomShop).Magnitude < 20
+or av == 0
+or ao.FieldName and ai(aN.Position) == ao.FieldName
+or (aN.Position - ah.MasterRoomShop).Magnitude < 20
 )
 then
-if b and aA() then
-return aC(aE, aL, aJ)
+if e and aB() then
+return aD(aF, aM, aK)
 end
 if ae.convert_honey and not af.GetBuffInfo"Festive Blessing"then
 if ae.convert_reset then
-ay()
+az()
 end
 return "honey"
 end
 end
 return nil
 end
-local aE
-ac.Add("convert", function(aF, aG)
-if not aE and at:FindFirstChild"Honeycomb"then
-aE = at.Honeycomb.Value
+local aF
+ac.Add("convert", function(aG, aH)
+if not aF and at:FindFirstChild"Honeycomb"then
+aF = at.Honeycomb.Value
 end
 if
-not aE
-or (not aG and not ae.convert_honey and not ae.convert_balloon and not ao.ConvertNow)
+not aF
+or (not aH and not ae.convert_honey and not ae.convert_balloon and not ao.ConvertNow)
 then
 return true
 end
-local aH = aE.Phase
-local aI = aE.Platform.Value
-local aJ = aD(true, aH.Value ~= "Idle", aG)
-if not aJ and not aG then
+local aI = aF.Phase
+local aJ = aF.Platform.Value
+local aK = aE(true, aI.Value ~= "Idle", aH)
+if not aK and not aH then
 return true
-elseif aJ == "restart" then
+elseif aK == "restart" then
 return false
 end
-local aK = ao.Console
-aK.Status(true, "Converting", if aG then "honey for rbc" else aJ)
-while aD(nil, true) and as.Heartbeat:Wait() do
+local aL = ao.Console
+aL.Status(true, "Converting", if aH then "honey for rbc" else aK)
+while aE(nil, true) and as.Heartbeat:Wait() do
 if not aj(at.SpawnPos.Value.Position, "Hive") then
 return false
 end
 if ae.convert_balloon and ae.convert_enzymes and ag().HiveBalloon then
-al(aF, { Skip = true, Enzymes = true })
+al(aG, { Skip = true, Enzymes = true })
 end
 if ae.convert_cool_breeze and not af.GetBuffInfo"Cool Breeze"then
-local aL = ag()
-local aM = aL.PlayerActiveTimes
-local aN = workspace:GetServerTimeNow()
-if (aL.Eggs.Snowflake or 0) > 0 and (not aM.Snowflake or aN - aM.Snowflake> 3) then
+local aM = ag()
+local aN = aM.PlayerActiveTimes
+local aO = workspace:GetServerTimeNow()
+if (aM.Eggs.Snowflake or 0) > 0 and (not aN.Snowflake or aO - aN.Snowflake> 3) then
 af.Event.PlayerActivesCommand{ Name = "Snowflake" }
-aM.Snowflake= aN
+aN.Snowflake= aO
 end
 end
-if aI and aH.Value == "Idle" then
-af.Button("Hives", nil, at, aI)
+if aJ and aI.Value == "Idle" then
+af.Button("Hives", nil, at, aJ)
 ar(function()
-return aH.Value == "Idle"
+return aI.Value == "Idle"
 end, 2)
-if aH.Value == "Idle" then
-aK.Error"Failed to press convert button"
+if aI.Value == "Idle" then
+aL.Error"Failed to press convert button"
 end
 end
 if ae.convert_festive_gift then
@@ -30364,9 +30748,9 @@ return not ap.Cancelled
 end, { "ComboField", "NoField", "SkipConvert" })
 ac.EnabledTasks.convert = true
 return nil
-end a.eX=function()local ab=a.cache.eX if not ab then ab={c=aa()}a.cache.eX=ab end return ab.c end end do local function aa()
+end a.e_=function()local ab=a.cache.e_ if not ab then ab={c=aa()}a.cache.e_=ab end return ab.c end end do local function aa()
 local ab = a.n()
-local ac = a.dN().Equip
+local ac = a.dQ().Equip
 local ad = a.i()
 local ae = a.k()
 local af = ae.State
@@ -30384,11 +30768,11 @@ ag()
 ae.OnChange("convert_honey_mask", ag)
 ae.OnChange("convert_honey_mask_wreath", ag)
 return nil
-end a.eY=function()local ab=a.cache.eY if not ab then ab={c=aa()}a.cache.eY=ab end return ab.c end end do local function aa()
+end a.e0=function()local ab=a.cache.e0 if not ab then ab={c=aa()}a.cache.e0=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.cM()
-local ae = a.cJ().Pathfind
+local ad = a.cQ()
+local ae = a.cN().Pathfind
 local af = a.u()
 ab.Add("move_to_field", function(ag)
 local ah = ac.Root
@@ -30417,7 +30801,7 @@ return af.Find(ah.Position) == aj
 end, { "NoField" })
 ab.EnabledTasks.move_to_field = true
 return nil
-end a.eZ=function()local ab=a.cache.eZ if not ab then ab={c=aa()}a.cache.eZ=ab end return ab.c end end do local function aa()a.g()
+end a.e1=function()local ab=a.cache.e1 if not ab then ab={c=aa()}a.cache.e1=ab end return ab.c end end do local function aa()a.g()
 return function(ac)
 local ad = ac.Avoid or {}
 ac.Avoid = ad
@@ -30429,9 +30813,9 @@ ac.SkipAvoidMobs = true
 ac.SkipStatus = true
 return ad
 end
-end a.e_=function()local ab=a.cache.e_ if not ab then ab={c=aa()}a.cache.e_=ab end return ab.c end end do local function aa()a.g()
+end a.e2=function()local ab=a.cache.e2 if not ab then ab={c=aa()}a.cache.e2=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().State
-local ad = a.aN()
+local ad = a.aP()
 .Run
 return function(ae, af)
 local ag = if ac.stingers then ac.stingers_wl[af] else nil
@@ -30444,11 +30828,11 @@ StarSaw = ah,
 })
 end
 end
-end a.e0=function()local ab=a.cache.e0 if not ab then ab={c=aa()}a.cache.e0=ab end return ab.c end end do local function aa()local ab = a.n()
+end a.e3=function()local ab=a.cache.e3 if not ab then ab={c=aa()}a.cache.e3=ab end return ab.c end end do local function aa()local ab = a.n()
 local ac = a.i()
-local ad = a.J().Items
-local ae = a.e_()
-local af = a.e0()
+local ad = a.L().Items
+local ae = a.e2()
+local af = a.e3()
 local ag
 ab.Add("avoid_mondo", function(ah)
 if ac.FieldName ~= "Mountain Top Field" then
@@ -30475,14 +30859,14 @@ ah.Range = nil
 return true
 end, { "NoField" })
 return nil
-end a.e1=function()local ab=a.cache.e1 if not ab then ab={c=aa()}a.cache.e1=ab end return ab.c end end do local function aa()
+end a.e4=function()local ab=a.cache.e4 if not ab then ab={c=aa()}a.cache.e4=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.J().Items
+local ad = a.L().Items
 local ae = a.b()
 .LocalPlayer
-local af = a.e_()
-local ag = a.e0()
+local af = a.e2()
+local ag = a.e3()
 local ah
 ab.Add("avoid_snail", function(ai)
 local aj = ad.StumpSnail
@@ -30518,11 +30902,11 @@ ai.Range = nil
 return true
 end, { "NoField" })
 return nil
-end a.e2=function()local ab=a.cache.e2 if not ab then ab={c=aa()}a.cache.e2=ab end return ab.c end end do local function aa()
+end a.e5=function()local ab=a.cache.e5 if not ab then ab={c=aa()}a.cache.e5=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.J().Items
-local ae = a.e_()
+local ad = a.L().Items
+local ae = a.e2()
 ab.Add("avoid_vicious", function(af)
 local ag = ad.Vicious
 if not ag then
@@ -30547,11 +30931,11 @@ end
 return true
 end, { "NoField" })
 return nil
-end a.e3=function()local ab=a.cache.e3 if not ab then ab={c=aa()}a.cache.e3=ab end return ab.c end end do local function aa()a.g()
+end a.e6=function()local ab=a.cache.e6 if not ab then ab={c=aa()}a.cache.e6=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.i()
-local ae = a.e_()
-local af = a.J().Items.Aphid
+local ae = a.e2()
+local af = a.L().Items.Aphid
 local ag
 local ah
 ac.Add("avoid_aphid", function(ai)
@@ -30580,9 +30964,9 @@ ai.Range = 60
 return true
 end, { "NoField" })
 return nil
-end a.e4=function()local ab=a.cache.e4 if not ab then ab={c=aa()}a.cache.e4=ab end return ab.c end end do local function aa()
+end a.e7=function()local ab=a.cache.e7 if not ab then ab={c=aa()}a.cache.e7=ab end return ab.c end end do local function aa()
 return nil
-end a.e5=function()local ab=a.cache.e5 if not ab then ab={c=aa()}a.cache.e5=ab end return ab.c end end do local function aa()a.g()
+end a.e8=function()local ab=a.cache.e8 if not ab then ab={c=aa()}a.cache.e8=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
 local ad = a.b()
 .RunService
@@ -30632,15 +31016,15 @@ end
 end
 return true
 end
-end a.e6=function()local ab=a.cache.e6 if not ab then ab={c=aa()}a.cache.e6=ab end return ab.c end end do local function aa()
+end a.e9=function()local ab=a.cache.e9 if not ab then ab={c=aa()}a.cache.e9=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.k().State
-local ae = a.J().Items.ComboCoconut
+local ae = a.L().Items.ComboCoconut
 local af = a.v()
-local ag = a.cK()
+local ag = a.bq()
 local ah = a.s().GetBuffInfo
-local ai = a.e6()
+local ai = a.e9()
 ab.Add("combo", function(aj, ak)
 if not next(ae) then
 ab.EnabledTasks.combo = nil
@@ -30684,13 +31068,13 @@ end
 return ai(aj, ae, ap, ap, 64, ak)
 end, { "NoFarm", "NoWait" })
 return nil
-end a.e7=function()local ab=a.cache.e7 if not ab then ab={c=aa()}a.cache.e7=ab end return ab.c end end do local function aa()
+end a.fa=function()local ab=a.cache.fa if not ab then ab={c=aa()}a.cache.fa=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.k().State
-local ae = a.ds()
-local af = a.cM().FarmParticle
-local ag = a.cK()
+local ae = a.dv()
+local af = a.cQ().FarmParticle
+local ag = a.bq()
 ab.Add("anomaly_spot", function(ah)
 local ai = ac.FieldName
 local aj = if ai then ae.Spot(ai) else nil
@@ -30713,17 +31097,17 @@ end
 ah()
 a.k().OnChange("anomaly_spot", ah)
 return nil
-end a.e8=function()local ab=a.cache.e8 if not ab then ab={c=aa()}a.cache.e8=ab end return ab.c end end do local function aa()a.g()
+end a.fb=function()local ab=a.cache.fb if not ab then ab={c=aa()}a.cache.fb=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.k()
 local ae = ad.State
 local af = a.i()
-local ag = a.J().Items
-local ah = a.Q()
+local ag = a.L().Items
+local ah = a.S()
 .GetBuffInfo
 local ai = a.v()
-local aj = a.cM().FarmParticle
-local ak = a.cK()
+local aj = a.cQ().FarmParticle
+local ak = a.bq()
 local al = 30
 local am = 2
 ac.Add("markstand", function(an)
@@ -30767,14 +31151,14 @@ end
 an()
 ad.Subscribe("precise_mark_stand", an)
 return nil
-end a.e9=function()local ab=a.cache.e9 if not ab then ab={c=aa()}a.cache.e9=ab end return ab.c end end do local function aa()
+end a.fc=function()local ab=a.cache.fc if not ab then ab={c=aa()}a.cache.fc=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.k().State
 local ae = a.t()
 local af = a.p()
-local ag = a.cM().FarmParticle
-local ah = a.cK()
+local ag = a.cQ().FarmParticle
+local ah = a.bq()
 local ai = a.s()
 local aj = ai.Event
 local ak = ai.Cache
@@ -30854,9 +31238,9 @@ ac.SprinklersSpot = ap
 return true
 end, { "ComboField", "NoFarm", "SkipSprinklers" })
 return nil
-end a.fa=function()local ab=a.cache.fa if not ab then ab={c=aa()}a.cache.fa=ab end return ab.c end end do local function aa()
+end a.fd=function()local ab=a.cache.fd if not ab then ab={c=aa()}a.cache.fd=ab end return ab.c end end do local function aa()
 local ab = a.n()
-local ac = a.aN()
+local ac = a.aP()
 .Run
 local ad = a.i()
 local ae = a.k()local af = ae.State
@@ -30879,17 +31263,17 @@ end
 ag()
 ae.OnChange("materials", ag)
 return nil
-end a.fb=function()local ab=a.cache.fb if not ab then ab={c=aa()}a.cache.fb=ab end return ab.c end end do local function aa()
+end a.fe=function()local ab=a.cache.fe if not ab then ab={c=aa()}a.cache.fe=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.J().Items
+local ad = a.L().Items
 local ae = ad.Flame
 local af = a.v()
-local ag = a.c3()
-local ah = a.cK()
+local ag = a.bp()
+local ah = a.bq()
 local ai = a.k().State
 local aj = a.s().GetBuffInfo
-local ak = a.cM().FarmParticle
+local ak = a.cQ().FarmParticle
 local al = 15
 local am = al * al
 ab.Add("xflame", function(an)
@@ -31011,14 +31395,14 @@ end
 return if aC then ak(aC, 5) else true
 end, { "NoFarm" })
 return nil
-end a.fc=function()local ab=a.cache.fc if not ab then ab={c=aa()}a.cache.fc=ab end return ab.c end end do local function aa()
+end a.ff=function()local ab=a.cache.ff if not ab then ab={c=aa()}a.cache.ff=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.J().Items
+local ad = a.L().Items
 local ae = ad.Precise
 local af = a.k().State
-local ag = a.cK()
-local ah = a.cM().FarmParticle
+local ag = a.bq()
+local ah = a.cQ().FarmParticle
 local ai = a.s().GetBuffInfo
 local aj = a.b()
 .WaitWhile
@@ -31085,35 +31469,36 @@ end, 4)
 return true
 end, { "Avoid", "NoFarm", "Range", "Origin" })
 return nil
-end a.fd=function()local ab=a.cache.fd if not ab then ab={c=aa()}a.cache.fd=ab end return ab.c end end do local function aa()local ab = a.n()
+end a.fg=function()local ab=a.cache.fg if not ab then ab={c=aa()}a.cache.fg=ab end return ab.c end end do local function aa()local ab = a.n()
 local ac = a.i()
 local ad = a.k().State
 local ae = a.s().GetBuffInfo
-local af = a.J().Items
-local ag = af.PreciseCollected
+local af = a.L().Items
+local ag = a.F().Confirm
 local ah = af.PreciseGroup
 local ai = af.Precise
-local aj = a.c3()
-local ak = a.cK()
-local al = a.b()
-local am = al.LocalPlayer.CoreStats
-local an = am.Capacity
-local ao = am.Pollen
-ab.Add("precise_avoid", function(ap)
+local aj = a.bp()
+local ak = a.bq()
+local al = a.br()
+local am = a.b()
+local an = am.LocalPlayer.CoreStats
+local ao = an.Capacity
+local ap = an.Pollen
+ab.Add("precise_avoid", function(aq)
 if not next(ai) then
 ab.EnabledTasks.precise_avoid = nil
 ab.EnabledTasks.precise_maintain = nil
 ab.EnabledTasks.precise = nil
 return false
 end
-local aq = ac.FieldName
-if not aq then return false end
-local ar = ad.convert_precise_stand
-and ao.Value / an.Value * 100 >= ad.convert_precise_stand_at
-if not ad.precise and not ar then
+local ar = ac.FieldName
+if not ar then return false end
+local as = ad.convert_precise_stand
+and ap.Value / ao.Value * 100 >= ad.convert_precise_stand_at
+local at = al.WantsPrecise()
+if not at and not as then
 return true
 end
-local as, at = ae"Precision"
 local au = if ad.scorching then ae"Scorching Star Aura"else nil
 if au then
 local av = 0
@@ -31124,110 +31509,100 @@ if av < 3 then
 au = false
 end
 end
-local av = as
-and not au
-and ad.precise_mark
-and at == 10
-and workspace:GetServerTimeNow() - as < 30
+local av = not au and ad.precise_mark and al.CanSpareForMark()
+if not av then
+local aw, ax = al.NextTarget(aq, ar)
+if aw and ax then
+aq.Precise = { ID = aw, Action = "Collect", Pos = ax }
+end
+return true
+end
 local aw = ac.Humanoid.WalkSpeed
 local ax = ac.Root.Position
-local ay= {}
-for az, aA in ai do
-if aA.Touched or aA.Field ~= aq or ag[az] then
+local ay, az
+local aA, aB
+for aC, aD in ai do
+if aD.Touched or aD.Field ~= ar or ag.Waiting(aC, os.clock()) then
 continue
 end
-local aB= "Collect"
-if av then
-aB = nil
-local aC = 0
-local aD = ah[az]
-for aE, aF in ah do
-if aD == aF then
-aC += 1
-local aG = ai[aE]
-if aG and not aG.Mark and aG.Touched then
-aB = "Collect"
+local aE
+local aF = 0
+local aG = ah[aC]
+for aH, aI in ah do
+if aG == aI then
+aF += 1
+local aJ = ai[aH]
+if aJ and not aJ.Mark and aJ.Touched then
+aE = "Collect"
 end
 end
 end
-if not aB then
-if aC == 3 and aA.Mark then
-aB = "Purple"
+if not aE then
+if aF == 3 and aD.Mark then
+aE = "Purple"
 else
-local aE = ap.Avoid or {}
-ap.Avoid = aE
-aE[aA.Position] = 8
+local aH = aq.Avoid or {}
+aq.Avoid = aH
+aH[aD.Position] = 8
 end
 end
-end
-if aB then
-ay[az] = aB
-end
-end
-local az, aA
-local aB, aC
-for aD, aE in ay do
-local aF = ai[aD]
-if not aF then
+if aE then
+local aH = aD.Position
+local aI = aH.X - ax.X
+local aJ = aH.Z - ax.Z
+local aK = aI * aI + aJ * aJ
+if aD.End - os.clock() - 0.5 < math.sqrt(aK) / aw then
 continue
 end
-local aG = aF.Position
-local aH = aG.X - ax.X
-local aI = aG.Z - ax.Z
-local aJ = aH * aH + aI * aI
-if aF.End - os.clock() - 0.5 < math.sqrt(aJ) / aw then
-continue
-end
-local aK = if aE == "Purple" and not ap.AvoidMobs then aG else ax
 if
-aC and aJ >= aC
-or ap.XFlame and not aj(aG, ap.Origin, ap.Range)
-or ap.Avoid and ak(ap.Avoid, aK, aG)
+aB and aK >= aB
+or aq.XFlame and not aj(aH, aq.Origin, aq.Range)
+or aq.Avoid and ak(aq.Avoid, ax, aH)
 then
 continue
 end
-az = aD
-aB = aG
-aC = aJ
-aA = aE
+ay = aC
+aA = aH
+aB = aK
+az = aE
 end
-if az and aA and aB then
-ap.Precise = {
-ID = az,
-Action = aA,
-Pos = aB,
+end
+if ay and az and aA then
+aq.Precise = {
+ID = ay,
+Action = az,
+Pos = aA,
 }
 end
 return true
 end, { "NoFarm" })
 return nil
-end a.fe=function()local ab=a.cache.fe if not ab then ab={c=aa()}a.cache.fe=ab end return ab.c end end do local function aa()
+end a.fh=function()local ab=a.cache.fh if not ab then ab={c=aa()}a.cache.fh=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.s().GetBuffInfo
+local ad = a.br()
 ab.Add("precise_maintain", function(ae)
 if not ae.Precise then
 return true
 end
-local af, ag = ad"Precision"
-if af and ag and ag >= 10 and workspace:GetServerTimeNow() - af <= 40 then
+if not ad.NeedsPrecision() then
 return true
 end
-for ah, ai in ab.Fallback do
-if ai.Name == "precise" then
-ac.Task2 = ai
-return ai.FN(ae)
+for af, ag in ab.Fallback do
+if ag.Name == "precise" then
+ac.Task2 = ag
+return ag.FN(ae)
 end
 end
 return true
 end, { "NoFarm" })
 return nil
-end a.ff=function()local ab=a.cache.ff if not ab then ab={c=aa()}a.cache.ff=ab end return ab.c end end do local function aa()a.g()
+end a.fi=function()local ab=a.cache.fi if not ab then ab={c=aa()}a.cache.fi=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
-local ad = a.e6()
+local ad = a.e9()
 local ae = a.v()
-local af = a.c3()
-local ag = a.cK()
+local af = a.bp()
+local ag = a.bq()
 local function ah(ai, aj)
 local ak, al = aj.X - ai.X, aj.Z - ai.Z
 return math.sqrt(ak * ak + al * al)
@@ -31348,11 +31723,11 @@ end
 end
 return true
 end
-end a.fg=function()local ab=a.cache.fg if not ab then ab={c=aa()}a.cache.fg=ab end return ab.c end end do local function aa()a.g()
+end a.fj=function()local ab=a.cache.fj if not ab then ab={c=aa()}a.cache.fj=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.i()
-local ae = a.J().Items.Shower
-local af = a.fg()
+local ae = a.L().Items.Shower
+local af = a.fj()
 local function ag(ah, ai)
 return ah, math.min(ai.Start + 1.75, ai.End), 1
 end
@@ -31366,7 +31741,7 @@ if not aj then return false end
 return af(ah, ae, aj, ag, 25, true, ai)
 end, { "NoFarm", "NoWait" })
 return nil
-end a.fh=function()local ab=a.cache.fh if not ab then ab={c=aa()}a.cache.fh=ab end return ab.c end end do local function aa()a.g()
+end a.fk=function()local ab=a.cache.fk if not ab then ab={c=aa()}a.cache.fk=ab end return ab.c end end do local function aa()a.g()
 local ac = 3
 local ad = (ac * 2) ^ 2
 local ae = 1
@@ -31495,8 +31870,8 @@ end
 end
 return aq, ar
 end
-end a.fi=function()local ab=a.cache.fi if not ab then ab={c=aa()}a.cache.fi=ab end return ab.c end end do local function aa()a.g()
-local ac = a.fi()
+end a.fl=function()local ab=a.cache.fl if not ab then ab={c=aa()}a.cache.fl=ab end return ab.c end end do local function aa()a.g()
+local ac = a.fl()
 local ad
 local function ae(af, ag, ah, ai)
 if af.FieldPosition ~= ag or af.FieldSize ~= ah then
@@ -31549,17 +31924,17 @@ PointIds = an,
 ad = ao
 return ao
 end
-end a.fj=function()local ab=a.cache.fj if not ab then ab={c=aa()}a.cache.fj=ab end return ab.c end end do local function aa()
+end a.fm=function()local ab=a.cache.fm if not ab then ab={c=aa()}a.cache.fm=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.k().State
-local ae = a.cM().FarmParticle
-local af = a.cK()
-local ag = a.J().Items
+local ae = a.cQ().FarmParticle
+local af = a.bq()
+local ag = a.L().Items
 local ah = ag.Precise
-local ai = ag.PreciseCollected
-local aj = a.fj()
-local ak = a.cJ().GetPath
+local ai = a.F().Confirm
+local aj = a.fm()
+local ak = a.cN().GetPath
 local al = a.s().GetBuffInfo
 local am = a.b()
 local an = am.RunService
@@ -31567,106 +31942,108 @@ local ao = am.WaitWhile
 local ap = am.LocalPlayer.CoreStats
 local aq = ap.Capacity
 local ar = ap.Pollen
-ab.Add("precise", function(as)
-local at = as.Precise
-if not at then
+local as = 2
+ab.Add("precise", function(at)
+local au = at.Precise
+if not au then
 return true
 end
-local au = ad.convert_precise_stand
+local av = ad.convert_precise_stand
 and ar.Value / aq.Value * 100 >= ad.convert_precise_stand_at
-local av = at.ID
-local aw = at.Pos
-if at.Action == "Purple" then
-local ax = ac.FieldPosition
-local ay = ac.FieldSize
-if not ax or not ay then
+local aw = au.ID
+local ax = au.Pos
+if au.Action == "Purple" then
+local ay = ac.FieldPosition
+local az = ac.FieldSize
+if not ay or not az then
 return true
 end
-local az = aj(ax, ay, as.Avoid)
-local aA = ak(ac.Root.Position, aw, nil, nil, az.Waypoints, az.Connections)
-if as.Cancelled or as.Cancelled2 then
+local aA = aj(ay, az, at.Avoid)
+local aB = ak(ac.Root.Position, ax, nil, nil, aA.Waypoints, aA.Connections)
+if at.Cancelled or at.Cancelled2 then
 return false
-elseif not aA then
-local aB = ac.Console
-aB.Warn"No path to precise found"
-ai[av] = true
+elseif not aB then
+local aC = ac.Console
+aC.Warn"No path to precise found"
+ai.Reached(aw, os.clock())
 return false
 else
-for aB, aC in aA do
-if not ae(aC.Position, 4, ah, av) then
+for aC, aD in aB do
+if not ae(aD.Position, 4, ah, aw) then
 return false
 end
 end
-au = ad.convert_precise_stand
+av = ad.convert_precise_stand
 and ar.Value / aq.Value * 100 >= ad.convert_precise_stand_at
-ai[av] = true
-if au or ad.convert_precise_stand and not al"Scorching Star Aura"then
-as.Priority = ab.Priorities.precise_avoid
-local aB = os.clock() + 4
-while not as.Cancelled and not as.Cancelled2 and ah[av] and os.clock() < aB do
+ai.Reached(aw, os.clock())
+if av or ad.convert_precise_stand and not al"Scorching Star Aura"then
+at.Priority = ab.Priorities.precise_avoid
+local aC = os.clock() + 4
+while not at.Cancelled and not at.Cancelled2 and ah[aw] and os.clock() < aC do
 an.Heartbeat:Wait()
 end
 end
 return true
 end
-elseif au then
-local ax = ac.FieldName
-if not ax then return false end
-local ay = ac.Root
-local az = ac.Humanoid.WalkSpeed
-local aA = os.clock() + 4
-while aw and os.clock() < aA and an.Heartbeat:Wait() do
-if not ae(aw, 6, ah, av, nil, true) then
+elseif av then
+local ay = ac.FieldName
+if not ay then return false end
+local az = ac.Root
+local aA = ac.Humanoid.WalkSpeed
+local aB = os.clock() + 4
+while ax and os.clock() < aB and an.Heartbeat:Wait() do
+if not ae(ax, 6, ah, aw, nil, true) then
 return false
 end
-local aB, aC = 0, 0
-local aD, aE, aF
-for aG, aH in ah do
-aC += 1
+local aC, aD = 0, 0
+local aE, aF, aG
+for aH, aI in ah do
+aD += 1
 if
-not aH.Touched
-and aH.Field == ax
-and not ai[aG]
-and not (as.Avoid and af(as.Avoid, ay.Position, aH.Position))
+not aI.Touched
+and aI.Field == ay
+and not ai.Waiting(aH, os.clock())
+and not (at.Avoid and af(at.Avoid, az.Position, aI.Position))
 then
-local aI = aH.Position.X - ay.Position.X
-local aJ = aH.Position.Z - ay.Position.Z
-local aK = aI * aI + aJ * aJ
-if aH.End - os.clock() - 0.5 < math.sqrt(aK) / az then
+local aJ = aI.Position.X - az.Position.X
+local aK = aI.Position.Z - az.Position.Z
+local aL = aJ * aJ + aK * aK
+if aI.End - os.clock() - 0.5 < math.sqrt(aL) / aA then
 continue
 end
-aB += 1
-if not aF or aK < aF then
-aE = aH.Position
-aF = aK
-aD = aG
+aC += 1
+if not aG or aL < aG then
+aF = aI.Position
+aG = aL
+aE = aH
 end
 end
 end
-if aC > 2 and aB == 0 then
-as.Priority = ab.Priorities.precise_avoid
+if aD > 2 and aC == 0 then
+at.Priority = ab.Priorities.precise_avoid
 ao(function()
-return not as.Cancelled and not as.Cancelled2 and av ~= nil and ah[av] ~= nil
+return not at.Cancelled and not at.Cancelled2 and aw ~= nil and ah[aw] ~= nil
 end, 4)
 return true
 else
+ax = aF
 aw = aE
-av = aD
 end
 end
+elseif ae(ax, as, ah, aw, nil, true) then
+return "again"
 else
-ae(aw, 6, ah, av, nil, true)
-return false
+return not at.Cancelled2
 end
 return true
 end, { "NoFarm" })
 return nil
-end a.fk=function()local ab=a.cache.fk if not ab then ab={c=aa()}a.cache.fk=ab end return ab.c end end do local function aa()a.g()
+end a.fn=function()local ab=a.cache.fn if not ab then ab={c=aa()}a.cache.fn=ab end return ab.c end end do local function aa()a.g()
 local ac = a.i()
-local ad = a.cM().FarmParticle
+local ad = a.cQ().FarmParticle
 local ae = a.v()
-local af = a.c3()
-local ag = a.cK()
+local af = a.bp()
+local ag = a.bq()
 local ah = a.b()
 local ai = ah.RunService
 local aj = ah.WaitWhile
@@ -31726,15 +32103,15 @@ ai.Heartbeat:Wait()
 end
 return not ak.Cancelled and not ak.Cancelled2
 end
-end a.fl=function()local ab=a.cache.fl if not ab then ab={c=aa()}a.cache.fl=ab end return ab.c end end do local function aa()
+end a.fo=function()local ab=a.cache.fo if not ab then ab={c=aa()}a.cache.fo=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k()
-local ad = a.J().Items
+local ad = a.L().Items
 local ae = ad.DupedSmiley
-local af = a.aW()
-local ag = a.aa()
+local af = a.aY()
+local ag = a.ac()
 local ah = a.s().GetBuffInfo
-local ai = a.fl()
+local ai = a.fo()
 local aj = {
 scorching = "Scorching Star Aura",
 inspire = "Inspire",
@@ -31804,14 +32181,14 @@ return not al and an.End - os.clock() > 6
 end)
 end, { "NoFarm" })
 return nil
-end a.fm=function()local ab=a.cache.fm if not ab then ab={c=aa()}a.cache.fm=ab end return ab.c end end do local function aa()
+end a.fp=function()local ab=a.cache.fp if not ab then ab={c=aa()}a.cache.fp=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k().State
-local ad = a.U().State.Tasks
-local ae = a.J().Items.DupedBear
-local af = a.aa()
+local ad = a.W().State.Tasks
+local ae = a.L().Items.DupedBear
+local af = a.ac()
 local ag = a.s().GetBuffInfo
-local ah = a.fl()
+local ah = a.fo()
 local ai = {}
 for aj, ak in af do
 ai[ak] = aj
@@ -31829,15 +32206,15 @@ return al.End - os.clock() > 6 and ag(ai[al.Icon]) ~= nil
 end)
 end, { "NoFarm" })
 return nil
-end a.fn=function()local ab=a.cache.fn if not ab then ab={c=aa()}a.cache.fn=ab end return ab.c end end do local function aa()
+end a.fq=function()local ab=a.cache.fq if not ab then ab={c=aa()}a.cache.fq=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.k().Values
 local ad = a.i()
-local ae = a.U().State.Tasks
-local af = a.J().Items.Field
-local ag = a.cM().FarmParticle
-local ah = a.c3()
-local ai = a.cK()
+local ae = a.W().State.Tasks
+local af = a.L().Items.Field
+local ag = a.cQ().FarmParticle
+local ah = a.bp()
+local ai = a.bq()
 ab.Add("petals", function(aj)
 local ak = ae.Petals
 if not ac.petals and not ak then
@@ -31880,12 +32257,12 @@ end
 return if ar and aq then ag(ar, 5, an, aq, true) else true
 end, { "NoFarm" })
 return nil
-end a.fo=function()local ab=a.cache.fo if not ab then ab={c=aa()}a.cache.fo=ab end return ab.c end end do local function aa()
+end a.fr=function()local ab=a.cache.fr if not ab then ab={c=aa()}a.cache.fr=ab end return ab.c end end do local function aa()
 local ab = a.n()
-local ac = a.U().State.Tasks
-local ad = a.J().Items.DupedTokens
+local ac = a.W().State.Tasks
+local ad = a.L().Items.DupedTokens
 local ae = a.k().State
-local af = a.fl()
+local af = a.fo()
 ab.Add("duped_tokens", function(ag)
 if not next(ad) then
 ab.EnabledTasks.duped_tokens = nil
@@ -31906,12 +32283,12 @@ return false
 end)
 end, { "NoFarm" })
 return nil
-end a.fp=function()local ab=a.cache.fp if not ab then ab={c=aa()}a.cache.fp=ab end return ab.c end end do local function aa()a.g()
+end a.fs=function()local ab=a.cache.fs if not ab then ab={c=aa()}a.cache.fs=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.i()
 local ae = a.k().State
-local af = a.J().Items.Coconut
-local ag = a.fg()
+local af = a.L().Items.Coconut
+local ag = a.fj()
 local ah = a.b()
 local ai = ah.LocalPlayer.CoreStats
 local aj = ai.Capacity
@@ -31943,19 +32320,19 @@ if ao then ac.Priorities.precise_avoid else nil
 )
 end, { "NoFarm", "NoWait" })
 return nil
-end a.fq=function()local ab=a.cache.fq if not ab then ab={c=aa()}a.cache.fq=ab end return ab.c end end do local function aa()
+end a.ft=function()local ab=a.cache.ft if not ab then ab={c=aa()}a.cache.ft=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.J().Items.Lob
-local ae = a.cV()
-local af = a.aU()
+local ad = a.L().Items.Lob
+local ae = a.cZ()
+local af = a.aW()
 local ag = a.b()
 .WaitWhile
-local ah = a.cM().FarmParticle
+local ah = a.cQ().FarmParticle
 local ai = a.k().Values
 local aj = a.v()
-local ak = a.c3()
-local al = a.cK()
+local ak = a.bp()
+local al = a.bq()
 local am = 1.2
 local an = 0.3
 ab.Add("lobs", function(ao)
@@ -32017,12 +32394,12 @@ end
 return not ao.Cancelled and not ao.Cancelled2
 end, { "NoFarm" })
 return nil
-end a.fr=function()local ab=a.cache.fr if not ab then ab={c=aa()}a.cache.fr=ab end return ab.c end end do local function aa()local ab = a.n()
+end a.fu=function()local ab=a.cache.fu if not ab then ab={c=aa()}a.cache.fu=ab end return ab.c end end do local function aa()local ab = a.n()
 local ac = a.i()
-local ad = a.cM().FarmParticle
-local ae = a.c3()
-local af = a.cK()
-local ag = a.J().Items
+local ad = a.cQ().FarmParticle
+local ae = a.bp()
+local af = a.bq()
+local ag = a.L().Items
 local ah = ag.Field
 local ai = ag.TokensIdMap
 ab.Add("token_link", function(aj)
@@ -32064,111 +32441,114 @@ return if as and ar then ad(as, 4, am, ar, true) else true
 end, { "IgnoreTokenLink" })
 ab.EnabledTasks.token_link = true
 return nil
-end a.fs=function()local ab=a.cache.fs if not ab then ab={c=aa()}a.cache.fs=ab end return ab.c end end do local function aa()
-local ab = a.n()
-local ac = a.i()
-local ad = a.cM().FarmParticle
-local ae = a.c3()
-local af = a.cK()
-local ag = a.s().GetBuffTile
-local ah = a.J().Items
-local ai = ah.Field
-local aj = ah.TokensIdMap
-ab.Add("prio_token", function(ak)
-local al = ac.FieldName
-local am = if al then ai[al] else nil
-if not am then
+end a.fv=function()local ab=a.cache.fv if not ab then ab={c=aa()}a.cache.fv=ab end return ab.c end end do local function aa()a.g()
+local ac = a.n()
+local ad = a.i()
+local ae = a.cQ().FarmParticle
+local af = a.bp()
+local ag = a.bq()
+local ah = a.d5()
+local ai = a.s()
+local aj = ai.GetBuffTile
+local ak = ai.GetBuffInfo
+local al = a.br()
+local am = a.L().Items
+local an = am.Field
+local ao = am.TokensIdMap
+local ap = "Precision"
+local aq = 4
+local ar = 10
+local function as(at, au)
+return au.Name == ap
+end
+local function at()
+if not al.WantsPrecise() then
 return false
 end
-local an = ac.Root
-local ao = an.Position
-local ap = ac.Humanoid.WalkSpeed
-local aq = os.clock()
-local ar
-local as, at, au
-local av = ak.LootOnly
-local aw = am.PriorityToken
-local ax = am.ItemToken
-for ay, az in { am.Sticker, aw } do
-for aA, aB in az do
-if av and az == aw and not ax[aA] then
+local au, av =ak(ap)
+return (av or 0) < ar
+end
+ac.Add("prio_token", function(au)
+local av = ad.FieldName
+local aw = if av then an[av] else nil
+if not aw then
+return false
+end
+local ax = ad.Root
+local ay = ax.Position
+local az = ad.Humanoid.WalkSpeed
+local aA = os.clock()
+local aB = au.LootOnly
+local aC = aw.ItemToken
+local aE= {
+{ Bucket = aw.Sticker, Value = 1 },
+{
+Bucket = aw.PriorityToken,
+Value = 1,
+Filter = if aB
+then function(aD, aE, aF)
+return aC[aF] ~= nil
+end
+else nil,
+},
+}
+if not aB then
+if at() then
+table.insert(aE, { Bucket = aw.BuffToken, Value = aq, Filter = as })
+end
+end
+local aF, aG, aH, aI = ah(au, aE, not au.XFlame)
+if not au.IgnorePrioBuff and not aB then
+local aJ = aw.BuffToken
+local aK, aL
+local aM = workspace:GetServerTimeNow()
+local aN = if aI then aI * aI else nil
+for aO, b in aJ do
+local c = b.Pos
+if not au.IgnoreHeight and math.abs(c.Y - ay.Y) > 6 then
 continue
 end
-if not ak.IgnoreHeight and math.abs(aB.Y - ao.Y) > 6 then
+local d = c.X - ay.X
+local e = c.Z - ay.Z
+local f = d * d + e * e
+if aN and f >= aN then
 continue
 end
-local aC = aB.X - ao.X
-local aD = aB.Z - ao.Z
-local aE = aC * aC + aD * aD
+local g = aj(b.Name)
+local h = if g then (g.TimerDur - (aM - g.TimerStart)) else 0
+local i = if g then (h / g.TimerDur) else 0
 if
-au and aE >= au
-or ak.XFlame and not ae(aB, ak.Origin, ak.Range)
-or ak.Avoid and af(ak.Avoid, ao, aB)
+h > 4
+or aK and i > aK
+or aK and i == aK and aL and f >= aL
+or not af(c, au.Origin, au.Range)
+or au.Avoid and ag(au.Avoid, ay, c)
 then
 continue
 end
-local aF = aj[aA]
-if aF and aF.End - aq - 0.5 < math.sqrt(aE) / ap then
+local j = ao[aO]
+if j and j.End - aA - 0.5 < math.sqrt(f) / az then
 continue
 end
-ar = az
-as = aA
-at = aB
-au = aE
+aK = i
+aL = f
+aF = aJ
+aG = aO
+aH = c
 end
 end
-if not ak.IgnorePrioBuff then
-local ay = am.BuffToken
-local az, aA
-local aB = workspace:GetServerTimeNow()
-local aC = au
-for aD, aE in ay do
-local aF = aE.Pos
-if not ak.IgnoreHeight and math.abs(aF.Y - ao.Y) > 6 then
-continue
-end
-local aG = aF.X - ao.X
-local aH = aF.Z - ao.Z
-local aI = aG * aG + aH * aH
-if aC and aI >= aC then
-continue
-end
-local aJ = ag(aE.Name)
-local aK = if aJ then (aJ.TimerDur - (aB - aJ.TimerStart)) else 0
-local aL = if aJ then (aK / aJ.TimerDur) else 0
-if
-aK > 4
-or az and aL > az
-or az and aL == az and aA and aI >= aA
-or not ae(aF, ak.Origin, ak.Range)
-or ak.Avoid and af(ak.Avoid, ao, aF)
-then
-continue
-end
-local aM = aj[aD]
-if aM and aM.End - aq - 0.5 < math.sqrt(aI) / ap then
-continue
-end
-az = aL
-aA = aI
-ar = ay
-as = aD
-at = aF
-au = aI
-end
-end
-return if at and as then ad(at, 4, ar, as, true) else true
+return if aH and aG then ae(aH, 4, aF, aG, true) else true
 end, { "IgnorePrio" })
-ab.EnabledTasks.prio_token = true
+ac.EnabledTasks.prio_token = true
 return nil
-end a.ft=function()local ab=a.cache.ft if not ab then ab={c=aa()}a.cache.ft=ab end return ab.c end end do local function aa()
+end a.fw=function()local ab=a.cache.fw if not ab then ab={c=aa()}a.cache.fw=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.J().Items.Cloud
+local ad = a.L().Items.Cloud
 local ae = a.v()
-local af = a.c3()
-local ag = a.cK()
-local ah = a.cM().FarmParticle
+local af = a.bp()
+local ag = a.bq()
+local ah = a.cQ().FarmParticle
 local ai = a.s().GetBuffInfo
 local function aj()
 local ak = workspace:GetServerTimeNow()
@@ -32212,14 +32592,14 @@ end
 return if ap and ao then ah(ap, 8, ad, ao, nil, nil, true, true) else true
 end, { "NoFarm" })
 return nil
-end a.fu=function()local ab=a.cache.fu if not ab then ab={c=aa()}a.cache.fu=ab end return ab.c end end do local function aa()
+end a.fx=function()local ab=a.cache.fx if not ab then ab={c=aa()}a.cache.fx=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.U().State.Tasks
-local ae = a.J().Items.Bloom
+local ad = a.W().State.Tasks
+local ae = a.L().Items.Bloom
 local af = a.k().Values
 local ag = a.v()
-local ah = a.cK()
+local ah = a.bq()
 local function ai(aj)
 if not aj or #aj == 0 then
 return 0
@@ -32282,14 +32662,14 @@ end
 return true
 end, { "Avoid", "NoFarm", "Range", "Origin", "Passive" })
 return nil
-end a.fv=function()local ab=a.cache.fv if not ab then ab={c=aa()}a.cache.fv=ab end return ab.c end end do local function aa()
+end a.fy=function()local ab=a.cache.fy if not ab then ab={c=aa()}a.cache.fy=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.v()
-local ae = a.c3()
-local af = a.cK()
-local ag = a.J().Items.Fuzzbomb
-local ah = a.cM().FarmParticle
+local ae = a.bp()
+local af = a.bq()
+local ag = a.L().Items.Fuzzbomb
+local ah = a.cQ().FarmParticle
 ab.Add("fuzz_bombs", function(ai)
 if not next(ag) then
 ab.EnabledTasks.fuzz_bombs = nil
@@ -32323,16 +32703,16 @@ end
 return if an and am then ah(an, 2, ag, am, true, nil, true) else true
 end, { "NoFarm" })
 return nil
-end a.fw=function()local ab=a.cache.fw if not ab then ab={c=aa()}a.cache.fw=ab end return ab.c end end do local function aa()
+end a.fz=function()local ab=a.cache.fz if not ab then ab={c=aa()}a.cache.fz=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.J().Items.Bubble
+local ad = a.L().Items.Bubble
 local ae = a.k().State
-local af = a.cM().FarmParticle
+local af = a.cQ().FarmParticle
 local ag = a.s().GetBuffInfo
 local ah = a.v()
-local ai = a.c3()
-local aj = a.cK()
+local ai = a.bp()
+local aj = a.bq()
 local ak = 8.5
 ab.Add("bubbles", function(al)
 if not next(ad) then
@@ -32376,16 +32756,16 @@ end
 return if as and ar then af(as, ak, ad, ar, true) else true
 end, { "NoFarm" })
 return nil
-end a.fx=function()local ab=a.cache.fx if not ab then ab={c=aa()}a.cache.fx=ab end return ab.c end end do local function aa()
+end a.fA=function()local ab=a.cache.fA if not ab then ab={c=aa()}a.cache.fA=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.J().Items.Flame
+local ad = a.L().Items.Flame
 local ae = a.k().State
 local af = a.v()
-local ag = a.c3()
-local ah = a.cK()
+local ag = a.bp()
+local ah = a.bq()
 local ai = a.s().GetBuffInfo
-local aj = a.cM().FarmParticle
+local aj = a.cQ().FarmParticle
 local ak = 15
 local al = ak * ak
 ab.Add("flames", function(am)
@@ -32427,23 +32807,23 @@ local ay = 0
 local az, aA
 for aB = ao.X - aw, ao.X + aw, 3 do
 for aC = ao.Z - ax, ao.Z + ax, 3 do
-local aD = 0
 local aE = 0
-for aF in at do
-local aG = aF.X - aB
-local aH = aF.Z - aC
-local aI = aG * aG + aH * aH
-if aI <= al then
-aD += 1
-aE += aI
+local aF = 0
+for aG in at do
+local aH = aG.X - aB
+local aI = aG.Z - aC
+local aJ = aH * aH + aI * aI
+if aJ <= al then
+aE += 1
+aF += aJ
 end
 end
 if
-(aD > ay or aA and aD == ay and aD > 0 and aE < aA)
+(aE > ay or aA and aE == ay and aE > 0 and aF < aA)
 and not (am.Avoid and ah(am.Avoid, au, Vector3.new(aB, av, aC)))
 then
-aA = aE
-ay = aD
+aA = aF
+ay = aE
 az = Vector3.new(aB, 0, aC)
 end
 end
@@ -32451,12 +32831,12 @@ end
 return if az then aj(az, 5) else true
 end, { "NoFarm" })
 return nil
-end a.fy=function()local ab=a.cache.fy if not ab then ab={c=aa()}a.cache.fy=ab end return ab.c end end do local function aa()
+end a.fB=function()local ab=a.cache.fB if not ab then ab={c=aa()}a.cache.fB=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
 local ad = a.k().State
 local ae = a.v()
-local af = a.J().Items
+local af = a.L().Items
 local ag = af.Balloon
 local ah = af.Mark
 local ai = 10
@@ -32528,14 +32908,14 @@ for aC = 1, ar.count do
 if aC == as then
 continue
 end
-local aD = ax - au[aC]
-local aE = ay - av[aC]
-local aF = aD * aD + aE * aE
-local aG = aw[aC]
-local aH = az + aG
-if aF < aH * aH then
+local aE = ax - au[aC]
+local aF = ay - av[aC]
+local aG = aE * aE + aF * aF
+local aH = aw[aC]
+local aI = az + aH
+if aG < aI * aI then
 aB += 1
-aA[aB] = { x = au[aC], z = av[aC], radius_sq = aG * aG }
+aA[aB] = { x = au[aC], z = av[aC], radius_sq = aH * aH }
 end
 end
 return aA
@@ -32558,25 +32938,25 @@ local az = 1
 local aA = 0
 for aB = 1, at do
 local aC = au[aB]
-local aD = av[aB]
-local aE = aw[aB]
-local aF = ax[aB]
-for aG = aB + 1, at do
-local aH = aC - au[aG]
-local aI = aD - av[aG]
-local aJ = aH * aH + aI * aI
-local aK = aE + aw[aG]
-if aJ < aK * aK then
-aF += 1
-ax[aG] += 1
+local aE = av[aB]
+local aF = aw[aB]
+local aG = ax[aB]
+for aH = aB + 1, at do
+local aI = aC - au[aH]
+local aJ = aE - av[aH]
+local aK = aI * aI + aJ * aJ
+local aL = aF + aw[aH]
+if aK < aL * aL then
+aG += 1
+ax[aH] += 1
 end
 end
-ax[aB] = aF
-if aF > ay then
-ay = aF
+ax[aB] = aG
+if aG > ay then
+ay = aG
 az = aB
 aA = 1
-elseif aF == ay then
+elseif aG == ay then
 aA += 1
 end
 end
@@ -32585,19 +32965,19 @@ return aq(as, az, ay)
 end
 local aB = ac.Root.Position
 local aC = math.huge
-local aD
-for aE = 1, at do
-if ax[aE] ~= ay then
+local aE
+for aF = 1, at do
+if ax[aF] ~= ay then
 continue
 end
-local aF = aq(as, aE, ay)
-local aG = an(aB, aF)
-if not aD or aG < aC then
-aC = aG
-aD = aF
+local aG = aq(as, aF, ay)
+local aH = an(aB, aG)
+if not aE or aH < aC then
+aC = aH
+aE = aG
 end
 end
-return aD
+return aE
 end
 local function as(at)
 if not ak then
@@ -32631,146 +33011,75 @@ am = au + aj
 return true
 end, { "NoFarm" })
 return as
-end a.fz=function()local ab=a.cache.fz if not ab then ab={c=aa()}a.cache.fz=ab end return ab.c end end do local function aa()a.g()
+end a.fC=function()local ab=a.cache.fC if not ab then ab={c=aa()}a.cache.fC=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
 local ad = a.i()
 local ae = a.k().State
-local af = a.fz()
-local ag = a.c3()
-local ah = a.cM().FarmParticle
-local ai = a.cK()
-local aj = a.J().Items
-local ak = aj.Field
-local al = aj.TokensIdMap
-local function am(
-an,
-ao,
-ap,
-aq,
-ar,
-as
-)
-local at
-local au, av
-local aw = an.NoFarm or an.Avoid
+local af = a.fC()
+local ag = a.cQ().FarmParticle
+local ah = a.d5()
+local ai = a.L().Items.Field
+local aj = 1.5
+local ak = 1
+local al = 0.5
+local am = 2
+ac.Add("token", function(an)
+local ao= {}
+local ap = if an.NoFarm
+or an.Avoid
 or not ae.balloons and not ae.marks
-local ax= {
-if an.LootOnly then ao.ItemToken else ao.Token,
-}
-if an.LootTreats or ae.honey_tokens then
-table.insert(ax, ao.TreatToken)
+then nil
+else af
+local function aq(ar)
+if an.LootTreats or ae.honey_tokens and not an.LootOnly then
+table.insert(ao, { Bucket = ar.TreatToken, Value = al, Filter = ap })
 end
-for ay, az in ax do
-for aA, aB in az do
-local aC = if typeof(aB) == "Vector3" then aB else aB.Pos
-if not an.IgnoreHeight and math.abs(aC.Y - aq.Y) > 6 then
-continue
-end
-local aD = aC.X - aq.X
-local aE = aC.Z - aq.Z
-local aF = aD * aD + aE * aE
-if
-ap and aF >= ap
-or not ag(aC, an.Origin, an.Range)
-or an.Avoid and ai(an.Avoid, aq, aC)
-then
-continue
-end
-if aw or af(aC) then
-local aG = al[aA]
-if aG and aG.End - as - 0.5 < math.sqrt(aF) / ar then
-continue
-end
-at = az
-au = aA
-av = aC
-ap = aF
-end
-end
-end
-if an.IgnorePrio or an.IgnorePrioBuff or an.IgnoreTokenLink then
-local ay= {}
-if not an.LootOnly then
+if an.LootOnly then
+table.insert(ao, { Bucket = ar.ItemToken, Value = ak })
 if an.IgnorePrio then
-table.insert(ay, ao.PriorityToken)
-table.insert(ay, ao.Sticker)
+table.insert(ao, { Bucket = ar.Sticker, Value = am })
 end
-if an.IgnorePrio or an.IgnorePrioBuff then
-table.insert(ay, ao.BuffToken)
+return
+end
+table.insert(ao, { Bucket = ar.BuffToken, Value = aj, Filter = ap })
+table.insert(ao, { Bucket = ar.Token, Value = ak, Filter = ap })
+if an.IgnorePrio then
+table.insert(ao, { Bucket = ar.PriorityToken, Value = am })
+table.insert(ao, { Bucket = ar.Sticker, Value = am })
 end
 if an.IgnorePrio or an.IgnoreTokenLink then
-table.insert(ay, ao.TokenLink)
-end
-elseif an.IgnorePrio then
-table.insert(ay, ao.Sticker)
-end
-for az, aA in ay do
-for aB, aC in aA do
-local aD = if typeof(aC) == "Vector3" then aC else aC.Pos
-if not an.IgnoreHeight and math.abs(aD.Y - aq.Y) > 6 then
-continue
-end
-local aE = aD.X - aq.X
-local aF = aD.Z - aq.Z
-local aG = aE * aE + aF * aF
-if
-ap and aG >= ap
-or not ag(aD, an.Origin, an.Range)
-or an.Avoid and ai(an.Avoid, aq, aD)
-then
-continue
-end
-local aH = al[aB]
-if aH and aH.End - as - 0.5 < math.sqrt(aG) / ar then
-continue
-end
-at = aA
-au = aB
-av = aD
-ap = aG
+table.insert(ao, { Bucket = ar.TokenLink, Value = am })
 end
 end
-end
-return at, au, av, ap
-end
-ac.Add("token", function(an)
-local ao = ad.Root
-local ap = ao.Position
-local aq = ad.Humanoid.WalkSpeed
-local ar = os.clock()
-local as
-local at, au, av
 if an.NoField then
-for aw, ax in ak do
-local ay, az, aA, aB = am(an, ax, av, ap, aq, ar)
-if aA then
-as, at, au, av = ay, az, aA, aB
-end
+for ar, as in ai do
+aq(as)
 end
 else
-local aw = ad.FieldName
-local ax = if aw then ak[aw] else nil
-if not ax then
+local ar = ad.FieldName
+local as = if ar then ai[ar] else nil
+if not as then
 return false
 end
-as, at, au, av = am(an, ax, av, ap, aq, ar)
+aq(as)
 end
-return if au and at then ah(au, 4, as, at, true) else true
+local ar, as, at = ah(an, ao)
+return if at and as then ag(at, 4, ar, as, true) else true
 end)
 ac.EnabledTasks.token = true
 return nil
-end a.fA=function()local ab=a.cache.fA if not ab then ab={c=aa()}a.cache.fA=ab end return ab.c end end do local function aa()
+end a.fD=function()local ab=a.cache.fD if not ab then ab={c=aa()}a.cache.fD=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()
-local ad = a.J().Items.Leaves
+local ad = a.L().Items.Leaves
 local ae = a.k().State
-local af = a.cM().FarmParticle
+local af = a.cQ().FarmParticle
 local ag = a.b()
 .RunService
-local ah = a.fz()
-local ai = a.c3()
+local ah = a.fC()
+local ai = a.bp()
 local aj = a.v()
-local ak = a.cK()
+local ak = a.bq()
 ab.Add("leaves", function(al)
 if not next(ad) then
 ab.EnabledTasks.leaves = nil
@@ -32817,16 +33126,16 @@ end
 return true
 end, { "NoFarm" })
 return nil
-end a.fB=function()local ab=a.cache.fB if not ab then ab={c=aa()}a.cache.fB=ab end return ab.c end end do local function aa()local ab = a.n()
+end a.fE=function()local ab=a.cache.fE if not ab then ab={c=aa()}a.cache.fE=ab end return ab.c end end do local function aa()local ab = a.n()
 local ac = a.i()
-local ad = a.fz()
-local ae = a.c3()
-local af = a.cK()
+local ad = a.fC()
+local ae = a.bp()
+local af = a.bq()
 local ag = a.b()
 .WaitWhile
-local ah = a.fj()
-local ai = a.cJ().GetPath
-local aj = a.cM().FarmParticle
+local ah = a.fm()
+local ai = a.cN().GetPath
+local aj = a.cQ().FarmParticle
 local ak = a.k().State
 local al = 100
 ab.Add("flower", function(am)
@@ -32859,8 +33168,8 @@ end
 if not aC then
 continue
 end
-for aD, aE in aC do
-if not aj(aE.Position, 4) then
+for aE, aF in aC do
+if not aj(aF.Position, 4) then
 return false
 end
 end
@@ -32876,16 +33185,16 @@ local ay, az = ar / 2, as / 2
 for aA = 1, al do
 local aB = ao.X + math.random(-ay, ay)
 local aC = ao.Z + math.random(-az, az)
-local aD = aB - aw.X
-local aE = aC - aw.Z
-local aF = aD * aD + aE * aE
-if aF > 36 and aF < av then
-local aG = Vector3.new(aB, ao.Y, aC)
-if at and af(at, aq, aG) then
+local aE = aB - aw.X
+local aF = aC - aw.Z
+local aG = aE * aE + aF * aF
+if aG > 36 and aG < av then
+local aH = Vector3.new(aB, ao.Y, aC)
+if at and af(at, aq, aH) then
 continue
 end
-if ax or ad(aG) then
-return aj(aG, 4)
+if ax or ad(aH) then
+return aj(aH, 4)
 end
 end
 end
@@ -32898,11 +33207,11 @@ return true
 end, { "SkipFlower" })
 ab.EnabledTasks.flower = true
 return nil
-end a.fC=function()local ab=a.cache.fC if not ab then ab={c=aa()}a.cache.fC=ab end return ab.c end end do local function aa()a.g()
+end a.fF=function()local ab=a.cache.fF if not ab then ab={c=aa()}a.cache.fF=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k()
 local ad = a.n()
 local ae = a.i()
-local af = a.aL()
+local af = a.aN()
 .Parse
 local ag= {
 token = true,
@@ -32931,323 +33240,323 @@ end
 ac.OnChange("farm_priorities", ah)
 ah(ac.State.farm_priorities)
 return nil
-end a.fD=function()local ab=a.cache.fD if not ab then ab={c=aa()}a.cache.fD=ab end return ab.c end end do local function aa()
+end a.fG=function()local ab=a.cache.fG if not ab then ab={c=aa()}a.cache.fG=ab end return ab.c end end do local function aa()
 local ab = a.f()
 .Load
 ab("startup/1.home", function()
-return a.cZ()
+return a.c2()
 end)
 ab("startup/2.farming", function()
-return a.c_()
+return a.c3()
 end)
 ab("startup/3.combat", function()
-return a.c0()
+return a.c4()
 end)
 ab("startup/5.planters", function()
-return a.de()
+return a.dh()
 end)
 ab("startup/8.webhook", function()
-return a.dk()
+return a.dn()
 end)
 ab("startup/9.settings", function()
-return a.dl()
+return a.dp()
 end)
 ab("startup/10.config", function()
-return a.dm()
+return a.dq()
 end)
 ab("plus/startup/32.beesmas", function()
-return a.du()
+return a.dx()
 end)
 ab("plus/startup/33.hive", function()
-return a.dv()
+return a.dy()
 end)
 ab("plus/startup/34.errors", function()
-return a.dw()
-end)
-ab("plus/startup/38.amulets", function()
 return a.dz()
 end)
-ab("plus/startup/39.boosts", function()
-return a.dB()
-end)
-ab("plus/startup/44.journal", function()
+ab("plus/startup/38.amulets", function()
 return a.dC()
 end)
-ab("plus/startup/46.home", function()
-return a.dD()
-end)
-ab("plus/startup/47.boost_mode", function()
+ab("plus/startup/39.boosts", function()
 return a.dE()
 end)
-ab("plus/startup/48.combos", function()
+ab("plus/startup/44.journal", function()
 return a.dF()
 end)
-ab("tasks/main/graph_status", function()
+ab("plus/startup/46.home", function()
 return a.dG()
 end)
-ab("tasks/main/menus", function()
+ab("plus/startup/47.boost_mode", function()
+return a.dH()
+end)
+ab("plus/startup/48.combos", function()
 return a.dI()
 end)
+ab("tasks/main/graph_status", function()
+return a.dJ()
+end)
+ab("tasks/main/menus", function()
+return a.dL()
+end)
 ab("plus/tasks/main/boost_mode", function()
-return a.dM()
+return a.dP()
 end)
 ab("plus/tasks/main/rbc", function()
-return a.dR()
-end)
-ab("tasks/main/hive", function()
-return a.dS()
-end)
-ab("plus/tasks/main/field_boost", function()
-return a.dT()
-end)
-ab("plus/tasks/main/errands", function()
 return a.dU()
 end)
-ab("plus/tasks/main/anomaly", function()
+ab("tasks/main/hive", function()
 return a.dV()
 end)
-ab("plus/tasks/main/ant_challenge", function()
+ab("plus/tasks/main/field_boost", function()
 return a.dW()
 end)
-ab("tasks/main/amulet", function()
+ab("plus/tasks/main/errands", function()
 return a.dX()
 end)
-ab("tasks/main/crab", function()
+ab("plus/tasks/main/anomaly", function()
 return a.dY()
 end)
-ab("tasks/main/tunnel_bear", function()
+ab("plus/tasks/main/ant_challenge", function()
 return a.dZ()
 end)
-ab("tasks/main/king_beetle", function()
+ab("tasks/main/amulet", function()
 return a.d_()
 end)
+ab("tasks/main/crab", function()
+return a.d0()
+end)
+ab("tasks/main/tunnel_bear", function()
+return a.d1()
+end)
+ab("tasks/main/king_beetle", function()
+return a.d2()
+end)
 ab("plus/tasks/main/bosses", function()
-return a.d7()
-end)
-ab("tasks/main/rare", function()
-return a.d8()
-end)
-ab("plus/tasks/main/roboparty", function()
 return a.ea()
 end)
-ab("plus/tasks/main/gummy", function()
+ab("tasks/main/rare", function()
 return a.eb()
 end)
-ab("tasks/main/boosters", function()
-return a.ec()
+ab("plus/tasks/main/roboparty", function()
+return a.ed()
 end)
-ab("plus/tasks/main/mondo", function()
+ab("plus/tasks/main/gummy", function()
 return a.ee()
 end)
+ab("tasks/main/boosters", function()
+return a.ef()
+end)
+ab("plus/tasks/main/mondo", function()
+return a.eh()
+end)
 ab("plus/tasks/main/vicious", function()
-return a.eg()
-end)
-ab("plus/tasks/main/windy", function()
-return a.ei()
-end)
-ab("tasks/main/sprouts", function()
 return a.ej()
 end)
-ab("tasks/main/puffshrooms", function()
-return a.ek()
-end)
-ab("tasks/main/interrupt", function()
+ab("plus/tasks/main/windy", function()
 return a.el()
 end)
-ab("tasks/main/mobs", function()
-return a.eo()
-end)
-ab("tasks/main/planters", function()
-return a.es()
-end)
-ab("tasks/main/claim_quests", function()
-return a.et()
-end)
-ab("tasks/main/progression", function()
-return a.eu()
-end)
-ab("plus/tasks/main/hidden_stickers", function()
-return a.ev()
-end)
-ab("tasks/main/quests_priority", function()
-return a.ew()
-end)
-ab("plus/tasks/main/toys", function()
-return a.ey()
-end)
-ab("plus/tasks/main/dapper_shop", function()
-return a.ez()
-end)
-ab("tasks/main/nectar_condenser", function()
-return a.eA()
-end)
-ab("tasks/main/stacker", function()
-return a.eB()
-end)
-ab("plus/tasks/main/machines", function()
-return a.eC()
-end)
-ab("plus/tasks/main/runes", function()
-return a.eD()
-end)
-ab("plus/tasks/main/auto_combo", function()
-return a.eE()
-end)
-ab("plus/tasks/main/quest_items", function()
-return a.eG()
-end)
-ab("plus/tasks/main/rune_shards", function()
-return a.eH()
-end)
-ab("tasks/main/rbc_start", function()
-return a.eI()
-end)
-ab("tasks/main/combo_field", function()
-return a.eJ()
-end)
-ab("tasks/main/follow", function()
-return a.eK()
-end)
-ab("tasks/main/field_winds", function()
-return a.eL()
-end)
-ab("plus/tasks/main/guiding", function()
-return a.eM()
-end)
-ab("tasks/main/gummy_beacon", function()
-return a.eN()
-end)
-ab("plus/tasks/main/stump_snail", function()
-return a.eO()
-end)
-ab("tasks/main/planter_field", function()
-return a.eP()
-end)
-ab("plus/tasks/main/quests", function()
-return a.eR()
-end)
-ab("plus/tasks/main/badges", function()
-return a.eU()
-end)
-ab("tasks/main/set_field", function()
-return a.eV()
-end)
-ab("tasks/farm/convert", function()
-return a.eX()
-end)
-ab("tasks/farm/mask", function()
-return a.eY()
-end)
-ab("tasks/farm/move_to_field", function()
-return a.eZ()
-end)
-ab("tasks/farm/avoid/avoid_mondo", function()
-return a.e1()
-end)
-ab("tasks/farm/avoid/avoid_snail", function()
-return a.e2()
-end)
-ab("tasks/farm/avoid/avoid_vicious", function()
-return a.e3()
-end)
-ab("tasks/farm/avoid/avoid_aphid", function()
-return a.e4()
-end)
-ab("tasks/farm/farm_graph_status", function()
-return a.e5()
-end)
-ab("tasks/farm/falling/combo", function()
-return a.e7()
-end)
-ab("plus/tasks/farm/anomaly_spot", function()
-return a.e8()
-end)
-ab("plus/tasks/farm/markstand", function()
-return a.e9()
-end)
-ab("tasks/farm/avoid/avoid_mobs", function()
+ab("tasks/main/sprouts", function()
 return a.em()
 end)
-ab("tasks/farm/sprinklers", function()
+ab("tasks/main/puffshrooms", function()
+return a.en()
+end)
+ab("tasks/main/interrupt", function()
+return a.eo()
+end)
+ab("tasks/main/mobs", function()
+return a.er()
+end)
+ab("tasks/main/planters", function()
+return a.ev()
+end)
+ab("tasks/main/claim_quests", function()
+return a.ew()
+end)
+ab("tasks/main/progression", function()
+return a.ex()
+end)
+ab("plus/tasks/main/hidden_stickers", function()
+return a.ey()
+end)
+ab("tasks/main/quests_priority", function()
+return a.ez()
+end)
+ab("plus/tasks/main/toys", function()
+return a.eB()
+end)
+ab("plus/tasks/main/dapper_shop", function()
+return a.eC()
+end)
+ab("tasks/main/nectar_condenser", function()
+return a.eD()
+end)
+ab("tasks/main/stacker", function()
+return a.eE()
+end)
+ab("plus/tasks/main/machines", function()
+return a.eF()
+end)
+ab("plus/tasks/main/runes", function()
+return a.eG()
+end)
+ab("plus/tasks/main/auto_combo", function()
+return a.eH()
+end)
+ab("plus/tasks/main/quest_items", function()
+return a.eJ()
+end)
+ab("plus/tasks/main/rune_shards", function()
+return a.eK()
+end)
+ab("tasks/main/rbc_start", function()
+return a.eL()
+end)
+ab("tasks/main/combo_field", function()
+return a.eM()
+end)
+ab("tasks/main/follow", function()
+return a.eN()
+end)
+ab("tasks/main/field_winds", function()
+return a.eO()
+end)
+ab("plus/tasks/main/guiding", function()
+return a.eP()
+end)
+ab("tasks/main/gummy_beacon", function()
+return a.eQ()
+end)
+ab("plus/tasks/main/stump_snail", function()
+return a.eR()
+end)
+ab("tasks/main/planter_field", function()
+return a.eS()
+end)
+ab("plus/tasks/main/quests", function()
+return a.eU()
+end)
+ab("plus/tasks/main/badges", function()
+return a.eX()
+end)
+ab("tasks/main/set_field", function()
+return a.eY()
+end)
+ab("tasks/farm/convert", function()
+return a.e_()
+end)
+ab("tasks/farm/mask", function()
+return a.e0()
+end)
+ab("tasks/farm/move_to_field", function()
+return a.e1()
+end)
+ab("tasks/farm/avoid/avoid_mondo", function()
+return a.e4()
+end)
+ab("tasks/farm/avoid/avoid_snail", function()
+return a.e5()
+end)
+ab("tasks/farm/avoid/avoid_vicious", function()
+return a.e6()
+end)
+ab("tasks/farm/avoid/avoid_aphid", function()
+return a.e7()
+end)
+ab("tasks/farm/farm_graph_status", function()
+return a.e8()
+end)
+ab("tasks/farm/falling/combo", function()
 return a.fa()
 end)
-ab("plus/tasks/farm/materials", function()
+ab("plus/tasks/farm/anomaly_spot", function()
 return a.fb()
 end)
-ab("tasks/farm/red/xflame", function()
+ab("plus/tasks/farm/markstand", function()
 return a.fc()
 end)
-ab("tasks/farm/red/xflame_lineup", function()
+ab("tasks/farm/avoid/avoid_mobs", function()
+return a.ep()
+end)
+ab("tasks/farm/sprinklers", function()
 return a.fd()
 end)
-ab("tasks/farm/red/precise_avoid", function()
+ab("plus/tasks/farm/materials", function()
 return a.fe()
 end)
-ab("tasks/farm/red/precise_maintain", function()
+ab("tasks/farm/red/xflame", function()
 return a.ff()
 end)
-ab("tasks/farm/falling/showers", function()
+ab("tasks/farm/red/xflame_lineup", function()
+return a.fg()
+end)
+ab("plus/tasks/farm/precise_avoid", function()
 return a.fh()
 end)
-ab("tasks/farm/red/precise", function()
+ab("plus/tasks/farm/precise_maintain", function()
+return a.fi()
+end)
+ab("tasks/farm/falling/showers", function()
 return a.fk()
 end)
-ab("tasks/farm/duped/duped_smiley", function()
-return a.fm()
-end)
-ab("tasks/farm/duped/duped_bear", function()
+ab("plus/tasks/farm/precise", function()
 return a.fn()
 end)
-ab("tasks/farm/particles/petals", function()
-return a.fo()
-end)
-ab("tasks/farm/duped/duped_tokens", function()
+ab("tasks/farm/duped/duped_smiley", function()
 return a.fp()
 end)
-ab("tasks/farm/falling/coconuts", function()
+ab("tasks/farm/duped/duped_bear", function()
 return a.fq()
 end)
-ab("plus/tasks/farm/lobs", function()
+ab("tasks/farm/particles/petals", function()
 return a.fr()
 end)
-ab("tasks/farm/tokens/token_link", function()
+ab("tasks/farm/duped/duped_tokens", function()
 return a.fs()
 end)
-ab("tasks/farm/tokens/prio_token", function()
+ab("tasks/farm/falling/coconuts", function()
 return a.ft()
 end)
-ab("tasks/farm/plane/clouds", function()
+ab("plus/tasks/farm/lobs", function()
 return a.fu()
 end)
-ab("tasks/farm/particles/blooms", function()
+ab("tasks/farm/tokens/token_link", function()
 return a.fv()
 end)
-ab("tasks/farm/plane/fuzz_bombs", function()
+ab("plus/tasks/farm/prio_token", function()
 return a.fw()
 end)
-ab("tasks/farm/particles/bubbles", function()
+ab("tasks/farm/plane/clouds", function()
 return a.fx()
 end)
-ab("tasks/farm/red/flames", function()
+ab("tasks/farm/particles/blooms", function()
 return a.fy()
 end)
-ab("tasks/farm/overlap", function()
+ab("tasks/farm/plane/fuzz_bombs", function()
 return a.fz()
 end)
-ab("tasks/farm/tokens/token", function()
+ab("tasks/farm/particles/bubbles", function()
 return a.fA()
 end)
-ab("tasks/farm/particles/leaves", function()
+ab("tasks/farm/red/flames", function()
 return a.fB()
 end)
-ab("tasks/farm/flower", function()
+ab("tasks/farm/overlap", function()
 return a.fC()
 end)
-ab("tasks/apply_priorities", function()
+ab("plus/tasks/farm/token", function()
 return a.fD()
 end)
+ab("tasks/farm/particles/leaves", function()
+return a.fE()
+end)
+ab("tasks/farm/flower", function()
+return a.fF()
+end)
+ab("tasks/apply_priorities", function()
+return a.fG()
+end)
 return nil
-end a.fE=function()local ab=a.cache.fE if not ab then ab={c=aa()}a.cache.fE=ab end return ab.c end end do local function aa()
+end a.fH=function()local ab=a.cache.fH if not ab then ab={c=aa()}a.cache.fH=ab end return ab.c end end do local function aa()
 local ab = a.a()
 ab.Step"waiting for the game"
 while not game:IsLoaded() do
@@ -33272,22 +33581,22 @@ return false
 end
 ab.Step"reading the game"
 local ag = a.f()
-local ah = a.a4()
+local ah = a.a6()
 a.u().Load()
-local ai = a.bM()
+local ai = a.bQ()
 local aj = a.k()
 aj.GenerateDefaults(ai)
-aj.GenerateDefaults(a.a2()
+aj.GenerateDefaults(a.a4()
 .Schemas)
-local ak = a.b5()
+local ak = a.b9()
 aj.GenerateDefaults(ak.Schemas)
-local al = a.ap()
+local al = a.ar()
 .LoadConfig
-local am = a.ao()
+local am = a.aq()
 .LoadPlayerConfig(al)
-ab.Step"building the window"local an = a.co()(a.e()
+ab.Step"building the window"local an = a.cs()(a.e()
 )
-local ao = a.cp()
+local ao = a.ct()
 an.Screen.Destroying:Connect(function()
 ao(an.Screen)
 end)
@@ -33302,13 +33611,13 @@ Type = "error",
 Persistent = true,
 })
 end
-ab.Step"looking for your hive"a.cN()()
+ab.Step"looking for your hive"a.cR()()
 if not ap.Active then
 return true
 end
-ab.Step"starting the tasks"a.cY()
-a.fE()
-a.c7().Start()
+ab.Step"starting the tasks"a.c1()
+a.fH()
+a.da().Start()
 local ar = ag.Count()
 if ar > 0 then
 aq(
@@ -33318,7 +33627,7 @@ aq(
 )
 end
 return true
-end a.fF=function()local ab=a.cache.fF if not ab then ab={c=aa()}a.cache.fF=ab end return ab.c end end end
+end a.fI=function()local ab=a.cache.fI if not ab then ab={c=aa()}a.cache.fI=ab end return ab.c end end end
 local aa = 45
 local ab = _G.loading
 if ab == true or type(ab) == "number" and os.clock() - ab < aa then
@@ -33328,7 +33637,7 @@ _G.loading = os.clock()
 local ac = a.a()
 ac.Step"loading"
 local ad, ae = xpcall(function()
-return a.fF()
+return a.fI()
 end, function(ad)
 return debug.traceback(tostring(ad), 2)
 end)

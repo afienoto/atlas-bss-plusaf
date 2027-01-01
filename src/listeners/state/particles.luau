@@ -189,7 +189,7 @@ return function(items: Types.ItemsState)
 
 	items.Precise = {}
 	items.PreciseGroup = {}
-	items.PreciseCollected = {}
+	items.PreciseCollected = require("@s/plus/precise").Collected
 
 	--Events
 	items.Guiding = {}

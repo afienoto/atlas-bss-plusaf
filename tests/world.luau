@@ -91,7 +91,7 @@ return function(game)
 		end
 	end
 	local Items, Manager = import("@s/listeners/state").Items, import("@s/core/manager")
-	local Remotes, Field = import("@s/plus/remotes"), import("@s/movement/field")
+	local Remotes, Field = import("@s/remotes"), import("@s/movement/field")
 	local tiles, cache, stats = game.tiles, game.cache, game.stats
 
 	local seed = game.seed * 7919
@@ -1001,7 +1001,8 @@ return function(game)
 			if time > calm_from and not calm then
 				calm = true
 				import("@s/plus/boost_mode").Stop()
-			elseif time > calm_from + 120 then
+			--a trip that was asked for by turning something on may still go on
+			elseif time > calm_from + 120 and import("@s/plus/errands").QuestFields() == false then
 				calm_seconds += TICK
 				calm_field += if field == "Pepper Patch" and body.Dead <= 0 then TICK else 0
 			end
@@ -1059,7 +1060,7 @@ return function(game)
 		tasks[name] = (tasks[name] or 0) + TICK
 		if name ~= last_name then
 			last_name = name
-			log(name)
+			log(`{name} {State.StatusText or ""}`)
 		end
 		if (body.X - last_x) ^ 2 + (body.Z - last_z) ^ 2 > 9 or phase.Value ~= "Idle" or body.Dead > 0 then
 			last_x, last_z, still_since = body.X, body.Z, time
@@ -1198,6 +1199,7 @@ return function(game)
 			expect(leaves / total * 3600 < 8, `it left the field {leaves} times`)
 		end
 	elseif game.chaos then
+		expect(calm_seconds > 60, "the trips never end")
 		print(`after the menu was left alone: {math.floor(calm_field / calm_seconds * 100)}% in Pepper Patch`)
 		expect(calm_field / calm_seconds > 0.7, "it does not farm like before after options were changed")
 		expect(longest_still < 60, `it stood still for {math.floor(longest_still)} s in {still_task}`)

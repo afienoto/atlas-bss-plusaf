@@ -15,6 +15,7 @@ const Hooks = StateHooks.List
 const Items = StateHooks.Items
 
 const Puffshrooms = require("@s/features/puffshrooms")
+const Targets = require("@s/plus/precise")
 const LobFlight = require("@s/plus/lobs")
 const LobKey = require("@s/plus/lobs_core").Key
 const EnabledTasks = Manager.EnabledTasks
@@ -257,6 +258,7 @@ const function on_event(name: string, t: unknown): ...unknown
 					or StateConfig.precise_mark
 					or StateConfig.convert_precise_stand
 					or StateConfig.xflame
+					or StateConfig.rbc_precise
 				)
 			then
 				local pos = data.Pos
@@ -265,18 +267,25 @@ const function on_event(name: string, t: unknown): ...unknown
 				if field then
 					local id = data.ID
 					PreciseGroup[id] = data.FEID
+					Targets.Made(data.FEID)
 
 					Precise[id] = {
 						Field = field,
 						Position = pos,
-						End = clock() + 2.5,
+						End = clock() + Targets.Usable,
 						Mark = data.Mark,
 					}
 
 					EnabledTasks.precise = true
 					EnabledTasks.precise_avoid = true
 					EnabledTasks.precise_maintain = true
-					CancelTask2("precise_avoid")
+
+					--finish the current target first, the other ones are collected right after
+					const t2 = State.Task2
+					const current = Context.Precise
+					if not (t2 and t2.Name == "precise" and current and current.Action == "Collect") then
+						CancelTask2("precise_avoid")
+					end
 				end
 			end
 
@@ -286,6 +295,9 @@ const function on_event(name: string, t: unknown): ...unknown
 		elseif action == "Touch" then
 			const target = Precise[data.ID]
 			if target then
+				if not target.Touched then
+					Targets.Confirm.Touched(data.ID, clock())
+				end
 				target.Touched = true
 			end
 

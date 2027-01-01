@@ -38,6 +38,8 @@ end
 const function run_task(data: Types.Task, fallback: boolean): (boolean | string)?
 	Context.Cancelled = nil
 	Context.Cancelled2 = nil
+	Context.Arriving = nil
+	Context.Collected = nil
 
 	if fallback then
 		State.Task2 = data
@@ -95,9 +97,15 @@ const function run_fallback(): boolean
 			EnabledTasks[data.Name]
 			and not Breaker.Paused(data.Name, os.clock())
 			and not (data.SkipConditions and should_skip(data.SkipConditions))
-			and not run_task(data, true)
 		then
-			return false
+			const result = run_task(data, true)
+
+			if not result then
+				return false
+			elseif result == "again" or Context.Collected then
+				--something was collected, look for the next target instead of continuing to lower priorities
+				return true
+			end
 		end
 	end
 	return true

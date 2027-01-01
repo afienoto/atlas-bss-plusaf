@@ -18,6 +18,7 @@ const WaitWhile = Services.WaitWhile
 const MayUseMicro = require("@s/plus/instant_core").MayUseMicro
 
 const INSTANT_RETRY = 60
+const MICRO_COOLDOWN = 5
 const instant_retry_at: { [string]: number? } = {}
 
 const function GetBagPercentage(): number
@@ -81,30 +82,40 @@ const function use_toy(name: string, toy: Toys.Toy)
 	end
 end
 
+--- Uses a Micro-Converter when the player allows it
+const function Micro(cache: Types.ClientStatCache, now: number): boolean
+	const last = cache.PlayerActiveTimes["Micro-Converter"]
+	--Boost Mode has its own limit
+	const boost_micros = State.BoostMicros
+	const may_use = MayUseMicro(StateConfig.convert_micro_boost, boost_micros, StateConfig.boost_micros_most)
+
+	if
+		StateConfig.convert_instant
+		and StateConfig.convert_allowed_instants["Micro Converter"]
+		and not (last and now - last < MICRO_COOLDOWN)
+		and may_use
+		and (cache.Eggs["Micro-Converter"] or 0) > StateConfig.convert_micro_keep
+		and in_field()
+	then
+		State.BoostMicros = if boost_micros then boost_micros + 1 else nil
+		Remotes.Event.PlayerActivesCommand({ Name = "Micro-Converter" })
+		cache.PlayerActiveTimes["Micro-Converter"] = now
+		return true
+	end
+	return false
+end
+
 const function Run(cache: Types.ClientStatCache, now: number): ("used" | "restart")?
 	const allowed = StateConfig.convert_allowed_instants
 	const can_use_toys = not Context.Passive
 	const eggs = cache.Eggs
-
 	const wreath = find_toy("Honey Wreath")
 	if allowed["Honey Wreath"] and can_use_toys and wreath and is_ready("Honey Wreath", wreath, cache) then
 		use_toy("Honey Wreath", wreath)
 		return "restart"
 	end
 
-	--Boost Mode has its own limit
-	const boost_micros = State.BoostMicros
-	const may_use = MayUseMicro(StateConfig.convert_micro_boost, boost_micros, StateConfig.boost_micros_most)
-
-	if
-		allowed["Micro Converter"]
-		and may_use
-		and (eggs["Micro-Converter"] or 0) > StateConfig.convert_micro_keep
-		and in_field()
-	then
-		State.BoostMicros = if boost_micros then boost_micros + 1 else nil
-		Remotes.Event.PlayerActivesCommand({ Name = "Micro-Converter" })
-		cache.PlayerActiveTimes["Micro-Converter"] = now
+	if Micro(cache, now) then
 		return "used"
 	end
 
@@ -132,5 +143,6 @@ end
 
 return {
 	Run = Run,
+	Micro = Micro,
 	GetBagPercentage = GetBagPercentage,
 }

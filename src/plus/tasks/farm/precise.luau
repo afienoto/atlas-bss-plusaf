@@ -7,7 +7,7 @@ const Hit = require("@s/tasks/farm/utils/hit")
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Precise
-const Collected = Items.PreciseCollected
+const Confirm = require("@s/plus/precise").Confirm
 
 const GetMesh = require("@s/movement/pathfinding/mesh_cache")
 const GetPath = require("@s/movement/pathfinding").GetPath
@@ -20,6 +20,9 @@ const WaitWhile = Services.WaitWhile
 const CoreStats = Services.LocalPlayer.CoreStats
 const Capacity = CoreStats.Capacity
 const Pollen = CoreStats.Pollen
+
+-- Targets are only activated within 4.25 studs
+const TOUCH_RANGE = 2
 
 Manager.Add("precise", function(context)
 	const data = context.Precise
@@ -50,7 +53,7 @@ Manager.Add("precise", function(context)
 			const console = assert(State.Console)
 			console.Warn("No path to precise found")
 
-			Collected[id] = true
+			Confirm.Reached(id, os.clock())
 			return false
 		else
 			for _, point in waypoints do
@@ -62,7 +65,7 @@ Manager.Add("precise", function(context)
 			convert = StateConfig.convert_precise_stand
 				and Pollen.Value / Capacity.Value * 100 >= StateConfig.convert_precise_stand_at
 
-			Collected[id] = true
+			Confirm.Reached(id, os.clock())
 
 			if convert or StateConfig.convert_precise_stand and not GetBuffInfo("Scorching Star Aura") then
 				context.Priority = Manager.Priorities.precise_avoid
@@ -99,7 +102,7 @@ Manager.Add("precise", function(context)
 				if
 					not instance.Touched
 					and instance.Field == field
-					and not Collected[i]
+					and not Confirm.Waiting(i, os.clock())
 					and not (context.Avoid and Hit(context.Avoid, root.Position, instance.Position))
 				then
 					const dx = instance.Position.X - root.Position.X
@@ -132,9 +135,10 @@ Manager.Add("precise", function(context)
 				id = id2
 			end
 		end
+	elseif FarmParticle(nearest, TOUCH_RANGE, Bucket, id, nil, true) then
+		return "again"
 	else
-		FarmParticle(nearest, 6, Bucket, id, nil, true)
-		return false
+		return not context.Cancelled2
 	end
 
 	return true

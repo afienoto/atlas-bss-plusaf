@@ -10,7 +10,7 @@ export type TokenSource = {
 	read Bucket: any,
 	read Value: number,
 	--- Only tokens this accepts
-	read Filter: ((Vector3, any) -> boolean)?,
+	read Filter: ((Vector3, any, number) -> boolean)?,
 }
 
 const MAX_HEIGHT = 6
@@ -38,7 +38,7 @@ return function(
 				not context.IgnoreHeight and math.abs(pos.Y - start.Y) > MAX_HEIGHT
 				or not everywhere and not CheckRange(pos, context.Origin, context.Range)
 				or avoid and Hit(avoid, start, pos)
-				or filter and not filter(pos, data)
+				or filter and not filter(pos, data, id)
 			then
 				continue
 			end

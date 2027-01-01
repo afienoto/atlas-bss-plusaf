@@ -1,20 +1,43 @@
+const Types = require("@s/types")
 const Manager = require("@s/core/manager")
 const State = require("@s/state")
 
 const FarmParticle = require("@s/movement").FarmParticle
 const CheckRange = require("@s/tasks/farm/utils/check_range")
 const Hit = require("@s/tasks/farm/utils/hit")
-const GetBuffTile = require("@s/remotes").GetBuffTile
+const TokenPick = require("@s/plus/token_pick")
+const Remotes = require("@s/remotes")
+const GetBuffTile = Remotes.GetBuffTile
+const GetBuffInfo = Remotes.GetBuffInfo
+const Red = require("@s/plus/red")
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Field
 const TokensIdMap = Items.TokensIdMap
 
-Manager.Add("prio_token", function(context)
-	const field_name = State.FieldName
-	const field = if field_name then Bucket[field_name] else nil
+--- The token of a Precise Bee brings three targets. All three give a stack of Precision and collect every
+--- ability token, so until there are ten stacks it is worth more than any other one.
+const TARGETS = "Precision"
+const TARGETS_VALUE = 4
+const MOST_PRECISION = 10
 
-	if not field then
+const function is_targets(_pos: Vector3, data: any): boolean
+	return data.Name == TARGETS
+end
+
+const function wants_targets(): boolean
+	if not Red.WantsPrecise() then
+		return false
+	end
+	const _, stacks = GetBuffInfo(TARGETS)
+	return (stacks or 0) < MOST_PRECISION
+end
+
+Manager.Add("prio_token", function(context)
+	const field = State.FieldName
+	const bucket = if field then Bucket[field] else nil
+
+	if not bucket then
 		return false
 	end
 
@@ -24,53 +47,34 @@ Manager.Add("prio_token", function(context)
 	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
 
-	local id_bucket
-	local id, nearest, nearestd
-
-	const loot_only = context.LootOnly
-	const bucket_prio = field.PriorityToken
-	const bucket_items = field.ItemToken
-
-	for _, bucket in { field.Sticker, bucket_prio } do
-		for i, pos in bucket do
-			if loot_only and bucket == bucket_prio and not bucket_items[i] then
-				continue
-			end
-
-			if not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then
-				continue
-			end
-
-			const dx = pos.X - start_pos.X
-			const dz = pos.Z - start_pos.Z
-			const distance = dx * dx + dz * dz
-
-			if
-				nearestd and distance >= nearestd
-				or context.XFlame and not CheckRange(pos, context.Origin, context.Range)
-				or context.Avoid and Hit(context.Avoid, start_pos, pos)
-			then
-				continue
-			end
-
-			const token = TokensIdMap[i]
-			if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
-				continue
-			end
-
-			id_bucket = bucket
-			id = i
-			nearest = pos
-			nearestd = distance
+	--after a toy or a fight only what is an item
+	const loot = context.LootOnly
+	const items = bucket.ItemToken
+	const sources: { Types.TokenSource } = {
+		{ Bucket = bucket.Sticker, Value = 1 },
+		{
+			Bucket = bucket.PriorityToken,
+			Value = 1,
+			Filter = if loot
+				then function(_, _, id: number): boolean
+					return items[id] ~= nil
+				end
+				else nil,
+		},
+	}
+	if not loot then
+		if wants_targets() then
+			table.insert(sources, { Bucket = bucket.BuffToken, Value = TARGETS_VALUE, Filter = is_targets })
 		end
 	end
+	local id_bucket: any, id, nearest, nearestd = TokenPick(context, sources, not context.XFlame)
 
-	if not context.IgnorePrioBuff then
-		const bucket_buff = field.BuffToken
+	if not context.IgnorePrioBuff and not loot then
+		const bucket_buff = bucket.BuffToken
 		local nearest_time, buff_dist
 
 		const server_time = workspace:GetServerTimeNow()
-		const prio_dist = nearestd
+		const prio_dist = if nearestd then nearestd * nearestd else nil
 
 		for i, data in bucket_buff do
 			const pos = data.Pos
@@ -111,7 +115,6 @@ Manager.Add("prio_token", function(context)
 			id_bucket = bucket_buff
 			id = i
 			nearest = pos
-			nearestd = distance
 		end
 	end
 

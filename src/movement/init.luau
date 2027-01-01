@@ -16,6 +16,8 @@ const Pathfind = require("@s/movement/pathfinding").Pathfind
 const Hit = require("@s/tasks/farm/utils/hit")
 
 const Walk = require("@s/movement/walk")
+const Targets = require("@s/plus/precise")
+const Stride = require("@s/plus/stride")
 const Stopped = Walk.Stopped
 
 const Dialog = require("@s/features/dialog")
@@ -162,6 +164,8 @@ GummyLeave = function(): boolean
 	return not Context.Cancelled
 end
 
+const ARRIVING_RANGE_SQ = 10 * 10
+
 const CLOUD_BOOSTS = {
 	"Cloud Boost",
 	"Cloud Boost+",
@@ -185,6 +189,8 @@ const function FarmParticle<K, V>(
 
 	local last, walking = root.Position, nil
 	local stuck = 0
+	local reached_at: number?
+	local frame = 1 / 60
 
 	while true do
 		if Context.Cancelled or Context.Cancelled2 or bucket and id and not bucket[id] then
@@ -198,7 +204,8 @@ const function FarmParticle<K, V>(
 		const dz = pos.Z - player_pos.Z
 		const distance = dx * dx + dz * dz
 
-		if distance < range_sq then
+		const particle: any = if collect and bucket and id then bucket[id] else nil
+		if distance < range_sq or particle and particle.Touched then
 			if cloud then
 				const now = workspace:GetServerTimeNow()
 				for _, v in CLOUD_BOOSTS do
@@ -216,9 +223,20 @@ const function FarmParticle<K, V>(
 				end
 			else
 				if collect and id then
-					Items.PreciseCollected[id] = true
+					if particle and not particle.Touched then
+						--the server may not have seen it yet: stay on it for a moment when that happens often
+						const now = os.clock()
+						reached_at = reached_at or now
+						if now - reached_at < Targets.Confirm.Stay() then
+							humanoid:Move(if distance > 0.25 then Vector3.new(dx, 0, dz).Unit else Vector3.zero, false)
+							RunService.PreRender:Wait()
+							continue
+						end
+						Targets.Confirm.Reached(id, now)
+					end
 				elseif remove and bucket and id then
 					bucket[id] = nil
+					Context.Collected = true
 				end
 
 				return true
@@ -230,9 +248,13 @@ const function FarmParticle<K, V>(
 			return false
 		end
 
+		--new particles do not cancel a token that is almost reached
+		Context.Arriving = remove and distance < ARRIVING_RANGE_SQ or nil
+
 		walking = true
-		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
+		humanoid:Move(Vector3.new(dx, 0, dz).Unit * Stride(distance, humanoid.WalkSpeed, frame), false)
 		const dt = RunService.PreRender:Wait()
+		frame = dt
 
 		if os.clock() - start > 0.2 and (root.Position - last).Magnitude < 0.1 then
 			stuck += dt
