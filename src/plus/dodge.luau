@@ -70,47 +70,60 @@ const function value_of(mob: Instance, name: string): Instance?
 	return if value and value:IsA("ObjectValue") then value.Value else nil
 end
 
+--- What one monster can do soon
+const function add_mob(list: { Danger }, mob: Instance, root: BasePart, me: Vector3, now: number, ping: number)
+	const pos = root.Position
+	const away = math.sqrt((pos.X - me.X) ^ 2 + (pos.Z - me.Z) ^ 2)
+	const humanoid = mob:FindFirstChildOfClass("Humanoid")
+	if away > FAR or humanoid and humanoid.Health <= 0 then
+		return
+	end
+	const about: Types.MobMemory = memory[mob] or {}
+	memory[mob] = about
+	const told = root.AssemblyLinearVelocity
+	const speed_x, speed_z = Mobs.Speed(about, pos.X, pos.Z, now, told.X, told.Z)
+	const dir = mob:FindFirstChild("AimingDir")
+	const aims = if dir and dir:IsA("Vector3Value") then dir.Value else Vector3.zero
+	Mobs.Add(list, {
+		Name = mob.Name,
+		X = pos.X,
+		Z = pos.Z,
+		VelX = speed_x,
+		VelZ = speed_z,
+		WalkSpeed = stat_of(mob, "WalkSpeed", if humanoid then humanoid.WalkSpeed else 12),
+		Looks = value_of(mob, "LookAt") ~= nil,
+		DirX = aims.X,
+		DirZ = aims.Z,
+		Away = away,
+		Target = stat_of(mob, "TargetingDistance", 20),
+		Radius = stat_of(mob, "AttackRadius", 6),
+		Aim = stat_of(mob, "AimingPeriod", 2.9),
+		Delay = stat_of(mob, "AttackDelay", 3),
+		Leap = stat_of(mob, "LungePower", 50),
+		Back = stat_of(mob, "LungeBackDelay", 0.55),
+		LeapTime = stat_of(mob, "LungeAttackDuration", 1.1),
+	}, about, now, ping)
+end
+
 const function add_mobs(list: { Danger }, bucket: { [any]: any }, me: Vector3, now: number, ping: number)
 	for mob in bucket do
 		const root = mob:FindFirstChild("HumanoidRootPart")
-		if not mob.Parent or not root or not root:IsA("BasePart") then
-			continue
+		if mob.Parent and root and root:IsA("BasePart") then
+			add_mob(list, mob, root, me, now, ping)
 		end
-		const pos = root.Position
-		if (pos.X - me.X) ^ 2 + (pos.Z - me.Z) ^ 2 > FAR * FAR then
-			continue
-		end
-		const humanoid = mob:FindFirstChildOfClass("Humanoid")
-		if humanoid and humanoid.Health <= 0 then
-			continue
-		end
-		const told = root.AssemblyLinearVelocity
-		const about: Types.MobMemory = memory[mob] or {}
-		memory[mob] = about
-		const speed_x, speed_z = Mobs.Speed(about, pos.X, pos.Z, now, told.X, told.Z)
-		const away = math.sqrt((pos.X - me.X) ^ 2 + (pos.Z - me.Z) ^ 2)
-		const dir = mob:FindFirstChild("AimingDir")
-		const aims = if dir and dir:IsA("Vector3Value") then dir.Value else Vector3.zero
-		Mobs.Add(list, {
-			Name = mob.Name,
-			X = pos.X,
-			Z = pos.Z,
-			VelX = speed_x,
-			VelZ = speed_z,
-			WalkSpeed = stat_of(mob, "WalkSpeed", if humanoid then humanoid.WalkSpeed else 12),
-			Looks = value_of(mob, "LookAt") ~= nil,
-			DirX = aims.X,
-			DirZ = aims.Z,
-			Away = away,
-			Target = stat_of(mob, "TargetingDistance", 20),
-			Radius = stat_of(mob, "AttackRadius", 6),
-			Aim = stat_of(mob, "AimingPeriod", 2.9),
-			Delay = stat_of(mob, "AttackDelay", 3),
-			Leap = stat_of(mob, "LungePower", 50),
-			Back = stat_of(mob, "LungeBackDelay", 0.55),
-			LeapTime = stat_of(mob, "LungeAttackDuration", 1.1),
-		}, about, now, ping)
 	end
+end
+
+--- For a fight outside of the fields: how bad a way is, with only this monster around
+const function JudgeWays(mob: Instance, root: BasePart): (way: { number }, limit: number) -> (number, number?)
+	const list: { Danger } = {}
+	const me = State.Root.Position
+	add_mob(list, mob, root, me, os.clock(), Player:GetNetworkPing())
+	return Core.Judge(
+		me,
+		list,
+		{ Speed = State.Humanoid.WalkSpeed, X = 0, Z = 0, HalfX = math.huge, HalfZ = math.huge }
+	)
 end
 
 const function find_robots(now: number)
@@ -330,4 +343,4 @@ const function Blocked(from: Vector3, to: Vector3): boolean
 	return Context.Dodge == true and Core.Blocked(from, to, dodge.Dangers)
 end
 
-return { State = dodge, Think = Think, Rest = rest, Blocked = Blocked, AtBoss = AtBoss }
+return { State = dodge, Think = Think, Rest = rest, Blocked = Blocked, AtBoss = AtBoss, JudgeWays = JudgeWays }

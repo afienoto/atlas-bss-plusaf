@@ -14,6 +14,8 @@ type Rule = {
 	--- Stacks of the field boost to reach
 	read Stacks: number,
 	read Saw: boolean,
+	--- Snowflakes, while there are any
+	read Breeze: boolean?,
 	read Lower: BoostLevel?,
 }
 
@@ -33,6 +35,7 @@ const LEVELS: { read [string]: Rule } = {
 		Glitter = true,
 		Stacks = 2,
 		Saw = false,
+		Breeze = true,
 		Lower = "Easy",
 	},
 	Max = {
@@ -42,6 +45,7 @@ const LEVELS: { read [string]: Rule } = {
 		Glitter = true,
 		Stacks = 4,
 		Saw = true,
+		Breeze = true,
 		Lower = "Medium",
 	},
 }
@@ -116,6 +120,14 @@ const TRIES = 3
 const WORTH = 0.4
 const SAW_SECONDS = 10
 const BEANS_SECONDS = 45
+--- Every Snowflake makes the Cool Breeze 10 seconds longer, up to 15 minutes, and the longer it is the more it gives:
+--- up to 25% more from bees and tools, 5% more honey from pollen and a bag that is a quarter bigger. One every 3
+--- seconds is the most the game takes
+const BREEZE, BREEZE_MOST, FLAKE_SECONDS, FLAKE_EVERY = "Cool Breeze", 900, 10, 3.3
+--- So many without any breeze, and they do nothing: after Beesmas they melt at once
+const FLAKES_TRIED = 4
+--- Later than this in a boost it is not worth another one
+const FLAKES_END = 60
 
 export type BoostOptions = {
 	--- Seconds of the boost itself
@@ -125,6 +137,7 @@ export type BoostOptions = {
 	--- The drink waits for this many stacks on the field. 0 never waits.
 	DrinkFrom: number,
 	MostStingers: number,
+	MostSnowflakes: number?,
 	Beans: boolean,
 	Marshmallow: boolean,
 	Blue: boolean?,
@@ -286,6 +299,20 @@ const function Next(level: string, look: BoostLook, options: BoostOptions): stri
 	return nil
 end
 
+--- Whether to use a Snowflake now. That works from anywhere, so it starts before the field is ready: the breeze needs
+--- minutes to grow.
+const function WantsSnowflake(level: string, look: BoostLook, options: BoostOptions): boolean
+	const used = look.Used.Snowflake or 0
+	const breeze = look.Buffs[BREEZE] or 0
+	return LEVELS[level].Breeze == true
+		and (look.Have.Snowflake or 0) > 0
+		and used < (options.MostSnowflakes or 0)
+		and (look.Since.Snowflake or math.huge) >= FLAKE_EVERY
+		and breeze <= BREEZE_MOST - FLAKE_SECONDS
+		and look.Left >= FLAKES_END
+		and not (used >= FLAKES_TRIED and breeze <= 0)
+end
+
 --- How often something that lasts `seconds` is used in a boost
 const function uses(seconds: number, length: number): number
 	local times, left = 1, length - seconds
@@ -324,6 +351,9 @@ const function Preview(level: string, have: { [string]: number }, options: Boost
 			add(die, most)
 			dice -= most
 		end
+	end
+	if rule.Breeze then
+		add("Snowflake", options.MostSnowflakes or 0)
 	end
 	if options.Marshmallow then
 		add("Marshmallow Bee", uses(SECONDS["Marshmallow Bee"], options.Length))
@@ -427,6 +457,8 @@ return {
 	Seconds = SECONDS,
 	DrinkOf = DrinkOf,
 	Next = Next,
+	Breeze = BREEZE,
+	WantsSnowflake = WantsSnowflake,
 	Rolling = Rolling,
 	Preview = Preview,
 	Missing = Missing,

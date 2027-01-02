@@ -215,6 +215,11 @@ local KINDS = {
 	["Giant Ant"] = { Speed = 8, Target = 20, Radius = 12, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1, Health = 30 },
 	["Stick Bug"] = { Speed = 30, Target = 20, Radius = 15, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1, Health = 1e9 },
 	["Stick Nymph"] = { Speed = 12, Target = 20, Radius = 4.5, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1, Health = 12 },
+	["King Beetle"] = { Speed = 20, Target = 28, Radius = 17, Aim = 2.4, Delay = 3.2, Leap = 60, Back = 0.6, LeapTime = 1.2, Health = 1e9 },
+	--it does not aim at anybody: whoever is inside of its radius is hit
+	["Tunnel Bear"] = { Speed = 6, Target = 0, Radius = 15, Aim = 1.5, Delay = 2.5, Leap = 5, Back = 0.4, LeapTime = 0.8, Health = 1e9 },
+	Snowbear = { Speed = 25, Target = 30, Radius = 13, Aim = 1.75, Delay = 2.75, Leap = 55, Back = 0.4, LeapTime = 0.8, Health = 1e9 },
+	["Goo Ghost"] = { Speed = 10, Target = 20, Radius = 4.5, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1, Health = 12 },
 	Ladybug = { Speed = 16, Target = 16, Radius = 10, Aim = 3, Delay = 4, Leap = 40, Back = 0.55, LeapTime = 1.1, Health = 1e9 },
 	["Rhino Beetle"] = { Speed = 16, Target = 16, Radius = 10, Aim = 2.8, Delay = 3.5, Leap = 40, Back = 0.6, LeapTime = 1.2, Health = 1e9 },
 	Werewolf = { Speed = 25, Target = 30, Radius = 13, Aim = 1.75, Delay = 2.75, Leap = 55, Back = 0.4, LeapTime = 0.8, Health = 1e9 },
@@ -274,6 +279,10 @@ local function mobs_step(world, mobs, time, tick)
 				end
 			end
 		elseif not out then
+			if mob.Target == 0 and distance(mob, me) < mob.Radius and time >= (mob.Ready or 0) then
+				mob.Ready = time + mob.Delay
+				world.Hits += 1
+			end
 			if distance(mob, me) < mob.Target then
 				mob.Since, looks = time, true
 				mob.At = { X = me.X, Z = me.Z }
@@ -358,16 +367,37 @@ function FIGHTS.StickBug(world)
 	end
 end
 
+--- What a Gummy Beacon calls: five ghosts in a field, and when these are gone five in another one
+function FIGHTS.Gummy(world)
+	local mobs = {}
+	for i = 1, 5 do
+		mobs[i] = mob_of("Goo Ghost", world)
+	end
+	return function(time, tick)
+		--only bees that are near fight
+		local near_x, near_z = inside(world, world.Me.X, world.Me.Z)
+		if near_x == world.Me.X and near_z == world.Me.Z then
+			nearest_loses(world, mobs, 1, 2 * tick)
+		end
+		world.Over = #mobs == 0
+		return mobs_step(world, mobs, time, tick)
+	end
+end
+
 --- One big monster in its field
 local function boss(name)
 	return function(world)
 		local mobs = { mob_of(name, world) }
+		if world.Start then
+			mobs[1].X, mobs[1].Z = world.Start.X, world.Start.Z
+		end
 		return function(time, tick)
 			return mobs_step(world, mobs, time, tick)
 		end
 	end
 end
 FIGHTS.Mondo, FIGHTS.Snail = boss("Mondo Chick"), boss("Stump Snail")
+FIGHTS.Boss = boss
 
 -- Coconut Crab, and the coconuts it throws: one where the player stands and some around
 function FIGHTS.Crab(world)

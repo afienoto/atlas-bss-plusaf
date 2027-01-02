@@ -274,6 +274,8 @@ if process.args[1] ~= "levels" and not process.env.FIGHT and not process.env.GAM
 	end
 	local walks = mob(10, { VelX = 30 })
 	assert(#walks == 1 and walks[1].Follow == 30 and walks[1].Radius == 22, "a big one is not let within its reach")
+	local bear = mob(10.5, { VelX = 6 }, { WalkSpeed = 6, Target = 0 })
+	assert(bear[1].Follow == 6 and bear[1].Radius == 17, "one that never aims hits all the time")
 	local aims = mob(11, { Looks = true, Away = 18 })
 	assert(#aims == 2 and aims[1].Leap == 50 and aims[1].Radius == 17, "it looks at the player")
 	assert(math.abs(aims[1].From - 2.8) < 1e-6 and math.abs(aims[2].From - 3.8) < 1e-6, "both times it can jump")

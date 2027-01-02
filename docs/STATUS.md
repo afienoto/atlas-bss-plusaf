@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.9.1`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.10.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,18 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.10.0: peșteri, Gummy Invasion și fulgi în Boost Mode
+
+| Lovituri pe minut, cel mai bun și cel mai rău din cele trei feluri de atac | înainte | acum |
+|---|---|---|
+| King Beetle (`tests/arena.luau`, punctele reale ale peșterii) | 5,8–8,7 | 0–0,7 |
+| Gummy Invasion, 10 minute | 4,0–9,7, 13 morți | 0,3, nicio moarte |
+
+- **Peșteri**: drumul se alegea la 0,2 secunde, dar caracterul primea doar primul punct, la 7 studs, și stătea pe loc până la următoarea alegere. Acum merge pe tot drumul, iar fiecare drum e jucat înainte cu saltul boss-ului (`Judge` din `dodge_core.luau`). Tunelul lui Tunnel Bear are 119 studs și un singur capăt, iar el lovește tot ce e la 15 studs, fără să țintească (`TargetingDistance = 0`). Nu se poate fugi la nesfârșit: albinele au cel mult 17 secunde, și acum le au pe toate (înainte 16). Ambele sunt jucate și cap-coadă, de la drum la pradă.
+- **Snowflakes** (`boost_core.luau`): fiecare prelungește *Cool Breeze* cu 10 secunde, până la 15 minute. La maxim dă +25% la polenul strâns de albine și de unealtă, +5% miere pe polen și un sac de 1,25 ori mai mare. Calculat cu formulele jocului, un boost de 15 minute dă cu 19% mai mult cu 130 de fulgi. Doar la Medium și Max, doar de Beesmas, 100 rămân mereu.
+
+**Încercat și scos, fiindcă nu a adus nimic măsurabil:** tokenuri de atac (Rage) mai valoroase în lupte (atac x3,04 față de x2,97), și începerea farmului de la marginea câmpului (RBC 73 față de 70 de runde, Red 21 scor 36,6 față de 36,4).
 
 ### v2.9.1: raza reală a fiecărui mob
 
@@ -141,7 +153,7 @@ Câte 4 partide de o oră, condiții de telefon, cu questuri și mobi:
 | Prada de la Mondo Chick și Sprouts (`WORLD_LOOT`) | 100% adunată (Mondo înainte: 65%) |
 | Balonul de la stup (`WORLD_BALLOON`) | binecuvântare 96% din timp, niciodată lăsat la jumătate |
 | Memory Match (`tests/memory_match.luau`), 1.000 de jocuri | toate jucate până la capăt |
-| Ant Challenge, Stick Bug, roboții din Robo Bear, Sunflower, mobi care sar (`WORLD_FIGHT`) | tabelul din v2.8.0 |
+| Ant Challenge, Stick Bug, roboții din Robo Bear, Sunflower, Gummy Invasion, King Beetle, Tunnel Bear, mobi care sar (`WORLD_FIGHT`) | tabelele din v2.9.1 și v2.10.0 |
 | Robo Bear Challenge, anomalii, questuri, toys, lob-uri, stele, nuci | vezi secțiunile de mai jos |
 
 La Windy Bee erau două greșeli vechi. Când ajungea peste caracter, direcția de fugă se schimba la fiecare cadru și caracterul stătea pe loc. Iar după două morți, sau în Boost Mode, scriptul farma lângă el fără să-l mai evite.
@@ -283,7 +295,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.2.0 a rulat și ea** (consola din 1 ianuarie 2027, 6 minute): toate verificările OK, stea la 250 din 250, Precision x10, dar blocaje la nuci, Gumdrops în afara câmpului și Stick Bug fără cale. Toate trei sunt reparate în v2.3.1. **v2.3.0–v2.9.1 nu au rulat încă în joc**, sau nu am primit un raport. Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
+**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.2.0 a rulat și ea** (consola din 1 ianuarie 2027, 6 minute): toate verificările OK, stea la 250 din 250, Precision x10, dar blocaje la nuci, Gumdrops în afara câmpului și Stick Bug fără cale. Toate trei sunt reparate în v2.3.1. **v2.3.0–v2.10.0 nu au rulat încă în joc**, sau nu am primit un raport. Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
 
 De încercat, în ordinea asta:
 
@@ -326,7 +338,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.9.1. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
-2. Dacă ferirea merge bine în joc: aceeași pentru Gummy Invasion și arenele lui King Beetle și Tunnel Bear.
+1. Raportul din joc pentru v2.10.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
+2. Boost Mode: din ghidul pentru stup roșu lipsesc Gumdrops aruncate tot boostul, nucile folosite ca să golească sacul și Cloud Vials. Toate consumă mult, deci ar fi opțiuni oprite.
 3. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 4. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

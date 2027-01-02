@@ -4,6 +4,7 @@ const State = require("@s/state")
 const Context = State.Context
 const StateConfig = require("@s/core/config").State
 const Core = require("@s/plus/arena_core")
+const Dodge = require("@s/plus/dodge")
 const Items = require("@s/listeners/state").Items
 const Materials = require("@s/features/materials").Run
 const TokenPick = require("@s/plus/token_pick")
@@ -21,12 +22,11 @@ export type ArenaPlace = {
 }
 export type FightResult = "won" | "died" | "stopped" | "gone"
 
-const THINK_SECONDS = 0.2
-const AIM_KEEP = 40
-const WALK_KEEP = 32
+const THINK_SECONDS = 0.15
+--- Further away the bees do not fight
 const FAR = 65
-const HORIZON = 2
-const OPEN = 10
+--- So close to a point it goes on to the next one
+const THERE = 1.5
 const MAX_SECONDS = 170
 const LOOT_SECONDS = 20
 const LOOT_QUIET = 3
@@ -82,7 +82,7 @@ const function Fight(place: ArenaPlace, name: string, boss: Model): FightResult
 	const arena = get_arena(place)
 	const started = os.clock()
 	local think_at = 0
-	local target: Core.ArenaPoint?
+	local way: { Core.ArenaPoint }?
 
 	while boss.Parent and root.Parent do
 		if State.Humanoid.Health <= 0 then
@@ -98,19 +98,11 @@ const function Fight(place: ArenaPlace, name: string, boss: Model): FightResult
 		if now >= think_at then
 			think_at = now + THINK_SECONDS
 
-			const velocity = root.AssemblyLinearVelocity
-			const speed = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
-			const jumping = speed > place.WalkSpeed * 1.6
-			const aiming = speed < 2
-			target = Core.Step(arena, me, root.Position, {
+			way = Core.Step(arena, me, root.Position, {
 				Speed = State.Humanoid.WalkSpeed,
-				BossSpeed = if aiming then 0 else place.WalkSpeed,
-				JumpX = if jumping then velocity.X else nil,
-				JumpZ = if jumping then velocity.Z else nil,
-				Keep = if aiming then AIM_KEEP else WALK_KEEP,
+				BossSpeed = place.WalkSpeed,
 				Far = FAR,
-				Horizon = HORIZON,
-				Open = OPEN,
+				Judge = Dodge.JudgeWays(boss, root),
 			})
 
 			const stingers = StateConfig.stingers and StateConfig.stingers_wl[name]
@@ -120,12 +112,16 @@ const function Fight(place: ArenaPlace, name: string, boss: Model): FightResult
 			end
 		end
 
-		if target then
-			const way = Vector3.new(target.X - me.X, 0, target.Z - me.Z)
-			State.Humanoid:Move(if way.Magnitude > 1 then way.Unit else Vector3.zero, false)
-		else
-			State.Humanoid:Move(Vector3.zero, false)
+		local direction = Vector3.zero
+		while way and way[1] do
+			const to = Vector3.new(way[1].X - me.X, 0, way[1].Z - me.Z)
+			if to.Magnitude > THERE then
+				direction = to.Unit
+				break
+			end
+			table.remove(way, 1)
 		end
+		State.Humanoid:Move(direction, false)
 		RunService.PreRender:Wait()
 	end
 

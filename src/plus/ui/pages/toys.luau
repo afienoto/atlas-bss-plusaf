@@ -18,8 +18,8 @@ return UI.Tab("Toys", "", {
 		UI.Folder("The Boost", {
 			UI.Label("Only runs when you press Start Boost on Home."),
 			UI.Label("Easy: Red Extract, Glue, Enzymes, Oil"),
-			UI.Label("Medium: Purple Potion, Glitter, dice to x2"),
-			UI.Label("Max: Super Smoothie, Glitter, dice to x4"),
+			UI.Label("Medium: Purple Potion, Glitter, dice to x2, Snowflakes"),
+			UI.Label("Max: Super Smoothie, Glitter, dice to x4, Snowflakes"),
 			UI.Slider("Length (minutes)", "boost_length", 5, 60, 15, {
 				Tooltip = "The time starts when the field is ready. Glitter can be used again after 15 minutes",
 			}),
@@ -53,6 +53,10 @@ return UI.Tab("Toys", "", {
 			}),
 			UI.Slider("Most Stingers Per Boost", "boost_stingers_most", 0, 200, 30),
 			UI.Slider("Most Micro-Converters Per Boost", "boost_micros_most", 0, 50, 5),
+			UI.Switch("Snowflakes (Beesmas)", "boost_snowflakes", true, {
+				Tooltip = "Medium and Max. Each makes the Cool Breeze longer, and a long one gives up to 25% more pollen, 5% more honey and a bigger bag. 130 fill it",
+			}),
+			UI.Slider("Most Snowflakes Per Boost", "boost_snowflakes_most", 0, 300, 130),
 			UI.Switch("Jelly Beans During Stars", "boost_beans", false),
 			UI.Switch("Marshmallow Bee", "boost_marshmallow", false),
 		}, { Enabled = true }),
@@ -74,6 +78,9 @@ return UI.Tab("Toys", "", {
 			UI.Slider("Stinger", "boost_keep_stinger", 0, 500, 50),
 			UI.Slider("Jelly Beans", "boost_keep_jellybeans", 0, 200, 10),
 			UI.Slider("Marshmallow Bee", "boost_keep_marshmallowbee", 0, 50, 1),
+			UI.Slider("Snowflake", "boost_keep_snowflake", 0, 500, 100, {
+				Tooltip = "Bee Bear's Catalog takes them",
+			}),
 		}, { Right = true, Enabled = true }),
 	}),
 	UI.NavBar("Items", {

@@ -1,4 +1,4 @@
--- The fights of tests/world.luau: WORLD_FIGHT=beams, ants, stick, mobs, robots, mondo, crab or snail. The script sees them the way the game shows
+-- The fights of tests/world.luau: WORLD_FIGHT=beams, ants, stick, mobs, robots, mondo, crab, snail, gummy, beetle or bear. The script sees them the way the game shows
 -- them: attributes of lights, models of monsters, the list of robots and effects. tests/parts/fights.luau moves them.
 -- WORLD_ODD=still: the speed of monsters is not known, WORLD_ODD=aims: they look at the player all the time,
 -- WORLD_ODD=never: nobody can see that they aim, WORLD_ODD=plain: lights only say where they are, WORLD_ODD=slow: and
@@ -21,6 +21,8 @@ return function(w)
 		["Mondo Chick"] = { Item = "Mondo", Task = "avoid_mondo" },
 		["Coconut Crab"] = { Item = "CocoCrab" , Task = "avoid_windy" },
 		["Stump Snail"] = { Item = "StumpSnail", Task = "avoid_snail" },
+		["King Beetle"] = { Item = "KingBeetle", Task = "avoid_windy" },
+		["Tunnel Bear"] = { Item = "TunnelBear", Task = "avoid_windy" },
 	}
 	rawset(game.player, "GetNetworkPing", game.constant(w.PING))
 	w.Config.Set("dodge_attacks", process.env.WORLD_DODGE ~= "0")
@@ -42,11 +44,14 @@ return function(w)
 	-- WORLD_AI=delay, period or lock: when a monster jumps, see tests/parts/fights.luau
 	local world = { Time = 0, AI = process.env.WORLD_AI, Me = body, Half = { X = 36, Z = 29 }, Roll = w.roll, Level = 1, Hits = 0, Burn = 0 }
 	local step, field
-	local function begin(time, name, where)
+	local function begin(time, name, where, center)
 		field = where
 		world.Time, world.Hits, world.Burn, world.Good = time, 0, 0, nil
-		world.Center = { X = PLACES[where][1], Z = PLACES[where][3] }
-		step = FIGHTS[name](world)
+		world.Center = center or { X = PLACES[where][1], Z = PLACES[where][3] }
+		if center then
+			world.Half = { X = 130, Z = 130 }
+		end
+		step = (FIGHTS[name] or FIGHTS.Boss(if kind == "bear" then "Tunnel Bear" else "King Beetle"))(world)
 	end
 
 	-- what the server says is known a bit later
@@ -258,15 +263,34 @@ return function(w)
 		rawset(toy.Cooldown, "Value", 60)
 	elseif kind == "stick" then
 		w.Config.Set("stick_bug", true)
+	elseif kind == "gummy" then
+		w.Config.Set("gummy_beacon", true)
 	end
 	local BOSSES = {
 		mondo = { "Mondo", "Mountain Top Field", "mondo" },
 		crab = { "Crab", "Coconut Field", "crab" },
 		snail = { "Snail", "Stump Field", "snail" },
 	}
-	local boss = BOSSES[kind]
+	-- these two are in a cave and a tunnel: the place of the spawner, and the middle of where they are fought
+	local CAVES = {
+		beetle = { "King Beetle", "King Beetle Cave", "king_beetle", { 205, 180 } },
+		bear = { "Tunnel Bear", "TunnelBear", "tunnel_bear", { 403, -37 } },
+	}
+	local boss, hole = BOSSES[kind], CAVES[kind]
 	if boss then
 		w.Config.Set(boss[3], true)
+	elseif hole then
+		w.Config.Set(hole[3], true)
+		local spawner = game.world.MonsterSpawners[hole[2]]
+		rawset(spawner, "IsA", game.constant(true))
+		rawset(spawner, "Position", vector3(hole[4][1], w.height(hole[4][1], 20, hole[4][2]), hole[4][2]))
+	end
+	local function is_there()
+		if hole then
+			local at = hole[4]
+			return (body.X - at[1]) ^ 2 + (body.Z - at[2]) ^ 2 < 110 ^ 2
+		end
+		return w.here() == field
 	end
 
 	local HOPS = { "Rose Field", "Mushroom Field", "Strawberry Field", "Clover Field", "Sunflower Field" }
@@ -325,6 +349,30 @@ return function(w)
 				clear()
 				game.fire("StickBugEvent", { Action = "Close" })
 			end
+		elseif kind == "gummy" then
+			if not active and time >= next_run then
+				ends, next_run, hops = time + 300, time + 420, 0
+				fight.Runs += 1
+			end
+			if time < ends and (not step or world.Over) then
+				clear()
+				hops += 1
+				begin(time, "Gummy", HOPS[(fight.Runs + hops) % #HOPS + 1])
+				world.Over = false
+			elseif active and time >= ends then
+				clear()
+			end
+		elseif hole then
+			--it comes out when somebody is near, and its health is gone after a minute and a half. Tunnel Bear has to be
+			--dead before he is at the end of the tunnel
+			if not active and time >= next_run and is_there() and body.Dead <= 0 then
+				ends, next_run = time + (if kind == "bear" then 15 else 90), time + 400
+				fight.Runs += 1
+				world.Start = { X = hole[4][1], Z = hole[4][2] }
+				begin(time, "Hole", hole[2], world.Start)
+			elseif active and (time >= ends or body.Dead > 0) then
+				clear()
+			end
 		elseif boss then
 			if not active and time >= next_run then
 				--Coconut Crab waits until somebody comes
@@ -362,7 +410,7 @@ return function(w)
 		end
 
 		local hits, burn = world.Hits, world.Burn
-		local there = w.here() == field and body.Dead <= 0
+		local there = is_there() and body.Dead <= 0
 		world.Dead = body.Dead > 0
 		local seen = step(time, w.TICK)
 		local late = seen_now(time, seen)
@@ -402,6 +450,12 @@ return function(w)
 		end
 		fight.All = (fight.All or 0) + w.TICK
 		if there then
+			--what the bees hit with, next to what they have without any token
+			local attack = (1 + 0.25 * w.stacks("Rage"))
+				* (1 + 0.04 * w.stacks("Focus"))
+				* (1 + 0.25 * w.stacks("Melody"))
+				* (1 + 0.02 * w.stacks("Precision"))
+			fight.Damage = (fight.Damage or 0) + attack * w.TICK
 			fight.Time += w.TICK
 			fight.Tokens += collected - before
 			local light = world.Good
@@ -422,10 +476,10 @@ return function(w)
 		--hits a minute with the dodging and without it, in several games: ants 0 and 2 to 10, Stick Bug 0.1 to 1.1 and 4 to
 		--10, mobs 0.7 to 6 and 5 to 14, Mondo Chick 0 to 0.5 and 3 to 4, Stump Snail 0.1 to 1.6 and 5 to 9, Coconut Crab
 		--1.5 to 3.5 and 8 to 16, robots 6 to 11 and 41 to 47. Beams: 3.5 to 4.6 s in red light and 22 to 28
-		local MOST = { beams = 1.5, ants = 1.5, stick = 2, mobs = 3, robots = 25, mondo = 1.5, snail = 2.5, crab = 4.5 }
+		local MOST = { beams = 1.5, ants = 1.5, stick = 2, mobs = 3, robots = 25, mondo = 1.5, snail = 2.5, crab = 4.5, gummy = 1.5, beetle = 1.5, bear = 0.5 }
 		local minutes = math.max(fight.Time / 60, 0.1)
 		local hits = fight.Hits / minutes
-		expect(fight.Runs > 0 and minutes > 2, `{kind}: it was not there`)
+		expect(fight.Runs > 0 and fight.Time > (if kind == "bear" then 8 elseif hole or kind == "gummy" then 60 else 120), `{kind}: it was not there`)
 		expect(hits <= MOST[kind], string.format("%s: %.1f hits a minute", kind, hits))
 		if kind == "beams" then
 			expect(fight.Burn / minutes < 9, string.format("%.1f s a minute in red light", fight.Burn / minutes))
@@ -433,15 +487,15 @@ return function(w)
 			expect(fight.Deaths <= 1, `it died {fight.Deaths} times`)
 		end
 		if kind ~= "robots" then
-			--the crab is only visited on a trip
-			expect(fight.Time / fight.All > (if kind == "crab" then 0.3 elseif boss then 0.5 else 0.6), `{kind}: it was there for {fight.Time // 1} of {fight.All // 1} s`)
+			--the crab is only visited on a trip, and a Gummy Invasion goes from field to field
+			expect(fight.Time / fight.All > (if kind == "gummy" then 0.2 elseif kind == "crab" then 0.3 elseif boss then 0.5 else 0.6), `{kind}: it was there for {fight.Time // 1} of {fight.All // 1} s`)
 		end
 	end
 
 	function fight.Text()
 		local minutes = math.max(fight.Time / 60, 0.1)
 		return string.format(
-			"fight %s: %d times, there for %.0f%% of it, %.1f hits a minute, %.1f s burning a minute, %d deaths, %.0f tokens a minute%s%s",
+			"fight %s: %d times, there for %.0f%% of it, %.1f hits a minute, %.1f s burning a minute, %d deaths, %.0f tokens a minute, attack x%.2f%s%s",
 			kind,
 			fight.Runs,
 			fight.Time / math.max(fight.All or 1, 1) * 100,
@@ -449,6 +503,7 @@ return function(w)
 			fight.Burn / minutes,
 			fight.Deaths,
 			fight.Tokens / minutes,
+			(fight.Damage or 0) / math.max(fight.Time, 1),
 			if kind == "beams"
 				then string.format(", in the good light %.0f%%, level %d", fight.Good / math.max(fight.Time, 1) * 100, math.max(fight.Best or 0, fight.Level))
 				else "",

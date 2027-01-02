@@ -597,7 +597,7 @@ NewBreaker = u,
 Short = o,
 }
 end a.d=function()local c=a.cache.d if not c then c={c=b()}a.cache.d=c end return c.c end end do local function b()
-return "Atlas BSS Plus v2.9.1"
+return "Atlas BSS Plus v2.10.0"
 end a.e=function()local c=a.cache.e if not c then c={c=b()}a.cache.e=c end return c.c end end do local function b()
 local c = a.d()
 local d = a.e()
@@ -6682,6 +6682,14 @@ f("Discard Stickers", "discard_stickers", "sticker_discard_open"),
 end a.aL=function()local c=a.cache.aL if not c then c={c=b()}a.cache.aL=c end return c.c end end do local function b()
 return {
 {
+Version = "Plus v2.10.0",
+Changes = {
+"Boost Mode uses Snowflakes on Medium and Max while it is Beesmas: each makes the Cool Breeze longer, and a long one gives up to 25% more pollen, 5% more honey and a bigger bag. By the numbers of the game a boost of 15 minutes makes 19% more with 130 of them. 100 are kept for the catalog. Toys > Boost Mode > Extras",
+"King Beetle and Tunnel Bear: every way through the cave is played ahead together with his jump, and the whole way is walked, not only to its next point",
+"Gummy Invasion: ghosts are dodged, and you stay between them",
+},
+},
+{
 Version = "Plus v2.9.1",
 Changes = {
 "Dodge Attacks knows how far each monster hits. In v2.9.0 it was the same short distance for all of them, so Mondo Chick, Stick Bug and other big ones could come too close",
@@ -10947,6 +10955,7 @@ Dice = { "Smooth Dice", "Field Dice" },
 Glitter = true,
 Stacks = 2,
 Saw = false,
+Breeze = true,
 Lower = "Easy",
 },
 Max = {
@@ -10956,6 +10965,7 @@ Dice = { "Loaded Dice", "Smooth Dice" },
 Glitter = true,
 Stacks = 4,
 Saw = true,
+Breeze = true,
 Lower = "Medium",
 },
 }
@@ -11017,234 +11027,253 @@ local c = 3
 local d = 0.4
 local e = 10
 local f = 45
-local function g(h, i)
-local j = ab[h].Drink
-return if j == "Red Extract" and i then "Blue Extract" else j
+local g, h, i, j = "Cool Breeze", 900, 10, 3.3
+local k = 4
+local l = 60
+local function m(n, o)
+local p = ab[n].Drink
+return if p == "Red Extract" and o then "Blue Extract" else p
 end
-local function h(i, j)
-local k = ae[i]
-if k then
-for l, m in k do
-if j(m) then
+local function n(o, p)
+local q = ae[o]
+if q then
+for r, s in q do
+if p(s) then
 return true
 end
 end
 end
 return false
 end
-local function i(j)
-local k = 0
-for l in af do
-k += j[l] or 0
+local function o(p)
+local q = 0
+for r in af do
+q += p[r] or 0
 end
-return k
+return q
 end
-local function j(k, l)
-return k.Glitter
-and (l.Have.Glitter or 0) > 0
-and (l.Since.Glitter or math.huge) >= ai
-and (l.Failed.Glitter or 0) < c
-and (l.Stacks < k.Stacks or l.StacksLeft < aj)
-and l.Left >= ak
+local function p(q, r)
+return q.Glitter
+and (r.Have.Glitter or 0) > 0
+and (r.Since.Glitter or math.huge) >= ai
+and (r.Failed.Glitter or 0) < c
+and (r.Stacks < q.Stacks or r.StacksLeft < aj)
+and r.Left >= ak
 end
-local function k(l, m, n)
-if m.Stacks >= l.Stacks or m.Left < ak or i(m.Used) >= n.MostDice then
+local function q(r, s, t)
+if s.Stacks >= r.Stacks or s.Left < ak or o(s.Used) >= t.MostDice then
 return nil
 end
-for o, p in l.Dice do
-if n.DiceAllowed[p] and (m.Have[p] or 0) > 0 then
-return p
-end
-end
-return nil
-end
-local function l(m)
-for n in af do
-if (m.Since[n] or math.huge) < al then
-return true
-end
-end
-return false
-end
-local function m(n, o, p)
-local q = ab[n]
-return j(q, o) or k(q, o, p) ~= nil or l(o)
-end
-local function n(o, p, q)
-local r = ab[o]
-local function s(t)
-local u = p.Since[t] or math.huge
-return (p.Have[t] or 0) > 0 and u >= b and (p.Failed[t] or 0) < c
-end
-local function t(u)
-return (p.Buffs[u] or 0) > 2
-end
-local function u(v)
-return not t(v)
-and not h(v, t)
-and s(v)
-and ((p.Used[v] or 0) == 0 or p.Left >= ad[v] * d)
-end
-if p.Left <= 0 then
-return nil
-end
-if j(r, p) then
-return if p.InField and s"Glitter"then "Glitter" else nil
-elseif l(p) then
-return nil
-end
-local v = k(r, p, q)
-if v then
+for u, v in r.Dice do
+if t.DiceAllowed[v] and (s.Have[v] or 0) > 0 then
 return v
 end
-local w = g(o, q.Blue)
-if p.Stacks >= q.DrinkFrom then
-if u(w) then
-return w
+end
+return nil
+end
+local function r(s)
+for t in af do
+if (s.Since[t] or math.huge) < al then
+return true
 end
 end
-for x, y in r.Extras do
-if u(y) and not h(y, function(z)
-return z == w and s(w)
+return false
+end
+local function s(t, u, v)
+local w = ab[t]
+return p(w, u) or q(w, u, v) ~= nil or r(u)
+end
+local function t(u, v, w)
+local x = ab[u]
+local function y(z)
+local A = v.Since[z] or math.huge
+return (v.Have[z] or 0) > 0 and A >= b and (v.Failed[z] or 0) < c
+end
+local function z(A)
+return (v.Buffs[A] or 0) > 2
+end
+local function A(B)
+return not z(B)
+and not n(B, z)
+and y(B)
+and ((v.Used[B] or 0) == 0 or v.Left >= ad[B] * d)
+end
+if v.Left <= 0 then
+return nil
+end
+if p(x, v) then
+return if v.InField and y"Glitter"then "Glitter" else nil
+elseif r(v) then
+return nil
+end
+local B = q(x, v, w)
+if B then
+return B
+end
+local C = m(u, w.Blue)
+if v.Stacks >= w.DrinkFrom then
+if A(C) then
+return C
+end
+end
+for D, E in x.Extras do
+if A(E) and not n(E, function(F)
+return F == C and y(C)
 end) then
-return y
+return E
 end
 end
-if q.Marshmallow and u"Marshmallow Bee"then
+if w.Marshmallow and A"Marshmallow Bee"then
 return "Marshmallow Bee"
 end
-if p.Star and p.InField then
+if v.Star and v.InField then
 if
-r.Saw
-and p.Saw
-and (p.Have.Stinger or 0) > 0
-and (p.Used.Stinger or 0) < q.MostStingers
-and (p.Since.Stinger or math.huge) >= e
+x.Saw
+and v.Saw
+and (v.Have.Stinger or 0) > 0
+and (v.Used.Stinger or 0) < w.MostStingers
+and (v.Since.Stinger or math.huge) >= e
 then
 return "Stinger"
 elseif
-q.Beans
-and (p.Have["Jelly Beans"] or 0) > 0
-and (p.Since["Jelly Beans"] or math.huge) >= f
+w.Beans
+and (v.Have["Jelly Beans"] or 0) > 0
+and (v.Since["Jelly Beans"] or math.huge) >= f
 then
 return "Jelly Beans"
 end
 end
 return nil
 end
-local function o(p, q)
-local r, s = 1, q - p
-while s >= p * d do
-r += 1
-s -= p
+local function u(v, w, x)
+local y = w.Used.Snowflake or 0
+local z = w.Buffs[g] or 0
+return ab[v].Breeze == true
+and (w.Have.Snowflake or 0) > 0
+and y < (x.MostSnowflakes or 0)
+and (w.Since.Snowflake or math.huge) >= j
+and z <= h - i
+and w.Left >= l
+and not (y >= k and z <= 0)
 end
-return r
+local function v(w, x)
+local y, z = 1, x - w
+while z >= w * d do
+y += 1
+z -= w
 end
-local function p(q, r, s, t)
-local u = ab[q]
-local v= {}
-local function w(x, y)
-local z = r[x] or 0
-if z > 0 and y > 0 then
-table.insert(v, { Item = x, Most = math.min(y, z), Have = z })
+return y
 end
-end
-local x = g(q, s.Blue)
-w(x, o(ad[x], s.Length))
-for y, z in u.Extras do
-w(z, o(ad[z], s.Length))
-end
-if u.Glitter then
-w("Glitter", 1 + math.max(s.Length - 1, 0) // ai)
-end
-local y = s.MostDice
-for z, A in u.Dice do
-if s.DiceAllowed[A] then
-local B = math.min(y, r[A] or 0)
-w(A, B)
-y -= B
+local function w(x, y, z, A)
+local B = ab[x]
+local C= {}
+local function D(E, F)
+local G = y[E] or 0
+if G > 0 and F > 0 then
+table.insert(C, { Item = E, Most = math.min(F, G), Have = G })
 end
 end
-if s.Marshmallow then
-w("Marshmallow Bee", o(ad["Marshmallow Bee"], s.Length))
+local E = m(x, z.Blue)
+D(E, v(ad[E], z.Length))
+for F, G in B.Extras do
+D(G, v(ad[G], z.Length))
 end
-if u.Saw and t then
-w("Stinger", s.MostStingers)
+if B.Glitter then
+D("Glitter", 1 + math.max(z.Length - 1, 0) // ai)
 end
-if s.Beans then
-w("Jelly Beans", math.ceil(s.Length / f))
+local F = z.MostDice
+for G, H in B.Dice do
+if z.DiceAllowed[H] then
+local I = math.min(F, y[H] or 0)
+D(H, I)
+F -= I
 end
-return v
 end
-local function q(r, s, t)
-local u = g(r, t)
-if (s[u] or 0) > 0 then
+if B.Breeze then
+D("Snowflake", z.MostSnowflakes or 0)
+end
+if z.Marshmallow then
+D("Marshmallow Bee", v(ad["Marshmallow Bee"], z.Length))
+end
+if B.Saw and A then
+D("Stinger", z.MostStingers)
+end
+if z.Beans then
+D("Jelly Beans", math.ceil(z.Length / f))
+end
+return C
+end
+local function x(y, z, A)
+local B = m(y, A)
+if (z[B] or 0) > 0 then
 return nil, nil
 end
-local v = ab[r].Lower
-while v and (s[g(v, t)] or 0) <= 0 do
-v = ab[v].Lower
+local C = ab[y].Lower
+while C and (z[m(C, A)] or 0) <= 0 do
+C = ab[C].Lower
 end
-return u, v
+return B, C
 end
-local function r(s)
-local t = 1
-for u, v in s do
-local w = af[u]
-if w then
-t *= (1 - w.Fields / ag) ^ v
+local function y(z)
+local A = 1
+for B, C in z do
+local D = af[B]
+if D then
+A *= (1 - D.Fields / ag) ^ C
 end
 end
-return 1 - t
+return 1 - A
 end
-local function s(t)
-for u, v in ah do
-local w = v.Fields[t]
-if w then
-local x = 0
-local y = {}
-for z, A in v.Fields do
-x += A
-table.insert(y, z)
+local function z(A)
+for B, C in ah do
+local D = C.Fields[A]
+if D then
+local E = 0
+local F = {}
+for G, H in C.Fields do
+E += H
+table.insert(F, G)
 end
-return v.Toy, w / x, y
+return C.Toy, D / E, F
 end
 end
 return nil, 0, {}
 end
-local t = 0.2
-local u, v, w, x = 240, 150, 240, 300
-local function y(z, A, B, C)
-if z == "Convert" then
-return if A.Bag <= t or A.Since >= u then "Booster" else z
-elseif z == "Booster" then
-return if A.BoosterDone or A.Since >= v then "Prepare" else z
-elseif z == "Prepare" then
-if A.InField and A.Sprinklers and A.Ready then
+local A = 0.2
+local B, C, D, E = 240, 150, 240, 300
+local function F(G, H, I, J)
+if G == "Convert" then
+return if H.Bag <= A or H.Since >= B then "Booster" else G
+elseif G == "Booster" then
+return if H.BoosterDone or H.Since >= C then "Prepare" else G
+elseif G == "Prepare" then
+if H.InField and H.Sprinklers and H.Ready then
 return "Dice"
 end
-return if A.InField and A.Here >= C then "Dice" else z
-elseif z == "Dice" then
-return if not A.Rolling or A.Since >= w then "Boost" else z
-elseif z == "Boost" then
-return if A.Since >= B then "Finish" else z
+return if H.InField and H.Here >= J then "Dice" else G
+elseif G == "Dice" then
+return if not H.Rolling or H.Since >= D then "Boost" else G
+elseif G == "Boost" then
+return if H.Since >= I then "Finish" else G
 end
-return if not A.Star and A.Bag <= t or A.Since >= x then nil else z
+return if not H.Star and H.Bag <= A or H.Since >= E then nil else G
 end
 return {
-EMPTY = t,
+EMPTY = A,
 Levels = ab,
 Names = ac,
 Dice = af,
 Seconds = ad,
-DrinkOf = g,
-Next = n,
-Rolling = m,
-Preview = p,
-Missing = q,
-DiceChance = r,
-BoosterOf = s,
-NextPhase = y,
+DrinkOf = m,
+Next = t,
+Breeze = g,
+WantsSnowflake = u,
+Rolling = s,
+Preview = w,
+Missing = x,
+DiceChance = y,
+BoosterOf = z,
+NextPhase = F,
 }
 end a.bB=function()local ab=a.cache.bB if not ab then ab={c=aa()}a.cache.bB=ab end return ab.c end end do local function aa()
 local ab = { "k", "M", "B", "T", "Qd", "Qn", "Sx", "Sp", "O", "N" }
@@ -11309,6 +11338,7 @@ Glitter = "Glitter",
 Stinger = "Stinger",
 ["Jelly Beans"] = "JellyBeans",
 ["Marshmallow Bee"] = "MarshmallowBee",
+Snowflake = "Snowflake",
 }
 local j
 local k = "Micro-Converter"
@@ -11336,6 +11366,9 @@ DiceAllowed = ad.boost_dice ,
 MostDice = ad.boost_dice_most,
 DrinkFrom = ad.boost_drink_from,
 MostStingers = if ad.boost_stingers then ad.boost_stingers_most else 0,
+MostSnowflakes = if ae.IsBeesmas and ad.boost_snowflakes
+then ad.boost_snowflakes_most
+else 0,
 Beans = ad.boost_beans,
 Marshmallow = ad.boost_marshmallow,
 Blue = ai.FieldColors[if j then j.Field else ad.field] == "Blue",
@@ -11397,6 +11430,7 @@ local B = {}
 for C in ah.Seconds do
 B[C] = q(C)
 end
+B[ah.Breeze] = q(ah.Breeze)
 local C= {}
 for D, E in v.Last do
 C[D] = w - E
@@ -11552,6 +11586,9 @@ if ah.Seconds[H] or H == "Glitter" then
 G.Pending[H] = { At = J, Stacks = I.Stacks, Left = I.StacksLeft }
 end
 ae.Event.PlayerActivesCommand{ Name = H }
+if H == "Snowflake" and G.Used[H] > 1 then
+return
+end
 v(`Using {H}, {math.max((I.Have[H] or 0) - 1, 0)} left to use`)
 end
 local function G(H, I, J)
@@ -11629,6 +11666,9 @@ if P == "Boost" then
 v(`The field is ready with x{L.Stacks}, the boost starts now`)
 end
 return
+end
+if K.Phase ~= "Finish" and ah.WantsSnowflake(K.Level, L, N) then
+F(K, "Snowflake", L, J)
 end
 if K.Phase == "Dice" or K.Phase == "Boost" then
 local Q = ah.Next(K.Level, L, N)
@@ -15134,8 +15174,8 @@ ab.NavBar("Boost Mode", {
 ab.Folder("The Boost", {
 ab.Label"Only runs when you press Start Boost on Home.",
 ab.Label"Easy: Red Extract, Glue, Enzymes, Oil",
-ab.Label"Medium: Purple Potion, Glitter, dice to x2",
-ab.Label"Max: Super Smoothie, Glitter, dice to x4",
+ab.Label"Medium: Purple Potion, Glitter, dice to x2, Snowflakes",
+ab.Label"Max: Super Smoothie, Glitter, dice to x4, Snowflakes",
 ab.Slider("Length (minutes)", "boost_length", 5, 60, 15, {
 Tooltip = "The time starts when the field is ready. Glitter can be used again after 15 minutes",
 }),
@@ -15167,6 +15207,10 @@ Tooltip = "Only on Max, during a star, and only when you wear the Star Saw item"
 }),
 ab.Slider("Most Stingers Per Boost", "boost_stingers_most", 0, 200, 30),
 ab.Slider("Most Micro-Converters Per Boost", "boost_micros_most", 0, 50, 5),
+ab.Switch("Snowflakes (Beesmas)", "boost_snowflakes", true, {
+Tooltip = "Medium and Max. Each makes the Cool Breeze longer, and a long one gives up to 25% more pollen, 5% more honey and a bigger bag. 130 fill it",
+}),
+ab.Slider("Most Snowflakes Per Boost", "boost_snowflakes_most", 0, 300, 130),
 ab.Switch("Jelly Beans During Stars", "boost_beans", false),
 ab.Switch("Marshmallow Bee", "boost_marshmallow", false),
 }, { Enabled = true }),
@@ -15187,6 +15231,9 @@ ab.Slider("Loaded Dice", "boost_keep_loadeddice", 0, 100, 1),
 ab.Slider("Stinger", "boost_keep_stinger", 0, 500, 50),
 ab.Slider("Jelly Beans", "boost_keep_jellybeans", 0, 200, 10),
 ab.Slider("Marshmallow Bee", "boost_keep_marshmallowbee", 0, 50, 1),
+ab.Slider("Snowflake", "boost_keep_snowflake", 0, 500, 100, {
+Tooltip = "Bee Bear's Catalog takes them",
+}),
 }, { Right = true, Enabled = true }),
 }),
 ab.NavBar("Items", {
@@ -16197,6 +16244,7 @@ local b = au[aA + 1]
 table.insert(b, aB)
 table.insert(b, aC)
 table.insert(b, ax.Radius)
+table.insert(b, ax.Early or 0)
 end
 end
 return { Fixed = au, Movers = av }
@@ -16209,98 +16257,113 @@ az,
 aA,
 aB,
 aC,
-b
+b,
+c
 )
-local c, d = ay.X, ay.Z
-local e, f = c, d
-local g, h = az - e, aA - f
-local i = math.sqrt(g * g + h * h)
-if i > 0 then
-g /= i
-h /= i
+local d, e = ay.X, ay.Z
+local f, g = az - d, aA - e
+local h = math.sqrt(f * f + g * g)
+if h > 0 then
+f /= h
+g /= h
 end
-local j = aC.Speed * ac
-local k, l = aB.Fixed, aB.Movers
-for m, n in l do
-local o = n.Way[1]
-at[m], au[m] = o.X, o.Z
-av[m], aw[m] = 0, 0
+local i = aC.Speed * ac
+local j, k = h, 1
+local l, m = aB.Fixed, aB.Movers
+for n, o in m do
+local p = o.Way[1]
+at[n], au[n] = p.X, p.Z
+av[n], aw[n] = 0, 0
 end
-local m = aC.Wish
-local n, o = if m then m.X else 0, if m then m.Z else 0
-local p = if m then m.Range * m.Range else math.huge
-local q = (aC.Away or al) * ac
-local r = i * am
-local t ,s= 0
-local u = 0
+local n = aC.Wish
+local o, p = if n then n.X else 0, if n then n.Z else 0
+local q = if n then n.Range * n.Range else math.huge
+local r = (aC.Away or al) * ac
+local s = h * am
+local u ,t= 0
 for v = 0, ar do
 local w = v * ac
-if v > 0 and u < i then
-u = math.min(u + j, i)
-e, f = c + g * u, d + h * u
+local y = if v > 0 then i else 0
+while y > 0 and j > 0 do
+local z = math.min(y, j)
+d += f * z
+e += g * z
+y -= z
+j -= z
+while c and j <= 0 and c[k] do
+f, g = c[k] - d, c[k + 1] - e
+j = math.sqrt(f * f + g * g)
+if j > 0 then
+f /= j
+g /= j
 end
-local y = 1.25 - w / ab
-local z = k[v + 1]
-for A = 1, #z, 3 do
-local B, C, D = e - z[A], f - z[A + 1], z[A + 2]
-local E = B * B + C * C
-if E < D * D then
-r += aj * ac * y * (2 - math.sqrt(E) / D)
-s = s or w
-elseif E < (D + af) * (D + af) then
-r += ak * ac * y * (1 - (math.sqrt(E) - D) / af)
+k += 2
 end
 end
-for A, B in l do
-local C, D = at[A], au[A]
-local E, F = e - C, f - D
-local G = B.Leap
-if G then
-if w >= B.From then
-if av[A] == 0 and aw[A] == 0 then
-local H = math.max(math.sqrt(E * E + F * F), 0.01)
-av[A], aw[A] = E / H, F / H
+local z = 1.25 - w / ab
+local A = l[v + 1]
+for B = 1, #A, 4 do
+local C, D, E = d - A[B], e - A[B + 1], A[B + 2]
+local F = C * C + D * D
+if F < E * E then
+s += aj * ac * z * (2 - math.sqrt(F) / E)
+if not t then
+t, u = w, A[B + 3]
 end
-local H = G * (math.min(w, B.To) - math.max(B.From, 0))
-E -= av[A] * H
-F -= aw[A] * H
+elseif F < (E + af) * (E + af) then
+s += ak * ac * z * (1 - (math.sqrt(F) - E) / af)
+end
+end
+for B, C in m do
+local D, E = at[B], au[B]
+local F, G = d - D, e - E
+local H = C.Leap
+if H then
+if w >= C.From then
+if av[B] == 0 and aw[B] == 0 then
+local I = math.max(math.sqrt(F * F + G * G), 0.01)
+av[B], aw[B] = F / I, G / I
+end
+local I = H * (math.min(w, C.To) - math.max(C.From, 0))
+F -= av[B] * I
+G -= aw[B] * I
 end
 elseif v > 0 then
-local H = math.sqrt(E * E + F * F)
-if H > 0.01 then
-local I = math.min((B.Follow or 0) * ac / H, 1)
-C += E * I
-D += F * I
-at[A], au[A] = C, D
-E, F = e - C, f - D
+local I = math.sqrt(F * F + G * G)
+if I > 0.01 then
+local J = math.min((C.Follow or 0) * ac / I, 1)
+D += F * J
+E += G * J
+at[B], au[B] = D, E
+F, G = d - D, e - E
 end
 end
-if w < B.From - ac or w > B.To + ac then
+if w < C.From - ac or w > C.To + ac then
 continue
 end
-local H = B.Radius
-local I = E * E + F * F
-if I < H * H then
-r += aj * ac * y * (2 - math.sqrt(I) / H)
-if not s then
-s, t = w, B.Early or 0
+local I = C.Radius
+local J = F * F + G * G
+if J < I * I then
+s += aj * ac * z * (2 - math.sqrt(J) / I)
+if not t then
+t, u = w, C.Early or 0
 end
-elseif I < (H + af) * (H + af) then
-r += ak * ac * y * (1 - (math.sqrt(I) - H) / af)
-end
-end
-if m then
-local A, B = e - n, f - o
-local C = A * A + B * B
-if C > p then
-r += q * math.min(1 + (math.sqrt(C) - m.Range) / 20, 3)
+elseif J < (I + af) * (I + af) then
+s += ak * ac * z * (1 - (math.sqrt(J) - I) / af)
 end
 end
-if r >= b then
+if n then
+local B, C = d - o, e - p
+local D = B * B + C * C
+if D > q then
+s += r * math.min(1 + (math.sqrt(D) - n.Range) / 20, 3)
+end
+end
+if s >= b then
 break
 end
 end
-return r, if s then s - t else nil
+return s, if t then t - u else nil
 end
 local function ay(az, aA, aB, aC)
 return ax(az, aA.X, aA.Z, as(aB), aC, math.huge)
@@ -16308,96 +16371,106 @@ end
 local function az(
 aA,
 aB,
+aC
+)
+local b = as(ap(aA, aB, aC.Speed))
+return function(c, d)
+return ax(aA, c[1], c[2], b, aC, d, table.move(c, 3, #c, 1, {}))
+end
+end
+local function aA(
+aB,
 aC,
 b,
-c
+c,
+d
 )
-local d = ap(aA, aC, b.Speed)
-local e = b.Wish
-local f = e ~= nil and (aA.X - e.X) ^ 2 + (aA.Z - e.Z) ^ 2 > e.Range * e.Range
-if #d == 0 then
-return if f then e else nil
+local e = ap(aB, b, c.Speed)
+local f = c.Wish
+local g = f ~= nil and (aB.X - f.X) ^ 2 + (aB.Z - f.Z) ^ 2 > f.Range * f.Range
+if #e == 0 then
+return if g then f else nil
 end
-local g = as(d)
-if not f then
-local h, i =ax(aA, aB.X, aB.Z, g, b, math.huge)
-if not i or i > (if c then ae else ad) then
+local h = as(e)
+if not g then
+local i, j =ax(aB, aC.X, aC.Z, h, c, math.huge)
+if not j or j > (if d then ae else ad) then
 return nil
 end
 end
-local h, i = b.X - b.HalfX, b.X + b.HalfX
-local j, k = b.Z - b.HalfZ, b.Z + b.HalfZ
-local l, m = aA.X, aA.Z
-local n = ax(aA, l, m, g, b, math.huge)
-local function o(p, q)
-local r, s = math.clamp(p, h, i), math.clamp(q, j, k)
-local t = ax(aA, r, s, g, b, n)
-if t < n then
-l, m, n = r, s, t
+local i, j = c.X - c.HalfX, c.X + c.HalfX
+local k, l = c.Z - c.HalfZ, c.Z + c.HalfZ
+local m, n = aB.X, aB.Z
+local o = ax(aB, m, n, h, c, math.huge)
+local function p(q, r)
+local s, t = math.clamp(q, i, j), math.clamp(r, k, l)
+local u = ax(aB, s, t, h, c, o)
+if u < o then
+m, n, o = s, t, u
 end
 end
-local p = math.huge
-if c then
-p = ax(aA, c.X, c.Z, g, b, math.huge)
-if p < n then
-l, m, n = c.X, c.Z, p
+local q = math.huge
+if d then
+q = ax(aB, d.X, d.Z, h, c, math.huge)
+if q < o then
+m, n, o = d.X, d.Z, q
 end
 end
-if e then
-o(e.X, e.Z)
-for q = 1, 8 do
-local r = q / 8 * 2 * math.pi
-o(e.X + math.cos(r) * e.Range * 0.7, e.Z + math.sin(r) * e.Range * 0.7)
+if f then
+p(f.X, f.Z)
+for r = 1, 8 do
+local s = r / 8 * 2 * math.pi
+p(f.X + math.cos(s) * f.Range * 0.7, f.Z + math.sin(s) * f.Range * 0.7)
 end
 end
-for q, r in ah do
-for s = 1, ag do
-local t = s / ag * 2 * math.pi
-o(aA.X + math.cos(t) * r, aA.Z + math.sin(t) * r)
+for r, s in ah do
+for t = 1, ag do
+local u = t / ag * 2 * math.pi
+p(aB.X + math.cos(u) * s, aB.Z + math.sin(u) * s)
 end
 end
-local q, r = l - aA.X, m - aA.Z
-local s = math.sqrt(q * q + r * r)
-if s > 1 then
-for t = -1, 1 do
-local u = t * math.pi / ag
-local v, w = math.cos(u) / s, math.sin(u) / s
-local y, z = q * v - r * w, q * w + r * v
-for A, B in ai do
-o(aA.X + y * B, aA.Z + z * B)
+local r, s = m - aB.X, n - aB.Z
+local t = math.sqrt(r * r + s * s)
+if t > 1 then
+for u = -1, 1 do
+local v = u * math.pi / ag
+local w, y = math.cos(v) / t, math.sin(v) / t
+local z, A = r * w - s * y, r * y + s * w
+for B, C in ai do
+p(aB.X + z * C, aB.Z + A * C)
 end
-if t ~= 0 then
-o(aA.X + y * s, aA.Z + z * s)
+if u ~= 0 then
+p(aB.X + z * t, aB.Z + A * t)
 end
 end
 end
-if c and p < n + an then
-return c
+if d and q < o + an then
+return d
 end
-return { X = l, Z = m }
+return { X = m, Z = n }
 end
-local aA, aB = 1.2, 0.6
-local function aC(b, c, d)
-local e, f = c.X - b.X, c.Z - b.Z
-local g = e * e + f * f
-for h, i in d do
-if i.From > aA or i.To <= 0 then
+local aB, aC = 1.2, 0.6
+local function b(c, d, e)
+local f, g = d.X - c.X, d.Z - c.Z
+local h = f * f + g * g
+for i, j in e do
+if j.From > aB or j.To <= 0 then
 continue
 end
-local j = i.Radius + 1
-for k = 1, 2 do
-local l, m = aq(i, if k == 1 then math.max(i.From, 0) else math.max(i.From, 0) + aB)
-local n, o = l - b.X, m - b.Z
-local p = if g > 0 then math.clamp((n * e + o * f) / g, 0, 1) else 0
-local q, r = n - e * p, o - f * p
-if p > 0 and q * q + r * r < j * j then
+local k = j.Radius + 1
+for l = 1, 2 do
+local m, n = aq(j, if l == 1 then math.max(j.From, 0) else math.max(j.From, 0) + aC)
+local o, p = m - c.X, n - c.Z
+local q = if h > 0 then math.clamp((o * f + p * g) / h, 0, 1) else 0
+local r, s = o - f * q, p - g * q
+if q > 0 and r * r + s * s < k * k then
 return true
 end
 end
 end
 return false
 end
-return { Near = ap, Play = ay, Goal = az, Blocked = aC }
+return { Near = ap, Play = ay, Judge = az, Goal = aA, Blocked = b }
 end a.cc=function()local ab=a.cache.cc if not ab then ab={c=aa()}a.cache.cc=ab end return ab.c end end do local function aa()
 local ab, ac = 2, 4
 local ad, ae = 9, 2
@@ -16486,7 +16559,7 @@ at,
 {
 Name = au.Name,
 Way = { ay },
-Radius = if au.Radius >= ad then au.Target + ae else ac,
+Radius = if au.Radius < ad then ac else math.max(au.Target + ae, aA),
 From = 0,
 To = al,
 Follow = au.WalkSpeed,
@@ -17386,241 +17459,250 @@ local function m(n, o)
 local p = n:FindFirstChild(o)
 return if p and p:IsA"ObjectValue"then p.Value else nil
 end
-local function n(o, p, q, r, s)
-for t in p do
-local u = t:FindFirstChild"HumanoidRootPart"
-if not t.Parent or not u or not u:IsA"BasePart"then
-continue
+local function n(o, p, q, r, s, t)
+local u = q.Position
+local v = math.sqrt((u.X - r.X) ^ 2 + (u.Z - r.Z) ^ 2)
+local w = p:FindFirstChildOfClass"Humanoid"
+if v > ao or w and w.Health <= 0 then
+return
 end
-local v = u.Position
-if (v.X - q.X) ^ 2 + (v.Z - q.Z) ^ 2 > ao * ao then
-continue
-end
-local w = t:FindFirstChildOfClass"Humanoid"
-if w and w.Health <= 0 then
-continue
-end
-local y = u.AssemblyLinearVelocity
-local z= f[t] or {}
-f[t] = z
-local A, B = ai.Speed(z, v.X, v.Z, r, y.X, y.Z)
-local C = math.sqrt((v.X - q.X) ^ 2 + (v.Z - q.Z) ^ 2)
-local D = t:FindFirstChild"AimingDir"
-local E = if D and D:IsA"Vector3Value"then D.Value else Vector3.zero
+local y= f[p] or {}
+f[p] = y
+local z = q.AssemblyLinearVelocity
+local A, B = ai.Speed(y, u.X, u.Z, s, z.X, z.Z)
+local C = p:FindFirstChild"AimingDir"
+local D = if C and C:IsA"Vector3Value"then C.Value else Vector3.zero
 ai.Add(o, {
-Name = t.Name,
-X = v.X,
-Z = v.Z,
+Name = p.Name,
+X = u.X,
+Z = u.Z,
 VelX = A,
 VelZ = B,
-WalkSpeed = l(t, "WalkSpeed", if w then w.WalkSpeed else 12),
-Looks = m(t, "LookAt") ~= nil,
-DirX = E.X,
-DirZ = E.Z,
-Away = C,
-Target = l(t, "TargetingDistance", 20),
-Radius = l(t, "AttackRadius", 6),
-Aim = l(t, "AimingPeriod", 2.9),
-Delay = l(t, "AttackDelay", 3),
-Leap = l(t, "LungePower", 50),
-Back = l(t, "LungeBackDelay", 0.55),
-LeapTime = l(t, "LungeAttackDuration", 1.1),
-}, z, r, s)
+WalkSpeed = l(p, "WalkSpeed", if w then w.WalkSpeed else 12),
+Looks = m(p, "LookAt") ~= nil,
+DirX = D.X,
+DirZ = D.Z,
+Away = v,
+Target = l(p, "TargetingDistance", 20),
+Radius = l(p, "AttackRadius", 6),
+Aim = l(p, "AimingPeriod", 2.9),
+Delay = l(p, "AttackDelay", 3),
+Leap = l(p, "LungePower", 50),
+Back = l(p, "LungeBackDelay", 0.55),
+LeapTime = l(p, "LungeAttackDuration", 1.1),
+}, y, s, t)
+end
+local function o(p, q, r, s, t)
+for u in q do
+local v = u:FindFirstChild"HumanoidRootPart"
+if u.Parent and v and v:IsA"BasePart"then
+n(p, u, v, r, s, t)
 end
 end
-local function o(p)
-h = p + an
+end
+local function p(q, r)
+local s= {}
+local t = ac.Root.Position
+n(s, q, r, t, os.clock(), al:GetNetworkPing())
+return ah.Judge(
+t,
+s,
+{ Speed = ac.Humanoid.WalkSpeed, X = 0, Z = 0, HalfX = math.huge, HalfZ = math.huge }
+)
+end
+local function q(r)
+h = r + an
 table.clear(g)
-for q, r in ae.FlyingEntitiesByID do
-if b[(r ).TypeName] then
-table.insert(g, r)
+for s, t in ae.FlyingEntitiesByID do
+if b[(t ).TypeName] then
+table.insert(g, t)
 end
 end
 end
-local function p(q, r, s)
-if s >= h then
-o(s)
+local function r(s, t, u)
+if u >= h then
+q(u)
 end
-local t = ac.Character
-for u, v in g do
-local w= v.Pos
-if not v.Alive or not w or math.abs(w.Y - r.Y) > ap then
+local v = ac.Character
+for w, y in g do
+local z= y.Pos
+if not y.Alive or not z or math.abs(z.Y - t.Y) > ap then
 continue
 end
-local y= v.DestPart
-local z = v.Moving and y ~= nil and y:IsDescendantOf(t)
-local A= if not v.Moving or z then nil elseif y then y.Position else v.PosNext
-local B= v.Movespeed or 20
+local A= y.DestPart
+local B = y.Moving and A ~= nil and A:IsDescendantOf(v)
+local C= if not y.Moving or B then nil elseif A then A.Position else y.PosNext
+local D= y.Movespeed or 20
 table.insert(
-q,
+s,
 ai.Robot{
-Name = v.TypeName,
-X = w.X,
-Z = w.Z,
-ToX = if A then A.X else nil,
-ToZ = if A then A.Z else nil,
-Seconds = if not A
+Name = y.TypeName,
+X = z.X,
+Z = z.Z,
+ToX = if C then C.X else nil,
+ToZ = if C then C.Z else nil,
+Seconds = if not C
 then nil
-elseif y then (A - w).Magnitude / math.max(B, 1)
-else math.max((v.MoveDurGoal or 0) - (v.MoveDur or 0), 0.05),
-Follow = if z then B else nil,
+elseif A then (C - z).Magnitude / math.max(D, 1)
+else math.max((y.MoveDurGoal or 0) - (y.MoveDur or 0), 0.05),
+Follow = if B then D else nil,
 }
 )
 end
-for u in af.CogSaw do
-local v, w = u.Start, u.EndPos
-local y = ai.Flight("saw", v.X, v.Z, w.X, w.Z, u.Began - s, u.End - s, au)
-if y then
-table.insert(q, y)
+for w in af.CogSaw do
+local y, z = w.Start, w.EndPos
+local A = ai.Flight("saw", y.X, y.Z, z.X, z.Z, w.Began - u, w.End - u, au)
+if A then
+table.insert(s, A)
 end
 end
-for u, v in aj.List() do
-local w = v.At - s
-table.insert(q, {
+for w, y in aj.List() do
+local z = y.At - u
+table.insert(s, {
 Name = "shot",
-Way = { { X = v.X, Z = v.Z, T = 0 } },
+Way = { { X = y.X, Z = y.Z, T = 0 } },
 Radius = ay,
-From = w - az,
-To = w + aA,
+From = z - az,
+To = z + aA,
 })
 end
 end
-local function q(r, s)
-local t= {}
-for u in af.AntFire do
-if u:IsA"BasePart"then
-local v = u.Position
-table.insert(t, { Pos = v, Far = (v.X - s.X) ^ 2 + (v.Z - s.Z) ^ 2 })
+local function s(t, u)
+local v= {}
+for w in af.AntFire do
+if w:IsA"BasePart"then
+local y = w.Position
+table.insert(v, { Pos = y, Far = (y.X - u.X) ^ 2 + (y.Z - u.Z) ^ 2 })
 end
 end
-if #t > at then
-table.sort(t, function(u, v)
-return u.Far < v.Far
+if #v > at then
+table.sort(v, function(w, y)
+return w.Far < y.Far
 end)
 end
-for u = 1, math.min(#t, at) do
-local v = t[u].Pos
-table.insert(r, {
+for w = 1, math.min(#v, at) do
+local y = v[w].Pos
+table.insert(t, {
 Name = "fire",
-Way = { { X = v.X, Z = v.Z, T = 0 } },
+Way = { { X = y.X, Z = y.Z, T = 0 } },
 Radius = as,
 From = 0,
 To = math.huge,
 })
 end
 end
-local function r(s, t)
-for u, v in af.CrabCoconut do
-local w = v.End - t
-table.insert(s, {
+local function t(u, v)
+for w, y in af.CrabCoconut do
+local z = y.End - v
+table.insert(u, {
 Name = "coconut",
-Way = { { X = u.X, Z = u.Z, T = 0 } },
+Way = { { X = w.X, Z = w.Z, T = 0 } },
 Radius = av,
-From = w - aw,
-To = w + ax,
+From = z - aw,
+To = z + ax,
 })
 end
 end
-local s, t = 7.5, 12
-local function u(v)
-for w in af.WindyMob do
-local y = w:FindFirstChild"HumanoidRootPart"
-if w.Parent and y and y:IsA"BasePart"then
-local z, A = y.Position, y.AssemblyLinearVelocity
-table.insert(v, {
+local u, v = 7.5, 12
+local function w(y)
+for z in af.WindyMob do
+local A = z:FindFirstChild"HumanoidRootPart"
+if z.Parent and A and A:IsA"BasePart"then
+local B, C = A.Position, A.AssemblyLinearVelocity
+table.insert(y, {
 Name = "Windy Bee",
-Way = { { X = z.X, Z = z.Z, T = 0 } },
-Radius = s,
+Way = { { X = B.X, Z = B.Z, T = 0 } },
+Radius = u,
 From = 0,
 To = math.huge,
-Follow = math.max(math.sqrt(A.X * A.X + A.Z * A.Z), t),
+Follow = math.max(math.sqrt(C.X * C.X + C.Z * C.Z), v),
 })
 end
 end
 end
-local v= {}
-local function w(y)
-local z = ac.Root.Position
-local A = os.clock()
-local B = al:GetNetworkPing()
-local C, D = ak.Attacks(y)
-n(C, af.Mob, z, A, B)
-n(C, af.StickBug, z, A, B)
-table.clear(v)
-for E, F in { af.Mondo, af.StumpSnail, af.CocoCrab } do
-v[F] = true
+local y= {}
+local function z(A)
+local B = ac.Root.Position
+local C = os.clock()
+local D = al:GetNetworkPing()
+local E, F = ak.Attacks(A)
+o(E, af.Mob, B, C, D)
+o(E, af.StickBug, B, C, D)
+table.clear(y)
+for G, H in { af.Mondo, af.StumpSnail, af.CocoCrab } do
+y[H] = true
 end
-n(C, v, z, A, B)
-r(C, A)
-u(C)
-p(C, z, A)
-q(C, z)
-c.Dangers, c.Wish = C, D
+o(E, y, B, C, D)
+t(E, C)
+w(E)
+r(E, B, C)
+s(E, B)
+c.Dangers, c.Wish = E, F
 end
-local function y()
+local function A()
 c.Goal, c.Wish = nil, nil
 j = 0
 if #c.Dangers > 0 then
 c.Dangers = {}
 end
 end
-local function z()
-local A, B, C = ac.FieldName, ac.FieldPosition, ac.FieldSize
-local D = ac.Root
-if not A or not B or not C or ag.Find(D.Position) ~= A then
-return y()
+local function B()
+local C, D, E = ac.FieldName, ac.FieldPosition, ac.FieldSize
+local F = ac.Root
+if not C or not D or not E or ag.Find(F.Position) ~= C then
+return A()
 end
-local E = os.clock()
-if E < i then
+local G = os.clock()
+if G < i then
 return
 end
-i = E + am
-w(A)
-local F = ac.Humanoid
-local G = F.Health
-if G < j - e and E - k > d then
+i = G + am
+z(C)
+local H = ac.Humanoid
+local I = H.Health
+if I < j - e and G - k > d then
 c.Hurt += 1
-k = E
+k = G
 end
-j = G
-local H, I = D.Position, F.WalkSpeed
-local J = c.Goal
-local K= { X = H.X, Z = H.Z }
-local L = ac.Task2
-if not J and L and L.Name ~= "dodge" then
-local M = F.MoveDirection
-K = { X = H.X + M.X * I * aq, Z = H.Z + M.Z * I * aq }
+j = I
+local J, K = F.Position, H.WalkSpeed
+local L = c.Goal
+local M= { X = J.X, Z = J.Z }
+local N = ac.Task2
+if not L and N and N.Name ~= "dodge" then
+local O = H.MoveDirection
+M = { X = J.X + O.X * K * aq, Z = J.Z + O.Z * K * aq }
 end
-local M = G > F.MaxHealth * aB
-local N = ah.Goal(H, K, c.Dangers, {
-Speed = I,
-X = B.X,
-Z = B.Z,
-HalfX = math.max(C.X / 2 - ar, 1),
-HalfZ = math.max(C.Z / 2 - ar, 1),
+local O = I > H.MaxHealth * aB
+local P = ah.Goal(J, M, c.Dangers, {
+Speed = K,
+X = D.X,
+Z = D.Z,
+HalfX = math.max(E.X / 2 - ar, 1),
+HalfZ = math.max(E.Z / 2 - ar, 1),
 Wish = c.Wish,
-Away = if M then aC else nil,
-}, J)
-if N and not J then
-local O = c.Wish
-if not O or (H.X - O.X) ^ 2 + (H.Z - O.Z) ^ 2 <= O.Range * O.Range then
+Away = if O then aC else nil,
+}, L)
+if P and not L then
+local Q = c.Wish
+if not Q or (J.X - Q.X) ^ 2 + (J.Z - Q.Z) ^ 2 <= Q.Range * Q.Range then
 c.Count += 1
 end
 end
-c.Goal = N
+c.Goal = P
 end
-local A= {
+local C= {
 ["Mountain Top Field"] = "Mondo",
 ["Stump Field"] = "StumpSnail",
 }
-local function B(C)
-local D = if C then A[C] else nil
-return D ~= nil and af[D] ~= nil
+local function D(E)
+local F = if E then C[E] else nil
+return F ~= nil and af[F] ~= nil
 end
-local function C(D, E)
-return ad.Dodge == true and ah.Blocked(D, E, c.Dangers)
+local function E(F, G)
+return ad.Dodge == true and ah.Blocked(F, G, c.Dangers)
 end
-return { State = c, Think = z, Rest = y, Blocked = C, AtBoss = B }
+return { State = c, Think = B, Rest = A, Blocked = E, AtBoss = D, JudgeWays = p }
 end a.ck=function()local ab=a.cache.ck if not ab then ab={c=aa()}a.cache.ck=ab end return ab.c end end do local function aa()
 local function ab(ac)
 return type(ac) == "number" and ac >= 0 and ac < math.huge
@@ -31288,126 +31370,160 @@ end
 end
 return ag
 end
-local ae = 0.15
-local af = 40
-local ag = 0.8
-local function ah(ai, aj, ak, al)
-local am = ad(ai, aj)
-local an = al.Speed
-if not am or an <= 0 then
-return nil
-end
-local ao= { [am] = 0 }
-local ap= {}
-local aq= {}
-local ar= {}
-while true do
-local as
-for at, au in ao do
-if not aq[at] and (not as or au < ao[as]) then
-as = at
-end
-end
-if not as then
+local ae, af = 2, 0.2
+local ag = 40
+local ah, ai = 10, 10
+local aj, ak = 34, 1
+local function al(am, an, ao)
+local ap, aq = am.ID, am.Cost
+local ar = am.Count + 1
+am.Count = ar
+while ar > 1 do
+local as = ar // 2
+if aq[as] <= ao then
 break
 end
-aq[as] = true
-table.insert(ar, as)
-local at = ai[as]
-for au, av in at.Links do
-if aq[av] then
-continue
+ap[ar], aq[ar] = ap[as], aq[as]
+ar = as
 end
-local aw = ai[av]
-local ax = math.sqrt((aw.X - ak.X) ^ 2 + (aw.Z - ak.Z) ^ 2)
-local ay = math.max(af - ax, 0) / af
-local az = ao[as] + at.Lengths[au] * (1 + ay * ay * 12)
-if not ao[av] or az < ao[av] then
-ao[av] = az
-ap[av] = as
+ap[ar], aq[ar] = an, ao
 end
+local function am(an)
+local ao, ap, aq = an.ID, an.Cost, an.Count
+local ar, as = ao[1], ap[1]
+local at, au = ao[aq], ap[aq]
+an.Count = aq - 1
+local av = 1
+while av * 2 < aq do
+local aw = av * 2
+if aw + 1 < aq and ap[aw + 1] < ap[aw] then
+aw += 1
 end
+if ap[aw] >= au then
+break
 end
-local as
-local at = -math.huge
-local au = an * al.Horizon * 1.1
-local av= { [am] = 0 }
-for aw, ax in ar do
-local ay = ap[ax]
-if ay then
-local az, aA = ai[ay], ai[ax]
-av[ax] = av[ay] + math.sqrt((az.X - aA.X) ^ 2 + (az.Z - aA.Z) ^ 2)
-if av[ay] > au then
-continue
+ao[av], ap[av] = ao[aw], ap[aw]
+av = aw
 end
+ao[av], ap[av] = at, au
+return ar, as
 end
-local az = { ax }
-while ap[az[#az] ] do
-table.insert(az, ap[az[#az] ])
-end
-local aA, aB, aC, aD = aj.X, aj.Z, ak.X, ak.Z
-local aE = math.huge
-local aF = #az
-local aG = 0
-while aG < al.Horizon do
-aG += ae
-local aH = an * ae
-while aF >= 1 and aH > 0 do
-local aI = ai[az[aF] ]
-local aJ, aK = aI.X - aA, aI.Z - aB
-local aL = math.sqrt(aJ * aJ + aK * aK)
-if aL <= aH then
-aA, aB = aI.X, aI.Z
-aH -= aL
-aF -= 1
-else
-aA += aJ / aL * aH
-aB += aK / aL * aH
-aH = 0
-end
-end
-local aI, aJ = aA - aC, aB - aD
-local aK = math.sqrt(aI * aI + aJ * aJ)
-aE = math.min(aE, aK)
-if al.JumpX and al.JumpZ and aG <= ag then
-aC += al.JumpX * ae
-aD += al.JumpZ * ae
-elseif aK > 1 then
-local aL = math.min(al.BossSpeed * ae / aK, 1)
-aC += aI * aL
-aD += aJ * aL
-end
-end
-local aH = math.sqrt((aA - aC) ^ 2 + (aB - aD) ^ 2)
-local aI = math.min(aE, al.Keep) * 3
-+ math.min(aH, al.Far)
-- math.max(aH - al.Far, 0) * 0.5
-+ ai[ax].Open * al.Open
-if aI > at + 0.5 then
-as = ax
-at = aI
-end
-end
-if not as then
+local function an(ao, ap, aq, ar)
+local as = ad(ao, ap)
+local at = ar.Speed
+if not as or at <= 0 then
 return nil
 end
-local aw = ai[am]
-if as == am then
-return if math.abs(aw.X - aj.X) + math.abs(aw.Z - aj.Z) > 2 then aw else nil
+local au = at * ae * 1.1
+local av= { [as] = 0 }
+local aw= { [as] = 0 }
+local ax= {}
+local ay= {}
+local az= {}
+local aA= { Count = 0, ID = {}, Cost = {} }
+al(aA, as, 0)
+while aA.Count > 0 do
+local aB = am(aA)
+if ay[aB] then
+continue
 end
-local ax = as
-while ap[ax] ~= am do
-ax = ap[ax]
+ay[aB] = true
+table.insert(az, aB)
+local aC = aw[aB]
+if aC > au then
+continue
 end
-local ay = ai[ax]
-local az = (ay.X - aw.X) * (aj.X - aw.X) + (ay.Z - aw.Z) * (aj.Z - aw.Z)
-local aA = math.sqrt((aw.X - aj.X) ^ 2 + (aw.Z - aj.Z) ^ 2)
-return if az < 0 and aA > 2 then aw else ay
+local aD = ao[aB]
+for aE, aF in aD.Links do
+if ay[aF] then
+continue
+end
+local aG = ao[aF]
+local aH = math.sqrt((aG.X - aq.X) ^ 2 + (aG.Z - aq.Z) ^ 2)
+local aI = math.max(ag - aH, 0) / ag
+local aJ = av[aB] + aD.Lengths[aE] * (1 + aI * aI * 12)
+if not av[aF] or aJ < av[aF] then
+av[aF] = aJ
+aw[aF] = aC + aD.Lengths[aE]
+ax[aF] = aB
+al(aA, aF, aJ)
+end
+end
+end
+local aB
+local aC = -math.huge
+for aD, aE in az do
+local aF = { aE }
+while ax[aF[#aF] ] do
+table.insert(aF, ax[aF[#aF] ])
+end
+local aG= {}
+for aH = #aF, 1, -1 do
+table.insert(aG, ao[aF[aH] ].X)
+table.insert(aG, ao[aF[aH] ].Z)
+end
+local aH, aI, aJ, aK = ap.X, ap.Z, aq.X, aq.Z
+local aL = 1
+for aM = af, ae, af do
+local aN = at * af
+while aG[aL] and aN > 0 do
+local aO, aP = aG[aL] - aH, aG[aL + 1] - aI
+local aQ = math.sqrt(aO * aO + aP * aP)
+if aQ <= aN then
+aH, aI = aG[aL], aG[aL + 1]
+aN -= aQ
+aL += 2
+else
+aH += aO / aQ * aN
+aI += aP / aQ * aN
+aN = 0
+end
+end
+local aO, aP = aH - aJ, aI - aK
+local aQ = math.sqrt(aO * aO + aP * aP)
+if aQ > 1 then
+local aR = math.min(ar.BossSpeed * af / aQ, 1)
+aJ += aO * aR
+aK += aP * aR
+end
+end
+local aM = math.sqrt((aH - aJ) ^ 2 + (aI - aK) ^ 2)
+local aN = math.min(aM, aj) * ak - math.max(aM - ar.Far, 0) + ao[aE].Open * ai
+if aN <= aC + 0.5 then
+continue
+end
+local aO = ar.Judge(aG, (aN - aC) / ah)
+local aP = aN - aO * ah
+if aP > aC + 0.5 then
+aB = aE
+aC = aP
+end
+end
+if not aB then
+return nil
+end
+local aD = ao[as]
+if aB == as then
+return if math.abs(aD.X - ap.X) + math.abs(aD.Z - ap.Z) > 2 then { aD } else nil
+end
+local aE= {}
+local aF = aB
+while aF ~= as do
+table.insert(aE, 1, ao[aF])
+aF = ax[aF]
+end
+local aG = aE[1]
+local aH = (aG.X - aD.X) * (ap.X - aD.X) + (aG.Z - aD.Z) * (ap.Z - aD.Z)
+local aI = math.sqrt((aD.X - ap.X) ^ 2 + (aD.Z - ap.Z) ^ 2)
+if aH < 0 and aI > 2 then
+table.insert(aE, 1, aD)
+end
+return aE
 end
 return {
 Build = ac,
 Nearest = ad,
-Step = ah,
+Step = an,
 }
 end a.eJ=function()local ab=a.cache.eJ if not ab then ab={c=aa()}a.cache.eJ=ab end return ab.c end end do local function aa()
 local ab = 4
@@ -31530,146 +31646,140 @@ local ac = a.i()
 local ad = ac.Context
 local ae = a.k().State
 local af = a.eJ()
-local ag = a.L().Items
-local ah = a.aV()
+local ag = a.ck()
+local ah = a.L().Items
+local ai = a.aV()
 .Run
-local ai = a.eL()
-local aj = a.di().FarmParticle
-local ak = a.b()
+local aj = a.eL()
+local ak = a.di().FarmParticle
+local al = a.b()
 .RunService
-local al= a.da().Waypoints
-local am = a.da().Connections
-local an = 0.2
-local ao = 40
-local ap = 32
-local aq = 65
-local ar = 2
-local as = 10
-local at = 170
-local au = 20
-local av = 3
-local aw = 70
-local ax= {}
-local function ay(az)
-local aA = ax[az.Start] or af.Build(al , am, az.Start, az.Radius)
-ax[az.Start] = aA
-return aA
+local am= a.da().Waypoints
+local an = a.da().Connections
+local ao = 0.15
+local ap = 65
+local aq = 1.5
+local ar = 170
+local as = 20
+local at = 3
+local au = 70
+local av= {}
+local function aw(ax)
+local ay = av[ax.Start] or af.Build(am , an, ax.Start, ax.Radius)
+av[ax.Start] = ay
+return ay
 end
-local az = 60
-local function aA(aB, aC, aD)
-local aE, aF = 1, math.huge
-for aG, aH in al do
-local aI = (aH - aB).Magnitude
+local ax = 60
+local function ay(az, aA, aB)
+local aC, aD = 1, math.huge
+for aE, aF in am do
+local aG = (aF - az).Magnitude
+if aG < aD then
+aC = aE
+aD = aG
+end
+end
+if aD > ax then
+warn"Atlas BSS Plus: no known ground near the fight"
+end
+return { Start = aC, Radius = aA, WalkSpeed = aB }
+end
+local function az(aA, aB, aC)
+local aD = aw(aA)
+local aE = am[aA.Start]
+local aF = math.huge
+for aG, aH in aD do
+local aI = math.abs(math.sqrt((aH.X - aB.X) ^ 2 + (aH.Z - aB.Z) ^ 2) - aC)
 if aI < aF then
-aE = aG
+aE = Vector3.new(aH.X, aH.Y, aH.Z)
 aF = aI
 end
 end
-if aF > az then
-warn"Atlas BSS Plus: no known ground near the fight"
+return aE
 end
-return { Start = aE, Radius = aC, WalkSpeed = aD }
-end
-local function aB(aC, aD, aE)
-local aF = ay(aC)
-local aG = al[aC.Start]
-local aH = math.huge
-for aI, aJ in aF do
-local aK = math.abs(math.sqrt((aJ.X - aD.X) ^ 2 + (aJ.Z - aD.Z) ^ 2) - aE)
-if aK < aH then
-aG = Vector3.new(aJ.X, aJ.Y, aJ.Z)
-aH = aK
-end
-end
-return aG
-end
-local function aC(aD, aE, aF)
-local aG = aF:FindFirstChild"HumanoidRootPart"or aF.PrimaryPart
-if not aG or not aG:IsA"BasePart"then
+local function aA(aB, aC, aD)
+local aE = aD:FindFirstChild"HumanoidRootPart"or aD.PrimaryPart
+if not aE or not aE:IsA"BasePart"then
 return "gone"
 end
-local aH = ay(aD)
-local aI = os.clock()
-local aJ = 0
-local aK
-while aF.Parent and aG.Parent do
+local aF = aw(aB)
+local aG = os.clock()
+local aH = 0
+local aI
+while aD.Parent and aE.Parent do
 if ac.Humanoid.Health <= 0 then
 return "died"
 elseif ad.Cancelled or not ac.Active or not ae.autofarm then
 return "stopped"
-elseif os.clock() - aI > at then
+elseif os.clock() - aG > ar then
 return "gone"
 end
-local aL = os.clock()
-local aM = ac.Root.Position
-if aL >= aJ then
-aJ = aL + an
-local aN = aG.AssemblyLinearVelocity
-local aO = math.sqrt(aN.X * aN.X + aN.Z * aN.Z)
-local aP = aO > aD.WalkSpeed * 1.6
-local aQ = aO < 2
-aK = af.Step(aH, aM, aG.Position, {
+local aJ = os.clock()
+local aK = ac.Root.Position
+if aJ >= aH then
+aH = aJ + ao
+aI = af.Step(aF, aK, aE.Position, {
 Speed = ac.Humanoid.WalkSpeed,
-BossSpeed = if aQ then 0 else aD.WalkSpeed,
-JumpX = if aP then aN.X else nil,
-JumpZ = if aP then aN.Z else nil,
-Keep = if aQ then ao else ap,
-Far = aq,
-Horizon = ar,
-Open = as,
+BossSpeed = aB.WalkSpeed,
+Far = ap,
+Judge = ag.JudgeWays(aD, aE),
 })
-local aR = ae.stingers and ae.stingers_wl[aE]
-local aS = ae.starsaw and ae.starsaw_wl[aE]
-if aR or aS then
-ah(ad, { Skip = true, Stingers = aR, StarSaw = aS })
+local aL = ae.stingers and ae.stingers_wl[aC]
+local aM = ae.starsaw and ae.starsaw_wl[aC]
+if aL or aM then
+ai(ad, { Skip = true, Stingers = aL, StarSaw = aM })
 end
 end
-if aK then
-local aN = Vector3.new(aK.X - aM.X, 0, aK.Z - aM.Z)
-ac.Humanoid:Move(if aN.Magnitude > 1 then aN.Unit else Vector3.zero, false)
-else
-ac.Humanoid:Move(Vector3.zero, false)
+local aL = Vector3.zero
+while aI and aI[1] do
+local aM = Vector3.new(aI[1].X - aK.X, 0, aI[1].Z - aK.Z)
+if aM.Magnitude > aq then
+aL = aM.Unit
+break
 end
-ak.PreRender:Wait()
+table.remove(aI, 1)
+end
+ac.Humanoid:Move(aL, false)
+al.PreRender:Wait()
 end
 ac.Humanoid:Move(Vector3.zero, false)
 return "won"
 end
-local function aD(aE)
-local aF = os.clock()
-local aG = aF
-local aH= { Origin = aE, Range = aw, IgnoreHeight = true }
-local aI= {}
-while os.clock() - aF < au and os.clock() - aG < av do
+local function aB(aC)
+local aD = os.clock()
+local aE = aD
+local aF= { Origin = aC, Range = au, IgnoreHeight = true }
+local aG= {}
+while os.clock() - aD < as and os.clock() - aE < at do
 if ac.Humanoid.Health <= 0 or ad.Cancelled then
 return
 end
-local aJ= {}
-for aK, aL in ag.Field do
-for aM, aN in { "Token", "TreatToken", "BuffToken", "PriorityToken", "ItemToken", "Sticker", "TokenLink" } do
-table.insert(aJ, { Bucket = (aL )[aN], Value = 1 })
+local aH= {}
+for aI, aJ in ah.Field do
+for aK, aL in { "Token", "TreatToken", "BuffToken", "PriorityToken", "ItemToken", "Sticker", "TokenLink" } do
+table.insert(aH, { Bucket = (aJ )[aL], Value = 1 })
 end
 end
-local aK, aL, aM = ai(aH, aJ)
-if aK and aL and aM then
-aG = os.clock()
-if not aj(aM, 4, aK, aL, true) then
-if aI[aL] then
-aK[aL] = nil
+local aI, aJ, aK = aj(aF, aH)
+if aI and aJ and aK then
+aE = os.clock()
+if not ak(aK, 4, aI, aJ, true) then
+if aG[aJ] then
+aI[aJ] = nil
 end
-aI[aL] = true
-ak.Heartbeat:Wait()
+aG[aJ] = true
+al.Heartbeat:Wait()
 end
 else
-ak.Heartbeat:Wait()
+al.Heartbeat:Wait()
 end
 end
 end
 return {
-PlaceNear = aA,
-Entrance = aB,
-Fight = aC,
-LootAround = aD,
+PlaceNear = ay,
+Entrance = az,
+Fight = aA,
+LootAround = aB,
 }
 end a.eM=function()local ab=a.cache.eM if not ab then ab={c=aa()}a.cache.eM=ab end return ab.c end end do local function aa()a.g()
 local ac = a.n()
@@ -32207,7 +32317,11 @@ if aC.Field == ay then
 aA[aC.Part] = aq
 end
 end
+if ae.dodge_attacks then
+ax.Dodge = true
+else
 ax.Avoid = aA
+end
 ax.SkipConvert = true
 ax.SkipSprinklers = true
 return "farm"

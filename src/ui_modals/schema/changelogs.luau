@@ -1,5 +1,13 @@
 return {
 	{
+		Version = "Plus v2.10.0",
+		Changes = {
+			"Boost Mode uses Snowflakes on Medium and Max while it is Beesmas: each makes the Cool Breeze longer, and a long one gives up to 25% more pollen, 5% more honey and a bigger bag. By the numbers of the game a boost of 15 minutes makes 19% more with 130 of them. 100 are kept for the catalog. Toys > Boost Mode > Extras",
+			"King Beetle and Tunnel Bear: every way through the cave is played ahead together with his jump, and the whole way is walked, not only to its next point",
+			"Gummy Invasion: ghosts are dodged, and you stay between them",
+		},
+	},
+	{
 		Version = "Plus v2.9.1",
 		Changes = {
 			"Dodge Attacks knows how far each monster hits. In v2.9.0 it was the same short distance for all of them, so Mondo Chick, Stick Bug and other big ones could come too close",

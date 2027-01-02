@@ -1,9 +1,13 @@
 -- Run from the repo root with lune run tests/arena.luau
--- A boss with the walking and jumping times of the game, but a simple head, on the real points of the King Beetle cave
--- and the tunnel.
+-- King Beetle, Tunnel Bear and the Snowbear with the numbers of the game and its three ways to attack (see
+-- tests/parts/fights.luau), on the real points of the cave, the tunnel and the ground around a field
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
+local process = require("@lune/process")
 
+local function load(path)
+	return luau.load(fs.readFile(path), { debugName = path })()
+end
 local function mesh(name)
 	return luau.load(fs.readFile(`src/movement/pathfinding/mesh_data/{name}.luau`), {
 		environment = {
@@ -19,124 +23,124 @@ local function mesh(name)
 	})()
 end
 local waypoints, connections = mesh("waypoints"), mesh("connections")
-local Core = luau.load(fs.readFile("src/plus/arena_core.luau"))()
+local Core, Dodge, Mobs = load("src/plus/arena_core.luau"), load("src/plus/dodge_core.luau"), load("src/plus/mob_dangers.luau")
+local FIGHTS = load("tests/parts/fights.luau")
 
 local cave = Core.Build(waypoints, connections, 2727, 75)
 local tunnel = Core.Build(waypoints, connections, 2994, 140)
 print(`cave: {#cave} points, tunnel: {#tunnel} points`)
 assert(#cave > 100 and #tunnel > 10)
 
-local STEP = 1 / 30
--- returns how long nothing hit the player, and the part of the time spent near enough for the bees
-local function fight(step, arena, speed, boss_speed, options, seconds, start, boss_start, lunge)
+local STEP, LAG = 1 / 30, 0.12
+--- Hits, and the part of the time that the bees are near enough
+local function fight(arena, name, speed, ai, start, boss_start, seconds, blind, until_hit)
 	local me = { X = start.X, Z = start.Z }
-	local boss = { X = boss_start.X, Z = boss_start.Z }
-	local near, target = 0, nil
-	local state, state_ends, way_x, way_z = "walk", 0, 0, 0
-	options.Speed, options.Far, options.Horizon, options.Open = speed, 65, 2, 10
-	for i = 1, seconds / STEP do
-		local now = i * STEP
-		if i % 6 == 1 then
-			options.BossSpeed = if state == "aim" or state == "rest" then 0 else boss_speed
-			options.JumpX, options.JumpZ = nil, nil
-			if state == "jump" then
-				options.JumpX, options.JumpZ = way_x, way_z
-			end
-			options.Keep = if state == "aim" then 40 else 32
-			target = step(arena, me, boss, options)
+	local world = {
+		Time = 0,
+		AI = ai,
+		Me = me,
+		Center = { X = 0, Z = 0 },
+		Half = { X = 1e9, Z = 1e9 },
+		Roll = function(from)
+			return from
+		end,
+		Start = boss_start,
+		Hits = 0,
+	}
+	local step = FIGHTS.Boss(name)(world)
+	local memory, queue = {}, {}
+	local near, target, think_at, slow = 0, nil, 0, 0
+	while world.Time < seconds and not (until_hit and world.Hits > 0) do
+		world.Time += STEP
+		local time = world.Time
+		table.insert(queue, { Time = time, Mob = step(time, STEP).Mobs[1] })
+		while queue[2] and queue[2].Time <= time - LAG do
+			table.remove(queue, 1)
 		end
-		if target then
-			local dx, dz = target.X - me.X, target.Z - me.Z
+		local mob = table.clone(queue[1].Mob)
+		if time >= think_at and not blind then
+			think_at = time + 0.15
+			mob.Away = math.sqrt((mob.X - me.X) ^ 2 + (mob.Z - me.Z) ^ 2)
+			local dangers = {}
+			Mobs.Add(dangers, mob, memory, time, LAG)
+			local began = os.clock()
+			target = Core.Step(arena, me, mob, {
+				Speed = speed,
+				BossSpeed = mob.WalkSpeed,
+				Far = 65,
+				Judge = Dodge.Judge(me, dangers, { Speed = speed, X = 0, Z = 0, HalfX = 1e9, HalfZ = 1e9 }),
+			})
+			slow = math.max(slow, os.clock() - began)
+		end
+		local walk = speed * STEP
+		while target and target[1] and walk > 0 do
+			local dx, dz = target[1].X - me.X, target[1].Z - me.Z
 			local distance = math.sqrt(dx * dx + dz * dz)
-			if distance > 0.1 then
-				local walk = math.min(speed * STEP, distance)
+			if distance <= walk then
+				me.X, me.Z = target[1].X, target[1].Z
+				walk -= distance
+				table.remove(target, 1)
+			else
 				me.X += dx / distance * walk
 				me.Z += dz / distance * walk
+				walk = 0
 			end
 		end
+		mob = queue[#queue].Mob
+		near += if (mob.X - me.X) ^ 2 + (mob.Z - me.Z) ^ 2 < 65 ^ 2 then STEP else 0
+	end
+	return world.Hits, near / seconds, slow, world.Time
+end
 
-		--it stops to aim, then jumps to where the player was
-		local dx, dz = me.X - boss.X, me.Z - boss.Z
-		local distance = math.sqrt(dx * dx + dz * dz)
-		if distance < 6 or state == "jump" and distance < lunge.Reach then
-			return now, near / i
-		end
-		if now >= state_ends then
-			if state == "aim" then
-				state, state_ends = "jump", now + lunge.Time
-				way_x, way_z = dx / distance * lunge.Speed, dz / distance * lunge.Speed
-			elseif state == "jump" then
-				state, state_ends = "rest", now + lunge.Rest
-			elseif distance < lunge.Range then
-				state, state_ends = "aim", now + lunge.Aim
-			else
-				state = "walk"
+local function games(arena, name, starts, seconds)
+	local line, worst, bees = {}, 0, 0
+	for _, ai in { "delay", "period", "lock" } do
+		local hits, near, slow, blind = 0, 0, 0, 0
+		local rounds = 0
+		for _, speed in { 28, 32, 40 } do
+			for _, start in starts do
+				local me, boss = { X = start[1], Z = start[2] }, { X = start[3], Z = start[4] }
+				local h, n, s = fight(arena, name, speed, ai, me, boss, seconds)
+				hits += h
+				near += n
+				slow = math.max(slow, s)
+				blind += (fight(arena, name, speed, ai, me, boss, seconds, true))
+				rounds += 1
 			end
 		end
-		if state == "walk" then
-			boss.X += dx / distance * boss_speed * STEP
-			boss.Z += dz / distance * boss_speed * STEP
-		elseif state == "jump" then
-			boss.X += way_x * STEP
-			boss.Z += way_z * STEP
-		end
-		near += if distance < 65 then 1 else 0
+		local minutes = rounds * seconds / 60
+		worst = math.max(worst, hits / minutes)
+		bees += near / rounds / 3
+		table.insert(line, string.format("%s %.1f (%.1f), %.1f ms", ai, hits / minutes, blind / minutes, slow * 1000))
 	end
-	return seconds, near / (seconds / STEP)
+	print(string.format("%-11s hits a minute: %s. Near enough %d%% of the time", name, table.concat(line, " | "), bees * 100))
+	return worst, bees
 end
 
--- running straight away from it, to compare with
-local function run_away(arena, me, boss)
-	local best, best_distance
-	for _, link in arena[Core.Nearest(arena, me)].Links do
-		local point = arena[link]
-		local distance = (point.X - boss.X) ^ 2 + (point.Z - boss.Z) ^ 2
-		if not best or distance > best_distance then
-			best, best_distance = point, distance
-		end
+local CAVE = { { 219, 150, 180, 205 }, { 190, 200, 225, 160 } }
+local deep = tunnel[Core.Nearest(tunnel, { X = 365, Z = -40 })]
+local beetle, bees = games(cave, "King Beetle", CAVE, 60)
+assert(beetle < 3 and bees > 0.6, "King Beetle")
+-- The tunnel is 119 studs long and has one way in. Tunnel Bear walks towards the player and hits everybody within 15
+-- studs, hard enough for one time. So what counts is how long the bees have until he is there
+local function until_the_end(from, bear)
+	local least = math.huge
+	for _, speed in { 24, 30, 40 } do
+		local _, _, _, seconds = fight(tunnel, "Tunnel Bear", speed, "delay", from, bear, 120, false, true)
+		least = math.min(least, seconds)
 	end
-	return best
+	return least
+end
+for _, away in { 45, 30, 20 } do
+	local seconds = until_the_end({ X = 403 - away, Z = -39 }, { X = 403, Z = -37 })
+	local most = (119 - 15) / 6
+	print(string.format("Tunnel Bear from %d studs away: %.0f s until he is there, %.0f s are possible", away, seconds, most))
+	assert(seconds > most * 0.9, "Tunnel Bear")
 end
 
--- King Beetle walks 20, aims for 2.4 seconds from 28 studs, then jumps. The hit reaches 17.
-local BEETLE = { Reach = 17, Range = 28, Aim = 2.4, Time = 1.2, Rest = 0.6, Speed = 40 }
-local ours, simple, bees = 0, 0, 0
-local rounds = 0
-for _, speed in { 28, 34, 42, 55 } do
-	for _, start in { { 219, 150, 180, 205 }, { 190, 200, 225, 160 } } do
-		local me, boss = { X = start[1], Z = start[2] }, { X = start[3], Z = start[4] }
-		local seconds, near = fight(Core.Step, cave, speed, 20, {}, 40, me, boss, BEETLE)
-		rounds += 1
-		ours += seconds
-		bees += near
-		simple += fight(run_away, cave, speed, 20, {}, 40, me, boss, BEETLE)
-	end
+assert(Core.Step(cave, { X = 180, Z = 200 }, { X = 220, Z = 200 }, { Speed = 0, BossSpeed = 0, Far = 65, Judge = function()
+	return 0
+end }) == nil)
+if process.args[1] ~= "old" then
+	print("Arena tests passed")
 end
-print(
-	string.format(
-		"King Beetle: %.0f s until the first hit (running straight away: %.0f s), near enough %d%% of the time",
-		ours / rounds,
-		simple / rounds,
-		bees / rounds * 100
-	)
-)
-assert(ours / rounds > 18 and ours > simple * 2)
-
--- Tunnel Bear walks 6, and there is only one way to go
-local deep = Core.Nearest(tunnel, { X = 365, Z = -40 })
-local survived = fight(
-	Core.Step,
-	tunnel,
-	32,
-	6,
-	{},
-	60,
-	tunnel[deep],
-	{ X = 403, Z = -37 },
-	{ Reach = 15, Range = 18, Aim = 1.5, Time = 0.8, Rest = 0.4, Speed = 20 }
-)
-print(string.format("Tunnel Bear: %d s until the first hit", survived))
-assert(survived >= 12, "that is how long the tunnel is")
-
-assert(Core.Step(cave, { X = 180, Z = 200 }, { X = 220, Z = 200 }, { Speed = 0 }) == nil)
-print("Arena tests passed")

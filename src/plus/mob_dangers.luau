@@ -165,7 +165,8 @@ const function Add(list: { MobDanger }, mob: MobLook, memory: MobMemory, now: nu
 			{
 				Name = mob.Name,
 				Way = { here },
-				Radius = if mob.Radius >= BIG then mob.Target + REACH else WALKING,
+				--one that hits further than it aims, like Tunnel Bear, may not aim at all
+				Radius = if mob.Radius < BIG then WALKING else math.max(mob.Target + REACH, radius),
 				From = 0,
 				To = ALWAYS,
 				Follow = mob.WalkSpeed,

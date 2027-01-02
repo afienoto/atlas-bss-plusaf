@@ -106,50 +106,90 @@ end
 
 export type KeepOptions = {
 	Speed: number,
-	--- How fast the boss moves now, 0 while it aims
+	--- How fast the boss walks
 	BossSpeed: number,
-	--- Distance that is safe, and the most that is still useful for the bees
-	Keep: number,
+	--- The most that is still near enough for the bees
 	Far: number,
-	--- Its way while it jumps, which it cannot change
-	JumpX: number?,
-	JumpZ: number?,
-	--- How many seconds to think ahead, and what an open place is worth
-	Horizon: number,
-	Open: number,
+	--- How bad a way is, as x, z, x, z ...: see Judge in dodge_core.luau
+	Judge: (way: { number }, limit: number) -> (number, number?),
 }
 
---- Seconds between two looks at where the boss would be
-const TICK = 0.15
+--- Seconds to think ahead about where the boss walks, and between two looks at it
+const HORIZON, TICK = 2, 0.2
 const FEAR_RANGE = 40
-const JUMP_SECONDS = 0.8
+--- What one point of a bad way is worth in studs, and an open place around the goal
+const BAD, OPEN = 10, 10
+--- Studs to the boss that are good to have, and how much they count
+const KEEP, KEEP_WORTH = 34, 1
 
---- The point to walk to now, or nil when standing still is fine. Tries the ways to every point around and
---- plays through how a boss that follows the player would move, so it also finds the way past it.
-const function Step(arena: Arena, me: FlatPosition, boss: FlatPosition, options: KeepOptions): ArenaPoint?
+--- A heap of points, the one with the least cost first
+type Heap = { Count: number, ID: { number }, Cost: { number } }
+
+const function push(heap: Heap, id: number, cost: number)
+	const ids, costs = heap.ID, heap.Cost
+	local at = heap.Count + 1
+	heap.Count = at
+	while at > 1 do
+		const above = at // 2
+		if costs[above] <= cost then
+			break
+		end
+		ids[at], costs[at] = ids[above], costs[above]
+		at = above
+	end
+	ids[at], costs[at] = id, cost
+end
+
+const function pop(heap: Heap): (number, number)
+	const ids, costs, count = heap.ID, heap.Cost, heap.Count
+	const id, cost = ids[1], costs[1]
+	const last_id, last_cost = ids[count], costs[count]
+	heap.Count = count - 1
+	local at = 1
+	while at * 2 < count do
+		local below = at * 2
+		if below + 1 < count and costs[below + 1] < costs[below] then
+			below += 1
+		end
+		if costs[below] >= last_cost then
+			break
+		end
+		ids[at], costs[at] = ids[below], costs[below]
+		at = below
+	end
+	ids[at], costs[at] = last_id, last_cost
+	return id, cost
+end
+
+--- The points to walk to, one after the other, or nil when standing still is fine. Tries the ways to every point
+--- around. What the boss does on the way, the jump too, is played through together with the walk.
+const function Step(arena: Arena, me: FlatPosition, boss: FlatPosition, options: KeepOptions): { ArenaPoint }?
 	const start = Nearest(arena, me)
 	const speed = options.Speed
 	if not start or speed <= 0 then
 		return nil
 	end
 
-	--shortest ways, where a step near the boss counts longer
+	--shortest ways, where a step near the boss counts longer. Further away than this is too late for anything
+	const reach = speed * HORIZON * 1.1
 	const cost: { [number]: number } = { [start] = 0 }
+	const length_to: { [number]: number } = { [start] = 0 }
 	const came_from: { [number]: number } = {}
 	const done: { [number]: boolean? } = {}
 	const order: { number } = {}
-	while true do
-		local current: number?
-		for id, value in cost do
-			if not done[id] and (not current or value < cost[current]) then
-				current = id
-			end
-		end
-		if not current then
-			break
+	const heap: Heap = { Count = 0, ID = {}, Cost = {} }
+	push(heap, start, 0)
+	while heap.Count > 0 do
+		const current = pop(heap)
+		if done[current] then
+			continue
 		end
 		done[current] = true
 		table.insert(order, current)
+		const length = length_to[current]
+		if length > reach then
+			continue
+		end
 		const point = arena[current]
 		for i, next_id in point.Links do
 			if done[next_id] then
@@ -161,60 +201,47 @@ const function Step(arena: Arena, me: FlatPosition, boss: FlatPosition, options:
 			const value = cost[current] + point.Lengths[i] * (1 + fear * fear * 12)
 			if not cost[next_id] or value < cost[next_id] then
 				cost[next_id] = value
+				length_to[next_id] = length + point.Lengths[i]
 				came_from[next_id] = current
+				push(heap, next_id, value)
 			end
 		end
 	end
 
 	local best: number?
 	local best_score = -math.huge
-	const reach = speed * options.Horizon * 1.1
-	const length_to: { [number]: number } = { [start] = 0 }
 	for _, goal in order do
-		const before = came_from[goal]
-		if before then
-			const from, to = arena[before], arena[goal]
-			length_to[goal] = length_to[before] + math.sqrt((from.X - to.X) ^ 2 + (from.Z - to.Z) ^ 2)
-			--the part of the way beyond the look ahead is the same as for the point before
-			if length_to[before] > reach then
-				continue
-			end
+		const back = { goal }
+		while came_from[back[#back]] do
+			table.insert(back, came_from[back[#back]])
+		end
+		const way: { number } = {}
+		for i = #back, 1, -1 do
+			table.insert(way, arena[back[i]].X)
+			table.insert(way, arena[back[i]].Z)
 		end
 
-		const way = { goal }
-		while came_from[way[#way]] do
-			table.insert(way, came_from[way[#way]])
-		end
-
+		--where both are in the end, when the boss only walks
 		local x, z, boss_x, boss_z = me.X, me.Z, boss.X, boss.Z
-		local closest = math.huge
-		local at = #way
-		local time = 0
-		while time < options.Horizon do
-			time += TICK
+		local at = 1
+		for _ = TICK, HORIZON, TICK do
 			local walk = speed * TICK
-			while at >= 1 and walk > 0 do
-				const point = arena[way[at]]
-				const dx, dz = point.X - x, point.Z - z
+			while way[at] and walk > 0 do
+				const dx, dz = way[at] - x, way[at + 1] - z
 				const length = math.sqrt(dx * dx + dz * dz)
 				if length <= walk then
-					x, z = point.X, point.Z
+					x, z = way[at], way[at + 1]
 					walk -= length
-					at -= 1
+					at += 2
 				else
 					x += dx / length * walk
 					z += dz / length * walk
 					walk = 0
 				end
 			end
-
 			const dx, dz = x - boss_x, z - boss_z
 			const distance = math.sqrt(dx * dx + dz * dz)
-			closest = math.min(closest, distance)
-			if options.JumpX and options.JumpZ and time <= JUMP_SECONDS then
-				boss_x += options.JumpX * TICK
-				boss_z += options.JumpZ * TICK
-			elseif distance > 1 then
+			if distance > 1 then
 				const follow = math.min(options.BossSpeed * TICK / distance, 1)
 				boss_x += dx * follow
 				boss_z += dz * follow
@@ -222,10 +249,12 @@ const function Step(arena: Arena, me: FlatPosition, boss: FlatPosition, options:
 		end
 
 		const last = math.sqrt((x - boss_x) ^ 2 + (z - boss_z) ^ 2)
-		const score = math.min(closest, options.Keep) * 3
-			+ math.min(last, options.Far)
-			- math.max(last - options.Far, 0) * 0.5
-			+ arena[goal].Open * options.Open
+		const good = math.min(last, KEEP) * KEEP_WORTH - math.max(last - options.Far, 0) + arena[goal].Open * OPEN
+		if good <= best_score + 0.5 then
+			continue
+		end
+		const bad = options.Judge(way, (good - best_score) / BAD)
+		const score = good - bad * BAD
 		if score > best_score + 0.5 then
 			best = goal
 			best_score = score
@@ -237,17 +266,22 @@ const function Step(arena: Arena, me: FlatPosition, boss: FlatPosition, options:
 	end
 	const first = arena[start]
 	if best == start then
-		return if math.abs(first.X - me.X) + math.abs(first.Z - me.Z) > 2 then first else nil
+		return if math.abs(first.X - me.X) + math.abs(first.Z - me.Z) > 2 then { first } else nil
 	end
+	const way: { ArenaPoint } = {}
 	local step = best
-	while came_from[step] ~= start do
+	while step ~= start do
+		table.insert(way, 1, arena[step])
 		step = came_from[step]
 	end
 	--walking back to the nearest point first would cost time when the next one is right ahead
-	const next_point = arena[step]
+	const next_point = way[1]
 	const ahead = (next_point.X - first.X) * (me.X - first.X) + (next_point.Z - first.Z) * (me.Z - first.Z)
 	const off = math.sqrt((first.X - me.X) ^ 2 + (first.Z - me.Z) ^ 2)
-	return if ahead < 0 and off > 2 then first else next_point
+	if ahead < 0 and off > 2 then
+		table.insert(way, 1, first)
+	end
+	return way
 end
 
 return {

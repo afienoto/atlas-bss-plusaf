@@ -118,7 +118,7 @@ const function place_of(danger: Danger, time: number): (number, number)
 end
 
 --- Everything about the dangers that is the same for every goal, so it is worked out once: where the ones are that do
---- not care about the player, for every tick in which they hurt, as x, z, radius, x, z, radius ...
+--- not care about the player, for every tick in which they hurt, as x, z, radius, early ...
 type Ready = { Fixed: { { number } }, Movers: { Danger } }
 
 const TICKS = math.round(SECONDS / TICK)
@@ -143,6 +143,7 @@ const function prepare(dangers: { Danger }): Ready
 			table.insert(list, x)
 			table.insert(list, z)
 			table.insert(list, danger.Radius)
+			table.insert(list, danger.Early or 0)
 		end
 	end
 	return { Fixed = fixed, Movers = movers }
@@ -153,17 +154,18 @@ const at_x: { number }, at_z: { number } = {}, {}
 const leap_x: { number }, leap_z: { number } = {}, {}
 
 --- Plays the walk to a goal. Returns how bad it is, and after how many seconds the first hit comes. `limit`: another
---- goal is this good already, so a worse one is not played to the end.
+--- goal is this good already, so a worse one is not played to the end. `more`: where it goes on from there, as x, z, x,
+--- z ...
 const function play(
 	me: DodgePoint,
 	goal_x: number,
 	goal_z: number,
 	ready: Ready,
 	room: DodgeRoom,
-	limit: number
+	limit: number,
+	more: { number }?
 ): (number, number?)
-	const me_x, me_z = me.X, me.Z
-	local x, z = me_x, me_z
+	local x, z = me.X, me.Z
 	local to_x, to_z = goal_x - x, goal_z - z
 	const length = math.sqrt(to_x * to_x + to_z * to_z)
 	if length > 0 then
@@ -171,6 +173,7 @@ const function play(
 		to_z /= length
 	end
 	const step = room.Speed * TICK
+	local left, next_point = length, 1
 	const fixed, movers = ready.Fixed, ready.Movers
 	for i, danger in movers do
 		const start = danger.Way[1]
@@ -184,23 +187,37 @@ const function play(
 	const away = (room.Away or AWAY) * TICK
 	local cost = length * WALK
 	local first: number?, early = nil, 0
-	local walked = 0
 	for tick = 0, TICKS do
 		const time = tick * TICK
-		if tick > 0 and walked < length then
-			walked = math.min(walked + step, length)
-			x, z = me_x + to_x * walked, me_z + to_z * walked
+		local walk = if tick > 0 then step else 0
+		while walk > 0 and left > 0 do
+			const part = math.min(walk, left)
+			x += to_x * part
+			z += to_z * part
+			walk -= part
+			left -= part
+			while more and left <= 0 and more[next_point] do
+				to_x, to_z = more[next_point] - x, more[next_point + 1] - z
+				left = math.sqrt(to_x * to_x + to_z * to_z)
+				if left > 0 then
+					to_x /= left
+					to_z /= left
+				end
+				next_point += 2
+			end
 		end
 
 		--what comes soon is known for sure, and there is less time to do something about it
 		const weight = 1.25 - time / SECONDS
 		const list = fixed[tick + 1]
-		for i = 1, #list, 3 do
+		for i = 1, #list, 4 do
 			const dx, dz, radius = x - list[i], z - list[i + 1], list[i + 2]
 			const far = dx * dx + dz * dz
 			if far < radius * radius then
 				cost += HIT * TICK * weight * (2 - math.sqrt(far) / radius)
-				first = first or time
+				if not first then
+					first, early = time, list[i + 3]
+				end
 			elseif far < (radius + MARGIN) * (radius + MARGIN) then
 				cost += CLOSE * TICK * weight * (1 - (math.sqrt(far) - radius) / MARGIN)
 			end
@@ -259,6 +276,18 @@ end
 
 const function Play(me: DodgePoint, goal: DodgePoint, dangers: { Danger }, room: DodgeRoom): (number, number?)
 	return play(me, goal.X, goal.Z, prepare(dangers), room, math.huge)
+end
+
+--- For many ways between the same dangers: a way is x, z, x, z ... from the first point to the last
+const function Judge(
+	me: DodgePoint,
+	dangers: { Danger },
+	room: DodgeRoom
+): (way: { number }, limit: number) -> (number, number?)
+	const ready = prepare(Near(me, dangers, room.Speed))
+	return function(way: { number }, limit: number): (number, number?)
+		return play(me, way[1], way[2], ready, room, limit, table.move(way, 3, #way, 1, {}))
+	end
 end
 
 --- Where to walk to now. Nil when the way the player is on is fine: `heading` is where that leads within a moment.
@@ -364,4 +393,4 @@ const function Blocked(from: DodgePoint, to: DodgePoint, dangers: { Danger }): b
 	return false
 end
 
-return { Near = Near, Play = Play, Goal = Goal, Blocked = Blocked }
+return { Near = Near, Play = Play, Judge = Judge, Goal = Goal, Blocked = Blocked }

@@ -81,6 +81,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"12 4 stick still",
 		"14 3 mondo period",
 		"12 3 followed lock",
+		"7 3 gummy",
+		"8 4 beetle",
+		"7 4 bear",
 	}
 	local phone = {
 		WORLD_PHONE = "1",
@@ -133,6 +136,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 					elseif how:find("mondo period") then fight("mondo", nil, "period")
 					elseif how:find("mondo") then fight("mondo")
 					elseif how:find("crab") then fight("crab")
+					elseif how:find("gummy") then fight("gummy")
+					elseif how:find("beetle") then fight("beetle")
+					elseif how:find("bear") then fight("bear")
 					elseif how:find("followed lock") then fight("mobs", nil, "lock")
 					elseif how:find("followed") then fight("mobs")
 					elseif how:find("robots") then fight("robots")
@@ -147,6 +153,11 @@ if debug.info(1, "s") ~= '[string "world"]' then
 	for index, how in worlds do
 		local result = results[index]
 		print(`{how}: {result.stdout:match("[^\n]*") or ""}`)
+		if not result.ok then
+			for problem in result.stdout:gmatch("  world: [^\n]*") do
+				print(problem)
+			end
+		end
 		assert(result.ok, result.stdout .. result.stderr)
 	end
 	print("World tests passed")
@@ -603,6 +614,10 @@ return function(game)
 								tile(`{name} Boost`, 900, math.min(stacks_of(`{name} Boost`) + more, 4))
 							end
 						end
+					elseif item == "Snowflake" then
+						local breeze = tiles["Cool Breeze"]
+						local left = if breeze then math.max(breeze.TimerStart + breeze.TimerDur - game.now(), 0) else 0
+						tile("Cool Breeze", math.min(left + 10, 900), 1)
 					elseif item == "Micro-Converter" then
 						star_micros += if tiles["Scorching Star Aura"] then 1 else 0
 						rawset(stats.Honey, "Value", stats.Honey.Value + stats.Pollen.Value)
@@ -691,7 +706,7 @@ return function(game)
 			"Micro-Converter",
 		}
 	do
-		cache.Eggs[item] = 30
+		cache.Eggs[item] = if item == "Snowflake" then 200 else 30
 	end
 	-- everything on finds tasks that fight each other or never end
 	if game.everything then
@@ -995,7 +1010,7 @@ return function(game)
 		{ Name = "Target Practice", Icon = "8173559749", Share = 12, Dur = 8, Battle = true },
 		{ Name = "Token Link", Icon = "1629547638", Share = 7, Dur = 4, Battle = true },
 		{ Name = "Blue Boost", Icon = "1442863423", Share = 5, Dur = 4, Boost = true },
-		{ Name = "Rage", Icon = "1442700745", Share = 6, Dur = 24, Battle = true },
+		{ Name = "Rage", Icon = "1442700745", Share = 6, Dur = 24, Battle = true, Stay = 45, Most = 4 },
 		{ Name = "Melody", Icon = "253828517", Share = 4, Dur = 8, Battle = true, Stay = 30, Most = 1 },
 		{ Name = "Flame Fuel", Icon = "4528208186", Share = 3, Dur = 8, Battle = true },
 		{ Name = "Inferno", Icon = "4519549299", Share = 2, Dur = 4, Battle = true },
@@ -1167,6 +1182,7 @@ return function(game)
 		humanoid = humanoid,
 		vector3 = vector3,
 		PLACES = PLACES,
+		height = height_at,
 		TICK = TICK,
 		PING = PING,
 		Config = Config,
@@ -1174,6 +1190,7 @@ return function(game)
 		roll = roll,
 		here = here,
 		tile = tile,
+		stacks = stacks_of,
 		later = later,
 		log = log,
 		on_effect = on_effect,
@@ -2094,6 +2111,11 @@ return function(game)
 				* (if stacks_of("Scorching Star Aura") > 0 then 2 + 3 * stacks_of("Scorching Star Aura") / 250 else 1)
 				* (if stacks_of("Coconut Combo") > 0 then 1.2 + 0.8 * stacks_of("Coconut Combo") / 100 else 1)
 				* (1 + critical * power * (1 + super * 2))
+			local breeze = tiles["Cool Breeze"]
+			if breeze then
+				local part = math.clamp(breeze.TimerStart + breeze.TimerDur - now, 0, 900) / 900
+				rate *= (1.05 + 0.2 * part) * (1.01 + 0.04 * part)
+			end
 			--flowers are empty where the player stand.Tasks
 			rate *= if time - stand.From > 1 then 0.6 else 1
 			real.Score += rate * TICK
@@ -2659,6 +2681,9 @@ return function(game)
 				report("world", `{count} {item} were used without a boost`)
 			end
 			local most = Config.State.boost_micros_most
+			--100 of 200 are kept. Easy takes none
+			local flakes = used.Snowflake or 0
+			expect(if game.level == "Easy" then flakes == 0 else flakes >= 60 and flakes <= 100, `{flakes} Snowflakes`)
 			expect(
 				(used["Micro-Converter"] or 0) <= most,
 				`{used["Micro-Converter"]} of {most} Micro-Converters in one boost`

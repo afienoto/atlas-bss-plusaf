@@ -37,6 +37,7 @@ const ITEMS: { read [string]: string } = {
 	Stinger = "Stinger",
 	["Jelly Beans"] = "JellyBeans",
 	["Marshmallow Bee"] = "MarshmallowBee",
+	Snowflake = "Snowflake",
 }
 
 type Run = {
@@ -96,6 +97,9 @@ const function options(): Core.BoostOptions
 		MostDice = StateConfig.boost_dice_most,
 		DrinkFrom = StateConfig.boost_drink_from,
 		MostStingers = if StateConfig.boost_stingers then StateConfig.boost_stingers_most else 0,
+		MostSnowflakes = if Remotes.IsBeesmas and StateConfig.boost_snowflakes
+			then StateConfig.boost_snowflakes_most
+			else 0,
 		Beans = StateConfig.boost_beans,
 		Marshmallow = StateConfig.boost_marshmallow,
 		Blue = Field.FieldColors[if run then run.Field else StateConfig.field] == "Blue",
@@ -168,6 +172,7 @@ const function look(current: Run, now: number): Core.BoostLook
 	for name in Core.Seconds do
 		buffs[name] = buff_left(name)
 	end
+	buffs[Core.Breeze] = buff_left(Core.Breeze)
 
 	const since: { [string]: number? } = {}
 	for item, at in current.Last do
@@ -341,6 +346,10 @@ const function use(current: Run, item: string, view: Core.BoostLook, now: number
 		current.Pending[item] = { At = now, Stacks = view.Stacks, Left = view.StacksLeft }
 	end
 	Remotes.Event.PlayerActivesCommand({ Name = item })
+	if item == "Snowflake" and current.Used[item] > 1 then
+		--there are a hundred of them
+		return
+	end
 	say(`Using {item}, {math.max((view.Have[item] or 0) - 1, 0)} left to use`)
 end
 
@@ -431,6 +440,9 @@ const function Step()
 		return
 	end
 
+	if current.Phase ~= "Finish" and Core.WantsSnowflake(current.Level, view, settings) then
+		use(current, "Snowflake", view, now)
+	end
 	if current.Phase == "Dice" or current.Phase == "Boost" then
 		const item = Core.Next(current.Level, view, settings)
 		--in the first of them only the field is made ready

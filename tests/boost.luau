@@ -12,6 +12,7 @@ local function options(changes)
 		MostDice = 10,
 		DrinkFrom = 0,
 		MostStingers = 30,
+		MostSnowflakes = 130,
 		Beans = false,
 		Marshmallow = false,
 	}
@@ -38,6 +39,7 @@ for _, item in
 		"Stinger",
 		"Jelly Beans",
 		"Marshmallow Bee",
+		"Snowflake",
 	}
 do
 	PLENTY[item] = 500
@@ -122,6 +124,13 @@ local function play(level, settings, have, seed, choose)
 				buffs[item] = now + Core.Seconds[item]
 			end
 		end
+		--Snowflakes do not wait for the other items
+		if Core.WantsSnowflake(level, look, settings) then
+			last.Snowflake = now
+			used.Snowflake = (used.Snowflake or 0) + 1
+			have.Snowflake -= 1
+			buffs[Core.Breeze] = math.min(math.max(buffs[Core.Breeze] or 0, now) + 10, now + 900)
+		end
 		local function on(name)
 			return (buffs[name] or 0) > now
 		end
@@ -131,7 +140,9 @@ local function play(level, settings, have, seed, choose)
 			elseif on("Red Extract") then 1.25
 			else 1
 		local field = 1 + (if stacks_end > now then stacks else 0)
-		total += field * drink * STEP / window
+		local breeze = math.max((buffs[Core.Breeze] or 0) - now, 0)
+		local wind = if breeze > 0 then (1.05 + 0.2 * breeze / 900) * (1.01 + 0.04 * breeze / 900) else 1
+		total += field * drink * wind * STEP / window
 		field_sum += (field - 1) * STEP / window
 	end
 	for item, count in used do
@@ -238,6 +249,20 @@ assert(not play("Medium", options(), few, 5, function(level, look, settings)
 	assert(Core.Next(level, look, settings) ~= "Purple Potion", "a drink that does not work is tried forever")
 	return nil
 end) == false)
+
+-- Snowflakes: as many as allowed, only in the strong levels, and not when they melt
+local without = play("Max", options({ MostSnowflakes = 0 }), PLENTY, 5)
+local with, _, flakes = play("Max", options(), PLENTY, 5)
+print(string.format("%d Snowflakes: x%.2f more", flakes.Snowflake, with / without))
+assert(flakes.Snowflake == 130 and with > without * 1.15, "Snowflakes are worth it")
+_, _, used = play("Easy", options(), PLENTY, 5)
+assert(not used.Snowflake, "not on Easy")
+local melts = { Left = 900, Buffs = {}, Have = PLENTY, Since = {}, Used = { Snowflake = 4 } }
+assert(not Core.WantsSnowflake("Max", melts, options()), "they melt")
+melts.Buffs[Core.Breeze] = 40
+assert(Core.WantsSnowflake("Max", melts, options()), "they do not melt")
+melts.Buffs[Core.Breeze] = 895
+assert(not Core.WantsSnowflake("Max", melts, options()), "the breeze is full")
 
 -- nothing that a drink from before already covers
 for _, level in { "Easy", "Medium" } do
