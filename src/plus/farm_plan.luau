@@ -8,6 +8,7 @@ const Targets = require("@s/plus/precise")
 const Stride = require("@s/plus/stride")
 const Coconuts = require("@s/plus/coconuts")
 const KeepAway = require("@s/plus/keep_away_core")
+const Watched = require("@s/plus/keep_away").Watched
 const Items = require("@s/listeners/state").Items
 const RunService = require("@s/services").RunService
 const Hit = require("@s/tasks/farm/utils/hit")
@@ -33,8 +34,8 @@ const function Next(context: Types.Context, field: string, wanted: Things.Wanted
 	const avoid = context.Avoid
 	const wide: Types.AvoidMap = {}
 	for what, radius in avoid or {} do
-		--monsters move while the player walks
-		wide[what] = (radius or 0) + (if typeof(what) == "Vector3" then 0 else WIDER)
+		--a monster it runs from moves while the player walks
+		wide[what] = (radius or 0) + (if typeof(what) ~= "Vector3" and Watched(what) then WIDER else 0)
 	end
 	if avoid then
 		--thorns that came out of the ground after this turn began
@@ -136,7 +137,7 @@ end
 --- Whether a monster is so close that getting away comes first
 const function in_danger(avoid: Types.AvoidMap, pos: Vector3): boolean
 	for what, radius in avoid do
-		if typeof(what) ~= "Vector3" and radius then
+		if typeof(what) ~= "Vector3" and radius and Watched(what) then
 			const dx, dz = what.Position.X - pos.X, what.Position.Z - pos.Z
 			if dx * dx + dz * dz < radius * radius then
 				return true

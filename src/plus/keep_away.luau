@@ -9,8 +9,18 @@ const EXTRA = 3
 --- How often the way out is looked at again, and how fast a monster is thought to be at least
 const LOOK_SECONDS, LEAST_FOLLOW = 0.15, 12
 
+--- The monsters it runs from now, and when that was asked last. Others are only walked around: nobody would move the
+--- player away from them
+const WATCH_SECONDS = 2
+const watched: { [BasePart]: number? } = setmetatable({}, { __mode = "k" }) :: any
+
+const function Watched(mob: BasePart): boolean
+	return os.clock() - (watched[mob] or -math.huge) < WATCH_SECONDS
+end
+
 --- Walks away from a mob until it is `radius` away; false when it had to move
-return function(mob: BasePart, radius: number): boolean
+const function Away(mob: BasePart, radius: number): boolean
+	watched[mob] = os.clock()
 	const field_pos, field_size = State.FieldPosition, State.FieldSize
 	const root = State.Root
 	if not field_pos or not field_size or Core.Closest(root.Position, root.Position, mob.Position) >= radius then
@@ -49,3 +59,5 @@ return function(mob: BasePart, radius: number): boolean
 	end
 	return not moved
 end
+
+return { Away = Away, Watched = Watched }

@@ -4,7 +4,7 @@ const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
 const Items = require("@s/listeners/state").Items
 const FindField = require("@s/movement/field").Find
-const KeepAway = require("@s/plus/keep_away")
+const KeepAway = require("@s/plus/keep_away").Away
 
 --- Its hit reaches 4.5 studs, but it jumps
 const RADIUS = 14

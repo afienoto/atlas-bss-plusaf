@@ -19,7 +19,7 @@ const Loot = require("@s/features/loot")
 const Reach = require("@s/plus/reach")
 const Arena = require("@s/plus/arena")
 const Escape = require("@s/plus/bee_escape")
-const KeepAway = require("@s/plus/keep_away")
+const KeepAway = require("@s/plus/keep_away").Away
 const Materials = require("@s/features/materials").Run
 
 type Boss = {

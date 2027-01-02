@@ -7,7 +7,7 @@ const Field = require("@s/movement/field")
 const Items = require("@s/listeners/state").Items
 const Listeners = require("@s/core/listeners")
 const Events = require("@s/plus/remotes").Events
-const KeepAway = require("@s/plus/keep_away")
+const KeepAway = require("@s/plus/keep_away").Away
 const Daily = require("@s/plus/windy_daily")
 const Player = require("@s/services").LocalPlayer
 
