@@ -148,13 +148,15 @@ do
 	local Watch = require("../src/plus/target_watch_core")
 	local watch = Watch.New()
 	watch.Look(1, 60, 30, 1.5, "targets")
-	assert(watch.Over(1, false) == "far", "nobody gets there in time")
+	assert(watch.Over(1, nil) == "far", "nobody gets there in time")
 	watch.Look(2, 20, 30, 2, "tokens")
 	watch.Look(2, 15, 30, 1.5, "stars")
 	watch.Look(2, 25, 30, 1, "stars")
-	assert(watch.Over(2, false) == "stars", "what it did most of the time")
+	assert(watch.Over(2, nil) == "stars", "what it did most of the time")
 	watch.Look(3, 3, 30, 2, "targets")
-	assert(watch.Over(3, true) == "server" and watch.Over(3, true) == nil and watch.Over(4, false) == nil)
+	assert(watch.Over(3, "server") == "server" and watch.Over(3, "server") == nil and watch.Over(4, nil) == nil)
+	watch.Look(5, 3, 30, 2, "targets")
+	assert(watch.Over(5, "late") == "late")
 	local function name(what)
 		return what
 	end

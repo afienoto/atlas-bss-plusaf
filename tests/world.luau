@@ -11,7 +11,9 @@ local task = require("@lune/task")
 
 -- other phones and hives: WORLD_FPS=10, WORLD_SPEED=60, WORLD_STAR=0 for a hive without stars, WORLD_LOBS=0 for
 -- no lobs, or how many are thrown in a minute, WORLD_TARGETS=2.5 for how long Precise targets stay and WORLD_SPREAD=40 for how far away, WORLD_STAND=1
--- for only what is in a mark
+-- for only what is in a mark. WORLD_SERVER=0.2 is how often the server looks where the player is, WORLD_GROW how much a
+-- flame makes a star grow in a second, WORLD_TOKENS how many tokens come in one, WORLD_PRACTICE how many of 100 of them
+-- bring targets
 local function setting(name, default)
 	return tonumber(process.env[name]) or default
 end
@@ -24,7 +26,8 @@ local TICK = 1 / setting("WORLD_FPS", 20)
 local PHONE = setting("WORLD_PHONE", 0) == 1
 local PING = setting("WORLD_PING", if PHONE then 0.12 else 0)
 local SHOT = if PHONE then 0.3 else 0
-local SERVER_EVERY = math.max(math.round((if PHONE then 0.1 else 0.2) / TICK), 1)
+-- how often the server looks where the player is
+local SERVER_EVERY = math.max(math.round(setting("WORLD_SERVER", if PHONE then 0.1 else 0.2) / TICK), 1)
 local SERVER_LAG = math.max(math.round(((if PHONE then 0.1 else 0.15) + PING) / TICK), 1)
 -- about where the fields are, their height comes from the points of the map
 local PLACES = {
@@ -93,6 +96,7 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"15 4 red ready",
 		"7 1 red free",
 		"4 2 red sent",
+		"14 5 red real",
 	}
 	local phone = {
 		WORLD_PHONE = "1",
@@ -122,6 +126,11 @@ if debug.info(1, "s") ~= '[string "world"]' then
 			WORLD_SET = set,
 		}
 	end
+	--close to the first report of the real game (v2.13.0): walk speed 46, 41% of the targets, stars of 173
+	local like = own(nil, "errands_stay=45;precise_mark_stand=true;honey_tokens=true;face_fires=true")
+	like.WORLD_BOOST, like.WORLD_BAG, like.WORLD_GROW, like.WORLD_SERVER = "0", "2500", "1.6", "0.17"
+	like.WORLD_COMBO = "120"
+	like.WORLD_TOKENS, like.WORLD_PRACTICE, like.WORLD_FPS, like.WORLD_LEAST = "3", "7", "30", "45"
 	local function free(kind, stay)
 		return {
 			WORLD_PHONE = "1",
@@ -168,6 +177,7 @@ if debug.info(1, "s") ~= '[string "world"]' then
 					elseif how:find("few") then own("few")
 					elseif how:find("unseen") then own("off", "boost_watch=false;materials=true;materials_jellybeans=true;materials_jellybeans_after_interval=true;materials_boosted=true")
 					elseif how:find("ready") then own("ready")
+					elseif how:find("real") then like
 					elseif how:find("free") then free("1", 3)
 					elseif how:find("sent") then free("press", 45)
 					elseif how:find("windy") then windy
@@ -1057,13 +1067,15 @@ return function(game)
 		--target the player stand.Tasks on
 		Link = false,
 		Links = 0,
-		Targets = false,
+		Targets = 0,
+		--how much a flame next to the player makes a star grow in a second
+		Grow = setting("WORLD_GROW", 4.5),
 	}
 	real.Kinds = {
 		{ Name = "Red Boost", Icon = "1442859163", Share = 22, Dur = 4, Boost = true, Stay = 15, Most = 10 },
 		{ Name = "Focus", Icon = "1629649299", Share = 15, Dur = 4, Battle = true, Stay = 20, Most = 10 },
 		{ Name = "Haste", Icon = "65867881", Share = 13, Dur = 4, Battle = true, Stay = 20, Most = 10 },
-		{ Name = "Target Practice", Icon = "8173559749", Share = 12, Dur = 8, Battle = true },
+		{ Name = "Target Practice", Icon = "8173559749", Share = setting("WORLD_PRACTICE", 12), Dur = 8, Battle = true },
 		{ Name = "Token Link", Icon = "1629547638", Share = 7, Dur = 4, Battle = true },
 		{ Name = "Blue Boost", Icon = "1442863423", Share = 5, Dur = 4, Boost = true },
 		{ Name = "Rage", Icon = "1442700745", Share = 6, Dur = 24, Battle = true, Stay = 45, Most = 4 },
@@ -1817,8 +1829,9 @@ return function(game)
 		end
 
 		-- three targets of a bee, seen by the server a bit later and only a few times a second
-		if (if REAL then real.Targets else time >= next_targets) and field then
-			real.Targets = nil
+		--every token of it brings its own three: a Token Link can bring several bees at once
+		while (if REAL then real.Targets > 0 else time >= next_targets) and field do
+			real.Targets -= 1
 			next_targets = time + roll(4, 9)
 			ids += 1
 			log(`TARGETS {ids}`)
@@ -1969,7 +1982,7 @@ return function(game)
 				if kind.Stay then
 					tile(kind.Name, kind.Stay, math.min(stacks_of(kind.Name) + 1, kind.Most))
 				elseif kind.Name == "Target Practice" then
-					real.Targets = true
+					real.Targets += 1
 				elseif kind.Name == "Flame Fuel" then
 					for flame, ends in flames do
 						flames[flame] = ends + 2
@@ -2207,7 +2220,7 @@ return function(game)
 		if REAL and field and body.Dead <= 0 then
 			local star = tiles["Scorching Star Aura"]
 			if star and star.TimerStart + star.TimerDur > now then
-				star.Combo = math.min(star.Combo + near * 4.5 * TICK, 250)
+				star.Combo = math.min(star.Combo + near * real.Grow * TICK, 250)
 			end
 			--red pollen: boosts, stars and critical hits, like the buffs of the game say
 			--a Precise Mark helps while the player is in it
@@ -2767,6 +2780,9 @@ return function(game)
 	if expect_later then
 		expect_later(expect)
 	end
+	--WORLD_LEAST=45: so many of 100 targets have to be hit
+	local least = setting("WORLD_LEAST", 0)
+	expect(hit / math.max(seen, 1) * 100 >= least, `only {hit} of {seen} targets hit`)
 	if boss.On then
 		--it was 48 in five fights before the way out was played first, and with the dodging 3 in twelve
 		expect(boss.Fights >= 3 and boss.Hits <= boss.Fights * 1.5, `{boss.Hits} hits in {boss.Fights} fights`)
@@ -2800,7 +2816,7 @@ return function(game)
 		end
 		--a booster is below a platform, and nobody falls in this world: every try there takes half a minute
 		expect(longest_still < 90, `it stood still for {math.floor(longest_still)} s in {still_task}`)
-	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On and not fight.On and not game.maker.On and not game.stick.On and not game.watch.On and not planting.On and not loot.On and not balloon.On then
+	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On and not fight.On and not game.maker.On and not game.stick.On and not game.watch.On and least == 0 and not planting.On and not loot.On and not balloon.On then
 		expect(
 			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
 			`only {math.floor(share.field / total * 100)}% of the time in the field`

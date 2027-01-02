@@ -69,8 +69,8 @@ const GUIDE_RADIUS, GUIDE_VALUE = 6, 0.8
 --- A coconut is 13 studs wide. The first drop of a combo only goes on in this field when it is caught within 5.85
 const NUT_RADIUS, FIRST_RADIUS = 7, 3
 --- It turns pollen into honey tokens. A combo is up to x2 pollen for half a minute, and lost when it is missed
---- With a full bag it is also room for more
-const NUT_VALUE, NUT_FULL, COMBO_VALUE = 3, 6, 14
+--- With a full bag it is also room for more. Stars empty the bag of a red hive, so other ones are only worth a short way
+const NUT_VALUE, NUT_FULL, COMBO_VALUE = 1.5, 6, 14
 --- How long before the end Atlas wants to be there, the duration of the game is not always right
 const NUT_SECONDS = 2.5
 --- A lob is caught when it is close to the ground
@@ -100,6 +100,9 @@ const CHOSEN, CHOSEN_LOOT, STICKER_VALUE, HONEY_VALUE = 1.25, 5, 8, 0.3
 const QUEST_TOKEN = 4
 --- One place up in Farming Priorities
 const PLACE = 1.3
+
+--- Since when the player stands on a target, for the ones that are not counted as reached yet
+const Stood: { [any]: number? } = {}
 
 const weights: { [string]: number } = {}
 const function read_priorities(text: Types.ConfigValue?)
@@ -343,6 +346,7 @@ const function Collect(
 	kind = "targets"
 	if wanted.Targets then
 		const precise = weight("precise")
+		const stay = Targets.Confirm.Stay()
 		group_value = (GROUP_VALUE + linked + (if Red.NeedsPrecision() then PRECISION_VALUE else 0)) * precise
 		const convert = StateConfig.convert_precise_stand
 			and CoreStats.Pollen.Value / CoreStats.Capacity.Value * 100 >= StateConfig.convert_precise_stand_at
@@ -375,7 +379,9 @@ const function Collect(
 			if context.XFlame and not CheckRange(pos, origin, range) then
 				continue
 			end
-			add(id, pos.X, pos.Z, TARGET_RADIUS, 0, left, TARGET_VALUE * precise).Group = group
+			const item = add(id, pos.X, pos.Z, TARGET_RADIUS, 0, left, TARGET_VALUE * precise)
+			item.Group = group
+			item.Hold = math.max(stay - (now - (Stood[id] or now)), 0)
 		end
 	end
 
@@ -499,4 +505,4 @@ const function Collect(
 	return items, open, group_value
 end
 
-return { Collect = Collect, TargetRadius = TARGET_RADIUS }
+return { Stood = Stood, Collect = Collect, TargetRadius = TARGET_RADIUS }

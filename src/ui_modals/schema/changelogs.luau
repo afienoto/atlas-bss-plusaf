@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "Plus v2.15.0",
+		Changes = {
+			"Precise targets: finds out how long the server needs to see you on a target, and stays exactly that long. On a fast server it runs through as before",
+			"Coconuts are only worth a short way while your bag is not full. Stars empty the bag of a red hive, so most of these ways cost more than they brought",
+			"In games played like the first report of a real hive, with the same walk speed, both together earned 4.5% more and kept more Precision",
+			"Copy Report For Help tells when a target was reached a moment too late",
+		},
+	},
+	{
 		Version = "Plus v2.14.0",
 		Changes = {
 			"Stick Bug is started now. A trip on which nothing else was ready ended before he got his turn. The console says when his next free challenge is, or what is missing. New button in Combat: Go To Stick Bug Now",

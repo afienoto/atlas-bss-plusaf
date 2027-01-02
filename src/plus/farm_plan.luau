@@ -88,16 +88,26 @@ const function wake_in(seconds: number)
 	end)
 end
 
---- The ones the player stands on now are left alone until the server had time to answer
+--- The ones the player stood on for long enough are left alone until the server had time to answer
 const function touch(field: string, now: number)
 	const root = State.Root.Position
+	if next(Items.Precise) == nil then
+		table.clear(Things.Stood)
+	end
 	for id, target in Items.Precise do
 		if target.Touched or target.Field ~= field or Targets.Confirm.Waiting(id, now) then
 			continue
 		end
 		const dx, dz = target.Position.X - root.X, target.Position.Z - root.Z
 		if dx * dx + dz * dz <= (Things.TargetRadius + 0.2) ^ 2 then
-			Targets.Confirm.Reached(id, now)
+			const from = Things.Stood[id] or now
+			Things.Stood[id] = from
+			if now - from >= Targets.Confirm.Stay() then
+				Things.Stood[id] = nil
+				Targets.Confirm.Reached(id, now, target.End - now)
+			end
+		else
+			Things.Stood[id] = nil
 		end
 	end
 end
