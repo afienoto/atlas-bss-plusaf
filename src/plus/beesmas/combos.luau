@@ -535,6 +535,43 @@ const function CanFinish(plan: { Swaps: { Types.ComboSwap } }): boolean
 	return true
 end
 
+const function known_combo(name: string): Types.KnownCombo?
+	const def = find_def(name)
+	return guides()[name] or if def then to_core(def) else nil
+end
+
+--- The kinds of bees a combo is made of
+const function BeesOf(name: string): { [string]: boolean? }
+	const combo = known_combo(name)
+	const types: { [string]: boolean? } = {}
+	for _, slot in if combo then combo.Slots else {} do
+		types[slot.Type] = true
+	end
+	return types
+end
+
+--- The combo of this name after some bees are others, with the swaps it takes then
+const function PlanChanged(name: string, changes: { [number]: string }): Types.ComboPlan?
+	const combo = known_combo(name)
+	if not combo then
+		return nil
+	end
+	const honeycomb = (Remotes.Cache() :: any).Honeycomb
+	const hive = read_hive(honeycomb)
+	for key, bee in changes do
+		const old = hive[key]
+		hive[key] = { Type = bee, Level = if old then old.Level else 1, Gifted = false, Mutations = {} }
+	end
+	const busy: { [number]: boolean? } = {}
+	for _, other in running(honeycomb) do
+		for _, slot in other.Slots do
+			busy[Core.Key(slot[1], slot[2])] = true
+		end
+	end
+	block_locked(busy)
+	return Core.PlanCombo(hive, combo, busy)
+end
+
 const BEST = "Best Suggestion"
 
 --- The combo that is chosen in the Combo Maker. The best suggestion is the best one that can be built with the Slot
@@ -646,6 +683,8 @@ return {
 	MakeLayout = MakeLayout,
 	LayoutPicture = LayoutPicture,
 	CanFinish = CanFinish,
+	PlanChanged = PlanChanged,
+	BeesOf = BeesOf,
 	BEST = BEST,
 	Picked = Picked,
 	Swap = Swap,

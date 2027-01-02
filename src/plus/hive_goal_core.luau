@@ -36,6 +36,8 @@ export type GoalProgress = {
 	Hive: { [number]: GoalHiveBee? },
 	--- Slots with a new bee
 	New: { [number]: boolean? },
+	--- Bees the goal has no use for, the least missed first
+	Surplus: { GoalMember },
 }
 
 const COLUMNS, ROWS = 5, 10
@@ -228,6 +230,7 @@ const function Compare(
 		Mutations = wanted,
 		Hive = hive,
 		New = new,
+		Surplus = surplus,
 	}
 end
 

@@ -1,3 +1,4 @@
+const Config = require("@s/core/config")
 const Combos = require("@s/plus/beesmas/combos")
 const UI = require("@s/ui_schema/builder")
 const Describe = require("@s/plus/beesmas/combos_core").Describe
@@ -31,6 +32,18 @@ end
 
 const function layout_question(): string
 	return require("@s/plus/hive_layout").Question()
+end
+
+const function maker_question(): string
+	const Maker = require("@s/plus/hive_maker")
+	return Maker.Blocked() or Maker.Question(Maker.Look(), Config.State.maker_bees)
+end
+
+const function combo_change_question(): string
+	const Maker = require("@s/plus/hive_maker")
+	const pick = Config.Values.combo_pick
+	const change = Maker.CombosToMake(1, if type(pick) == "string" and pick ~= BEST then pick else nil)[1]
+	return Maker.Blocked() or if change then Maker.ComboQuestion(change) else "No combo can be made with other bees now"
 end
 
 --- What the layout has, in the colors of the picture
@@ -82,6 +95,89 @@ return UI.Tab("Hive", "rbxassetid://1472135114", {
 			UI.Button("Undo Setup", "hive_undo"),
 		}, { Enabled = true }),
 	}),
+	UI.NavBar("Hive Maker", {
+		UI.Folder("Recommended Changes", {
+			UI.Label("Reading your hive...", "maker_goal", { Wrap = true }),
+			line("maker_line1"),
+			line("maker_line2"),
+			line("maker_line3"),
+			line("maker_line4"),
+			line("maker_line5"),
+			line("maker_line6"),
+			line("maker_line7"),
+			line("maker_line8"),
+			UI.Button("Read All Of It", "maker_read"),
+			UI.Label("Choose the goal under Meta Hive."),
+		}, { Enabled = true }),
+
+		UI.Folder("Bees For Combos", {
+			UI.Label("Combos that only lack a bee you can make:"),
+			line("maker_combo1"),
+			line("maker_combo2"),
+			line("maker_combo3"),
+			line("maker_combo4"),
+			line("maker_combo5"),
+		}, { Enabled = true }),
+
+		UI.Folder("What It May Use", {
+			UI.Switch("Use Royal Jellies", "maker_jelly", true, {
+				Tooltip = "Rolls with the Auto-Jelly of the game, until one of the missing bees is there. Your own "
+					.. "Auto-Jelly settings come back afterwards",
+			}),
+			UI.Slider("Keep Royal Jellies", "maker_keep_jelly", 0, 5000, 200, { ShowIf = { Id = "maker_jelly" } }),
+			UI.Slider("Most Royal Jellies For One Bee", "maker_most_jelly", 10, 5000, 600, {
+				ShowIf = { Id = "maker_jelly" },
+				Tooltip = "About so many, a few more can be used until the server stops. A certain legendary bee takes "
+					.. "267 on average, an epic one 41 and a rare one 13",
+			}),
+			UI.Slider("Least Chance To Start (%)", "maker_chance", 10, 99, 80, {
+				ShowIf = { Id = "maker_jelly" },
+				Tooltip = "A bee is only given up when the jellies for it are enough this often",
+			}),
+			UI.Switch("Use Bee Eggs And Jellies I Have", "maker_own", true, {
+				Tooltip = "Photon Bee Jelly, Tabby Bee Egg and so on, for a bee that is missing",
+			}),
+			UI.Switch("Use Mythic Eggs And Jellies", "maker_mythic", false, {
+				Tooltip = "A Choose-A-Mythic Egg becomes the mythic bee you are missing the most",
+			}),
+			UI.Switch("Use Star Treats", "maker_treats", false, {
+				Tooltip = "First on a kind that has no gifted bee in your hive, mythic bees before others",
+			}),
+		}, { Enabled = true }),
+
+		UI.Folder("Auto Hive Maker", {
+			UI.Slider("Most Bees Per Press", "maker_bees", 1, 25, 5),
+			UI.Button("Make My Hive", "maker_start", { Confirm = maker_question }),
+			UI.Button("Stop", "maker_stop"),
+			UI.Switch("Change Bees Automatically", "maker_auto", false, {
+				Confirm = "Change bees on its own whenever there are enough items for it? They are gone for good",
+				ConfirmOn = "Enable",
+				Tooltip = "Goes to the hive on its own, inside of the limits on this page. Not in a Robo Bear Challenge "
+					.. "or while Boost Mode runs",
+			}),
+			UI.Switch("Build Combos Afterwards", "maker_layout", true, {
+				Tooltip = "Finds the best layout for the new bees and spends Slot Swappers for it, with Most Swaps of "
+					.. "the Meta Hive page and Keep Slot Swappers",
+			}),
+			UI.HiveMap("maker_map"),
+			UI.Label("+ is a bee that would be changed."),
+		}, { Right = true, Enabled = true }),
+
+		UI.Folder("Never Change", {
+			UI.Label("Mythic and event bees, bees of the goal and"),
+			UI.Label("bees in a running combo are always kept."),
+			UI.Switch("Keep Gifted Bees", "maker_keep_gifted", true, {
+				Tooltip = "Off gives up spare ones only: the last gifted bee of a kind is still kept",
+			}),
+			UI.Switch("Keep Mutated Bees", "maker_keep_mutated", true),
+			UI.Switch("Keep Bees With A Beequip", "maker_keep_equipped", true),
+			UI.Dropdown("Keep These Bees", "maker_keep_types", nil, nil, {
+				Multiple = true,
+				Width = 200,
+				Values = Hive.BeeNames,
+			}),
+		}, { Right = true, Enabled = true }),
+	}),
 	UI.NavBar("Meta Hive", {
 		UI.Folder("Goal", {
 			UI.Dropdown("Work Towards", "hive_goal", nil, "Automatic", {
@@ -111,8 +207,8 @@ return UI.Tab("Hive", "rbxassetid://1472135114", {
 			line("goal_change4"),
 			line("goal_change5"),
 			line("goal_change6"),
-			UI.Label("The weakest bee goes first. Nothing is"),
-			UI.Label("hatched or fed for you, this is a list."),
+			UI.Label("The weakest bee goes first. The Hive Maker"),
+			UI.Label("page does it for you, inside your limits."),
 		}, { Enabled = true }),
 
 		UI.Folder("Beequips Of The Guides", {
@@ -174,13 +270,20 @@ return UI.Tab("Hive", "rbxassetid://1472135114", {
 			UI.Label("(new): from player guides, not discovered yet."),
 			UI.Button("List The Swaps", "combo_show"),
 			UI.Button("Build This Combo", "combo_build", { Confirm = build_question }),
+			UI.Button("Change Bees For It, Then Build", "combo_change", { Confirm = combo_change_question }),
 		}, { Right = true, Enabled = true }),
 
-		UI.Folder("Auto Combo", {
+		UI.Folder("Auto Combo Maker", {
 			UI.Switch("Auto Build Combos", "combo_auto", false, {
 				Confirm = "Spend Slot Swappers and move bees automatically?",
 				ConfirmOn = "Enable",
 				Tooltip = "Goes to your hive and swaps bees until a new combo is active. Never breaks a running one",
+			}),
+			UI.Switch("Change Bees For A Combo Too", "combo_bees", false, {
+				Confirm = "Turn bees you do not need into ones a combo lacks? The old bees are gone for good",
+				ConfirmOn = "Enable",
+				Tooltip = "Only when no good combo can be built with the bees you have. What it may use and what is "
+					.. "never changed is set on the Hive Maker page",
 			}),
 			UI.Switch("Only Combos That Help My Hive", "combo_good_only", true, {
 				Tooltip = "Skips combos for other colors. Combos for an awake Rune are built anyway",

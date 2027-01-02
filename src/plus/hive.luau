@@ -14,7 +14,7 @@ const MutationGroups = require("@s/plus/mutation_groups")
 const BACKUP_PATH = "atlas/_hive_setup.json"
 const DEFAULT_CELLS = 25
 
-type Member = Core.HiveMember & { Groups: { [string]: boolean? }? }
+type Member = Core.HiveMember & { Groups: { [string]: boolean? }?, Equipped: boolean }
 
 const function List(): { Member }
 	const bees: { Member } = {}
@@ -41,6 +41,7 @@ const function List(): { Member }
 				Rarity = info and info.Rarity or "Common",
 				Mutated = type(bee.Mutas) == "table" and next(bee.Mutas) ~= nil,
 				Groups = MutationGroups(bee.Mutas),
+				Equipped = type(bee.Equips) == "table" and next(bee.Equips) ~= nil,
 			})
 		end
 	end
@@ -54,6 +55,19 @@ const function Read(): (Core.HiveSummary, { string })
 	return summary, Core.Advice(bees, summary)
 end
 
+--- Names of the bees in the hive
+const function BeeNames(): { string }
+	const seen, names = {}, {}
+	for _, bee in List() do
+		if not seen[bee.Type] then
+			seen[bee.Type] = true
+			table.insert(names, bee.Type)
+		end
+	end
+	table.sort(names)
+	return names
+end
+
 --- Names of the goals
 const function GoalNames(): { string }
 	const names = {}
@@ -64,8 +78,8 @@ const function GoalNames(): { string }
 	return names
 end
 
---- How far the hive is from a goal. Without a name it is the usual hive of the color the hive has.
-const function ReadGoal(name: string?): (string, GoalCore.GoalProgress)
+--- How far these bees are from a goal. Without a name it is the usual hive of the color the hive has.
+const function CompareGoal(name: string?, bees: { any }): (string, GoalCore.GoalProgress)
 	local picked = name or ""
 	if not Goals.Goals[picked] then
 		const color = Read().Color
@@ -74,10 +88,14 @@ const function ReadGoal(name: string?): (string, GoalCore.GoalProgress)
 	const goal = Goals.Goals[picked]
 	const guide = Goals.Guides[goal.Color]
 	return picked,
-		GoalCore.Compare(List() :: any, goal, guide.Mutations, function(bee)
+		GoalCore.Compare(bees, goal, guide.Mutations, function(bee)
 			const info: any = Remotes.BeeTypes:Get(bee)
 			return info and info.Rarity or "Common"
 		end)
+end
+
+const function ReadGoal(name: string?): (string, GoalCore.GoalProgress)
+	return CompareGoal(name, List())
 end
 
 --- A setup with the field and mask this player can use
@@ -182,7 +200,9 @@ return {
 	Resolve = resolve,
 	Read = Read,
 	GoalNames = GoalNames,
+	BeeNames = BeeNames,
 	ReadGoal = ReadGoal,
+	CompareGoal = CompareGoal,
 	Apply = Apply,
 	Undo = Undo,
 }

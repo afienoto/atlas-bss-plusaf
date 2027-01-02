@@ -85,6 +85,8 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"8 4 beetle",
 		"7 4 bear",
 		"20 5 red medium items",
+		"15 1 red maker",
+		"12 2 red pressed",
 	}
 	local phone = {
 		WORLD_PHONE = "1",
@@ -98,6 +100,10 @@ if debug.info(1, "s") ~= '[string "world"]' then
 	local items = table.clone(phone)
 	items.WORLD_BAG = "1500"
 	items.WORLD_SET = "boost_gumdrops=true;boost_gumdrops_most=60;boost_coconuts=true;boost_coconuts_at=20;boost_coconuts_most=10;boost_clouds=true;boost_clouds_most=4"
+	--bees are changed at the hive, by the switch and by the button
+	local maker, pressed = table.clone(phone), table.clone(phone)
+	maker.WORLD_MAKER, maker.WORLD_SET = "auto", "errands_stay=3;maker_treats=true;maker_bees=12"
+	pressed.WORLD_MAKER = "press"
 	local windy = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_BOSS = "1" }
 	local puff = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_PUFF = "1" }
 	local vicious = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_VICIOUS = "1" }
@@ -128,6 +134,8 @@ if debug.info(1, "s") ~= '[string "world"]' then
 					then slow_phone
 					elseif how:find("phone") then phone
 					elseif how:find("items") then items
+					elseif how:find("maker") then maker
+					elseif how:find("pressed") then pressed
 					elseif how:find("windy") then windy
 					elseif how:find("puff") then puff
 					elseif how:find("vicious") then vicious
@@ -1226,6 +1234,23 @@ return function(game)
 		end,
 	})
 
+	-- WORLD_MAKER=auto or press: bees are changed at the hive
+	game.maker = luau.load(fs.readFile("tests/parts/world_maker.luau"), { debugName = "world_maker" })()({
+		game = game,
+		cache = cache,
+		body = body,
+		roll = roll,
+		Config = Config,
+		Remotes = Remotes,
+		Api = import("@s/plus/remotes"),
+		Spawn = function()
+			return import("@s/services").LocalPlayer.SpawnPos.Value.Position
+		end,
+		Boosting = function()
+			return State.Boosting ~= nil
+		end,
+	})
+
 	-- WORLD_MOBS=1: three mobs follow the player for a minute now and then. They are walked around, not run from
 	local mobs = { On = setting("WORLD_MOBS", 0) == 1, Next = 40, List = {}, Time = 0, Hits = 0, Tokens = 0, Before = 0 }
 	if mobs.On then
@@ -2276,6 +2301,10 @@ return function(game)
 			end
 		end
 
+		if game.maker.Step then
+			game.maker.Step(time)
+		end
+
 		-- the script
 		game.fire("Heartbeat", TICK)
 		local moved_before = body.WalkX ~= 0 or body.WalkZ ~= 0
@@ -2584,6 +2613,10 @@ return function(game)
 	if game.items.On then
 		print(game.items.Text())
 	end
+	if game.maker.On then
+		print(game.maker.Text())
+		expect_later = game.maker.Check
+	end
 	if fight.On then
 		print(fight.Text())
 		expect_later = fight.Check
@@ -2690,7 +2723,7 @@ return function(game)
 		end
 		--a booster is below a platform, and nobody falls in this world: every try there takes half a minute
 		expect(longest_still < 90, `it stood still for {math.floor(longest_still)} s in {still_task}`)
-	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On and not fight.On and not planting.On and not loot.On and not balloon.On then
+	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On and not fight.On and not game.maker.On and not planting.On and not loot.On and not balloon.On then
 		expect(
 			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
 			`only {math.floor(share.field / total * 100)}% of the time in the field`

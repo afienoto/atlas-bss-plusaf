@@ -4,7 +4,7 @@ Atlas BSS Plus v2 pornește de la [Chris12089/atlasbss](https://github.com/Chris
 
 | | |
 |---|---|
-| Ultimul commit luat | `9c355d77ed64035b55bef69edf398b4d79e7153b` (2 ianuarie 2027, #280) |
+| Ultimul commit luat | `f194f26616434f1aad4d47417138a8992f52a59a` (2 ianuarie 2027, #283) |
 
 Nu sunt luate: `bss/` (codul decompilat al jocului), `script.lua` (fișierul obfuscat) și `rewrite.lua`. Din cauza lor nici istoricul original nu e aici.
 
@@ -28,7 +28,8 @@ Lăsate deoparte la sincronizările de până acum:
 
 - `integrations/dashboard` (#87): un server străin poate schimba setări și apăsa butoane în jocul tău. Opțiunile Dashboard sunt ascunse în Plus.
 - `tasks/main/hidden_stickers.luau`, `vicious.luau`, `stacker.luau`: avem deja taskuri care fac mai mult. Din ele am luat regula pentru recompensa zilnică de la Vicious Bee și faptul că *Star Sign* nu se pune în Sticker Stack.
-- `mesh_data/connections.luau`: aceleași date, doar altfel aranjate.
+- `mesh_data/connections.luau`: aceleași date, doar altfel aranjate. Schimbările se iau pe legături, nu pe rânduri (22 scoase la #283).
+- `tasks/main/mondo.luau` (#283): al nostru se ferește de atacuri și rămâne.
 
 ## O sincronizare nouă
 

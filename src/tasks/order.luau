@@ -33,6 +33,7 @@ return {
 		"progression",
 		"hidden_stickers",
 		"quests_priority",
+		"hive_maker",
 		"toys",
 		"dapper_shop",
 		"nectar_condenser",

@@ -5,23 +5,19 @@ const StateConfig = Config.State
 
 const State = require("@s/state")
 const Remotes = require("@s/plus/remotes")
-const Reach = require("@s/plus/reach")
+const GoToHive = require("@s/plus/at_hive").Go
 const Runes = require("@s/plus/beesmas/runes")
 const Combos = require("@s/plus/beesmas/combos")
 const Core = require("@s/plus/beesmas/combos_core")
 const Choose = Core.Choose
 const Grade = require("@s/plus/beesmas/combo_value").Grade
 const Layout = require("@s/plus/hive_layout")
-const Services = require("@s/services")
-const Player = Services.LocalPlayer
-const WaitWhile = Services.WaitWhile
+const WaitWhile = require("@s/services").WaitWhile
 
 const CHECK_INTERVAL = 30
 const RETRY_COOLDOWN = 600
 --the item has a cooldown of 1 second
 const SWAP_DELAY = 1.2
---the game allows it up to 45 studs from the hive
-const HIVE_RANGE = 40
 
 const REASONS: { [string]: string? } = {
 	Rolling = "Auto-Jelly is running",
@@ -139,12 +135,6 @@ const function not_running(names: { string }, seconds: number): { string }
 	return missing
 end
 
-const function near_hive(): boolean
-	const spawn = Player.SpawnPos.Value.Position
-	const pos = State.Root.Position
-	return Vector2.new(spawn.X - pos.X, spawn.Z - pos.Z).Magnitude < HIVE_RANGE
-end
-
 const function tell(text: string, kind: string)
 	const notify = State.Notify
 	if notify then
@@ -157,7 +147,7 @@ const function build_whole(context: any, job: Whole): boolean
 	const console = assert(State.Console)
 	const total = #job.Swaps
 	console.Status(true, `Building {#job.Names} Hive Combos, {job.Done} of {total} swaps`)
-	if not near_hive() and not Reach(Player.SpawnPos.Value.Position, "your hive") then
+	if not GoToHive() then
 		if not context.Cancelled then
 			whole = nil
 			console.Warn("Could not reach the hive to build the layout")
@@ -206,7 +196,8 @@ const function build_whole(context: any, job: Whole): boolean
 end
 
 Manager.Add("auto_combo", function(context)
-	if os.clock() < next_check then
+	--on its own it waits for a trip, a button does not
+	if os.clock() < next_check or context.Stay and not (once or whole) then
 		return true
 	end
 	next_check = os.clock() + CHECK_INTERVAL
@@ -237,7 +228,7 @@ Manager.Add("auto_combo", function(context)
 	const console = assert(State.Console)
 	console.Status(true, `Building Hive Combo {plan.Name}`)
 
-	if not near_hive() and not Reach(Player.SpawnPos.Value.Position, "your hive") then
+	if not GoToHive() then
 		if context.Cancelled then
 			--keep a press of the button until it is done
 			next_check = 0
@@ -289,7 +280,7 @@ Manager.Add("auto_combo", function(context)
 	end
 	Manager.EnabledTasks.auto_combo = StateConfig.combo_auto or nil
 	return false
-end, { "Passive", "Stay" })
+end, { "Passive" })
 
 const function refresh()
 	next_check = 0

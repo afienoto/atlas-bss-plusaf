@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.11.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.12.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -13,10 +13,30 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Build, sintaxă, compilare cu Luau 0.600, 0.650 și 0.700 | trece |
 | Toate testele din `tests/`, și într-o copie curată | trec |
 | `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile, butoanele și taskurile rulate; și pe un executor aproape fără funcții (`weak`) | nicio eroare |
-| `tests/options.luau`: fiecare opțiune din meniu face ceva | 594 de opțiuni |
+| `tests/options.luau`: fiecare opțiune din meniu face ceva | 615 de opțiuni |
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.12.0: Auto Hive Maker și Auto Combo Maker
+
+Pagina *Hive > Hive Maker* recomandă ce albină să fie schimbată în care și o poate face, din buton sau singură. Oprit în toate configurile (`spending.luau`).
+
+- **Cum schimbă** (`auto_jelly.luau`): folosește Auto-Jelly al jocului. Salvează setările jucătorului, cere albinele care lipsesc, întreabă modulul `AutoJellyTools` al jocului dacă s-ar opri la ele, pornește cu un singur jeleu și oprește serverul la limită. Setările sunt puse la loc și după o eroare, iar după un joc închis la mijloc din `atlas/_auto_jelly.json`.
+- **Ce alege** (`hive_maker_core.luau`): întâi jeleuri și ouă de un singur fel, apoi ouă mythic (oprite implicit), apoi Royal Jelly pentru toate albinele care lipsesc deodată. O albină e dată la schimb doar dacă jeleurile permise ajung în cel puțin 80% din cazuri.
+- **Ce nu atinge**: mythic, event, albinele din țintă și cele dintr-un combo activ, niciodată. Gifted, mutate și cu beequip doar dacă e oprită protecția, iar ultima gifted de un fel rămâne oricum.
+- **Combouri** (`NextCombo`): dacă niciun combo bun nu se poate construi cu albinele de acum, face albinele care lipsesc celui mai bun și apoi îl construiește.
+
+| Verificare | Rezultat |
+|---|---|
+| Jeleuri calculate față de un joc care aruncă zarurile | 267 și 254 pentru un Carpenter, 938 și 920 pentru 11 albine |
+| Setările trimise, în modulul `AutoJellyTools` adevărat (local) | se oprește exact la albinele cerute și la mythic |
+| Combouri făcute prin schimbat albine, în modulul `HiveCombos` adevărat (local) | 82 din 82 active, 80 de jeleuri pe albină |
+| Partide cap-coadă cu un server fals (`tests/parts/world_maker.luau`) | limitele și protecțiile țin, setările revin |
+
+Greșeli găsite pe drum: a doua schimbare pentru un combo putea lua albina făcută cu o clipă înainte; butoanele *Build This Combo* și *Build This Layout* așteptau drumul următor, până la 30 de minute.
+
+**Nu se știe din fișiere:** cât de repede aruncă serverul și cât de repede se oprește. De aceea limita pe albină e „cam”, cu o rezervă de 0,4 secunde.
 
 ### v2.11.0: Gumdrops, nuci și Cloud Vials în Boost Mode
 
@@ -358,7 +378,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.11.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
+1. Raportul din joc pentru v2.12.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
 2. Boost Mode: după un boost real cu Gumdrops, comparat cu unul fără, se vede dacă merită pornite în *Red Boost*.
 3. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 4. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

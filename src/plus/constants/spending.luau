@@ -41,6 +41,10 @@ const options: { [string]: SpendingValue } = {
 	rbc_buy_drives = {},
 	--Beesmas and hive
 	combo_auto = false,
+	combo_bees = false,
+	maker_auto = false,
+	maker_mythic = false,
+	maker_treats = false,
 	shards_use = false,
 }
 

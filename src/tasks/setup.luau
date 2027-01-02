@@ -62,6 +62,9 @@ end)
 Load("plus/startup/49.meta_hive", function()
 	return require("@s/plus/startup/49.meta_hive")
 end)
+Load("plus/startup/50.hive_maker", function()
+	return require("@s/plus/startup/50.hive_maker")
+end)
 
 -- main
 Load("tasks/main/graph_status", function()
@@ -162,6 +165,9 @@ Load("plus/tasks/main/hidden_stickers", function()
 end)
 Load("tasks/main/quests_priority", function()
 	return require("@s/tasks/main/quests_priority")
+end)
+Load("plus/tasks/main/hive_maker", function()
+	return require("@s/plus/tasks/main/hive_maker")
 end)
 Load("plus/tasks/main/toys", function()
 	return require("@s/plus/tasks/main/toys")
@@ -388,6 +394,7 @@ export type TaskName =
 	| "progression"
 	| "hidden_stickers"
 	| "quests_priority"
+	| "hive_maker"
 	| "toys"
 	| "dapper_shop"
 	| "nectar_condenser"

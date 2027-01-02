@@ -2622,6 +2622,207 @@ if MODE == "leftovers" then
 	end
 	Config.State.combo_auto = false
 
+	-- the Hive Maker: what happens when the game answers in another way than now. Nothing may be used then, and the
+	-- settings of the player have to come back
+	do
+		local AutoJelly = import("@s/plus/auto_jelly")
+		local tools, remotes = game.ReplicatedStorage.AutoJellyTools, import("@s/remotes")
+		local event_was, sends = remotes.Event, {}
+		local stops, known, left = "Always", true, 90
+		for name, fn in
+			{
+				JoinBeeTypes = function(types)
+					return table.concat(types, ",")
+				end,
+				IsValidBeeTypesValue = function()
+					return known
+				end,
+				GetSettings = function(data)
+					local types = tostring(data.Settings.RollToBeeType):split(",")
+					return { BeeTypes = types, Rarities = {}, Gifted = data.Settings.RollToGifted, Mutation = false }
+				end,
+				GetTargetableRarity = constant("Legendary"),
+				StopsFor = function(_, _, rarity)
+					return if rarity == "Mythic" then "Always" else stops
+				end,
+			}
+		do
+			rawset(tools, name, fn)
+		end
+		remotes.Event = setmetatable({}, {
+			__index = function(_, name)
+				return function(...)
+					table.insert(sends, { name, ... })
+					if name == "ConstructHiveCellFromEgg" then
+						if left == "error" then
+							error("the event is gone")
+						elseif left == "silent" then
+							coroutine.yield()
+						end
+						hive.x1.y1.Type = "Lion"
+						return left, left ~= nil, { x1 = { y1 = { Type = "Lion" } } }, {}, {}
+					end
+					return nil
+				end
+			end,
+		})
+		--here a new thread runs at once, like in the game
+		local spawn_was = env.task.spawn
+		env.task.spawn = function(fn)
+			assert(coroutine.resume(coroutine.create(fn)))
+		end
+		local hive_was = hive.x1.y1.Type
+		cache.Settings.RollToGifted, cache.Settings.RollToBeeType = true, nil
+		cache.Eggs.RoyalJelly = 100
+		local function roll(types)
+			table.clear(sends)
+			local _, result = run("auto_jelly", function()
+				return AutoJelly.Roll(1, 1, types, 50, constant(false))
+			end, 4000)
+			local used, last = false, {}
+			for _, send in sends do
+				used = used or send[1] == "ConstructHiveCellFromEgg"
+				if send[1] == "PlayerSettingsEvent" then
+					last[send[2]] = send[3]
+				end
+			end
+			if last.RollToGifted ~= true or last.RollToBeeType ~= false or cache.Settings.RollToGifted ~= true then
+				report("auto_jelly", "the settings of the player did not come back")
+			end
+			return result, used
+		end
+		local result, used = roll({ "Lion", "Baby" })
+		if not used or result.Type ~= "Lion" or result.Used ~= 10 then
+			report("auto_jelly", `ten jellies for a Lion Bee: {result.Type} for {result.Used}, {result.Reason}`)
+		end
+		stops = nil
+		result, used = roll({ "Lion" })
+		if used or not (result.Reason or ""):find("would not stop at a Lion Bee", 1, true) then
+			report("auto_jelly", `a jelly was used although it would not stop: {result.Reason}`)
+		end
+		stops, known = "Always", false
+		result, used = roll({ "Lion" })
+		if used or not result.Reason then
+			report("auto_jelly", "a jelly was used for a bee the game does not know")
+		end
+		known, left = true, nil
+		result = roll({ "Lion" })
+		if result.Type or not (result.Reason or ""):find("refused", 1, true) then
+			report("auto_jelly", `refused, but it says {result.Type}`)
+		end
+		left = "error"
+		result = roll({ "Lion" })
+		if result.Type or not (result.Reason or ""):find("the event is gone", 1, true) then
+			report("auto_jelly", `an error of the game: {result.Reason}`)
+		end
+		left = "silent"
+		result = roll({ "Lion" })
+		if result.Type or not (result.Reason or ""):find("did not answer", 1, true) or not sends[10] then
+			report("auto_jelly", `a server that never answers: {result.Reason}`)
+		end
+		-- the game was left in the middle of it
+		left = 90
+		env.writefile("atlas/_auto_jelly.json", "saved")
+		local http = import("@s/services").HttpService
+		local decode_was = rawget(http, "JSONDecode")
+		rawset(http, "JSONDecode", function()
+			return { Settings = { RollToMythic = true } }
+		end)
+		table.clear(sends)
+		run("auto_jelly", function()
+			if not AutoJelly.Restore() or cache.Settings.RollToMythic ~= true or cache.Settings.RollToGifted ~= false then
+				report("auto_jelly", "settings from before the last stop did not come back")
+			end
+		end, 400)
+		rawset(http, "JSONDecode", decode_was)
+		hive.x1.y1.Type = hive_was
+		cache.Honeycomb = hive
+		table.clear(cache.Settings)
+		remotes.Event, env.task.spawn = event_was, spawn_was
+	end
+
+	-- bees for a combo that lacks one: which bee goes, and that it waits while another combo can be built
+	do
+		local Maker, api = import("@s/plus/hive_maker"), import("@s/plus/remotes")
+		local types_was = rawget(api, "BeeTypes")
+		rawset(api, "BeeTypes", {
+			Get = function(_, name)
+				return { Rarity = if name == "Bomber" or name == "Hasty" then "Rare" else "Mythic", ColorType = "Red" }
+			end,
+			GetAllTypes = function()
+				return {}
+			end,
+		})
+		cache.Eggs.RoyalJelly = 1000
+		local fast = combo_plan("Fast", 3, { "Hasty Bee" })
+		fast.Slots = { { X = 3, Y = 4 }, { X = 3, Y = 5 } }
+		local listed = { fast }
+		local own = { Hasty = true }
+		Combos.Summarize = function()
+			return { Total = 9, Known = 4, Active = {}, Plans = listed, Suggested = listed }
+		end
+		Combos.Score = constant(0.05)
+		Combos.IsGuide, Combos.Swappers = constant(false), constant(10)
+		Combos.BusySlots = function()
+			return { [304] = true }
+		end
+		Combos.BeesOf = function()
+			return own
+		end
+		local changed
+		Combos.PlanChanged = function(_, changes)
+			changed = changes
+			return combo_plan("Fast", 2)
+		end
+		Config.State.combo_allowed, Config.State.combo_keep_swappers, Config.State.combo_max_swaps = {}, 2, 15
+		local function next_combo()
+			changed = nil
+			local _, change, waits = run("next_combo", function()
+				return { Maker.NextCombo() }
+			end, 400)
+			return change[1], change[2], waits
+		end
+		local change, waits = next_combo()
+		local step = change and change.Steps[1]
+		--(3, 4) is in a combo that runs, so the other slot of the new one is the best
+		if not step or step.X ~= 3 or step.Y ~= 5 or step.With[1] ~= "Hasty" or changed[305] ~= "Hasty" or waits then
+			report("next_combo", `it would change {step and step.X}, {step and step.Y}`)
+		end
+		own.Bomber = true
+		if next_combo() then
+			report("next_combo", "a bee that the combo needs would be given up for it")
+		end
+		own.Bomber = nil
+		Config.State.maker_keep_types = { Bomber = true }
+		if next_combo() then
+			report("next_combo", "a bee the player keeps would go")
+		end
+		Config.State.maker_keep_types = {}
+		cache.Eggs.RoyalJelly = 205
+		if next_combo() then
+			report("next_combo", "five jellies are not enough to start")
+		end
+		cache.Eggs.RoyalJelly = 1000
+		listed = { fast, combo_plan("Ready", 2) }
+		change, waits = next_combo()
+		if change or not waits then
+			report("next_combo", "it does not wait for the combo that can be built")
+		end
+		listed[2] = combo_plan("Ready", 9)
+		if not next_combo() then
+			report("next_combo", "it waits for a combo with more swaps than allowed")
+		end
+		rawset(api, "BeeTypes", types_was)
+		for name in Combos do
+			Combos[name] = combos_before[name]
+		end
+		Combos.Swappers, Combos.CanFinish = constant(10), constant(true)
+		Combos.Swap = function(swap)
+			table.insert(swapped, swap.Bee)
+			return true
+		end
+	end
+
 	-- the whole hive: every swap once and in order, also when something else came in between
 	local HiveLayout = import("@s/plus/hive_layout")
 	local active = {}

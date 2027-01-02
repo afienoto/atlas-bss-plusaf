@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "Plus v2.12.0",
+		Changes = {
+			"Auto Hive Maker, new under Hive > Hive Maker: turns bees you do not need into the ones your goal hive lacks, with Royal Jellies, bee eggs and jellies you have, and if you allow it mythic eggs and Star Treats. One button, or on its own. It uses the Auto-Jelly of the game and gives your own settings back",
+			"Recommended Changes: which bee to change into which, how many Royal Jellies that takes, which bee gets a Star Treat first, and what event and mythic bees are missing",
+			"Mythic and event bees, bees of the goal and bees in a running combo are never changed. Gifted and mutated bees and ones with a beequip are kept too until you allow it. A bee is only given up when the jellies are enough in 8 of 10 cases",
+			"Auto Combo Maker: can make the bees a combo lacks and then build it. Bees For Combos shows which ones are close",
+			"Build This Combo and Build This Layout start at once. They waited for the next trip before",
+			"From Atlas: no more getting stuck at the edge of the Sunflower fence and in the rainbow gift box",
+		},
+	},
+	{
 		Version = "Plus v2.11.0",
 		Changes = {
 			"Boost Mode can use Gumdrops, Coconuts and Cloud Vials, in every level. All three are off until you turn them on in Toys > Boost Mode > Extras, each has its own limit per boost and an amount that is always kept",
