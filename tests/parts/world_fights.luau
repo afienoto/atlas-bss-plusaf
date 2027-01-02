@@ -1,5 +1,8 @@
--- The fights of tests/world.luau: WORLD_FIGHT=beams, ants, stick, mobs or robots. The script sees them the way the game shows
+-- The fights of tests/world.luau: WORLD_FIGHT=beams, ants, stick, mobs, robots, mondo, crab or snail. The script sees them the way the game shows
 -- them: attributes of lights, models of monsters, the list of robots and effects. tests/parts/fights.luau moves them.
+-- WORLD_ODD=still: the speed of monsters is not known, WORLD_ODD=aims: they look at the player all the time,
+-- WORLD_ODD=never: nobody can see that they aim, WORLD_ODD=plain: lights only say where they are, WORLD_ODD=slow: and
+-- that four times a second. In case the game is not what it looks like in its files
 -- WORLD_DODGE=0 plays without the dodging, WORLD_LEVEL=10 is the level of the lights
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -14,6 +17,11 @@ return function(w)
 	end
 	local game, body, vector3, PLACES = w.game, w.body, w.vector3, w.PLACES
 	local Items = game.import("@s/listeners/state").Items
+	w.SLOTS = {
+		["Mondo Chick"] = { Item = "Mondo", Task = "avoid_mondo" },
+		["Coconut Crab"] = { Item = "CocoCrab" , Task = "avoid_windy" },
+		["Stump Snail"] = { Item = "StumpSnail", Task = "avoid_snail" },
+	}
 	rawset(game.player, "GetNetworkPing", game.constant(w.PING))
 	w.Config.Set("dodge_attacks", process.env.WORLD_DODGE ~= "0")
 
@@ -86,7 +94,13 @@ return function(w)
 		end)
 		rawset(model, "FindFirstChildOfClass", function() end)
 		rawset(parts.HumanoidRootPart, "Parent", model)
-		return { Model = model, Parts = parts, Bucket = if mob.Name == "Stick Bug" then Items.StickBug else Items.Mob }
+		return {
+			Model = model,
+			Parts = parts,
+			Bucket = if mob.Name == "Stick Bug" then Items.StickBug else Items.Mob,
+			--the big ones have a place of their own
+			Slot = w.SLOTS[mob.Name],
+		}
 	end
 	local function show_mobs(list)
 		local here = {}
@@ -96,14 +110,27 @@ return function(w)
 			if not shown then
 				shown = model_of(mob)
 				models[mob.Key] = shown
-				shown.Bucket[shown.Model] = true
+				if shown.Slot then
+					Items[shown.Slot.Item] = shown.Model
+					game.import("@s/core/manager").EnabledTasks[shown.Slot.Task] = true
+				else
+					shown.Bucket[shown.Model] = true
+				end
 			end
 			rawset(shown.Parts.HumanoidRootPart, "Position", vector3(mob.X, root_y, mob.Z))
-			rawset(shown.Parts.HumanoidRootPart, "AssemblyLinearVelocity", vector3(mob.VelX, 0, mob.VelZ))
-			shown.Parts.Aims = mob.Aims
+			local odd = process.env.WORLD_ODD
+			rawset(
+				shown.Parts.HumanoidRootPart,
+				"AssemblyLinearVelocity",
+				if odd == "still" then vector3(0, 0, 0) else vector3(mob.VelX, 0, mob.VelZ)
+			)
+			shown.Parts.Aims = (mob.Aims or odd == "aims") and odd ~= "never"
 		end
 		for key, shown in models do
 			if not here[key] then
+				if shown.Slot then
+					Items[shown.Slot.Item] = nil
+				end
 				shown.Bucket[shown.Model] = nil
 				rawset(shown.Model, "Parent", false)
 				models[key] = nil
@@ -167,7 +194,13 @@ return function(w)
 	rawset(folder, "GetChildren", function()
 		return lights
 	end)
-	local function show_lights(seen, offset)
+	local lights_at = 0
+	local function show_lights(seen, offset, time)
+		local odd = process.env.WORLD_ODD
+		if odd == "slow" and time < lights_at then
+			return
+		end
+		lights_at = time + 0.25
 		folder_values.Good, folder_values.Level = seen.Good, fight.Level
 		for i, light in seen.Lights do
 			local shown = lights[i]
@@ -187,13 +220,13 @@ return function(w)
 				On = true,
 				Dark = false,
 				--the time in front is that of the server
-				RagePath = if light.Path
+				RagePath = if light.Path and odd ~= "plain"
 					then (light.Path:gsub("^[^;]+", function(start)
 						return tostring(tonumber(start) + offset)
 					end))
 					else nil,
-				PulseAt = if light.PulseAt then light.PulseAt + offset else 0,
-				Chase = if light.Chases then game.player.UserId else 0,
+				PulseAt = if light.PulseAt and odd ~= "plain" then light.PulseAt + offset else 0,
+				Chase = if light.Chases and odd ~= "plain" then game.player.UserId else 0,
 			})
 		end
 	end
@@ -217,6 +250,15 @@ return function(w)
 		rawset(toy.Cooldown, "Value", 60)
 	elseif kind == "stick" then
 		w.Config.Set("stick_bug", true)
+	end
+	local BOSSES = {
+		mondo = { "Mondo", "Mountain Top Field", "mondo" },
+		crab = { "Crab", "Coconut Field", "crab" },
+		snail = { "Snail", "Stump Field", "snail" },
+	}
+	local boss = BOSSES[kind]
+	if boss then
+		w.Config.Set(boss[3], true)
 	end
 
 	local HOPS = { "Rose Field", "Mushroom Field", "Strawberry Field", "Clover Field", "Sunflower Field" }
@@ -275,6 +317,15 @@ return function(w)
 				clear()
 				game.fire("StickBugEvent", { Action = "Close" })
 			end
+		elseif boss then
+			if not active and time >= next_run then
+				--Coconut Crab waits until somebody comes
+				ends, next_run = time + (if kind == "crab" then 420 else 240), time + (if kind == "crab" then 600 else 420)
+				fight.Runs += 1
+				begin(time, boss[1], boss[2])
+			elseif active and time >= ends then
+				clear()
+			end
 		elseif kind == "mobs" then
 			if not active and time >= next_run and w.here() == "Pepper Patch" then
 				ends, next_run = time + 90, time + 120
@@ -309,8 +360,19 @@ return function(w)
 		local late = seen_now(time, seen)
 		if late.Mobs then
 			show_mobs(late.Mobs)
+			for _, effect in seen.FX or {} do
+				local nut = effect.Nut
+				w.later(function()
+					w.on_effect("FallingCoconut", {
+						Pos = vector3(nut.X, root_y, nut.Z),
+						Radius = 20,
+						FallDuration = nut.At - (time + w.PING),
+						Target = game.player,
+					})
+				end)
+			end
 		elseif late.Lights then
-			show_lights(late, offset)
+			show_lights(late, offset, time)
 		elseif late.Robots then
 			show_robots(late.Robots, seen.FX, time)
 		end
@@ -351,8 +413,9 @@ return function(w)
 	function fight.Check(expect)
 		--what it was in several games with the dodging, and without it: beams 3.5 to 4.6 s and 22 to 28 s in red light,
 		--ants 0.4 to 2.1 and 0.4 to 4 hits, Stick Bug 0.4 to 1.1 and 1.7 to 2.9, mobs 0.2 to 0.8 and 1.3 to 3.8, robots
-		--9 to 15 and 41 to 47
-		local MOST = { beams = 1.5, ants = 3, stick = 2, mobs = 1.6, robots = 25 }
+		--6 to 11 and 41 to 47, Mondo Chick 0 to 0.2 and 1.4 to 3.4, Stump Snail 0 to 0.4 and 2.5, Coconut Crab 0.2 to 0.7
+		--and 3.1 to 3.5
+		local MOST = { beams = 1.5, ants = 3, stick = 2, mobs = 1.6, robots = 25, mondo = 1.5, snail = 1.5, crab = 4 }
 		local minutes = math.max(fight.Time / 60, 0.1)
 		local hits = fight.Hits / minutes
 		expect(fight.Runs > 0 and minutes > 2, `{kind}: it was not there`)
@@ -363,7 +426,8 @@ return function(w)
 			expect(fight.Deaths <= 1, `it died {fight.Deaths} times`)
 		end
 		if kind ~= "robots" then
-			expect(fight.Time / fight.All > 0.6, `{kind}: it was there for {fight.Time // 1} of {fight.All // 1} s`)
+			--the crab is only visited on a trip
+			expect(fight.Time / fight.All > (if kind == "crab" then 0.3 elseif boss then 0.5 else 0.6), `{kind}: it was there for {fight.Time // 1} of {fight.All // 1} s`)
 		end
 	end
 

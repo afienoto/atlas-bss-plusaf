@@ -267,6 +267,17 @@ if process.args[1] ~= "levels" and not process.env.FIGHT and not process.env.GAM
 	assert(not jump.Follow and not jump.Leap and math.abs(jump.Way[2].X - 55) < 1e-6, "it jumps")
 	assert(Mobs.Danger(mob({}), memory, 16, 0.1).Follow == 30, "it walks again")
 
+	-- how fast it is when nobody says so, and that it aims when it stands next to the player
+	local about = {}
+	assert(Mobs.Speed(about, 0, 0, 10, 0, 0) == 0, "the first look")
+	local fast = Mobs.Speed(about, 5, 0, 10.1, 0, 0)
+	assert(math.abs(fast - 50) < 1e-6, "its speed from two looks")
+	assert(math.abs(Mobs.Speed(about, 5.5, 0, 10.11, 0, 0) - 50) < 1e-6, "a look that comes too soon")
+	assert(Mobs.Speed(about, 6, 0, 10.2, 30, 0) == 30, "the game says it")
+	assert(Mobs.Speed(about, 90, 0, 20, 0, 0) == 0, "it was not seen for a while")
+	assert(Mobs.Aims(true, 30, 0, 50, 4) and Mobs.Aims(false, 0, 0, 6, 4), "it aims")
+	assert(not Mobs.Aims(false, 0, 0, 20, 4) and not Mobs.Aims(false, 12, 0, 5, 4), "it does not aim")
+
 	-- a saw that is half way, and one that is over
 	local saw = Mobs.Flight("saw", 0, 0, 60, 0, -1, 1, 5)
 	assert(saw and saw.Way[1].X == 30 and saw.To == 1, "a saw")

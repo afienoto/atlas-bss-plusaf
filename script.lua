@@ -597,7 +597,7 @@ NewBreaker = u,
 Short = o,
 }
 end a.d=function()local c=a.cache.d if not c then c={c=b()}a.cache.d=c end return c.c end end do local function b()
-return "Atlas BSS Plus v2.8.0"
+return "Atlas BSS Plus v2.9.0"
 end a.e=function()local c=a.cache.e if not c then c={c=b()}a.cache.e=c end return c.c end end do local function b()
 local c = a.d()
 local d = a.e()
@@ -1074,8 +1074,8 @@ main = {
 farm = {
 "convert",
 "mask",
-"move_to_field",
 "dodge",
+"move_to_field",
 "avoid_mondo",
 "avoid_snail",
 "avoid_vicious",
@@ -6681,6 +6681,15 @@ f("Discard Stickers", "discard_stickers", "sticker_discard_open"),
 }
 end a.aL=function()local c=a.cache.aL if not c then c={c=b()}a.cache.aL=c end return c.c end end do local function b()
 return {
+{
+Version = "Plus v2.9.0",
+Changes = {
+"Dodge Attacks works at Mondo Chick, the Stump Snail, Coconut Crab and Windy Bee too. They were kept at a distance before, now the whole field is farmed and only their jumps and coconuts are dodged",
+"It takes a third of the time to compute, for phones",
+"It also works when the game does not tell how fast a monster is or that it aims",
+"It starts as soon as you are in the field, not only when you have arrived",
+},
+},
 {
 Version = "Plus v2.8.0",
 Changes = {
@@ -14902,7 +14911,7 @@ local ab = a.aH()
 return ab.Tab("Combat", "", {
 ab.Folder("Attacks", {
 ab.Switch("Dodge Attacks", "dodge_attacks", true, {
-Tooltip = "Gets out of the way before it is hit: Stick Bug, ants, the robots of Robo Bear and the red lights of the Sunflower anomaly",
+Tooltip = "Gets out of the way before it is hit: Stick Bug, ants, Mondo Chick, Coconut Crab, Windy Bee, the robots of Robo Bear, mobs that follow you and the red lights of the Sunflower anomaly",
 }),
 }, { Enabled = true }),
 ab.Folder("Stick Bug", {
@@ -16099,223 +16108,286 @@ local ad = 0.7
 local ae = 1.1
 local af = 2.5
 local ag = 16
-local ah = { 5, 10, 16, 24, 34 }
-local ai, aj, ak, al = 10, 0.6, 1.5, 0.004
-local am = 0.5
-local an = 10
-local function ao(ap, aq, ar)
-local as = ar * ab + af
-local at= {}
-for au, av in aq do
-if av.From > ab or av.To < 0 then
+local ah = { 10, 24 }
+local ai = { 5, 16, 34 }
+local aj, ak, al, am = 10, 0.6, 1.5, 0.004
+local an = 0.5
+local ao = 10
+local function ap(aq, ar, as)
+local at = as * ab + af
+local au= {}
+for av, aw in ar do
+if aw.From > ab or aw.To < 0 then
 continue
 end
-local aw = math.huge
-for ax, ay in av.Way do
-local az, aA = ay.X, ay.Z
-local aB = av.Way[ax - 1]
-if aB then
-local aC, b = ay.X - aB.X, ay.Z - aB.Z
-local c = aC * aC + b * b
-local d = if c > 0
-then math.clamp(((ap.X - aB.X) * aC + (ap.Z - aB.Z) * b) / c, 0, 1)
+local ax = math.huge
+for ay, az in aw.Way do
+local aA, aB = az.X, az.Z
+local aC = aw.Way[ay - 1]
+if aC then
+local b, c = az.X - aC.X, az.Z - aC.Z
+local d = b * b + c * c
+local e = if d > 0
+then math.clamp(((aq.X - aC.X) * b + (aq.Z - aC.Z) * c) / d, 0, 1)
 else 1
-az, aA = aB.X + aC * d, aB.Z + b * d
+aA, aB = aC.X + b * e, aC.Z + c * e
 end
-aw = math.min(aw, math.sqrt((az - ap.X) ^ 2 + (aA - ap.Z) ^ 2))
+ax = math.min(ax, math.sqrt((aA - aq.X) ^ 2 + (aB - aq.Z) ^ 2))
 end
-local ax = (av.Follow or 0) * ab
-+ (if av.Leap then av.Leap * math.min(av.To, ab) else 0)
-local ay = aw - av.Radius - ax
-if ay < as then
-table.insert(at, { Danger = av, Away = ay + math.max(av.From, 0) * ar })
+local ay = (aw.Follow or 0) * ab
++ (if aw.Leap then aw.Leap * math.min(aw.To, ab) else 0)
+local az = ax - aw.Radius - ay
+if az < at then
+table.insert(au, { Danger = aw, Away = az + math.max(aw.From, 0) * as })
 end
 end
-if #at > an then
-table.sort(at, function(au, av)
-return au.Away < av.Away
+if #au > ao then
+table.sort(au, function(av, aw)
+return av.Away < aw.Away
 end)
 end
+local av= {}
+for aw = 1, math.min(#au, ao) do
+av[aw] = au[aw].Danger
+end
+return av
+end
+local function aq(ar, as)
+local at = ar.Way
+local au = at[1]
+if as <= au.T then
+return au.X, au.Z
+end
+for av = 2, #at do
+local aw = at[av]
+if as <= aw.T then
+local ax = aw.T - au.T
+local ay = if ax > 0 then (as - au.T) / ax else 1
+return au.X + (aw.X - au.X) * ay, au.Z + (aw.Z - au.Z) * ay
+end
+au = aw
+end
+return au.X, au.Z
+end
+local ar = math.round(ab / ac)
+local function as(at)
 local au= {}
-for av = 1, math.min(#at, an) do
-au[av] = at[av].Danger
+for av = 1, ar + 1 do
+au[av] = {}
 end
-return au
-end
-local function ap(aq, ar)
-local as = aq.Way
-local at = as[1]
-if ar <= at.T then
-return at.X, at.Z
-end
-for au = 2, #as do
-local av = as[au]
-if ar <= av.T then
-local aw = av.T - at.T
-local ax = if aw > 0 then (ar - at.T) / aw else 1
-return at.X + (av.X - at.X) * ax, at.Z + (av.Z - at.Z) * ax
-end
-at = av
-end
-return at.X, at.Z
-end
-local function aq(
-ar,
-as,
-at,
-au,
-av
-)
-local aw, ax = ar.X, ar.Z
-local ay, az = as.X - aw, as.Z - ax
-local aA = math.sqrt(ay * ay + az * az)
-local aB = au.Speed * ac
-local aC, b= {}, {}
-local c, d= {}, {}
-for e, f in at do
-if f.Follow or f.Leap then
-aC[e], b[e] = f.Way[1].X, f.Way[1].Z
-end
-end
-local e = au.Wish
-local f = au.Away or ak
-local g = aA * al
-local h
-local i = 0
-local j = ab / ac
-for k = 0, j do
-local l = k * ac
-if k > 0 and i < aA then
-i = math.min(i + aB, aA)
-aw, ax = ar.X + ay / aA * i, ar.Z + az / aA * i
-end
-local m = 1.25 - l / ab
-for n, o in at do
-local p, q
-local r, s = o.Follow, o.Leap
-if s then
-p, q = aC[n], b[n]
-if l >= o.From then
-if not c[n] then
-local t, u = aw - p, ax - q
-local v = math.max(math.sqrt(t * t + u * u), 0.01)
-c[n], d[n] = t / v, u / v
-end
-local t = s * (math.min(l, o.To) - math.max(o.From, 0))
-p += (c[n] ) * t
-q += d[n] * t
-end
-elseif r then
-p, q = aC[n], b[n]
-if k > 0 then
-local t, u = aw - p, ax - q
-local v = math.sqrt(t * t + u * u)
-if v > 0.01 then
-local w = math.min(r * ac / v, 1)
-p += t * w
-q += u * w
-aC[n], b[n] = p, q
-end
-end
-else
-p, q = ap(o, l)
-end
-if l < o.From - ac or l > o.To + ac then
+local av= {}
+for aw, ax in at do
+if ax.Follow or ax.Leap then
+table.insert(av, ax)
 continue
 end
-local t, u = aw - p, ax - q
-local v = math.sqrt(t * t + u * u) - o.Radius
-if v < 0 then
-g += ai * ac * m * (1 - v / o.Radius)
-h = h or l
-elseif v < af then
-g += aj * ac * m * (1 - v / af)
+local ay = math.max(math.ceil((ax.From - ac) / ac - 1e-6), 0)
+local az = if ax.To >= ab then ar else math.floor((ax.To + ac) / ac + 1e-6)
+for aA = ay, math.min(az, ar) do
+local aB, aC = aq(ax, aA * ac)
+local b = au[aA + 1]
+table.insert(b, aB)
+table.insert(b, aC)
+table.insert(b, ax.Radius)
 end
 end
-if e then
-local n, o = aw - e.X, ax - e.Z
-local p = math.sqrt(n * n + o * o) - e.Range
-if p > 0 then
-g += f * ac * math.min(1 + p / 20, 3)
+return { Fixed = au, Movers = av }
+end
+local at, au= {}, {}
+local av, aw= {}, {}
+local function ax(
+ay,
+az,
+aA,
+aB,
+aC,
+b
+)
+local c, d = ay.X, ay.Z
+local e, f = c, d
+local g, h = az - e, aA - f
+local i = math.sqrt(g * g + h * h)
+if i > 0 then
+g /= i
+h /= i
+end
+local j = aC.Speed * ac
+local k, l = aB.Fixed, aB.Movers
+for m, n in l do
+local o = n.Way[1]
+at[m], au[m] = o.X, o.Z
+av[m], aw[m] = 0, 0
+end
+local m = aC.Wish
+local n, o = if m then m.X else 0, if m then m.Z else 0
+local p = if m then m.Range * m.Range else math.huge
+local q = (aC.Away or al) * ac
+local r = i * am
+local s
+local t = 0
+for u = 0, ar do
+local v = u * ac
+if u > 0 and t < i then
+t = math.min(t + j, i)
+e, f = c + g * t, d + h * t
+end
+local w = 1.25 - v / ab
+local y = k[u + 1]
+for z = 1, #y, 3 do
+local A, B, C = e - y[z], f - y[z + 1], y[z + 2]
+local D = A * A + B * B
+if D < C * C then
+r += aj * ac * w * (2 - math.sqrt(D) / C)
+s = s or v
+elseif D < (C + af) * (C + af) then
+r += ak * ac * w * (1 - (math.sqrt(D) - C) / af)
 end
 end
-if av and g >= av then
+for z, A in l do
+local B, C = at[z], au[z]
+local D, E = e - B, f - C
+local F = A.Leap
+if F then
+if v >= A.From then
+if av[z] == 0 and aw[z] == 0 then
+local G = math.max(math.sqrt(D * D + E * E), 0.01)
+av[z], aw[z] = D / G, E / G
+end
+local G = F * (math.min(v, A.To) - math.max(A.From, 0))
+D -= av[z] * G
+E -= aw[z] * G
+end
+elseif u > 0 then
+local G = math.sqrt(D * D + E * E)
+if G > 0.01 then
+local H = math.min((A.Follow or 0) * ac / G, 1)
+B += D * H
+C += E * H
+at[z], au[z] = B, C
+D, E = e - B, f - C
+end
+end
+if v < A.From - ac or v > A.To + ac then
+continue
+end
+local G = A.Radius
+local H = D * D + E * E
+if H < G * G then
+r += aj * ac * w * (2 - math.sqrt(H) / G)
+s = s or v
+elseif H < (G + af) * (G + af) then
+r += ak * ac * w * (1 - (math.sqrt(H) - G) / af)
+end
+end
+if m then
+local z, A = e - n, f - o
+local B = z * z + A * A
+if B > p then
+r += q * math.min(1 + (math.sqrt(B) - m.Range) / 20, 3)
+end
+end
+if r >= b then
 break
 end
 end
-return g, h
+return r, s
 end
-local function ar(
-as,
-at,
-au,
-av,
-aw
+local function ay(az, aA, aB, aC)
+return ax(az, aA.X, aA.Z, as(aB), aC, math.huge)
+end
+local function az(
+aA,
+aB,
+aC,
+b,
+c
 )
-local ax = ao(as, au, av.Speed)
-local ay = av.Wish
-local az = ay ~= nil and (as.X - ay.X) ^ 2 + (as.Z - ay.Z) ^ 2 > ay.Range * ay.Range
-if #ax == 0 then
-return if az then ay else nil
+local d = ap(aA, aC, b.Speed)
+local e = b.Wish
+local f = e ~= nil and (aA.X - e.X) ^ 2 + (aA.Z - e.Z) ^ 2 > e.Range * e.Range
+if #d == 0 then
+return if f then e else nil
 end
-if not az then
-local aA, aB =aq(as, at, ax, av)
-if not aB or aB > (if aw then ae else ad) then
+local g = as(d)
+if not f then
+local h, i =ax(aA, aB.X, aB.Z, g, b, math.huge)
+if not i or i > (if c then ae else ad) then
 return nil
 end
 end
-local aA, aB = av.X - av.HalfX, av.X + av.HalfX
-local aC, b = av.Z - av.HalfZ, av.Z + av.HalfZ
-local c= as
-local d = aq(as, as, ax, av)
-local function e(f, g)
-local h = { X = math.clamp(f, aA, aB), Z = math.clamp(g, aC, b) }
-local i = aq(as, h, ax, av, d)
-if i < d then
-c, d = h, i
+local h, i = b.X - b.HalfX, b.X + b.HalfX
+local j, k = b.Z - b.HalfZ, b.Z + b.HalfZ
+local l, m = aA.X, aA.Z
+local n = ax(aA, l, m, g, b, math.huge)
+local function o(p, q)
+local r, s = math.clamp(p, h, i), math.clamp(q, j, k)
+local t = ax(aA, r, s, g, b, n)
+if t < n then
+l, m, n = r, s, t
 end
 end
-for f = 1, ag do
-local g = f / ag * 2 * math.pi
-local h, i = math.cos(g), math.sin(g)
-for j, k in ah do
-e(as.X + h * k, as.Z + i * k)
+local p = math.huge
+if c then
+p = ax(aA, c.X, c.Z, g, b, math.huge)
+if p < n then
+l, m, n = c.X, c.Z, p
 end
 end
-if ay then
-e(ay.X, ay.Z)
-for f = 1, 8 do
-local g = f / 8 * 2 * math.pi
-e(ay.X + math.cos(g) * ay.Range * 0.7, ay.Z + math.sin(g) * ay.Range * 0.7)
+if e then
+o(e.X, e.Z)
+for q = 1, 8 do
+local r = q / 8 * 2 * math.pi
+o(e.X + math.cos(r) * e.Range * 0.7, e.Z + math.sin(r) * e.Range * 0.7)
 end
 end
-if aw and aq(as, aw, ax, av) < d + am then
-return aw
+for q, r in ah do
+for s = 1, ag do
+local t = s / ag * 2 * math.pi
+o(aA.X + math.cos(t) * r, aA.Z + math.sin(t) * r)
 end
+end
+local q, r = l - aA.X, m - aA.Z
+local s = math.sqrt(q * q + r * r)
+if s > 1 then
+for t = -1, 1 do
+local u = t * math.pi / ag
+local v, w = math.cos(u) / s, math.sin(u) / s
+local y, z = q * v - r * w, q * w + r * v
+for A, B in ai do
+o(aA.X + y * B, aA.Z + z * B)
+end
+if t ~= 0 then
+o(aA.X + y * s, aA.Z + z * s)
+end
+end
+end
+if c and p < n + an then
 return c
 end
-local as, at = 1.2, 0.6
-local function au(av, aw, ax)
-local ay, az = aw.X - av.X, aw.Z - av.Z
-local aA = ay * ay + az * az
-for aB, aC in ax do
-if aC.From > as or aC.To <= 0 then
+return { X = l, Z = m }
+end
+local aA, aB = 1.2, 0.6
+local function aC(b, c, d)
+local e, f = c.X - b.X, c.Z - b.Z
+local g = e * e + f * f
+for h, i in d do
+if i.From > aA or i.To <= 0 then
 continue
 end
-local b = aC.Radius + 1
-for c = 1, 2 do
-local d, e = ap(aC, if c == 1 then math.max(aC.From, 0) else math.max(aC.From, 0) + at)
-local f, g = d - av.X, e - av.Z
-local h = if aA > 0 then math.clamp((f * ay + g * az) / aA, 0, 1) else 0
-local i, j = f - ay * h, g - az * h
-if h > 0 and i * i + j * j < b * b then
+local j = i.Radius + 1
+for k = 1, 2 do
+local l, m = aq(i, if k == 1 then math.max(i.From, 0) else math.max(i.From, 0) + aB)
+local n, o = l - b.X, m - b.Z
+local p = if g > 0 then math.clamp((n * e + o * f) / g, 0, 1) else 0
+local q, r = n - e * p, o - f * p
+if p > 0 and q * q + r * r < j * j then
 return true
 end
 end
 end
 return false
 end
-return { Near = ao, Play = aq, Goal = ar, Blocked = au }
+return { Near = ap, Play = ay, Goal = az, Blocked = aC }
 end a.cc=function()local ab=a.cache.cc if not ab then ab={c=aa()}a.cache.cc=ab end return ab.c end end do local function aa()
 local ab, ac = 6.5, 4
 local ad = 1.3
@@ -16323,74 +16395,106 @@ local ae = 18
 local af = 0.3
 local ag = 99
 local ah = 1.5
-local function ai(aj, ak, al, am)
-local an = { X = aj.X, Z = aj.Z, T = 0 }
-local ao = math.sqrt(aj.VelX * aj.VelX + aj.VelZ * aj.VelZ)
-if ao > math.max(aj.WalkSpeed * ad, ae) then
-local ap = ak.LeapedAt or al
-ak.LeapedAt, ak.AimedAt, ak.LastAim = ap, nil, nil
-local aq = math.max(aj.LeapTime - (al - ap), 0.2)
-return {
-Name = aj.Name,
-Way = { an, { X = aj.X + aj.VelX * aq, Z = aj.Z + aj.VelZ * aq, T = aq } },
-Radius = ab,
-From = 0,
-To = aq,
-}
-end
-ak.LeapedAt = nil
-if aj.Aims then
-ak.LastAim = al
-end
-local ap = ak.LastAim
-if ap and al - ap < af then
-local aq = ak.AimedAt or al
-ak.AimedAt = aq
-local ar = if aj.Aims then aq + aj.Delay - al - am else 0
-if ar > -ah then
-return {
-Name = aj.Name,
-Way = { an },
-Radius = ab,
-From = math.max(ar, 0),
-To = math.max(ar, 0) + aj.LeapTime,
-Leap = aj.Leap,
-}
-end
-else
-ak.AimedAt = nil
-end
-return { Name = aj.Name, Way = { an }, Radius = ac, From = 0, To = ag, Follow = aj.WalkSpeed }
-end
-local aj = 6.5
-local function ak(al)
-local am = { { X = al.X, Z = al.Z, T = 0 } }
-local an, ao, ap = al.ToX, al.ToZ, al.Seconds
-if an and ao and ap and ap > 0 then
-table.insert(am, { X = an, Z = ao, T = ap })
-end
-return { Name = al.Name, Way = am, Radius = aj, From = 0, To = ag, Follow = al.Follow }
-end
+local ai, aj = 0.05, 0.5
+local ak = 2
 local function al(
 am,
 an,
 ao,
 ap,
 aq,
+ar
+)
+local as, at, au = am.X, am.Z, am.At
+if as and at and au then
+local av = ap - au
+if av < ai then
+if math.abs(aq) + math.abs(ar) > ak then
+return aq, ar
+end
+return am.SpeedX or 0, am.SpeedZ or 0
+end
+local aw = av < aj
+am.SpeedX = if aw then (an - as) / av else 0
+am.SpeedZ = if aw then (ao - at) / av else 0
+end
+am.X, am.Z, am.At = an, ao, ap
+if math.abs(aq) + math.abs(ar) > ak then
+return aq, ar
+end
+return am.SpeedX or 0, am.SpeedZ or 0
+end
+local function am(an, ao, ap, aq, ar)
+return an or aq < ar + 3 and math.abs(ao) + math.abs(ap) < ak
+end
+local function an(ao, ap, aq, ar)
+local as = { X = ao.X, Z = ao.Z, T = 0 }
+local at = math.sqrt(ao.VelX * ao.VelX + ao.VelZ * ao.VelZ)
+if at > math.max(ao.WalkSpeed * ad, ae) then
+local au = ap.LeapedAt or aq
+ap.LeapedAt, ap.AimedAt, ap.LastAim = au, nil, nil
+local av = math.max(ao.LeapTime - (aq - au), 0.2)
+return {
+Name = ao.Name,
+Way = { as, { X = ao.X + ao.VelX * av, Z = ao.Z + ao.VelZ * av, T = av } },
+Radius = ab,
+From = 0,
+To = av,
+}
+end
+ap.LeapedAt = nil
+if ao.Aims then
+ap.LastAim = aq
+end
+local au = ap.LastAim
+if au and aq - au < af then
+local av = ap.AimedAt or aq
+ap.AimedAt = av
+local aw = if ao.Aims then av + ao.Delay - aq - ar else 0
+if aw > -ah then
+return {
+Name = ao.Name,
+Way = { as },
+Radius = ab,
+From = math.max(aw, 0),
+To = math.max(aw, 0) + ao.LeapTime,
+Leap = ao.Leap,
+}
+end
+else
+ap.AimedAt = nil
+end
+return { Name = ao.Name, Way = { as }, Radius = ac, From = 0, To = ag, Follow = ao.WalkSpeed }
+end
+local ao = 6.5
+local function ap(aq)
+local ar = { { X = aq.X, Z = aq.Z, T = 0 } }
+local as, at, au = aq.ToX, aq.ToZ, aq.Seconds
+if as and at and au and au > 0 then
+table.insert(ar, { X = as, Z = at, T = au })
+end
+return { Name = aq.Name, Way = ar, Radius = ao, From = 0, To = ag, Follow = aq.Follow }
+end
+local function aq(
 ar,
 as,
-at
+at,
+au,
+av,
+aw,
+ax,
+ay
 )
-if as <= 0 or as <= ar then
+if ax <= 0 or ax <= aw then
 return nil
 end
-local au = math.clamp(-ar / (as - ar), 0, 1)
-local av =
-{ { X = an + (ap - an) * au, Z = ao + (aq - ao) * au, T = math.max(ar, 0) } }
-table.insert(av, { X = ap, Z = aq, T = as })
-return { Name = am, Way = av, Radius = at, From = math.max(ar, 0), To = as }
+local az = math.clamp(-aw / (ax - aw), 0, 1)
+local aA =
+{ { X = as + (au - as) * az, Z = at + (av - at) * az, T = math.max(aw, 0) } }
+table.insert(aA, { X = au, Z = av, T = ax })
+return { Name = ar, Way = aA, Radius = ay, From = math.max(aw, 0), To = ax }
 end
-return { Danger = ai, Robot = ak, Flight = al }
+return { Danger = an, Robot = ap, Flight = aq, Speed = al, Aims = am }
 end a.cd=function()local ab=a.cache.cd if not ab then ab={c=aa()}a.cache.cd=ab end return ab.c end end do local function aa()
 local ab= {}
 local ac = 0.5
@@ -17192,217 +17296,266 @@ local aq = 0.5
 local ar = 3
 local as, at = 5, 4
 local au = 5
-local av, aw, ax = 10.5, 0.1, 0.1
-local ay, az = 0.7, 3
-local aA= {
+local av, aw, ax = 21, 0.15, 0.1
+local ay, az, aA = 10.5, 0.1, 0.1
+local aB, aC = 0.7, 3
+local b= {
 Cogmower = true,
 Cogturret = true,
 Mechsquito = true,
 ["Mega Mechsquito"] = true,
 }
-local aB = {
+local c = {
 Goal = nil ,
 Dangers = {} ,
 Wish = nil ,
 Count = 0,
 Hurt = 0,
 }
-local aC, b = 1, 1
-local c= (setmetatable({}, { __mode = "k" }) )
-local d= {}
-local e, f = 0, 0
-local g, h = 0, 0
-local function i(j, k, l)
-local m = j:FindFirstChild"Config"
-local n = if m then m:FindFirstChild(k) else nil
-return if n and n:IsA"NumberValue"then n.Value else l
+local d, e = 1, 1
+local f= (setmetatable({}, { __mode = "k" }) )
+local g= {}
+local h, i = 0, 0
+local j, k = 0, 0
+local function l(m, n, o)
+local p = m:FindFirstChild"Config"
+local q = if p then p:FindFirstChild(n) else nil
+return if q and q:IsA"NumberValue"then q.Value else o
 end
-local function j(k, l)
-local m = k:FindFirstChild(l)
-return if m and m:IsA"ObjectValue"then m.Value else nil
+local function m(n, o)
+local p = n:FindFirstChild(o)
+return if p and p:IsA"ObjectValue"then p.Value else nil
 end
-local function k(l, m, n, o, p)
-for q in m do
-local r = q:FindFirstChild"HumanoidRootPart"
-if not q.Parent or not r or not r:IsA"BasePart"then
+local function n(o, p, q, r, s)
+for t in p do
+local u = t:FindFirstChild"HumanoidRootPart"
+if not t.Parent or not u or not u:IsA"BasePart"then
 continue
 end
-local s = r.Position
-if (s.X - n.X) ^ 2 + (s.Z - n.Z) ^ 2 > ao * ao then
+local v = u.Position
+if (v.X - q.X) ^ 2 + (v.Z - q.Z) ^ 2 > ao * ao then
 continue
 end
-local t = q:FindFirstChildOfClass"Humanoid"
-if t and t.Health <= 0 then
+local w = t:FindFirstChildOfClass"Humanoid"
+if w and w.Health <= 0 then
 continue
 end
-local u = r.AssemblyLinearVelocity
-local v= c[q] or {}
-c[q] = v
+local y = u.AssemblyLinearVelocity
+local z= f[t] or {}
+f[t] = z
+local A, B = ai.Speed(z, v.X, v.Z, r, y.X, y.Z)
+local C = math.sqrt((v.X - q.X) ^ 2 + (v.Z - q.Z) ^ 2)
+local D = m(t, "LookAt") ~= nil
 table.insert(
-l,
+o,
 ai.Danger({
-Name = q.Name,
-X = s.X,
-Z = s.Z,
-VelX = u.X,
-VelZ = u.Z,
-WalkSpeed = i(q, "WalkSpeed", if t then t.WalkSpeed else 12),
-Aims = j(q, "LookAt") ~= nil,
-Delay = i(q, "AttackDelay", 3),
-Leap = i(q, "LungePower", 50),
-LeapTime = i(q, "LungeAttackDuration", 1.1),
-}, v, o, p)
+Name = t.Name,
+X = v.X,
+Z = v.Z,
+VelX = A,
+VelZ = B,
+WalkSpeed = l(t, "WalkSpeed", if w then w.WalkSpeed else 12),
+Aims = ai.Aims(D, A, B, C, l(t, "AttackRadius", 8)),
+Delay = l(t, "AttackDelay", 3),
+Leap = l(t, "LungePower", 50),
+LeapTime = l(t, "LungeAttackDuration", 1.1),
+}, z, r, s)
 )
 end
 end
-local function l(m)
-e = m + an
-table.clear(d)
-for n, o in ae.FlyingEntitiesByID do
-if aA[(o ).TypeName] then
-table.insert(d, o)
+local function o(p)
+h = p + an
+table.clear(g)
+for q, r in ae.FlyingEntitiesByID do
+if b[(r ).TypeName] then
+table.insert(g, r)
 end
 end
 end
-local function m(n, o, p)
-if p >= e then
-l(p)
+local function p(q, r, s)
+if s >= h then
+o(s)
 end
-local q = ac.Character
-for r, s in d do
-local t= s.Pos
-if not s.Alive or not t or math.abs(t.Y - o.Y) > ap then
+local t = ac.Character
+for u, v in g do
+local w= v.Pos
+if not v.Alive or not w or math.abs(w.Y - r.Y) > ap then
 continue
 end
-local u= s.DestPart
-local v = s.Moving and u ~= nil and u:IsDescendantOf(q)
-local w= if not s.Moving or v then nil elseif u then u.Position else s.PosNext
-local y= s.Movespeed or 20
+local y= v.DestPart
+local z = v.Moving and y ~= nil and y:IsDescendantOf(t)
+local A= if not v.Moving or z then nil elseif y then y.Position else v.PosNext
+local B= v.Movespeed or 20
 table.insert(
-n,
+q,
 ai.Robot{
-Name = s.TypeName,
-X = t.X,
-Z = t.Z,
-ToX = if w then w.X else nil,
-ToZ = if w then w.Z else nil,
-Seconds = if not w
+Name = v.TypeName,
+X = w.X,
+Z = w.Z,
+ToX = if A then A.X else nil,
+ToZ = if A then A.Z else nil,
+Seconds = if not A
 then nil
-elseif u then (w - t).Magnitude / math.max(y, 1)
-else math.max((s.MoveDurGoal or 0) - (s.MoveDur or 0), 0.05),
-Follow = if v then y else nil,
+elseif y then (A - w).Magnitude / math.max(B, 1)
+else math.max((v.MoveDurGoal or 0) - (v.MoveDur or 0), 0.05),
+Follow = if z then B else nil,
 }
 )
 end
-for r in af.CogSaw do
-local s, t = r.Start, r.EndPos
-local u = ai.Flight("saw", s.X, s.Z, t.X, t.Z, r.Began - p, r.End - p, au)
-if u then
-table.insert(n, u)
+for u in af.CogSaw do
+local v, w = u.Start, u.EndPos
+local y = ai.Flight("saw", v.X, v.Z, w.X, w.Z, u.Began - s, u.End - s, au)
+if y then
+table.insert(q, y)
 end
 end
-for r, s in aj.List() do
-local t = s.At - p
-table.insert(n, {
+for u, v in aj.List() do
+local w = v.At - s
+table.insert(q, {
 Name = "shot",
-Way = { { X = s.X, Z = s.Z, T = 0 } },
-Radius = av,
-From = t - aw,
-To = t + ax,
+Way = { { X = v.X, Z = v.Z, T = 0 } },
+Radius = ay,
+From = w - az,
+To = w + aA,
 })
 end
 end
-local function n(o, p)
-local q= {}
-for r in af.AntFire do
-if r:IsA"BasePart"then
-local s = r.Position
-table.insert(q, { Pos = s, Far = (s.X - p.X) ^ 2 + (s.Z - p.Z) ^ 2 })
+local function q(r, s)
+local t= {}
+for u in af.AntFire do
+if u:IsA"BasePart"then
+local v = u.Position
+table.insert(t, { Pos = v, Far = (v.X - s.X) ^ 2 + (v.Z - s.Z) ^ 2 })
 end
 end
-if #q > at then
-table.sort(q, function(r, s)
-return r.Far < s.Far
+if #t > at then
+table.sort(t, function(u, v)
+return u.Far < v.Far
 end)
 end
-for r = 1, math.min(#q, at) do
-local s = q[r].Pos
-table.insert(o, {
+for u = 1, math.min(#t, at) do
+local v = t[u].Pos
+table.insert(r, {
 Name = "fire",
-Way = { { X = s.X, Z = s.Z, T = 0 } },
+Way = { { X = v.X, Z = v.Z, T = 0 } },
 Radius = as,
 From = 0,
 To = math.huge,
 })
 end
 end
-local function o(p)
-local q = ac.Root.Position
-local r = os.clock()
-local s = al:GetNetworkPing()
-local t, u = ak.Attacks(p)
-k(t, af.Mob, q, r, s)
-k(t, af.StickBug, q, r, s)
-m(t, q, r)
-n(t, q)
-aB.Dangers, aB.Wish = t, u
-end
-local function p()
-aB.Goal, aB.Wish = nil, nil
-g = 0
-if #aB.Dangers > 0 then
-aB.Dangers = {}
+local function r(s, t)
+for u, v in af.CrabCoconut do
+local w = v.End - t
+table.insert(s, {
+Name = "coconut",
+Way = { { X = u.X, Z = u.Z, T = 0 } },
+Radius = av,
+From = w - aw,
+To = w + ax,
+})
 end
 end
-local function q()
-local r, s, t = ac.FieldName, ac.FieldPosition, ac.FieldSize
-local u = ac.Root
-if not r or not s or not t or ag.Find(u.Position) ~= r then
-return p()
+local s, t = 7.5, 12
+local function u(v)
+for w in af.WindyMob do
+local y = w:FindFirstChild"HumanoidRootPart"
+if w.Parent and y and y:IsA"BasePart"then
+local z, A = y.Position, y.AssemblyLinearVelocity
+table.insert(v, {
+Name = "Windy Bee",
+Way = { { X = z.X, Z = z.Z, T = 0 } },
+Radius = s,
+From = 0,
+To = math.huge,
+Follow = math.max(math.sqrt(A.X * A.X + A.Z * A.Z), t),
+})
 end
-local v = os.clock()
-if v < f then
+end
+end
+local v= {}
+local function w(y)
+local z = ac.Root.Position
+local A = os.clock()
+local B = al:GetNetworkPing()
+local C, D = ak.Attacks(y)
+n(C, af.Mob, z, A, B)
+n(C, af.StickBug, z, A, B)
+table.clear(v)
+for E, F in { af.Mondo, af.StumpSnail, af.CocoCrab } do
+v[F] = true
+end
+n(C, v, z, A, B)
+r(C, A)
+u(C)
+p(C, z, A)
+q(C, z)
+c.Dangers, c.Wish = C, D
+end
+local function y()
+c.Goal, c.Wish = nil, nil
+j = 0
+if #c.Dangers > 0 then
+c.Dangers = {}
+end
+end
+local function z()
+local A, B, C = ac.FieldName, ac.FieldPosition, ac.FieldSize
+local D = ac.Root
+if not A or not B or not C or ag.Find(D.Position) ~= A then
+return y()
+end
+local E = os.clock()
+if E < i then
 return
 end
-f = v + am
-o(r)
-local w = ac.Humanoid
-local y = w.Health
-if y < g - b and v - h > aC then
-aB.Hurt += 1
-h = v
+i = E + am
+w(A)
+local F = ac.Humanoid
+local G = F.Health
+if G < j - e and E - k > d then
+c.Hurt += 1
+k = E
 end
-g = y
-local z, A = u.Position, w.WalkSpeed
-local B = aB.Goal
-local C= { X = z.X, Z = z.Z }
-local D = ac.Task2
-if not B and D and D.Name ~= "dodge" then
-local E = w.MoveDirection
-C = { X = z.X + E.X * A * aq, Z = z.Z + E.Z * A * aq }
+j = G
+local H, I = D.Position, F.WalkSpeed
+local J = c.Goal
+local K= { X = H.X, Z = H.Z }
+local L = ac.Task2
+if not J and L and L.Name ~= "dodge" then
+local M = F.MoveDirection
+K = { X = H.X + M.X * I * aq, Z = H.Z + M.Z * I * aq }
 end
-local E = y > w.MaxHealth * ay
-local F = ah.Goal(z, C, aB.Dangers, {
-Speed = A,
-X = s.X,
-Z = s.Z,
-HalfX = math.max(t.X / 2 - ar, 1),
-HalfZ = math.max(t.Z / 2 - ar, 1),
-Wish = aB.Wish,
-Away = if E then az else nil,
-}, B)
-if F and not B then
-local G = aB.Wish
-if not G or (z.X - G.X) ^ 2 + (z.Z - G.Z) ^ 2 <= G.Range * G.Range then
-aB.Count += 1
+local M = G > F.MaxHealth * aB
+local N = ah.Goal(H, K, c.Dangers, {
+Speed = I,
+X = B.X,
+Z = B.Z,
+HalfX = math.max(C.X / 2 - ar, 1),
+HalfZ = math.max(C.Z / 2 - ar, 1),
+Wish = c.Wish,
+Away = if M then aC else nil,
+}, J)
+if N and not J then
+local O = c.Wish
+if not O or (H.X - O.X) ^ 2 + (H.Z - O.Z) ^ 2 <= O.Range * O.Range then
+c.Count += 1
 end
 end
-aB.Goal = F
+c.Goal = N
 end
-local function r(s, t)
-return ad.Dodge == true and ah.Blocked(s, t, aB.Dangers)
+local A= {
+["Mountain Top Field"] = "Mondo",
+["Stump Field"] = "StumpSnail",
+}
+local function B(C)
+local D = if C then A[C] else nil
+return D ~= nil and af[D] ~= nil
 end
-return { State = aB, Think = q, Rest = p, Blocked = r }
+local function C(D, E)
+return ad.Dodge == true and ah.Blocked(D, E, c.Dangers)
+end
+return { State = c, Think = z, Rest = y, Blocked = C, AtBoss = B }
 end a.ck=function()local ab=a.cache.ck if not ab then ab={c=aa()}a.cache.ck=ab end return ab.c end end do local function aa()
 local function ab(ac)
 return type(ac) == "number" and ac >= 0 and ac < math.huge
@@ -31608,23 +31761,26 @@ return false
 end
 local aR= {}
 local aS = os.clock()
-for aT, aU in am.CrabCoconut do
-if aU.End > aS then
-aR[aT] = aD
+local aT = ae.dodge_attacks
+for aU, aV in if aT then {} else am.CrabCoconut do
+if aV.End > aS then
+aR[aU] = aD
 end
 end
-local aT = an.Find(af.Root.Position) == aN
-local aU = if aT then as(af.Root.Position, aN, aR) else nil
-if aU then
-af.Humanoid:Move(aU, false)
+local aU = an.Find(af.Root.Position) == aN
+local aV = if aU then as(af.Root.Position, aN, aR) else nil
+if aV then
+af.Humanoid:Move(aV, false)
 continue
 end
-local aV = if aQ then aQ:FindFirstChild"HumanoidRootPart"else nil
-if aV and aV:IsA"BasePart"then
-if aT and not at(aV, aC) then
+local aW = if aQ then aQ:FindFirstChild"HumanoidRootPart"else nil
+if aW and aW:IsA"BasePart"then
+if not aT then
+if aU and not at(aW, aC) then
 continue
 end
-aR[aV] = aC
+aR[aW] = aC
+end
 au(ag, {
 Skip = true,
 Oil = ae.crab_oil,
@@ -31636,6 +31792,7 @@ SkipConvert = true,
 SkipSprinklers = true,
 SkipMats = true,
 Avoid = if next(aR) then aR else nil,
+Dodge = aT or nil,
 }
 if ag.Cancelled and af.Humanoid.Health > 0 then
 return false
@@ -32359,10 +32516,14 @@ ag.Set(aB.Field)
 end
 local aC = af.Console
 aC.Status(true, "Fighting Windy Bee in", aB.Field)
+if ae.dodge_attacks then
+ay.Dodge = true
+else
 if ag.Find(af.Root.Position) == aB.Field and not ak(aB.Root, an) then
 return false
 end
 ay.Avoid = { [aB.Root] = an }
+end
 ay.Origin = aB.Root.Position
 ay.Range = ao
 return "farm"
@@ -36422,6 +36583,83 @@ ae.OnChange("convert_honey_mask_wreath", ag)
 return nil
 end a.fG=function()local ab=a.cache.fG if not ab then ab={c=aa()}a.cache.fG=ab end return ab.c end end do local function aa()
 local ab = a.n()
+local ac = a.o()
+local ad = a.k()
+local ae = ad.State
+local af = a.i()
+local ag = af.Context
+local ah = a.ck()
+local ai = a.L().Items
+local aj = a.e1()
+local ak = a.b()
+.RunService
+local al = ah.State
+local am = 1
+local an = 0.5
+ab.Add("dodge", function(ao)
+if ah.AtBoss(af.FieldName) or ae.avoid_mobs and next(ai.WindyMob) ~= nil then
+ao.Dodge = true
+elseif
+not ao.Dodge
+and ae.avoid_mobs
+and not (ao.Avoid or ao.SkipAvoidMobs or ao.NoField)
+and aj.GetAvoid()
+then
+ao.Dodge = true
+end
+if not ao.Dodge then
+return true
+end
+ah.Think()
+if not al.Goal then
+return true
+end
+local ap = os.clock()
+local aq, ar = af.Root, af.Humanoid
+while not ao.Cancelled and os.clock() - ap < am and ar.Health > 0 do
+local as = al.Goal
+if not as then
+break
+end
+local at = aq.Position
+local au = Vector3.new(as.X - at.X, 0, as.Z - at.Z)
+ar:Move(if au.Magnitude > an then au.Unit else Vector3.zero, false)
+ak.PreRender:Wait()
+ah.Think()
+end
+return false
+end, { "NoFarm" })
+local function ao()
+while true do
+ak.Heartbeat:Wait()
+if not ag.Dodge or not af.Active or af.Humanoid.Health <= 0 then
+ah.Rest()
+continue
+end
+local ap = af.Task2
+if not ap or ap.Name == "dodge" or af.Status ~= "farm" and ap.Name ~= "move_to_field" then
+continue
+end
+ah.Think()
+if al.Goal then
+ag.Cancelled2 = true
+end
+end
+end
+local function ap()
+if ae.dodge_attacks then
+ab.EnabledTasks.dodge = true
+ac.Add("dodge", ao)
+else
+ab.EnabledTasks.dodge = nil
+ac.Cancel"dodge"		ah.Rest()
+end
+end
+ap()
+ad.OnChange("dodge_attacks", ap)
+return nil
+end a.fH=function()local ab=a.cache.fH if not ab then ab={c=aa()}a.cache.fH=ab end return ab.c end end do local function aa()
+local ab = a.n()
 local ac = a.i()
 local ad = a.di()
 local ae = a.df().Pathfind
@@ -36452,80 +36690,6 @@ end
 return af.Find(ah.Position) == aj
 end, { "NoField" })
 ab.EnabledTasks.move_to_field = true
-return nil
-end a.fH=function()local ab=a.cache.fH if not ab then ab={c=aa()}a.cache.fH=ab end return ab.c end end do local function aa()
-local ab = a.n()
-local ac = a.o()
-local ad = a.k()
-local ae = ad.State
-local af = a.i()
-local ag = af.Context
-local ah = a.ck()
-local ai = a.e1()
-local aj = a.b()
-.RunService
-local ak = ah.State
-local al = 1
-local am = 0.5
-ab.Add("dodge", function(an)
-if
-not an.Dodge
-and ae.avoid_mobs
-and not (an.Avoid or an.SkipAvoidMobs or an.NoField)
-and ai.GetAvoid()
-then
-an.Dodge = true
-end
-if not an.Dodge then
-return true
-end
-ah.Think()
-if not ak.Goal then
-return true
-end
-local ao = os.clock()
-local ap, aq = af.Root, af.Humanoid
-while not an.Cancelled and os.clock() - ao < al and aq.Health > 0 do
-local ar = ak.Goal
-if not ar then
-break
-end
-local as = ap.Position
-local at = Vector3.new(ar.X - as.X, 0, ar.Z - as.Z)
-aq:Move(if at.Magnitude > am then at.Unit else Vector3.zero, false)
-aj.PreRender:Wait()
-ah.Think()
-end
-return false
-end, { "NoFarm" })
-local function an()
-while true do
-aj.Heartbeat:Wait()
-if not ag.Dodge or not af.Active or af.Humanoid.Health <= 0 then
-ah.Rest()
-continue
-end
-local ao = af.Task2
-if af.Status ~= "farm" or not ao or ao.Name == "dodge" then
-continue
-end
-ah.Think()
-if ak.Goal then
-ag.Cancelled2 = true
-end
-end
-end
-local function ao()
-if ae.dodge_attacks then
-ab.EnabledTasks.dodge = true
-ac.Add("dodge", an)
-else
-ab.EnabledTasks.dodge = nil
-ac.Cancel"dodge"		ah.Rest()
-end
-end
-ao()
-ad.OnChange("dodge_attacks", ao)
 return nil
 end a.fI=function()local ab=a.cache.fI if not ab then ab={c=aa()}a.cache.fI=ab end return ab.c end end do local function aa()a.g()
 return function(ac)
@@ -36580,7 +36744,11 @@ return true
 end
 af(ah, "Mondo Chick")
 local aj = ae(ah)
+if ah.Dodge then
+ah.Avoid = nil
+else
 aj[ag] = 40
+end
 ah.Range = nil
 return true
 end, { "NoField" })
@@ -36623,7 +36791,11 @@ return true
 end
 ag(ai, "Stump Snail")
 local ak = af(ai)
+if ai.Dodge then
+ai.Avoid = nil
+else
 ak[ah] = 25
+end
 ai.Range = nil
 return true
 end, { "NoField" })
@@ -36701,6 +36873,9 @@ local ai = 14
 ac.Add("avoid_windy", function(aj)
 local ak = ad.FieldName
 if not ae.avoid_mobs or not ak or next(af.WindyMob) == nil then
+return true
+end
+if aj.Dodge then
 return true
 end
 local al = ag(ad.Root.Position) == ak
@@ -39961,10 +40136,10 @@ end)
 ab("tasks/farm/mask", function()
 return a.fG()
 end)
-ab("tasks/farm/move_to_field", function()
+ab("plus/tasks/farm/dodge", function()
 return a.fH()
 end)
-ab("plus/tasks/farm/dodge", function()
+ab("tasks/farm/move_to_field", function()
 return a.fI()
 end)
 ab("tasks/farm/avoid/avoid_mondo", function()

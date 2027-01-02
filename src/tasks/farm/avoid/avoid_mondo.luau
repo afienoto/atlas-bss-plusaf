@@ -33,7 +33,12 @@ Manager.Add("avoid_mondo", function(context)
 	UseMaterials(context, "Mondo Chick")
 
 	const avoid = AvoidContext(context)
-	avoid[mondo_body] = 40
+	if context.Dodge then
+		--Plus: only its jumps are dodged, so the whole field is farmed
+		context.Avoid = nil
+	else
+		avoid[mondo_body] = 40
+	end
 
 	context.Range = nil
 	return true

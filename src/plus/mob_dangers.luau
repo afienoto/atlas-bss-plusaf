@@ -22,6 +22,12 @@ export type MobMemory = {
 	--- When it was seen to aim last
 	LastAim: number?,
 	LeapedAt: number?,
+	--- Where it was seen last, and how fast it went from one look to the next
+	X: number?,
+	Z: number?,
+	At: number?,
+	SpeedX: number?,
+	SpeedZ: number?,
 }
 export type MobDanger = {
 	Name: string,
@@ -43,6 +49,46 @@ const LOST = 0.3
 const ALWAYS = 99
 --- It waited longer than the files say, so it did not jump after all
 const TOO_LONG = 1.5
+
+--- Looks closer together than this say nothing about its speed, and after a longer time it was somewhere in between
+const LEAST_LOOK, MOST_LOOK = 0.05, 0.5
+--- Studs a second that are standing still
+const STILL = 2
+
+--- How fast it really moves. Some executors do not tell the speed of a part that the server moves, then it is worked
+--- out from where it was before
+const function Speed(
+	memory: MobMemory,
+	x: number,
+	z: number,
+	now: number,
+	told_x: number,
+	told_z: number
+): (number, number)
+	const before_x, before_z, at = memory.X, memory.Z, memory.At
+	if before_x and before_z and at then
+		const since = now - at
+		if since < LEAST_LOOK then
+			if math.abs(told_x) + math.abs(told_z) > STILL then
+				return told_x, told_z
+			end
+			return memory.SpeedX or 0, memory.SpeedZ or 0
+		end
+		const known = since < MOST_LOOK
+		memory.SpeedX = if known then (x - before_x) / since else 0
+		memory.SpeedZ = if known then (z - before_z) / since else 0
+	end
+	memory.X, memory.Z, memory.At = x, z, now
+	if math.abs(told_x) + math.abs(told_z) > STILL then
+		return told_x, told_z
+	end
+	return memory.SpeedX or 0, memory.SpeedZ or 0
+end
+
+--- Whether it is about to jump: it says so, or it stands still right next to the player
+const function Aims(says: boolean, speed_x: number, speed_z: number, away: number, reach: number): boolean
+	return says or away < reach + 3 and math.abs(speed_x) + math.abs(speed_z) < STILL
+end
 
 --- `ping`: what is seen happened that long ago, and the server sees the player that much later
 const function Danger(mob: MobLook, memory: MobMemory, now: number, ping: number): MobDanger
@@ -133,4 +179,4 @@ const function Flight(
 	return { Name = name, Way = way, Radius = radius, From = math.max(starts, 0), To = ends }
 end
 
-return { Danger = Danger, Robot = Robot, Flight = Flight }
+return { Danger = Danger, Robot = Robot, Flight = Flight, Speed = Speed, Aims = Aims }

@@ -5,6 +5,7 @@ const StateConfig = Config.State
 const State = require("@s/state")
 const Context = State.Context
 const Dodge = require("@s/plus/dodge")
+const Items = require("@s/listeners/state").Items
 const AvoidMobs = require("@s/tasks/farm/avoid/avoid_mobs")
 const RunService = require("@s/services").RunService
 
@@ -15,7 +16,9 @@ const MAX_SECONDS = 1
 const THERE = 0.5
 
 Manager.Add("dodge", function(context)
-	if
+	if Dodge.AtBoss(State.FieldName) or StateConfig.avoid_mobs and next(Items.WindyMob) ~= nil then
+		context.Dodge = true
+	elseif
 		not context.Dodge
 		and StateConfig.avoid_mobs
 		and not (context.Avoid or context.SkipAvoidMobs or context.NoField)
@@ -57,7 +60,7 @@ const function watch()
 			continue
 		end
 		const task2 = State.Task2
-		if State.Status ~= "farm" or not task2 or task2.Name == "dodge" then
+		if not task2 or task2.Name == "dodge" or State.Status ~= "farm" and task2.Name ~= "move_to_field" then
 			continue
 		end
 		Dodge.Think()

@@ -254,7 +254,7 @@ rawset(player, "SpawnPos", valued("SpawnPos", roblox.CFrame.new(0, 5, 0)))
 local FIELDS = { "Rose Field", "Pepper Patch", "Clover Field", "Pine Tree Forest", "Stump Field", "Mountain Top Field" }
 if process.env.WORLD_FIGHT then
 	--these fights are in other fields too
-	for _, name in { "Mushroom Field", "Strawberry Field", "Sunflower Field", "Ant Field" } do
+	for _, name in { "Mushroom Field", "Strawberry Field", "Sunflower Field", "Ant Field", "Coconut Field" } do
 		table.insert(FIELDS, name)
 	end
 end

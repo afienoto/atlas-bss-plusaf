@@ -46,7 +46,12 @@ Manager.Add("avoid_snail", function(context)
 	UseMaterials(context, "Stump Snail")
 
 	const avoid = AvoidContext(context)
-	avoid[snail_body] = 25
+	if context.Dodge then
+		--Plus: only its jumps are dodged, so the whole field is farmed
+		context.Avoid = nil
+	else
+		avoid[snail_body] = 25
+	end
 
 	context.Range = nil
 	return true

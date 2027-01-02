@@ -108,10 +108,14 @@ Manager.Add("windy", function(context)
 	const console = assert(State.Console)
 	console.Status(true, "Fighting Windy Bee in", windy.Field)
 
-	if Field.Find(State.Root.Position) == windy.Field and not KeepAway(windy.Root, RADIUS) then
-		return false
+	if StateConfig.dodge_attacks then
+		context.Dodge = true
+	else
+		if Field.Find(State.Root.Position) == windy.Field and not KeepAway(windy.Root, RADIUS) then
+			return false
+		end
+		context.Avoid = { [windy.Root] = RADIUS }
 	end
-	context.Avoid = { [windy.Root] = RADIUS }
 	context.Origin = windy.Root.Position
 	context.Range = RANGE
 	return "farm"

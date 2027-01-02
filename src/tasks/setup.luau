@@ -231,11 +231,11 @@ end)
 Load("tasks/farm/mask", function()
 	return require("@s/tasks/farm/mask")
 end)
-Load("tasks/farm/move_to_field", function()
-	return require("@s/tasks/farm/move_to_field")
-end)
 Load("plus/tasks/farm/dodge", function()
 	return require("@s/plus/tasks/farm/dodge")
+end)
+Load("tasks/farm/move_to_field", function()
+	return require("@s/tasks/farm/move_to_field")
 end)
 Load("tasks/farm/avoid/avoid_mondo", function()
 	return require("@s/tasks/farm/avoid/avoid_mondo")
@@ -410,8 +410,8 @@ export type TaskName =
 	| "set_field"
 	| "convert"
 	| "mask"
-	| "move_to_field"
 	| "dodge"
+	| "move_to_field"
 	| "avoid_mondo"
 	| "avoid_snail"
 	| "avoid_vicious"

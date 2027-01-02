@@ -214,6 +214,9 @@ local KINDS = {
 	Ladybug = { Speed = 16, Reach = 10, Delay = 4, Leap = 40, LeapTime = 1.1, Health = 1e9 },
 	["Rhino Beetle"] = { Speed = 16, Reach = 10, Delay = 3.5, Leap = 40, LeapTime = 1.2, Health = 1e9 },
 	Werewolf = { Speed = 25, Reach = 13, Delay = 2.75, Leap = 55, LeapTime = 0.8, Health = 1e9 },
+	["Mondo Chick"] = { Speed = 12, Reach = 16, Delay = 4, Leap = 50, LeapTime = 1.1, Health = 1e9 },
+	["Coconut Crab"] = { Speed = 25, Reach = 25, Delay = 3.5, Leap = 40, LeapTime = 1.2, Health = 1e9 },
+	["Stump Snail"] = { Speed = 9, Reach = 15, Delay = 3.5, Leap = 40, LeapTime = 1.2, Health = 1e9 },
 	["Stick Nymph"] = { Speed = 12, Reach = 4.5, Delay = 3, Leap = 40, LeapTime = 1, Health = 12 },
 }
 local function mob_of(name, world)
@@ -321,6 +324,49 @@ function FIGHTS.StickBug(world)
 		end
 		nearest_loses(world, mobs, 2, 3 * tick)
 		return mobs_step(world, mobs, time, tick)
+	end
+end
+
+--- One big monster in its field
+local function boss(name)
+	return function(world)
+		local mobs = { mob_of(name, world) }
+		return function(time, tick)
+			return mobs_step(world, mobs, time, tick)
+		end
+	end
+end
+FIGHTS.Mondo, FIGHTS.Snail = boss("Mondo Chick"), boss("Stump Snail")
+
+-- Coconut Crab, and the coconuts it throws: one where the player stands and some around
+function FIGHTS.Crab(world)
+	local crab, nuts = boss("Coconut Crab")(world), {}
+	local next_nuts = world.Time + 5
+	return function(time, tick)
+		local seen = crab(time, tick)
+		seen.FX = {}
+		local near_x, near_z = inside(world, world.Me.X, world.Me.Z)
+		if time >= next_nuts and math.abs(near_x - world.Me.X) + math.abs(near_z - world.Me.Z) < 12 then
+			next_nuts = time + 7
+			for i = 1, 4 do
+				local nut = somewhere(world, 1)
+				if i == 1 then
+					nut.X, nut.Z = world.Me.X, world.Me.Z
+				end
+				nut.At = time + 2.5 + i * 0.3
+				nut.Fall = nut.At - time
+				table.insert(nuts, nut)
+				table.insert(seen.FX, { Nut = nut })
+			end
+		end
+		for i = #nuts, 1, -1 do
+			if time >= nuts[i].At then
+				world.Hits += if distance(nuts[i], world.Me) < 20 then 1 else 0
+				table.remove(nuts, i)
+			end
+		end
+		seen.Nuts = table.clone(nuts)
+		return seen
 	end
 end
 

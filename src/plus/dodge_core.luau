@@ -42,7 +42,9 @@ const CALM = 1.1
 --- Studs around a danger that are avoided when there is another place
 const MARGIN = 2.5
 const DIRECTIONS = 16
-const DISTANCES = { 5, 10, 16, 24, 34 }
+--- These are tried in all directions, and the others only in the best one and next to it
+const DISTANCES = { 10, 24 }
+const FINER = { 5, 16, 34 }
 --- How bad it is: being hit, being next to it, not being in the wanted place, and a stud of walking
 const HIT, CLOSE, AWAY, WALK = 10, 0.6, 1.5, 0.004
 --- The goal from before is kept until another one is this much better, so the player does not turn all the time
@@ -113,97 +115,146 @@ const function place_of(danger: Danger, time: number): (number, number)
 	return before.X, before.Z
 end
 
+--- Everything about the dangers that is the same for every goal, so it is worked out once: where the ones are that do
+--- not care about the player, for every tick in which they hurt, as x, z, radius, x, z, radius ...
+type Ready = { Fixed: { { number } }, Movers: { Danger } }
+
+const TICKS = math.round(SECONDS / TICK)
+
+const function prepare(dangers: { Danger }): Ready
+	const fixed: { { number } } = {}
+	for tick = 1, TICKS + 1 do
+		fixed[tick] = {}
+	end
+	const movers: { Danger } = {}
+	for _, danger in dangers do
+		if danger.Follow or danger.Leap then
+			table.insert(movers, danger)
+			continue
+		end
+		--a tick of room on both sides, the server is not exactly where the player sees things
+		const first = math.max(math.ceil((danger.From - TICK) / TICK - 1e-6), 0)
+		const last = if danger.To >= SECONDS then TICKS else math.floor((danger.To + TICK) / TICK + 1e-6)
+		for tick = first, math.min(last, TICKS) do
+			const x, z = place_of(danger, tick * TICK)
+			const list = fixed[tick + 1]
+			table.insert(list, x)
+			table.insert(list, z)
+			table.insert(list, danger.Radius)
+		end
+	end
+	return { Fixed = fixed, Movers = movers }
+end
+
+--- Where each of the movers is in the game that is played now, and which way it jumps
+const at_x: { number }, at_z: { number } = {}, {}
+const leap_x: { number }, leap_z: { number } = {}, {}
+
 --- Plays the walk to a goal. Returns how bad it is, and after how many seconds the first hit comes. `limit`: another
 --- goal is this good already, so a worse one is not played to the end.
-const function Play(
+const function play(
 	me: DodgePoint,
-	goal: DodgePoint,
-	dangers: { Danger },
+	goal_x: number,
+	goal_z: number,
+	ready: Ready,
 	room: DodgeRoom,
-	limit: number?
+	limit: number
 ): (number, number?)
-	local x, z = me.X, me.Z
-	const to_x, to_z = goal.X - x, goal.Z - z
+	const me_x, me_z = me.X, me.Z
+	local x, z = me_x, me_z
+	local to_x, to_z = goal_x - x, goal_z - z
 	const length = math.sqrt(to_x * to_x + to_z * to_z)
+	if length > 0 then
+		to_x /= length
+		to_z /= length
+	end
 	const step = room.Speed * TICK
-	const follow_x: { number }, follow_z: { number } = {}, {}
-	const leap_x: { number? }, leap_z: { number } = {}, {}
-	for i, danger in dangers do
-		if danger.Follow or danger.Leap then
-			follow_x[i], follow_z[i] = danger.Way[1].X, danger.Way[1].Z
-		end
+	const fixed, movers = ready.Fixed, ready.Movers
+	for i, danger in movers do
+		const start = danger.Way[1]
+		at_x[i], at_z[i] = start.X, start.Z
+		leap_x[i], leap_z[i] = 0, 0
 	end
 
 	const wish = room.Wish
-	const away = room.Away or AWAY
+	const wish_x, wish_z = if wish then wish.X else 0, if wish then wish.Z else 0
+	const wish_sq = if wish then wish.Range * wish.Range else math.huge
+	const away = (room.Away or AWAY) * TICK
 	local cost = length * WALK
 	local first: number?
 	local walked = 0
-	const ticks = SECONDS / TICK
-	for tick = 0, ticks do
+	for tick = 0, TICKS do
 		const time = tick * TICK
 		if tick > 0 and walked < length then
 			walked = math.min(walked + step, length)
-			x, z = me.X + to_x / length * walked, me.Z + to_z / length * walked
+			x, z = me_x + to_x * walked, me_z + to_z * walked
 		end
 
 		--what comes soon is known for sure, and there is less time to do something about it
 		const weight = 1.25 - time / SECONDS
-		for i, danger in dangers do
-			local danger_x, danger_z
-			const follow, leap = danger.Follow, danger.Leap
+		const list = fixed[tick + 1]
+		for i = 1, #list, 3 do
+			const dx, dz, radius = x - list[i], z - list[i + 1], list[i + 2]
+			const far = dx * dx + dz * dz
+			if far < radius * radius then
+				cost += HIT * TICK * weight * (2 - math.sqrt(far) / radius)
+				first = first or time
+			elseif far < (radius + MARGIN) * (radius + MARGIN) then
+				cost += CLOSE * TICK * weight * (1 - (math.sqrt(far) - radius) / MARGIN)
+			end
+		end
+		for i, danger in movers do
+			local danger_x, danger_z = at_x[i], at_z[i]
+			local dx, dz = x - danger_x, z - danger_z
+			const leap = danger.Leap
 			if leap then
-				danger_x, danger_z = follow_x[i], follow_z[i]
 				if time >= danger.From then
-					if not leap_x[i] then
-						const dx, dz = x - danger_x, z - danger_z
+					if leap_x[i] == 0 and leap_z[i] == 0 then
 						const far = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
 						leap_x[i], leap_z[i] = dx / far, dz / far
 					end
 					const gone = leap * (math.min(time, danger.To) - math.max(danger.From, 0))
-					danger_x += (leap_x[i] :: number) * gone
-					danger_z += leap_z[i] * gone
+					dx -= leap_x[i] * gone
+					dz -= leap_z[i] * gone
 				end
-			elseif follow then
-				danger_x, danger_z = follow_x[i], follow_z[i]
-				if tick > 0 then
-					const dx, dz = x - danger_x, z - danger_z
-					const far = math.sqrt(dx * dx + dz * dz)
-					if far > 0.01 then
-						const part = math.min(follow * TICK / far, 1)
-						danger_x += dx * part
-						danger_z += dz * part
-						follow_x[i], follow_z[i] = danger_x, danger_z
-					end
+			elseif tick > 0 then
+				const far = math.sqrt(dx * dx + dz * dz)
+				if far > 0.01 then
+					const part = math.min((danger.Follow or 0) * TICK / far, 1)
+					danger_x += dx * part
+					danger_z += dz * part
+					at_x[i], at_z[i] = danger_x, danger_z
+					dx, dz = x - danger_x, z - danger_z
 				end
-			else
-				danger_x, danger_z = place_of(danger, time)
 			end
-			--a tick of room on both sides, the server is not exactly where the player sees things
 			if time < danger.From - TICK or time > danger.To + TICK then
 				continue
 			end
-			const dx, dz = x - danger_x, z - danger_z
-			const free = math.sqrt(dx * dx + dz * dz) - danger.Radius
-			if free < 0 then
-				cost += HIT * TICK * weight * (1 - free / danger.Radius)
+			const radius = danger.Radius
+			const far = dx * dx + dz * dz
+			if far < radius * radius then
+				cost += HIT * TICK * weight * (2 - math.sqrt(far) / radius)
 				first = first or time
-			elseif free < MARGIN then
-				cost += CLOSE * TICK * weight * (1 - free / MARGIN)
+			elseif far < (radius + MARGIN) * (radius + MARGIN) then
+				cost += CLOSE * TICK * weight * (1 - (math.sqrt(far) - radius) / MARGIN)
 			end
 		end
 		if wish then
-			const dx, dz = x - wish.X, z - wish.Z
-			const off = math.sqrt(dx * dx + dz * dz) - wish.Range
-			if off > 0 then
-				cost += away * TICK * math.min(1 + off / 20, 3)
+			const dx, dz = x - wish_x, z - wish_z
+			const far = dx * dx + dz * dz
+			if far > wish_sq then
+				cost += away * math.min(1 + (math.sqrt(far) - wish.Range) / 20, 3)
 			end
 		end
-		if limit and cost >= limit then
+		if cost >= limit then
 			break
 		end
 	end
 	return cost, first
+end
+
+const function Play(me: DodgePoint, goal: DodgePoint, dangers: { Danger }, room: DodgeRoom): (number, number?)
+	return play(me, goal.X, goal.Z, prepare(dangers), room, math.huge)
 end
 
 --- Where to walk to now. Nil when the way the player is on is fine: `heading` is where that leads within a moment.
@@ -222,8 +273,9 @@ const function Goal(
 	if #near == 0 then
 		return if outside then wish else nil
 	end
+	const ready = prepare(near)
 	if not outside then
-		const _, hit = Play(me, heading, near, room)
+		const _, hit = play(me, heading.X, heading.Z, ready, room, math.huge)
 		if not hit or hit > (if before then CALM else ALARM) then
 			return nil
 		end
@@ -231,20 +283,21 @@ const function Goal(
 
 	const least_x, most_x = room.X - room.HalfX, room.X + room.HalfX
 	const least_z, most_z = room.Z - room.HalfZ, room.Z + room.HalfZ
-	local best: DodgePoint = me
-	local best_cost = Play(me, me, near, room)
-	const function try(x: number, z: number)
-		const goal = { X = math.clamp(x, least_x, most_x), Z = math.clamp(z, least_z, most_z) }
-		const cost = Play(me, goal, near, room, best_cost)
+	local best_x, best_z = me.X, me.Z
+	local best_cost = play(me, best_x, best_z, ready, room, math.huge)
+	const function try(goal_x: number, goal_z: number)
+		const x, z = math.clamp(goal_x, least_x, most_x), math.clamp(goal_z, least_z, most_z)
+		const cost = play(me, x, z, ready, room, best_cost)
 		if cost < best_cost then
-			best, best_cost = goal, cost
+			best_x, best_z, best_cost = x, z, cost
 		end
 	end
-	for i = 1, DIRECTIONS do
-		const turn = i / DIRECTIONS * 2 * math.pi
-		const ux, uz = math.cos(turn), math.sin(turn)
-		for _, distance in DISTANCES do
-			try(me.X + ux * distance, me.Z + uz * distance)
+	--the good ones first, then the others are seen to be worse sooner
+	local before_cost = math.huge
+	if before then
+		before_cost = play(me, before.X, before.Z, ready, room, math.huge)
+		if before_cost < best_cost then
+			best_x, best_z, best_cost = before.X, before.Z, before_cost
 		end
 	end
 	if wish then
@@ -254,10 +307,31 @@ const function Goal(
 			try(wish.X + math.cos(turn) * wish.Range * 0.7, wish.Z + math.sin(turn) * wish.Range * 0.7)
 		end
 	end
-	if before and Play(me, before, near, room) < best_cost + KEEP then
+	for _, distance in DISTANCES do
+		for i = 1, DIRECTIONS do
+			const turn = i / DIRECTIONS * 2 * math.pi
+			try(me.X + math.cos(turn) * distance, me.Z + math.sin(turn) * distance)
+		end
+	end
+	const way_x, way_z = best_x - me.X, best_z - me.Z
+	const way = math.sqrt(way_x * way_x + way_z * way_z)
+	if way > 1 then
+		for side = -1, 1 do
+			const turn = side * math.pi / DIRECTIONS
+			const cos, sin = math.cos(turn) / way, math.sin(turn) / way
+			const ux, uz = way_x * cos - way_z * sin, way_x * sin + way_z * cos
+			for _, distance in FINER do
+				try(me.X + ux * distance, me.Z + uz * distance)
+			end
+			if side ~= 0 then
+				try(me.X + ux * way, me.Z + uz * way)
+			end
+		end
+	end
+	if before and before_cost < best_cost + KEEP then
 		return before
 	end
-	return best
+	return { X = best_x, Z = best_z }
 end
 
 --- How soon a danger has to hurt to walk around it, and how far ahead it is looked where it goes

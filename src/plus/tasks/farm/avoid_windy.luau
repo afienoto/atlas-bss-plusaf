@@ -16,6 +16,9 @@ Manager.Add("avoid_windy", function(context)
 	if not StateConfig.avoid_mobs or not field or next(Items.WindyMob) == nil then
 		return true
 	end
+	if context.Dodge then
+		return true
+	end
 	const here = FindField(State.Root.Position) == field
 	for model in Items.WindyMob do
 		const root = model:FindFirstChild("HumanoidRootPart")

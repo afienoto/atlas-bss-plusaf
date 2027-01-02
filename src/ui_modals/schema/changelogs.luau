@@ -1,5 +1,14 @@
 return {
 	{
+		Version = "Plus v2.9.0",
+		Changes = {
+			"Dodge Attacks works at Mondo Chick, the Stump Snail, Coconut Crab and Windy Bee too. They were kept at a distance before, now the whole field is farmed and only their jumps and coconuts are dodged",
+			"It takes a third of the time to compute, for phones",
+			"It also works when the game does not tell how fast a monster is or that it aims",
+			"It starts as soon as you are in the field, not only when you have arrived",
+		},
+	},
+	{
 		Version = "Plus v2.8.0",
 		Changes = {
 			"Combat > Dodge Attacks, new: ten times a second it looks at what will hit in the next second and a half, and walks to the best free place. Off goes back to walking around with a lot of room",

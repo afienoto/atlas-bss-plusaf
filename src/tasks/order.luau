@@ -58,8 +58,8 @@ return {
 	farm = {
 		"convert",
 		"mask",
-		"move_to_field",
 		"dodge",
+		"move_to_field",
 		"avoid_mondo",
 		"avoid_snail",
 		"avoid_vicious",

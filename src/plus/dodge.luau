@@ -24,6 +24,8 @@ const AHEAD = 0.5
 const EDGE = 3
 const FIRE_RADIUS, MOST_FIRES = 5, 4
 const SAW_RADIUS = 5
+--- The coconuts of Coconut Crab: 20 studs in the game files
+const COCONUT_RADIUS, COCONUT_BEFORE, COCONUT_AFTER = 21, 0.15, 0.1
 const SHOT_RADIUS, SHOT_BEFORE, SHOT_AFTER = 10.5, 0.1, 0.1
 --- With more of its health left than this the good light is worth some risk
 const HEALTHY, BOLD = 0.7, 3
@@ -82,19 +84,22 @@ const function add_mobs(list: { Danger }, bucket: { [any]: any }, me: Vector3, n
 		if humanoid and humanoid.Health <= 0 then
 			continue
 		end
-		const speed = root.AssemblyLinearVelocity
+		const told = root.AssemblyLinearVelocity
 		const about: Types.MobMemory = memory[mob] or {}
 		memory[mob] = about
+		const speed_x, speed_z = Mobs.Speed(about, pos.X, pos.Z, now, told.X, told.Z)
+		const away = math.sqrt((pos.X - me.X) ^ 2 + (pos.Z - me.Z) ^ 2)
+		const says = value_of(mob, "LookAt") ~= nil
 		table.insert(
 			list,
 			Mobs.Danger({
 				Name = mob.Name,
 				X = pos.X,
 				Z = pos.Z,
-				VelX = speed.X,
-				VelZ = speed.Z,
+				VelX = speed_x,
+				VelZ = speed_z,
 				WalkSpeed = stat_of(mob, "WalkSpeed", if humanoid then humanoid.WalkSpeed else 12),
-				Aims = value_of(mob, "LookAt") ~= nil,
+				Aims = Mobs.Aims(says, speed_x, speed_z, away, stat_of(mob, "AttackRadius", 8)),
 				Delay = stat_of(mob, "AttackDelay", 3),
 				Leap = stat_of(mob, "LungePower", 50),
 				LeapTime = stat_of(mob, "LungeAttackDuration", 1.1),
@@ -190,6 +195,43 @@ const function add_fires(list: { Danger }, me: Vector3)
 	end
 end
 
+--- Coconuts that Coconut Crab throws. Nothing happens until they are down
+const function add_coconuts(list: { Danger }, now: number)
+	for pos, data in Items.CrabCoconut do
+		const left = data.End - now
+		table.insert(list, {
+			Name = "coconut",
+			Way = { { X = pos.X, Z = pos.Z, T = 0 } },
+			Radius = COCONUT_RADIUS,
+			From = left - COCONUT_BEFORE,
+			To = left + COCONUT_AFTER,
+		})
+	end
+end
+
+--- Windy Bee hurts whoever it touches, without a jump
+const WINDY_RADIUS, WINDY_LEAST = 7.5, 12
+
+const function add_windy(list: { Danger })
+	for model in Items.WindyMob do
+		const root = model:FindFirstChild("HumanoidRootPart")
+		if model.Parent and root and root:IsA("BasePart") then
+			const pos, speed = root.Position, root.AssemblyLinearVelocity
+			table.insert(list, {
+				Name = "Windy Bee",
+				Way = { { X = pos.X, Z = pos.Z, T = 0 } },
+				Radius = WINDY_RADIUS,
+				From = 0,
+				To = math.huge,
+				Follow = math.max(math.sqrt(speed.X * speed.X + speed.Z * speed.Z), WINDY_LEAST),
+			})
+		end
+	end
+end
+
+--- Big monsters that are not in the list with the others
+const big: { [Model]: boolean } = {}
+
 const function look(field: string)
 	const me = State.Root.Position
 	const now = os.clock()
@@ -197,6 +239,13 @@ const function look(field: string)
 	const list, wish = Anomalies.Attacks(field)
 	add_mobs(list, Items.Mob, me, now, ping)
 	add_mobs(list, Items.StickBug, me, now, ping)
+	table.clear(big)
+	for _, model in { Items.Mondo, Items.StumpSnail, Items.CocoCrab } :: { Model } do
+		big[model] = true
+	end
+	add_mobs(list, big, me, now, ping)
+	add_coconuts(list, now)
+	add_windy(list)
 	add_robots(list, me, now)
 	add_fires(list, me)
 	dodge.Dangers, dodge.Wish = list, wish
@@ -260,9 +309,20 @@ const function Think()
 	dodge.Goal = goal
 end
 
+--- Monsters that are always dodged in their field, whoever is fought
+const HOME: { [string]: "Mondo" | "StumpSnail" } = {
+	["Mountain Top Field"] = "Mondo",
+	["Stump Field"] = "StumpSnail",
+}
+
+const function AtBoss(field: string?): boolean
+	const key = if field then HOME[field] else nil
+	return key ~= nil and Items[key] ~= nil
+end
+
 --- Whether the way to something leads through an attack. Only in a fight, otherwise nothing is looked at
 const function Blocked(from: Vector3, to: Vector3): boolean
 	return Context.Dodge == true and Core.Blocked(from, to, dodge.Dangers)
 end
 
-return { State = dodge, Think = Think, Rest = rest, Blocked = Blocked }
+return { State = dodge, Think = Think, Rest = rest, Blocked = Blocked, AtBoss = AtBoss }

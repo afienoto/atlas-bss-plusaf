@@ -179,7 +179,8 @@ const function fight_in_field(boss: Boss, field: string): boolean
 
 		const avoid: Types.AvoidMap = {}
 		const now = os.clock()
-		for pos, data in Items.CrabCoconut do
+		const dodging = StateConfig.dodge_attacks
+		for pos, data in if dodging then {} else Items.CrabCoconut do
 			if data.End > now then
 				avoid[pos] = COCONUT_RADIUS
 			end
@@ -194,10 +195,12 @@ const function fight_in_field(boss: Boss, field: string): boolean
 
 		const body = if model then model:FindFirstChild("HumanoidRootPart") else nil
 		if body and body:IsA("BasePart") then
-			if inside and not KeepAway(body, CRAB_RADIUS) then
-				continue
+			if not dodging then
+				if inside and not KeepAway(body, CRAB_RADIUS) then
+					continue
+				end
+				avoid[body] = CRAB_RADIUS
 			end
-			avoid[body] = CRAB_RADIUS
 			Materials(Context, {
 				Skip = true,
 				Oil = StateConfig.crab_oil,
@@ -210,6 +213,7 @@ const function fight_in_field(boss: Boss, field: string): boolean
 			SkipSprinklers = true,
 			SkipMats = true,
 			Avoid = if next(avoid) then avoid else nil,
+			Dodge = dodging or nil,
 		})
 		if Context.Cancelled and State.Humanoid.Health > 0 then
 			return false

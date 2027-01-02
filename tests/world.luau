@@ -76,6 +76,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"12 3 stick",
 		"12 3 followed",
 		"14 3 rbc robots",
+		"14 3 mondo",
+		"14 3 crab",
+		"12 4 stick still",
 	}
 	local phone = {
 		WORLD_PHONE = "1",
@@ -92,8 +95,8 @@ if debug.info(1, "s") ~= '[string "world"]' then
 	local planted = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_PLANTERS = "1", WORLD_PRESET = "Red Farm", WORLD_SET = "errands_stay=8" }
 	local looting = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_LOOT = "1" }
 	local blessed = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_BALLOON = "1", WORLD_PRESET = "Red Farm" }
-	local function fight(kind)
-		return { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_FIGHT = kind }
+	local function fight(kind, odd)
+		return { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_FIGHT = kind, WORLD_ODD = odd }
 	end
 	local results, playing = {}, 0
 	for index, how in worlds do
@@ -116,7 +119,10 @@ if debug.info(1, "s") ~= '[string "world"]' then
 					elseif how:find("balloon") then blessed
 					elseif how:find("beams") then fight("beams")
 					elseif how:find("ants") then fight("ants")
+					elseif how:find("still") then fight("stick", "still")
 					elseif how:find("stick") then fight("stick")
+					elseif how:find("mondo") then fight("mondo")
+					elseif how:find("crab") then fight("crab")
 					elseif how:find("followed") then fight("mobs")
 					elseif how:find("robots") then fight("robots")
 					else {},
@@ -2580,8 +2586,8 @@ return function(game)
 		expect_later(expect)
 	end
 	if boss.On then
-		--it was 48 in five fights before the way out was played first
-		expect(boss.Fights >= 3 and boss.Hits <= boss.Fights * 3, `{boss.Hits} hits in {boss.Fights} fights`)
+		--it was 48 in five fights before the way out was played first, and with the dodging 3 in twelve
+		expect(boss.Fights >= 3 and boss.Hits <= boss.Fights * 1.5, `{boss.Hits} hits in {boss.Fights} fights`)
 	elseif mobs.On then
 		--before there was a step aside it was 41 to 89 hits in six minutes
 		expect(mobs.Hits / mobs.Time * 60 < 5, `{mobs.Hits} hits in {mobs.Time // 60} minutes`)

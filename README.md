@@ -46,7 +46,7 @@ Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and
 
 **Fights**
 
-- **Dodge Attacks**: gets out of the way of jumps, saws, shots, fire and red lights before they hit, in the Ant Challenge, at Stick Bug, in the Robo Bear Challenge, in anomalies and when mobs follow you.
+- **Dodge Attacks**: gets out of the way of jumps, saws, shots, fire and red lights before they hit, in the Ant Challenge, at Stick Bug, Mondo Chick, Coconut Crab, the Stump Snail and Windy Bee, in the Robo Bear Challenge, in anomalies and when mobs follow you.
 
 **Quests**
 

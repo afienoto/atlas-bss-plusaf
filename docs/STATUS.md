@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.8.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.9.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,23 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.9.0: ferirea și la boși, mai ieftină
+
+Mondo Chick, Stump Snail, Coconut Crab și Windy Bee erau ținuți la distanță (25–40 de studs), deci o parte din câmp nu se farma. Acum se farmează tot câmpul și se evită doar salturile, atingerea lui Windy Bee și nucile Crabului, care rănesc abia când ating solul. Aceleași partide, cu *Dodge Attacks* oprit și pornit:
+
+| | lovituri pe minut | tokenuri pe minut |
+|---|---|---|
+| Mondo Chick | 2,6 → 0,2 | 65 → 97 |
+| Stump Snail | 2,6 → 0,2 | 95 → 103 |
+| Coconut Crab | 3,3 → 0,5 | 66 → 91 |
+| Windy Bee, 12 lupte | 14 → 3 în total | la fel |
+| Roboții din Robo Bear | 9,5 → 8,1 față de v2.8.0 | la fel |
+
+- **Viteză**: ce e comun tuturor locurilor încercate se calculează o singură dată, iar căutarea e întâi rară, apoi fină în jurul celui mai bun loc. 0,72 → 0,27 ms de fiecare dată aici, cel mult 0,8 ms (înainte 2,4).
+- **Dacă jocul se poartă altfel** (`WORLD_ODD`): viteza mobilor lipsește, „țintește” e mereu pornit sau niciodată, luminile spun doar unde sunt, sau spun asta de 4 ori pe secundă. În toate, loviturile rămân sub cele din v2.7.0: cel mult 1,2 pe minut la mobi și 8 s pe minut în lumina roșie.
+- **Farmul obișnuit**: 4 partide de 40 de minute cu *Red 21* și *Red Farm* față de v2.7.0: același timp în câmp, scor 42–56 → 44–61.
+- King Beetle și Tunnel Bear nu sunt într-un câmp și rămân cu lupta lor din `arena.luau`.
 
 ### v2.8.0: ferirea de atacuri
 
@@ -48,7 +65,7 @@ Tokenurile adunate rămân la fel sau cresc puțin. În Sunflower stă doar 35�
 
 **Ce e inventat în simulare:** cât de des te urmărește o lumină, cât rău face, cât de repede ies furnicile și cum își aleg roboții ținta. Serverul hotărăște asta și nu se vede în codul jocului. Vitezele, razele și întârzierile sunt din joc. Ce face sigur: se ferește de ce vede. Cât de des lovește totuși, spune raportul din joc: rândul `Got out of the way of …`.
 
-Mondo Chick, King Beetle, Tunnel Bear și Coconut Crab au deja luptele lor și nu folosesc ferirea nouă. La Bamboo nu am găsit niciun atac în codul jocului.
+La Bamboo nu am găsit niciun atac în codul jocului.
 
 ### v2.7.0: module jucate cap-coadă și Atlas până la #267
 
@@ -247,7 +264,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.2.0 a rulat și ea** (consola din 1 ianuarie 2027, 6 minute): toate verificările OK, stea la 250 din 250, Precision x10, dar blocaje la nuci, Gumdrops în afara câmpului și Stick Bug fără cale. Toate trei sunt reparate în v2.3.1. **v2.3.0–v2.8.0 nu au rulat încă în joc**, sau nu am primit un raport. Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
+**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.2.0 a rulat și ea** (consola din 1 ianuarie 2027, 6 minute): toate verificările OK, stea la 250 din 250, Precision x10, dar blocaje la nuci, Gumdrops în afara câmpului și Stick Bug fără cale. Toate trei sunt reparate în v2.3.1. **v2.3.0–v2.9.0 nu au rulat încă în joc**, sau nu am primit un raport. Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
 
 De încercat, în ordinea asta:
 
@@ -290,7 +307,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.8.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
-2. Dacă ferirea merge bine în joc: aceeași pentru Mondo Chick, King Beetle, Tunnel Bear, Coconut Crab și Gummy Invasion.
+1. Raportul din joc pentru v2.9.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
+2. Dacă ferirea merge bine în joc: aceeași pentru Gummy Invasion și arenele lui King Beetle și Tunnel Bear.
 3. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 4. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).
