@@ -121,9 +121,7 @@ const function start_challenge(): boolean
 		if not Context.Cancelled then
 			next_check = os.clock() + NO_WAY_RETRY
 			say(
-				`Could not get up to Stick Bug{if problem
-					then `: {problem}`
-					else ""}. Talk to him yourself, the script fights along then`
+				`Could not get up to Stick Bug{if problem then `: {problem}` else ""}. Talk to him yourself, the script fights along then`
 			)
 		end
 		return false
@@ -206,14 +204,18 @@ Manager.Add("stick_bug", function(context)
 			end
 			context.Origin, context.Range = totem.Position, TOTEM_STAY
 		end
-		--goes away for a few steps when he is near, with an eye on where he walks. The rest is for his nymphs
-		if boss and not KeepAway(boss, BOSS_KEEP) then
-			return false
-		end
-		const direction = if next(avoid) then Escape(State.Root.Position, field, avoid) else nil
-		if direction then
-			State.Humanoid:Move(direction, false)
-			return false
+		if StateConfig.dodge_attacks then
+			context.Dodge = true
+		else
+			--goes away for a few steps when he is near, with an eye on where he walks. The rest is for his nymphs
+			if boss and not KeepAway(boss, BOSS_KEEP) then
+				return false
+			end
+			const direction = if next(avoid) then Escape(State.Root.Position, field, avoid) else nil
+			if direction then
+				State.Humanoid:Move(direction, false)
+				return false
+			end
 		end
 		Materials(context, {
 			Skip = true,
@@ -223,8 +225,10 @@ Manager.Add("stick_bug", function(context)
 	end
 
 	--the way of the farming tasks leads around them
-	context.Avoid = if next(avoid) then avoid else nil
-	context.AvoidMobs = context.Avoid ~= nil or nil
+	if not context.Dodge then
+		context.Avoid = if next(avoid) then avoid else nil
+		context.AvoidMobs = context.Avoid ~= nil or nil
+	end
 	context.SkipConvert = not StateConfig.stick_convert or nil
 	context.SkipSprinklers = true
 	return "farm"

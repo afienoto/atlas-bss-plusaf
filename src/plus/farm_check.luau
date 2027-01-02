@@ -4,6 +4,7 @@ const Config = require("@s/core/config")
 const StateConfig = Config.State
 const Remotes = require("@s/plus/remotes")
 const Hive = require("@s/plus/hive")
+const Dodge = require("@s/plus/dodge").State
 const Core = require("@s/plus/farm_check_core")
 const Precise = require("@s/plus/precise")
 const FormatNum = require("@s/utils/format").FormatNum
@@ -61,8 +62,12 @@ const function Smoothness(): (number, number)
 	return fps, stops
 end
 
+--- What was counted before this measurement began
+local dodged, hurt = 0, 0
+
 const function Reset()
 	measure = Core.New()
+	dodged, hurt = Dodge.Count, Dodge.Hurt
 	honey_from = Services.LocalPlayer.CoreStats.Honey.Value
 	frames = 0
 end
@@ -185,6 +190,7 @@ end
 
 --- The numbers, and what to change. The second is nil until enough was measured.
 const function Read(): ({ string }, { string }?)
+	measure.Dodged, measure.Hurt = Dodge.Count - dodged, Dodge.Hurt - hurt
 	measure.Stay = Precise.Seconds
 	measure.Answer = if measure.Hit > 0 then Precise.Confirm.Delay() else nil
 	const numbers = Core.Numbers(measure, FormatNum)

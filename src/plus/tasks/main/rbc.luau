@@ -236,11 +236,7 @@ local planned_at, planned_round, planned = 0, 0, nil :: string?
 const PLAN_EVERY = 3
 
 --- The field to go to, so that the round is over the soonest
-const function planned_field(
-	quest: Types.RBCQuest,
-	progress: { [number]: { number } },
-	round: number
-): string?
+const function planned_field(quest: Types.RBCQuest, progress: { [number]: { number } }, round: number): string?
 	const now = os.clock()
 	if planned_round ~= round or now - planned_at >= PLAN_EVERY or planned and not field_available(planned) then
 		planned = Plan.Best(
@@ -791,6 +787,7 @@ const function play_round(
 		end
 	end
 
+	context.Dodge = true
 	context.RoundRBC = round
 	if StateConfig.rbc_materials and round >= StateConfig.rbc_materials_min then
 		Manager.EnabledTasks.materials = true

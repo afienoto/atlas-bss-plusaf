@@ -7,6 +7,9 @@ const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
 const Runes = require("@s/plus/beesmas/runes")
 const Core = require("@s/plus/beesmas/anomaly_core")
+const Beams = require("@s/plus/beesmas/beams_core")
+const Flight = require("@s/plus/mob_dangers").Flight
+const Player = require("@s/services").LocalPlayer
 const Wants = require("@s/plus/quest_wants").Now
 
 -- Used only when the game does not say how long the anomaly lasts. Its End message comes first.
@@ -61,6 +64,34 @@ const function InRoboBear(): boolean
 	return Remotes.StatTools.CheckIfRoboBearChallengeIsActive(Remotes.Cache()) == true
 end
 
+--- Waves of thorns on their way, in server time. Who is hit can't walk for a moment
+const waves: { { From: Vector3, To: Vector3, Start: number, End: number } } = {}
+const WAVE_RADIUS = 9
+
+const function add_wave(data: { [string]: unknown })
+	const from, way = data.From, data.Dir
+	const far, speed, start = data.Dist, data.Speed, data.Start
+	if
+		typeof(from) ~= "Vector3"
+		or typeof(way) ~= "Vector3"
+		or type(far) ~= "number"
+		or type(speed) ~= "number"
+		or type(start) ~= "number"
+	then
+		return
+	end
+	const flat = Vector3.new(way.X, 0, way.Z)
+	if flat.Magnitude < 0.01 then
+		return
+	end
+	table.insert(waves, {
+		From = from,
+		To = from + flat.Unit * far,
+		Start = start,
+		End = start + far / math.max(speed, 1),
+	})
+end
+
 const function on_message(field: string, message: unknown)
 	if type(message) ~= "table" then
 		return
@@ -77,6 +108,8 @@ const function on_message(field: string, message: unknown)
 		if notify and StateConfig.rune_notify then
 			notify("Anomaly", `Started in the {field}`, { Type = "info", Duration = 8 })
 		end
+	elseif data.Action == "Wave" then
+		add_wave(data)
 	elseif data.Action == "End" then
 		running[field] = nil
 		claimed = if claimed == field then nil else claimed
@@ -179,26 +212,68 @@ const function goals_in(folder: Instance): { Types.AnomalyGoal }
 	return goals
 end
 
-const function lights_in(folder: Instance): { Types.AnomalyLight }
-	const lights: { Types.AnomalyLight } = {}
-	const good = number_of(folder, "Good")
+--- When each light was the good one last. Another anomaly has other lights
+local light_memory: Types.BeamsMemory = {}
+local lights_of: Instance?
+
+const function beams_in(folder: Instance): Types.BeamsNow
+	if lights_of ~= folder then
+		lights_of, light_memory = folder, {}
+	end
+	const lights: { Types.BeamLight } = {}
 	for _, child in folder:GetChildren() do
 		const index = tonumber((string.match(child.Name, "^Beam(%d+)$")))
 		const pos, velocity = child:GetAttribute("Pos"), child:GetAttribute("Vel")
 		if index and typeof(pos) == "Vector3" then
 			const speed = if typeof(velocity) == "Vector3" then velocity else Vector3.zero
+			const path = child:GetAttribute("RagePath")
 			table.insert(lights, {
-				Good = index == good,
+				Index = index,
 				X = pos.X,
 				Z = pos.Z,
 				VelX = speed.X,
 				VelZ = speed.Z,
+				At = number_of(child, "At"),
 				Radius = number_of(child, "Radius") or 12,
-				Lit = child:GetAttribute("On") == true and child:GetAttribute("Dark") ~= true,
+				On = child:GetAttribute("On") == true,
+				Dark = child:GetAttribute("Dark") == true,
+				Path = if type(path) == "string" then path else nil,
+				PulseAt = number_of(child, "PulseAt"),
+				Chases = number_of(child, "Chase") == Player.UserId,
 			})
 		end
 	end
-	return lights
+	return Beams.Read(lights, number_of(folder, "Good"), workspace:GetServerTimeNow(), light_memory)
+end
+
+--- Everything of an anomaly that hurts in this field, and the good light to be in
+const function Attacks(field: string): ({ Types.Danger }, Types.DodgeWish?)
+	const folder = if Runes.ANOMALIES[field] then folder_of(field) else nil
+	if not folder then
+		return {}, nil
+	end
+	const now = workspace:GetServerTimeNow()
+	const beams = beams_in(folder)
+	const dangers: { Types.Danger } = beams.Dangers
+	for i = #waves, 1, -1 do
+		const wave = waves[i]
+		const danger = Flight(
+			"wave",
+			wave.From.X,
+			wave.From.Z,
+			wave.To.X,
+			wave.To.Z,
+			wave.Start - now,
+			wave.End - now,
+			WAVE_RADIUS
+		)
+		if danger then
+			table.insert(dangers, danger)
+		else
+			table.remove(waves, i)
+		end
+	end
+	return dangers, beams.Wish
 end
 
 local current_goal: string?
@@ -209,7 +284,7 @@ const function Spot(field: string): Types.AnomalySpot?
 	if not folder then
 		return nil
 	end
-	const spot = Core.PickLight(lights_in(folder))
+	const spot = Core.PickLight(beams_in(folder).Lights)
 	if spot then
 		return spot
 	end
@@ -251,5 +326,6 @@ return {
 	Any = Any,
 	Claim = Claim,
 	Spot = Spot,
+	Attacks = Attacks,
 	InRoboBear = InRoboBear,
 }

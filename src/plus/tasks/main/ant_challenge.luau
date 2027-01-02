@@ -142,7 +142,11 @@ const function play(context: Types.Context): boolean | string
 	context.SkipConvert = true
 	context.SkipMask = true
 	context.SkipSprinklers = State.SprinklersField == FIELD or nil
-	context.Avoid = dangers()
+	if StateConfig.dodge_attacks then
+		context.Dodge = true
+	else
+		context.Avoid = dangers()
+	end
 	return "farm"
 end
 

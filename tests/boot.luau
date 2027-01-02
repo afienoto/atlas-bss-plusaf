@@ -252,6 +252,12 @@ rawset(player, "CoreStats", stats)
 rawset(player, "SpawnPos", valued("SpawnPos", roblox.CFrame.new(0, 5, 0)))
 
 local FIELDS = { "Rose Field", "Pepper Patch", "Clover Field", "Pine Tree Forest", "Stump Field", "Mountain Top Field" }
+if process.env.WORLD_FIGHT then
+	--these fights are in other fields too
+	for _, name in { "Mushroom Field", "Strawberry Field", "Sunflower Field", "Ant Field" } do
+		table.insert(FIELDS, name)
+	end
+end
 rawset(world.FlowerZones, "GetChildren", function()
 	local zones = {}
 	for _, name in FIELDS do
@@ -1949,6 +1955,8 @@ if MODE == "leftovers" then
 
 		Config.State.stick_bug, Config.State.stick_start, Config.State.stick_deaths = true, false, 2
 		Config.State.stick_totems, Config.State.stick_convert = true, false
+		--without the dodging it runs from him, as it was before
+		Config.State.dodge_attacks = false
 		for _, id in { "rbc_enabled" } do
 			Config.State[id] = false
 		end
@@ -1986,6 +1994,14 @@ if MODE == "leftovers" then
 		result = challenge_step()
 		if result ~= "farm" or not State.Context.Avoid or State.Context.Avoid[bug_root] ~= 21 then
 			report("stick_bug", "the farming does not know where he is")
+		end
+		-- with it, it looks around and goes on farming
+		Config.State.dodge_attacks = true
+		rawset(bug_root, "Position", place_of["Clover Field"] + vector3(8, 0, 0))
+		moved = 0
+		result = challenge_step()
+		if result ~= "farm" or not State.Context.Dodge or State.Context.Avoid or moved > 0 then
+			report("stick_bug", "it does not dodge him")
 		end
 		-- he hops on
 		State.Task1 = find_task("stick_bug")

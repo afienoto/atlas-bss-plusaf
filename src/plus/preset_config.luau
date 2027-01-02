@@ -117,12 +117,12 @@ const function add_errands(options: Core.Values)
 			options[ToyOptions[name]] = is_free(name)
 		end
 		--a Rune takes nothing, only a running Hive Combo. The Brambles of the Rose Field give Stingers and Red
-		--Extracts, the other two anomalies are not for a red hive
+		--Extracts, the lights of the Sunflower Field Slot Swappers, Glitter and Oil. Bamboo Shoots have to be climbed
 		options.rune_auto = true
 		options.rune_change = true
 		options.anomaly_farm = true
 		options.anomaly_spot = true
-		options.anomaly_fields_bl = { ["Sunflower Field"] = true, ["Bamboo Field"] = true }
+		options.anomaly_fields_bl = { ["Bamboo Field"] = true }
 	end
 	options.dispenser_royaljelly = Config.Values.cannon == true and is_free("Free Royal Jelly Dispenser")
 
@@ -337,7 +337,7 @@ type Ready = {
 const DEFAULT = "Red 21"
 const READY: { [string]: Ready } = {
 	["Red Farm"] = { Version = 2, Change = only_farm },
-	["Red 21"] = { Version = 9, Change = every_day },
+	["Red 21"] = { Version = 10, Change = every_day },
 	["Red Boost"] = { Version = 1, Change = for_boosts },
 	["Red RBC"] = { Version = 2, Change = for_challenges },
 }

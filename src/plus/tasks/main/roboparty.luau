@@ -101,7 +101,11 @@ Manager.Add("roboparty", function(context)
 			avoid[mob.Part] = AVOID_RADIUS
 		end
 	end
-	context.Avoid = avoid
+	if StateConfig.dodge_attacks then
+		context.Dodge = true
+	else
+		context.Avoid = avoid
+	end
 	context.SkipConvert = true
 	context.SkipSprinklers = true
 	return "farm"

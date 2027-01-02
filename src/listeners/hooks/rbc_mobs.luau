@@ -38,7 +38,7 @@ const function on_move(id: number, ...: unknown)
 			(entity :: any):MoveTo(...)
 		end
 
-		if (type_name == "Cogmower" or type_name == "Cogturret") and State.Status == "farm" then
+		if (type_name == "Cogmower" or type_name == "Cogturret") and State.Status == "farm" and not Context.Dodge then
 			const task1 = State.Task1
 			if task1 and task1.Name == "rbc" then
 				Context.Cancelled2 = true
@@ -63,7 +63,7 @@ const function on_move_to_part(
 			(entity :: any):MoveToPart(part, offset, match_ground, distance, ...)
 		end
 
-		if (type_name == "Cogmower" or type_name == "Cogturret") and State.Status == "farm" then
+		if (type_name == "Cogmower" or type_name == "Cogturret") and State.Status == "farm" and not Context.Dodge then
 			const task1 = State.Task1
 			if task1 and task1.Name == "rbc" then
 				Context.Cancelled2 = true

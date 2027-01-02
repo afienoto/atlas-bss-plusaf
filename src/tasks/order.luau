@@ -59,6 +59,7 @@ return {
 		"convert",
 		"mask",
 		"move_to_field",
+		"dodge",
 		"avoid_mondo",
 		"avoid_snail",
 		"avoid_vicious",

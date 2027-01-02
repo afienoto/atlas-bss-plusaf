@@ -136,6 +136,9 @@ const function update()
 end
 
 Manager.Add("avoid_mobs", function(context)
+	if context.Dodge then
+		return true
+	end
 	const avoid = GetAvoid()
 	context.Avoid = avoid
 	context.AvoidMobs = avoid ~= nil

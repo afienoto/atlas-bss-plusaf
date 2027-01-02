@@ -58,6 +58,8 @@ assert(#Core.Advice(session(), setup()) == 0, "a good session needs no advice")
 says({ Frames = 600 * 12 }, nil, "12 FPS", "yourself")
 -- coconuts and standing around are told, the longest first
 do
+	local fights = table.concat(Core.Numbers(session({ Dodged = 30, Hurt = 4 }), tostring), "\n")
+	assert(fights:find("30 attacks, hit 4 times", 1, true), fights)
 	local m = session({ Nuts = 20, NutsCaught = 9, Stood = { coconuts = 27, precise = 54 } })
 	local text = table.concat(Core.Numbers(m, tostring), "\n")
 	assert(text:find("9 of 20 coconuts caught", 1, true), text)

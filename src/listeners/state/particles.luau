@@ -83,6 +83,8 @@ export type CogSawEventData = {
 export type CogSawData = {
 	read Start: Vector3,
 	read EndPos: Vector3,
+	--- By os.clock, like its end
+	read Began: number,
 	read End: number,
 }
 

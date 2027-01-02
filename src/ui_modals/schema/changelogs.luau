@@ -1,5 +1,18 @@
 return {
 	{
+		Version = "Plus v2.8.0",
+		Changes = {
+			"Combat > Dodge Attacks, new: ten times a second it looks at what will hit in the next second and a half, and walks to the best free place. Off goes back to walking around with a lot of room",
+			"Sunflower anomaly: stays in the good light and follows it, out of the red ones. It knows where a raging light will run, when one shoots and who is followed. Red 21 farms this anomaly now, load it again for it",
+			"Stick Bug: he is not run from any more, only his jumps are dodged. So there is more time for tokens next to him",
+			"Ant Challenge: played through from the pass to the end, with every kind of ant and the burning flowers",
+			"Robo Bear Challenge and Robo Party: Cogmowers, saws of Cogturrets and shots of Mechsquitos are dodged",
+			"Mobs that follow you to your field: farming goes on next to them, their jumps miss",
+			"Rose anomaly: waves of thorns are dodged too",
+			"The report says how many attacks were dodged and how many hit",
+		},
+	},
+	{
 		Version = "Plus v2.7.0",
 		Changes = {
 			"Loot of Mondo Chick, Stick Bug and the bosses in fields: it looked for 4 seconds only and left a third of it behind. Now it stays until nothing is left, 25 to 40 seconds at most",

@@ -1,6 +1,11 @@
 const UI = require("@s/ui_schema/builder")
 
 return UI.Tab("Combat", "", {
+	UI.Folder("Attacks", {
+		UI.Switch("Dodge Attacks", "dodge_attacks", true, {
+			Tooltip = "Gets out of the way before it is hit: Stick Bug, ants, the robots of Robo Bear and the red lights of the Sunflower anomaly",
+		}),
+	}, { Enabled = true }),
 	UI.Folder("Stick Bug", {
 		UI.Label("Free challenge: ...", "stick_line"),
 		UI.Switch("Join Stick Bug Challenge", "stick_bug", false, {

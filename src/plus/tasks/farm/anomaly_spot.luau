@@ -2,6 +2,7 @@ const Manager = require("@s/core/manager")
 const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
 const Anomalies = require("@s/plus/beesmas/anomalies")
+const Dodge = require("@s/plus/dodge")
 const FarmParticle = require("@s/movement").FarmParticle
 const Hit = require("@s/tasks/farm/utils/hit")
 
@@ -9,6 +10,12 @@ const Hit = require("@s/tasks/farm/utils/hit")
 --- good light. So everything is collected from there.
 Manager.Add("anomaly_spot", function(context)
 	const field = State.FieldName
+	const wish = if context.Dodge then Dodge.State.Wish else nil
+	if wish then
+		--a light moves. The dodging goes after it, around the red ones
+		context.Origin, context.Range = Vector3.new(wish.X, State.Root.Position.Y, wish.Z), wish.Range
+		return true
+	end
 	const spot = if field then Anomalies.Spot(field) else nil
 	if not spot then
 		return true

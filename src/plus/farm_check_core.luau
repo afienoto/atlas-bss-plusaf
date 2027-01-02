@@ -42,6 +42,9 @@ export type FarmMeasure = {
 	--- Seconds with Flame Heat
 	Heat: number,
 	Deaths: number,
+	--- Attacks the player got out of the way of, and the ones that hit in these fights
+	Dodged: number,
+	Hurt: number,
 	Honey: number,
 }
 
@@ -129,6 +132,8 @@ const function New(): FarmMeasure
 		StarSum = 0,
 		Heat = 0,
 		Deaths = 0,
+		Dodged = 0,
+		Hurt = 0,
 		Honey = 0,
 	}
 end
@@ -339,8 +344,15 @@ const function Numbers(m: FarmMeasure, format: (number) -> string): { string }
 		end
 		table.insert(
 			lines,
-			string.format("Stood still for %.1f%% of the farming: %s", stood_sum / farm * 100, table.concat(parts, ", "))
+			string.format(
+				"Stood still for %.1f%% of the farming: %s",
+				stood_sum / farm * 100,
+				table.concat(parts, ", ")
+			)
 		)
+	end
+	if m.Dodged + m.Hurt > 0 then
+		table.insert(lines, `Got out of the way of {m.Dodged} attacks, hit {m.Hurt} times in these fights`)
 	end
 	if m.Deaths > 0 then
 		table.insert(lines, `{m.Deaths} deaths`)

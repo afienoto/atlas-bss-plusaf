@@ -8,6 +8,7 @@ const Targets = require("@s/plus/precise")
 const Stride = require("@s/plus/stride")
 const Coconuts = require("@s/plus/coconuts")
 const KeepAway = require("@s/plus/keep_away_core")
+const Dodge = require("@s/plus/dodge")
 const Watched = require("@s/plus/keep_away").Watched
 const Items = require("@s/listeners/state").Items
 const RunService = require("@s/services").RunService
@@ -45,17 +46,17 @@ const function Next(context: Types.Context, field: string, wanted: Things.Wanted
 			wide[what] = radius
 		end
 	end
-	const blocked = if avoid
+	const dodging = context.Dodge and #Dodge.State.Dangers > 0
+	const blocked = if avoid or dodging
 		then function(from_x: number, from_z: number, to_x: number, to_z: number): boolean
-			return Hit(wide, Vector3.new(from_x, root.Y, from_z), Vector3.new(to_x, root.Y, to_z))
+			const from, to = Vector3.new(from_x, root.Y, from_z), Vector3.new(to_x, root.Y, to_z)
+			return avoid and Hit(wide, from, to) or dodging and Dodge.Blocked(from, to) or false
 		end
 		else nil
 
 	near = {}
 	local items, open, bonus = Things.Collect(context, field, wanted, Targets.Confirm.Delay(), near)
-	local plan = if #items > 0
-		then Core.Best(root.X, root.Z, speed, items, open, bonus, blocked, heading)
-		else nil
+	local plan = if #items > 0 then Core.Best(root.X, root.Z, speed, items, open, bonus, blocked, heading) else nil
 	if not plan and #items > 0 then
 		near = {}
 		items, open, bonus = Things.Collect(context, field, wanted, LAST_CHANCE, near)
@@ -156,7 +157,7 @@ const function step_out(avoid: Types.AvoidMap, pos: Vector3): Vector3?
 		for what, radius in map do
 			if typeof(what) == "Vector3" and radius then
 				table.insert(spots, { X = what.X, Z = what.Z, Radius = radius })
-			elseif typeof(what) ~= "Vector3" and radius and not Watched(what) then
+			elseif typeof(what) ~= "Vector3" and radius and not Watched(what) and not State.Context.Dodge then
 				--one step aside from a mob that is about to touch the player
 				table.insert(spots, {
 					X = what.Position.X,
@@ -212,7 +213,7 @@ const function Run(context: Types.Context, field: string, wanted: Things.Wanted)
 		end
 		if not plan then
 			return done(true)
-		elseif walked and now - start > (if context.Avoid then DANGER_SECONDS else TURN_SECONDS) then
+		elseif walked and now - start > (if context.Avoid or context.Dodge then DANGER_SECONDS else TURN_SECONDS) then
 			return done(true)
 		end
 		const go = if Items.ComboCoconut[plan.ID] then GO_COMBO else GO_NOW

@@ -125,7 +125,12 @@ Manager.Add("mobs", function()
 			end
 		end
 
-		const avoid = AvoidMobs.GetAvoid()
+		local avoid = AvoidMobs.GetAvoid()
+		--Plus: stays close and only gets out of the way of their jumps
+		const dodging = StateConfig.dodge_attacks and avoid ~= nil
+		if dodging then
+			avoid = nil
+		end
 
 		if Field.Find(State.Root.Position) ~= field then
 			last_active = os.clock()
@@ -139,6 +144,7 @@ Manager.Add("mobs", function()
 			SkipMats = true,
 			Avoid = avoid,
 			AvoidMobs = avoid ~= nil,
+			Dodge = dodging or nil,
 		})
 		Heartbeat:Wait()
 

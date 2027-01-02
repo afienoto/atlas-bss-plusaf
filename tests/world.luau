@@ -45,6 +45,7 @@ local PLACES = {
 	["Mountain Top Field"] = { 77, 176, -165 },
 	["Coconut Field"] = { -255, 72, 464 },
 	["Pepper Patch"] = { -488, 124, 536 },
+	["Ant Field"] = { 84, 30, 518 },
 }
 local HIVE = { -113, 5, 330 }
 
@@ -70,6 +71,11 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"14 3 loot",
 		"40 4 balloon",
 		"40 4 rbc",
+		"12 3 beams",
+		"12 3 ants",
+		"12 3 stick",
+		"12 3 followed",
+		"14 3 rbc robots",
 	}
 	local phone = {
 		WORLD_PHONE = "1",
@@ -86,6 +92,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 	local planted = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_PLANTERS = "1", WORLD_PRESET = "Red Farm", WORLD_SET = "errands_stay=8" }
 	local looting = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_LOOT = "1" }
 	local blessed = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_BALLOON = "1", WORLD_PRESET = "Red Farm" }
+	local function fight(kind)
+		return { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_FIGHT = kind }
+	end
 	local results, playing = {}, 0
 	for index, how in worlds do
 		while playing >= 4 do
@@ -105,6 +114,11 @@ if debug.info(1, "s") ~= '[string "world"]' then
 					elseif how:find("planters") then planted
 					elseif how:find("loot") then looting
 					elseif how:find("balloon") then blessed
+					elseif how:find("beams") then fight("beams")
+					elseif how:find("ants") then fight("ants")
+					elseif how:find("stick") then fight("stick")
+					elseif how:find("followed") then fight("mobs")
+					elseif how:find("robots") then fight("robots")
 					else {},
 			})
 			playing -= 1
@@ -271,7 +285,10 @@ return function(game)
 	rawset(humanoid, "Jump", false)
 	rawset(humanoid, "Move", function(_, direction)
 		body.WalkX, body.WalkZ = direction.X, direction.Z
+		rawset(humanoid, "MoveDirection", direction)
 	end)
+	rawset(humanoid, "MoveDirection", vector3(0, 0, 0))
+	rawset(humanoid, "MaxHealth", 100)
 	rawset(humanoid, "GetState", function()
 		return if body.Air > 0 then types.Freefall elseif body.Landed > 0 then types.Landed else types.Running
 	end)
@@ -1125,6 +1142,28 @@ return function(game)
 		end
 	end
 
+
+	-- WORLD_FIGHT=beams, ants, stick or robots
+	local fight = luau.load(fs.readFile("tests/parts/world_fights.luau"), { debugName = "world_fights" })()({
+		game = game,
+		body = body,
+		humanoid = humanoid,
+		vector3 = vector3,
+		PLACES = PLACES,
+		TICK = TICK,
+		PING = PING,
+		Config = Config,
+		cache = cache,
+		roll = roll,
+		here = here,
+		tile = tile,
+		later = later,
+		log = log,
+		on_effect = on_effect,
+		die = function()
+			death_every = game.now() - started
+		end,
+	})
 
 	-- WORLD_MOBS=1: three mobs follow the player for a minute now and then. They are walked around, not run from
 	local mobs = { On = setting("WORLD_MOBS", 0) == 1, Next = 40, List = {}, Time = 0, Hits = 0, Tokens = 0, Before = 0 }
@@ -2065,6 +2104,9 @@ return function(game)
 		if mobs.Step then
 			mobs.Step(time)
 		end
+		if fight.Step then
+			fight.Step(time, collected, started)
+		end
 
 		-- a death now and then
 		if time >= death_every and body.Dead <= 0 then
@@ -2148,6 +2190,7 @@ return function(game)
 			and not game.anomaly
 			and not game.rbc
 			and not boost_started
+			and not fight.On
 			and time > 360
 		then
 			boost_started = true
@@ -2463,6 +2506,10 @@ return function(game)
 	end
 	print(table.concat(parts, ", "))
 	print(import("@s/plus/farm_check").Text())
+	if fight.On then
+		print(fight.Text())
+		expect_later = fight.Check
+	end
 
 	if balloon.On then
 		print(
@@ -2565,7 +2612,7 @@ return function(game)
 		end
 		--a booster is below a platform, and nobody falls in this world: every try there takes half a minute
 		expect(longest_still < 90, `it stood still for {math.floor(longest_still)} s in {still_task}`)
-	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On and not planting.On and not loot.On and not balloon.On then
+	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On and not fight.On and not planting.On and not loot.On and not balloon.On then
 		expect(
 			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
 			`only {math.floor(share.field / total * 100)}% of the time in the field`

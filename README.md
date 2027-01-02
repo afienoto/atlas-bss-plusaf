@@ -44,6 +44,10 @@ Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and
 - Chooses the quest and the order of the fields by how long they take, the way included, and learns how fast each color comes in.
 - Buys the upgrades that help a red hive the most for their Cogs, and locks the best one that is still too expensive.
 
+**Fights**
+
+- **Dodge Attacks**: gets out of the way of jumps, saws, shots, fire and red lights before they hit, in the Ant Challenge, at Stick Bug, in the Robo Bear Challenge, in anomalies and when mobs follow you.
+
 **Quests**
 
 - Of everyone, also Stick Bug and Gummy Bear. Several quests are done in one field at once.
@@ -54,7 +58,7 @@ Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and
 **Beesmas 2026**
 
 - **Runes**: timers, automatic activation, and free shape changes for Runes that fit none of your combos.
-- **Anomalies**: farms near Brambles, in the good light and near Bamboo Shoots.
+- **Anomalies**: farms near Brambles, in the good light and near Bamboo Shoots. Red lights and waves of thorns are dodged.
 - **Rune Shards**, with an amount to keep.
 
 **Hive tab**

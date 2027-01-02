@@ -21,6 +21,7 @@ const Showering = require("@s/plus/showers")
 const CoconutCount = require("@s/plus/coconuts").Count
 const Wants = require("@s/plus/quest_wants")
 const LobKey = require("@s/plus/lobs_core").Key
+const RobotShots = require("@s/plus/robot_shots")
 const EnabledTasks = Manager.EnabledTasks
 const CancelTask1 = Manager.CancelTask1
 const CancelTask2 = Manager.CancelTask2
@@ -66,7 +67,6 @@ const IGNORED = {
 	JellyBeanToss = true,
 	KickableCoconut = true,
 	KickedComboCoconut = true,
-	MechsquitoShot = true,
 	OrbExplode = true,
 	PartyPopper = true,
 	PetalShuriken = true,
@@ -217,14 +217,20 @@ const function on_event(name: string, t: unknown): ...unknown
 		const cog_saw = {
 			Start = data.Pos1,
 			EndPos = data.Pos2,
+			Began = clock(),
 			End = clock() + (data.EndTime - server_time.Value),
 		}
 
 		CogSaws[cog_saw] = true
 		const t1 = State.Task1
 
-		if State.Status == "farm" and t1 and t1.Name == "rbc" then
+		if State.Status == "farm" and t1 and t1.Name == "rbc" and not Context.Dodge then
 			Context.Cancelled2 = true
+		end
+	elseif name == "MechsquitoShot" then
+		const data = t :: { Pos: Vector3?, HitTime: number? }
+		if data.Pos and data.HitTime then
+			RobotShots.Add(data.Pos, clock() + data.HitTime - server_time.Value)
 		end
 	elseif name == "FallingCoconut" then
 		const data = t :: Types.CoconutEventData

@@ -20,7 +20,7 @@ const function done()
 end
 
 --it is over in a few minutes, so it goes before all errands
-Manager.Add("anomaly", function()
+Manager.Add("anomaly", function(context)
 	const field, left = Anomalies.Current()
 	if farming and farming ~= field then
 		done()
@@ -40,6 +40,7 @@ Manager.Add("anomaly", function()
 	level = Anomalies.Level(field) or level
 
 	Field.Farm(field)
+	context.Dodge = true
 	console.Status(
 		true,
 		`Farming the anomaly in {field}{if level then `, level {level}` else ""}, {FormatTime(left)} left`

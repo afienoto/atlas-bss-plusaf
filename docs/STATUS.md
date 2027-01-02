@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.7.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.8.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,38 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.8.0: ferirea de atacuri
+
+`src/plus/dodge.luau` se uită de 10 ori pe secundă la tot ce poate lovi și joacă înainte 1,6 secunde: unde va fi atacul, unde va fi caracterul. Dacă drumul de acum duce într-o lovitură, oprește mersul și alege cel mai bun loc din câmp (`dodge_core.luau`). Opțiunea: *Combat > Dodge Attacks*. Oprită, rămâne purtarea din v2.7.0.
+
+Ce știe despre fiecare atac, din codul jocului:
+
+| Atac | De unde se știe dinainte |
+|---|---|
+| Luminile roșii din Sunflower (`beams_core.luau`) | atributele fiecărei lumini: `RagePath` (pe unde va fugi), `PulseAt` (când trage), `Chase` (pe cine urmărește), `Dark`; lumina bună care se schimbă arde abia după 1,5 s |
+| Saltul unui mob, și la Stick Bug și furnici (`mob_dangers.luau`) | `LookAt` arată că țintește, `AttackDelay` cât mai e până sare, `LungePower` cât de repede |
+| Cogmowers, Cogturrets, Mechsquitos | lista de roboți spune unde merg; efectele `CogSawProjectile` și `MechsquitoShot` spun unde și când cad |
+| Florile aprinse din Ant Field, valul de spini de la Brambles | locul, respectiv `Start`, `Speed` și `Dist` |
+
+Jucat cu scriptul întreg în lumea simulată (`WORLD_FIGHT`), condiții de telefon, aceleași partide cu opțiunea oprită și pornită:
+
+| | oprită | pornită |
+|---|---|---|
+| Sunflower, secunde în lumină roșie pe minut | 22–28 | 3,3–4,6 |
+| Sunflower, morți în trei anomalii | 13–16 | 0 |
+| Sunflower, nivel atins | 5–7 | 6–7 |
+| Stick Bug, lovituri pe minut | 1,7–2,9 | 0,1–0,5 |
+| Robo Bear, lovituri pe minut | 41–47 | 7–15 |
+| Robo Bear, runde terminate în 4 partide de 14 minute | 13 | 22 |
+| Mobi care te urmăresc în farm, lovituri pe minut | 1,3–3,8 | 0,2–1,0 |
+| Ant Challenge, lovituri pe minut | 0,4–4,0 | 0–2,1 |
+
+Tokenurile adunate rămân la fel sau cresc puțin. În Sunflower stă doar 35–46% din timp în lumina bună, fiindcă iese des din calea celor roșii; fără ferire stătea mai mult, dar murea.
+
+**Ce e inventat în simulare:** cât de des te urmărește o lumină, cât rău face, cât de repede ies furnicile și cum își aleg roboții ținta. Serverul hotărăște asta și nu se vede în codul jocului. Vitezele, razele și întârzierile sunt din joc. Ce face sigur: se ferește de ce vede. Cât de des lovește totuși, spune raportul din joc: rândul `Got out of the way of …`.
+
+Mondo Chick, King Beetle, Tunnel Bear și Coconut Crab au deja luptele lor și nu folosesc ferirea nouă. La Bamboo nu am găsit niciun atac în codul jocului.
 
 ### v2.7.0: module jucate cap-coadă și Atlas până la #267
 
@@ -73,11 +105,10 @@ Câte 4 partide de o oră, condiții de telefon, cu questuri și mobi:
 | Prada de la Mondo Chick și Sprouts (`WORLD_LOOT`) | 100% adunată (Mondo înainte: 65%) |
 | Balonul de la stup (`WORLD_BALLOON`) | binecuvântare 96% din timp, niciodată lăsat la jumătate |
 | Memory Match (`tests/memory_match.luau`), 1.000 de jocuri | toate jucate până la capăt |
+| Ant Challenge, Stick Bug, roboții din Robo Bear, Sunflower, mobi care sar (`WORLD_FIGHT`) | tabelul din v2.8.0 |
 | Robo Bear Challenge, anomalii, questuri, toys, lob-uri, stele, nuci | vezi secțiunile de mai jos |
 
 La Windy Bee erau două greșeli vechi. Când ajungea peste caracter, direcția de fugă se schimba la fiecare cadru și caracterul stătea pe loc. Iar după două morți, sau în Boost Mode, scriptul farma lângă el fără să-l mai evite.
-
-**Doar pornite, nu jucate:** planters, Sprouts, Mondo Chick, Ant Challenge, rezolvarea Memory Match, balonul de la stup. Rulează fără erori în jocul fals, dar nimic nu verifică dacă fac bine ce trebuie.
 
 **Drumurile (etapa 4 din plan) nu s-au schimbat.** Măsurat pe harta scriptului: îndreptate în limita a 7 studs ar fi cu 0,9% mai scurte, adică 0,1% din timp, cu risc de blocaj la gropi și ziduri.
 
@@ -216,7 +247,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.2.0 a rulat și ea** (consola din 1 ianuarie 2027, 6 minute): toate verificările OK, stea la 250 din 250, Precision x10, dar blocaje la nuci, Gumdrops în afara câmpului și Stick Bug fără cale. Toate trei sunt reparate în v2.3.1. **v2.3.0–v2.5.0 nu au rulat încă în joc.** Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
+**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.2.0 a rulat și ea** (consola din 1 ianuarie 2027, 6 minute): toate verificările OK, stea la 250 din 250, Precision x10, dar blocaje la nuci, Gumdrops în afara câmpului și Stick Bug fără cale. Toate trei sunt reparate în v2.3.1. **v2.3.0–v2.8.0 nu au rulat încă în joc**, sau nu am primit un raport. Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
 
 De încercat, în ordinea asta:
 
@@ -229,7 +260,8 @@ De încercat, în ordinea asta:
 7. *Load Red Boost* și un boost de pe Home: dacă golește sacul pe loc.
 8. *Load Red RBC* cu cel puțin un Robo Pass: dacă pornește singur, răspunde la meniuri și trece la runda următoare.
 9. Questurile: *Quests > Left For You*, urcatul pe ciupercă la Stick Bug, intrarea la Gummy Bear (un Gumdrop) și zborul cu tunurile.
-10. Ce e nou din Atlas și nu a fost văzut de noi: *Glider*, *Farm Winds*, Puffshrooms, Sprouts, *Auto Rejoin* cu server privat.
+10. Anomalia din Sunflower, Stick Bug sau Ant Challenge cu *Dodge Attacks* pornit, apoi rândul `Got out of the way of …` din raport.
+11. Ce e nou din Atlas și nu a fost văzut de noi: *Glider*, *Farm Winds*, Puffshrooms, Sprouts, *Auto Rejoin* cu server privat.
 
 Dacă merge mai prost decât plus.30, loadstringul vechi rămâne bun, iar configul dinainte e copiat în `atlas/_plus30_<nume>.json`.
 
@@ -258,7 +290,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.5.0 sau mai nou. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
-2. Ant Challenge doar pornește în teste. De jucat cap-coadă, ca luptele.
+1. Raportul din joc pentru v2.8.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
+2. Dacă ferirea merge bine în joc: aceeași pentru Mondo Chick, King Beetle, Tunnel Bear, Coconut Crab și Gummy Invasion.
 3. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 4. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

@@ -69,6 +69,8 @@ export type Context = {
 	Planned: boolean?,
 	PlannedTokens: boolean?,
 	Changed: boolean?,
+	--- There is something to get out of the way of, see src/plus/dodge.luau
+	Dodge: boolean?,
 	--- Something was collected, so the farm tasks start again from the first one
 	Collected: boolean?,
 
