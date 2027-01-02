@@ -335,14 +335,14 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	const boosts_before = if booster then Boosts.Signature() else ""
 
 	console.Status(nil, "Doing", name)
-	Remotes.Button("Toys", false, Player, instance)
+	Remotes.Button("Toys", nil, Player, instance)
 
 	const activated = WaitWhile(function()
 		if Context.Cancelled then
 			return false
 		end
 
-		const _, color = Remotes.Button("Toys", true, Player, instance)
+		const _text, color = Remotes.Button("Toys", true, Player, instance)
 		return color ~= "Red"
 	end, 5)
 

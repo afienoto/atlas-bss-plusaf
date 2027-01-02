@@ -79,9 +79,6 @@ return UI.Tab("Toys", "", {
 	UI.NavBar("Items", {
 		UI.Folder("Stickers", {
 			UI.Slider("Keep Tickets (Stacker)", "stacker_keep_tickets", 0, 5000, 100),
-			UI.Switch("Collect Hidden Stickers", "hidden_stickers", false, {
-				Tooltip = "Walks to stickers that are hidden around the map and clicks them",
-			}),
 		}),
 		UI.Folder("Dapper Bear Shop", {
 			UI.Dropdown("Beequips To Buy", "dapper_beequips", nil, {}, { Multiple = true, Values = Dapper.Names }),

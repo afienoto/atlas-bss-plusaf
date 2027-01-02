@@ -19,8 +19,9 @@ const function Next(): (unknown?, string?)
 	if type(chosen) == "table" and next(chosen) then
 		for _, file in Stack.GetDonatableStickerFiles(data) do
 			const def = file:GetTypeDef()
-			--skins and other cosmetics are worth far more, and a placed sticker is wanted where it is
-			if def and chosen[def.Name] and file:GetCosmeticType() == "Sticker" and not file:IsPlaced() then
+			--skins, star signs and other cosmetics are worth far more, and a placed sticker is wanted where it is
+			const plain = def and file:GetCosmeticType() == "Sticker" and not string.find(def.Name, "Star Sign", 1, true)
+			if plain and chosen[def.Name] and not file:IsPlaced() then
 				return file, file:GetDisplayName()
 			end
 		end

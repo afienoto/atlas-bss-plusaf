@@ -4,8 +4,8 @@ const CreateBarButton = require("@s/library/elements/button_bar")
 const FILTERS = { "All", "Farm", "Boost", "Fights", "Errors" }
 local log_label_instance: TextLabel?
 
-const function create_action_button(parent: GuiObject, name: string, position: UDim2, width: number): TextButton
-	const button = CreateBarButton(parent, name, position)
+const function create_action_button(parent: GuiObject, name: string, x: UDim, width: number): TextButton
+	const button = CreateBarButton(parent, name, x)
 	button.Name = name .. "Button"
 	button.BackgroundTransparency = 0
 	button.Size = UDim2.fromOffset(width, 20)
@@ -56,7 +56,7 @@ const function CreateConsole()
 
 	const filters: { [string]: TextButton } = {}
 	for i, name in FILTERS do
-		filters[name] = create_action_button(controls, name, UDim2.fromOffset((i - 1) * 52, 2), 48)
+		filters[name] = create_action_button(controls, name, UDim.new(0, (i - 1) * 52), 48)
 	end
 
 	return {
@@ -65,8 +65,8 @@ const function CreateConsole()
 		Layout = layout,
 		Status = status,
 		FilterButtons = filters,
-		CopyButton = create_action_button(controls, "Copy", UDim2.new(1, -96, 0, 2), 46),
-		ClearButton = create_action_button(controls, "Clear", UDim2.new(1, -46, 0, 2), 46),
+		CopyButton = create_action_button(controls, "Copy", UDim.new(1, -96), 46),
+		ClearButton = create_action_button(controls, "Clear", UDim.new(1, -46), 46),
 	}
 end
 

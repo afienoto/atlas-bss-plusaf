@@ -6,6 +6,7 @@ const Field = require("@s/movement/field")
 const Items = require("@s/listeners/state").Items
 const Movement = require("@s/movement")
 const Daily = require("@s/plus/vicious_daily")
+const IsAllowed = require("@s/features/vicious").IsAllowed
 const Listeners = require("@s/core/listeners")
 const Events = require("@s/plus/remotes").Events
 const Types = require("@s/types")
@@ -38,9 +39,7 @@ const function choose(): Target?
 	const daily = Settings.vicious_daily and Daily.Claimed()
 	const v = Items.Vicious
 	if v then
-		if not v.Instance.Parent or v.Lvl < Settings.vicious_min or v.Lvl > Settings.vicious_max
-			or (Settings.vicious_gifted and not v.Gifted)
-			or (daily and not (v.Gifted and Settings.vicious_ignore)) then return nil end
+		if not v.Instance.Parent or not IsAllowed(v) then return nil end
 		return target(v.Root, false)
 	end
 	-- Thorns do not expose level or gifted status until activation.

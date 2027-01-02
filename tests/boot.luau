@@ -148,6 +148,12 @@ local ANSWERS = {
 	GetCollectorCooldown = 0.5,
 }
 
+--- Place and size of a label or a button that nobody set
+local no_size
+local function is_gui(name)
+	return name:find("Text%a+$") ~= nil or name:find("%.Header%.%a+$") ~= nil
+end
+
 local meta = {}
 function meta:__index(key)
 	if type(key) == "string" then
@@ -156,6 +162,8 @@ function meta:__index(key)
 		elseif SIGNALS[key] then
 			rawset(self, key, signal(key, names[self]))
 			return rawget(self, key)
+		elseif (key == "Position" or key == "Size") and is_gui(names[self]) then
+			return no_size
 		elseif VALUES[key] ~= nil then
 			return VALUES[key]
 		elseif key == "Size" and not names[self]:find("gui", 1, true) then
@@ -548,6 +556,44 @@ for name in
 	RaycastParams Rect Font BrickColor]]):gmatch("%w+")
 do
 	env[name] = class(name)
+end
+-- Sizes are made like in the game: the menu reads them back to find out how much room is left
+do
+	local meta = {}
+	local function udim(scale, offset)
+		return { Scale = scale or 0, Offset = offset or 0 }
+	end
+	local function udim2(x, y)
+		return setmetatable({ X = x, Y = y, Width = x, Height = y }, meta)
+	end
+	local function add(a, b, sign)
+		return udim2(
+			udim(a.X.Scale + sign * b.X.Scale, a.X.Offset + sign * b.X.Offset),
+			udim(a.Y.Scale + sign * b.Y.Scale, a.Y.Offset + sign * b.Y.Offset)
+		)
+	end
+	meta.__add = function(a, b)
+		return add(a, b, 1)
+	end
+	meta.__sub = function(a, b)
+		return add(a, b, -1)
+	end
+	no_size = udim2(udim(), udim())
+	env.UDim = { new = udim }
+	env.UDim2 = {
+		new = function(a, b, c, d)
+			if type(a) == "table" then
+				return udim2(a, b)
+			end
+			return udim2(udim(a, b), udim(c, d))
+		end,
+		fromOffset = function(x, y)
+			return udim2(udim(0, x), udim(0, y))
+		end,
+		fromScale = function(x, y)
+			return udim2(udim(x, 0), udim(y, 0))
+		end,
+	}
 end
 
 -- Running it

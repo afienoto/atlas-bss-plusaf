@@ -26,7 +26,7 @@ export type MapCell = { Text: string, Color: string, Mark: string? }
 return function(parent: Instance, id: string): Frame
 	const frame = Instance.new("Frame")
 	frame.BackgroundTransparency = 1
-	frame.Size = UDim2.new(1, -6, 0, ROWS * (CELL_HEIGHT + GAP) + HALF)
+	frame.Size = UDim2.new(1, 0, 0, ROWS * (CELL_HEIGHT + GAP) + HALF)
 
 	const cells: { [number]: { Label: TextLabel, Stroke: UIStroke } } = {}
 	for x = 1, COLUMNS do

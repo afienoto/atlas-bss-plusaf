@@ -161,14 +161,9 @@ const function SaveToConfig(name: string): (boolean, string?)
 	return WriteConfig(name)
 end
 
---- Replaces loaded config when pasting json into textbox.
+--- Puts these values in place of the loaded config.
 --- If called from LoadConfig then old config is already saved.
-const function ImportJSON(json_string: string, loaded_name: string?): (boolean, string?)
-	-- stylua: ignore start
-	const ok, content = pcall(HttpService.JSONDecode, HttpService, json_string)
-	if not ok or type(content) ~= "table" then return false, `Failed to decode JSON: {content}` end
-	-- stylua: ignore end
-
+const function Import(content: { [string]: unknown }, loaded_name: string?): (boolean, string?)
 	RenameOld(content)
 
 	if loaded_name then
@@ -194,7 +189,7 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 		end
 
 		const old = StateConfig[id]
-		const import: unknown = content[id]
+		const import = content[id]
 		local new = default
 
 		if type(import) == "table" and type(default) == "table" then
@@ -247,6 +242,15 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 	return true, nil
 end
 
+const function ImportJSON(json_string: string, loaded_name: string?): (boolean, string?)
+	-- stylua: ignore start
+	const ok, content = pcall(HttpService.JSONDecode, HttpService, json_string)
+	if not ok or type(content) ~= "table" then return false, `Failed to decode JSON: {content}` end
+	-- stylua: ignore end
+
+	return Import(content, loaded_name)
+end
+
 const function LoadConfig(name: string): (boolean, string?)
 	const raw, err = read_config(name, true)
 
@@ -266,6 +270,7 @@ return {
 	RenameConfig = RenameConfig,
 
 	SaveToConfig = SaveToConfig,
+	Import = Import,
 	ImportJSON = ImportJSON,
 	LoadConfig = LoadConfig,
 }

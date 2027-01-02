@@ -16,6 +16,8 @@ local items = { Avoid = {} }
 local state = { Root = node("Player", 100), Console = { Status = function() end } }
 state.Humanoid = { Health = 100, FloorMaterial = "Grass" }
 local run, event, refresh, enabled, moved
+local cache: any = { SystemTimes = {} }
+local blocked: string?
 local modules = {
 	["@s/services"] = {
 		LocalPlayer = { UserId = 42 },
@@ -37,6 +39,8 @@ local modules = {
 		Connect = function(_, fn) event = fn end,
 	} } } },
 	["@s/types"] = {},
+	["@s/remotes"] = { Cache = function() return cache end },
+	["@s/features/field_available"] = function(field) return field ~= blocked end,
 }
 local delayed = {}
 local function loadModule(path)
@@ -50,6 +54,7 @@ local function loadModule(path)
 end
 local dailyPath = "src/plus/vicious_daily.luau"
 modules["@s/plus/vicious_daily"] = loadModule(dailyPath)
+modules["@s/features/vicious"] = loadModule("src/features/vicious.luau")
 modules["@s/plus/bee_escape"] = loadModule("src/plus/bee_escape.luau")
 loadModule("src/plus/tasks/main/vicious.luau")
 assert(not enabled)
@@ -65,7 +70,7 @@ state.Root.Position = thorn.Position
 assert(run({}) == false and moved == thorn.Position)
 now += 31
 assert(run({}) == true)
-items.Vicious = { Instance = node("Vicious Bee"), Root = node("root", 10), Lvl = 8, Gifted = false }
+items.Vicious = { Instance = node("Vicious Bee"), Root = node("root", 10), Lvl = 8, Gifted = false, Field = "A" }
 assert(run({}) == "farm")
 config.vicious_min = 9
 assert(run({}) == true)
@@ -86,6 +91,15 @@ now += 86400
 assert(not loadModule(dailyPath).Claimed())
 config.vicious_ignore = false
 assert(run({}) == "farm")
+-- the game tells when the daily Stingers were given, and that counts more than what this device saw
+cache.SystemTimes.DailyVStingers = now - 3600
+assert(run({}) == true, "the daily Stingers were given an hour ago")
+cache.SystemTimes.DailyVStingers = now - 90000
+assert(run({}) == "farm", "the day is over")
+-- not in a field with a boss that is ready
+blocked = "A"
+assert(run({}) == true, "a field with a boss")
+blocked = nil
 config.vicious = false
 refresh()
 assert(not enabled)

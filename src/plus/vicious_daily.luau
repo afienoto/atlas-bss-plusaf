@@ -1,9 +1,20 @@
 const Services = require("@s/services")
 const path = `atlas/_vicious_{Services.LocalPlayer.UserId}.txt`
 
--- Only kills observed on this device count toward the daily filter.
+const Cache = require("@s/remotes").Cache
+const DAY = 86400
+
+--- When the daily Stingers were given the last time, by the game. Nil when it does not tell.
+const function last_reward(): number?
+	const ok, time = pcall(function()
+		return (Cache() :: any).SystemTimes.DailyVStingers
+	end)
+	return if ok then tonumber(time) else nil
+end
+
+-- Kills observed on this device are for when the game does not tell about the reward.
 const function today(): number
-	return math.floor(workspace:GetServerTimeNow() / 86400)
+	return math.floor(workspace:GetServerTimeNow() / DAY)
 end
 
 local lastDay: number? = nil
@@ -20,5 +31,9 @@ end
 
 return {
 	Record = record,
-	Claimed = function(): boolean return lastDay == today() end,
+	Claimed = function(): boolean
+		const last = last_reward()
+		if last then return workspace:GetServerTimeNow() - last < DAY end
+		return lastDay == today()
+	end,
 }

@@ -4,7 +4,7 @@ Atlas BSS Plus v2 pornește de la [Chris12089/atlasbss](https://github.com/Chris
 
 | | |
 |---|---|
-| Ultimul commit luat | `b1263aaa9977e2061b03e9ea0a3db7c2bf7789b6` (1 ianuarie 2027, #250) |
+| Ultimul commit luat | `7aacc1d9291473fd52a160b8638f284160ce7b20` (2 ianuarie 2027, #267) |
 
 Nu sunt luate: `bss/` (codul decompilat al jocului), `script.lua` (fișierul obfuscat) și `rewrite.lua`. Din cauza lor nici istoricul original nu e aici.
 
@@ -23,6 +23,12 @@ Fișiere Atlas scoase, pentru că varianta noastră a ieșit mai bună în simul
 | `tasks/farm/particles/lobs.luau`, `utils/constants/lobs.luau` | `plus/tasks/farm/lobs.luau`, `plus/constants/lobs.luau` |
 | `tasks/farm/materials.luau` | `plus/tasks/farm/materials.luau` (materiale pentru RBC) |
 | `tasks/main/toys.luau`, `quests.luau` | `plus/tasks/main/` cu aceleași nume |
+
+Lăsate deoparte la sincronizarea cu `7aacc1d`:
+
+- `integrations/dashboard` (#87): un server străin poate schimba setări și apăsa butoane în jocul tău. Opțiunile Dashboard sunt ascunse în Plus.
+- `tasks/main/hidden_stickers.luau`, `vicious.luau`, `stacker.luau`: avem deja taskuri care fac mai mult. Din ele am luat regula pentru recompensa zilnică de la Vicious Bee și faptul că *Star Sign* nu se pune în Sticker Stack.
+- `mesh_data/connections.luau`: aceleași date, doar altfel aranjate.
 
 ## O sincronizare nouă
 
