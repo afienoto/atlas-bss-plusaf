@@ -10,6 +10,8 @@ export type ErrandState = { Phase: ErrandPhase, Since: number, Trips: number }
 const LONGEST_TRIP = 600
 --- A field booster is worth a trip of its own, but not right after the last one
 const LEAST_HOME = 120
+--- After the start nothing is planted and most toys are ready, so the first trip comes early
+const FIRST_HOME = 180
 --- A star is worth waiting for, it takes 45 seconds
 const LONGEST_HOLD = 120
 
@@ -65,7 +67,8 @@ const function Look(
 		return false, nil
 	end
 
-	const due = if urgent then math.min(LEAST_HOME, stay) else stay
+	const longest = if state.Trips == 0 then math.min(FIRST_HOME, stay) else stay
+	const due = if urgent then math.min(LEAST_HOME, stay) else longest
 	if passed >= due + (if hold then LONGEST_HOLD else 0) then
 		change(state, "Trip", now)
 		return true, "Trip"
@@ -93,7 +96,8 @@ end
 
 --- Seconds until the next trip, nil during one
 const function Left(state: ErrandState, now: number, stay: number): number?
-	return if state.Phase == "Home" and stay > 0 then math.max(stay - (now - state.Since), 0) else nil
+	const longest = if state.Trips == 0 then math.min(FIRST_HOME, stay) else stay
+	return if state.Phase == "Home" and stay > 0 then math.max(longest - (now - state.Since), 0) else nil
 end
 
 return { New = New, Go = Go, Look = Look, Passed = Passed, Home = Home, Left = Left }

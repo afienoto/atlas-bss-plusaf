@@ -597,7 +597,7 @@ NewBreaker = u,
 Short = o,
 }
 end a.d=function()local c=a.cache.d if not c then c={c=b()}a.cache.d=c end return c.c end end do local function b()
-return "Atlas BSS Plus v2.6.0"
+return "Atlas BSS Plus v2.7.0"
 end a.e=function()local c=a.cache.e if not c then c={c=b()}a.cache.e=c end return c.c end end do local function b()
 local c = a.d()
 local d = a.e()
@@ -6681,6 +6681,20 @@ f("Discard Stickers", "discard_stickers", "sticker_discard_open"),
 end a.aL=function()local c=a.cache.aL if not c then c={c=b()}a.cache.aL=c end return c.c end end do local function b()
 return {
 {
+Version = "Plus v2.7.0",
+Changes = {
+"Loot of Mondo Chick, Stick Bug and the bosses in fields: it looked for 4 seconds only and left a third of it behind. Now it stays until nothing is left, 25 to 40 seconds at most",
+"Auto Planters (Nectar): a planter goes where it does the most, by its bonus, how fast it grows there, your priorities and how full the nectar is already. In tests over days there was more of every nectar with as many trips",
+"Planters rotate fields in Red Farm and Red 21, because a harvest slows the next planter of that field down. Load them again for it",
+"The first trip comes three minutes after the start, so planters grow from the beginning and not after 45 minutes",
+"Vicious Bee: the daily reward is read from the game, and nothing else keeps going when one appears that should be fought",
+"From Atlas: the menu is aligned better, a cannon that lands too low gets a new route, and your field is farmed again once a boss is gone",
+"An anomaly that starts during a trip is farmed at once, also when the message of the game was missed",
+"Star Signs are never put into the Sticker Stack",
+"Home shows how many bees of the Meta Hive you have",
+},
+},
+{
 Version = "Plus v2.6.0",
 Changes = {
 "Hive > Meta Hive, new: how far your hive is from the hives of guides. It lists the bees to get, which of yours goes for each, what to make gifted, mutations and beequips. For red: Red Meta, Red Combos, Red Endgame and Red Robo Bear, and one hive for blue and white",
@@ -11710,6 +11724,7 @@ ab.Label("Now: nothing", "home_status", { Wrap = true }),
 ab.Label("", "home_config", { Wrap = true }),
 ab.Label("", "home_errands", { Wrap = true }),
 ab.Label("Reading your hive...", "home_tip", { Wrap = true }),
+ab.Label("", "home_goal", { Wrap = true }),
 ab.Label("", "home_combo", { Wrap = true }),
 }, { Right = true, Enabled = true }),
 ab.Folder("Farming Check", {
@@ -15439,6 +15454,7 @@ end
 b.planters_enabled = true
 b.planters_method = "Nectar"
 b.planters_nectar_preset = "Red"
+b.planters_nectar_ignore_field_degradation = false
 b.planters_nectar_allowed_planters = av()
 b.convert_balloon = true
 b.convert_balloon_at = 10
@@ -15585,8 +15601,8 @@ end
 end
 local j = "Red 21"
 local k= {
-["Red Farm"] = { Version = 1, Change = g },
-["Red 21"] = { Version = 8, Change = c },
+["Red Farm"] = { Version = 2, Change = g },
+["Red 21"] = { Version = 9, Change = c },
 ["Red Boost"] = { Version = 1, Change = h },
 ["Red RBC"] = { Version = 2, Change = i },
 }
@@ -23540,10 +23556,11 @@ aC = e.Reusable
 end
 end
 end
-return az, aA
+return az, aA, aB
 end
 local function aw(ax, ay)
-return av(at{ [ax] = true }, { ay })
+local az, aA = av(at{ [ax] = true }, { ay })
+return az, aA
 end
 return {
 State = am,
@@ -23558,74 +23575,77 @@ FindSpecific = aw,
 end a.dv=function()local ab=a.cache.dv if not ab then ab={c=aa()}a.cache.dv=ab end return ab.c end end do local function aa()
 local ab = 600
 local ac = 120
-local ad = 120
-local function ae()
+local ad = 180
+local ae = 120
+local function af()
 return { Phase = "Home", Since = 0, Trips = 0 }
 end
-local function af(ag, ah, ai)
-ag.Phase = ah
-ag.Since = ai
-if ah == "Trip" then
-ag.Trips += 1
+local function ag(ah, ai, aj)
+ah.Phase = ai
+ah.Since = aj
+if ai == "Trip" then
+ah.Trips += 1
 end
 end
-local function ag(ah, ai)
-af(ah, "Trip", ai)
+local function ah(ai, aj)
+ag(ai, "Trip", aj)
 end
-local function ah(
-ai,
+local function ai(
 aj,
 ak,
 al,
 am,
-an
+an,
+ao
 )
-if ai.Since == 0 then
-ai.Since = aj
+if aj.Since == 0 then
+aj.Since = ak
 end
-if ak <= 0 then
-ai.Phase = "Trip"
+if al <= 0 then
+aj.Phase = "Trip"
 return true, nil
 end
-local ao = aj - ai.Since
-if ai.Phase == "Trip" then
-if ao >= ab then
-af(ai, "Quests", aj)
+local ap = ak - aj.Since
+if aj.Phase == "Trip" then
+if ap >= ab then
+ag(aj, "Quests", ak)
 return false, nil
 end
 return true, nil
-elseif ai.Phase == "Quests" then
-if ao >= al then
-af(ai, "Home", aj)
+elseif aj.Phase == "Quests" then
+if ap >= am then
+ag(aj, "Home", ak)
 return false, "Home"
 end
 return false, nil
 end
-local ap = if am then math.min(ac, ak) else ak
-if ao >= ap + (if an then ad else 0) then
-af(ai, "Trip", aj)
+local aq = if aj.Trips == 0 then math.min(ad, al) else al
+local ar = if an then math.min(ac, al) else aq
+if ap >= ar + (if ao then ae else 0) then
+ag(aj, "Trip", ak)
 return true, "Trip"
 end
 return false, nil
 end
-local function ai(aj, ak, al)
-if al <= 0 or aj.Phase ~= "Trip" then
-return false
-end
-af(aj, "Quests", ak)
-return true
-end
 local function aj(ak, al, am)
-if am <= 0 or ak.Phase ~= "Quests" then
+if am <= 0 or ak.Phase ~= "Trip" then
 return false
 end
-af(ak, "Home", al)
+ag(ak, "Quests", al)
 return true
 end
 local function ak(al, am, an)
-return if al.Phase == "Home" and an > 0 then math.max(an - (am - al.Since), 0) else nil
+if an <= 0 or al.Phase ~= "Quests" then
+return false
 end
-return { New = ae, Go = ag, Look = ah, Passed = ai, Home = aj, Left = ak }
+ag(al, "Home", am)
+return true
+end
+local function al(am, an, ao)
+local ap = if am.Trips == 0 then math.min(ad, ao) else ao
+return if am.Phase == "Home" and ao > 0 then math.max(ap - (an - am.Since), 0) else nil
+end
+return { New = af, Go = ah, Look = ai, Passed = aj, Home = ak, Left = al }
 end a.dw=function()local ab=a.cache.dw if not ab then ab={c=aa()}a.cache.dw=ab end return ab.c end end do local function aa()
 local ab = a.i()
 local ac = a.k().State
@@ -24273,7 +24293,8 @@ end
 if az <= 0 then
 return nil, nil
 end
-return ah.FindBest(av, ay, aw)
+local aA, aB = ah.FindBest(av, ay, aw)
+return aA, aB
 end
 local function au(
 av,
@@ -25585,202 +25606,215 @@ end a.dT=function()local ab=a.cache.dT if not ab then ab={c=aa()}a.cache.dT=ab e
 local ac = a.T()
 local ad = a.h()
 local ae = a.n()
-local af = a.i()
-local ag = a.k().State
-local ah = a.dS()
-local ai = a.dT()
-local aj = a.Q().Now
-local ak = 300
-local al = 15
-local am= {}
-local an
-local function ao(ap)
-return ap == an
-or ag.anomaly_farm and (not ag.anomaly_fields_bl[ap] or aj.Anomalies[ap] == true)
-end
+local af = a.o()
+local ag = a.i()
+local ah = a.k().State
+local ai = a.dS()
+local aj = a.dT()
+local ak = a.Q().Now
+local al = 300
+local am = 15
+local an= {}
+local ao
 local function ap(aq)
-an = aq
-ae.EnabledTasks.anomaly = true
+return aq == ao
+or ah.anomaly_farm and (not ah.anomaly_fields_bl[aq] or ak.Anomalies[aq] == true)
 end
 local function aq(ar)
-local as = workspace:FindFirstChild"Happenings"
-return if as then as:FindFirstChild(ah.ANOMALIES[ar]) else nil
+ao = ar
+ae.EnabledTasks.anomaly = true
 end
-local function ar(as, at)
-local au = as:GetAttribute(at)
-return if type(au) == "number" then au else nil
+local function ar(as)
+local at = workspace:FindFirstChild"Happenings"
+return if at then at:FindFirstChild(ai.ANOMALIES[as]) else nil
 end
-local function as(at)
-local au = workspace:GetServerTimeNow()
-if type(at.EndTime) == "number" then
-return at.EndTime
-elseif type(at.TimeLeft) == "number" then
-return au + at.TimeLeft
-end
-return au + ak
+local function as(at, au)
+local av = at:GetAttribute(au)
+return if type(av) == "number" then av else nil
 end
 local function at(au)
-local av = aq(au)
-return if av then ar(av, "RosebudLevel") or ar(av, "Level") else nil
+local av = workspace:GetServerTimeNow()
+if type(au.EndTime) == "number" then
+return au.EndTime
+elseif type(au.TimeLeft) == "number" then
+return av + au.TimeLeft
 end
-local function au()
+return av + al
+end
+local function au(av)
+local aw = ar(av)
+return if aw then as(aw, "RosebudLevel") or as(aw, "Level") else nil
+end
+local function av()
 return ac.StatTools.CheckIfRoboBearChallengeIsActive(ac.Cache()) == true
 end
-local function av(aw, ax)
-if type(ax) ~= "table" then
+local function aw(ax, ay)
+if type(ay) ~= "table" then
 return
 end
-local ay = ax
-if ay.Action == "Start" then
-am[aw] = { End = as(ay), Seen = os.clock() }
-if ao(aw) and not au() then
+local az = ay
+if az.Action == "Start" then
+an[ax] = { End = at(az), Seen = os.clock() }
+if ap(ax) and not av() then
 ae.CancelTask1"anomaly"
 end
-local az = af.Notify
-if az and ag.rune_notify then
-az("Anomaly", `Started in the {aw}`, { Type = "info", Duration = 8 })
+local aA = ag.Notify
+if aA and ah.rune_notify then
+aA("Anomaly", `Started in the {ax}`, { Type = "info", Duration = 8 })
 end
-elseif ay.Action == "End" then
-am[aw] = nil
-an = if an == aw then nil else an
-local az = af.Task1
-if az and az.Name == "anomaly" then
-af.Context.Cancelled = true
-end
-end
-end
-local function aw()
-local ax = os.clock()
-for ay in ah.ANOMALIES do
-local az = aq(ay)
-local aA = am[ay]
-if az and not aA then
-am[ay] = { End = workspace:GetServerTimeNow() + ak, Seen = ax }
-elseif aA and az then
-aA.Seen = ax
-elseif aA and ax - aA.Seen > al then
-am[ay] = nil
+elseif az.Action == "End" then
+an[ax] = nil
+ao = if ao == ax then nil else ao
+local aA = ag.Task1
+if aA and aA.Name == "anomaly" then
+ag.Context.Cancelled = true
 end
 end
 end
-local function ax(ay)
-aw()
-local az = am[ay]
-local aA = if az then az.End - workspace:GetServerTimeNow() else 0
-return if aA > 0 then aA else nil
+local function ax()
+local ay = os.clock()
+for az in ai.ANOMALIES do
+local aA = ar(az)
+local aB = an[az]
+if aA and not aB then
+an[az] = { End = workspace:GetServerTimeNow() + al, Seen = ay }
+if ap(az) and not av() then
+ae.CancelTask1"anomaly"
 end
-local function ay()
-aw()
-local az = workspace:GetServerTimeNow()
-local aB ,aA= 0
-for aC, b in am do
-local c = (b ).End - az
-if c <= 0 or not ao(aC) then
-continue
-elseif aC == af.FieldName then
-return aC, c
-elseif c > aB then
-aA = aC
-aB = c
+elseif aB and aA then
+aB.Seen = ay
+elseif aB and ay - aB.Seen > am then
+an[az] = nil
 end
 end
-return aA, aB
+end
+local function ay(az)
+ax()
+local aA = an[az]
+local aB = if aA then aA.End - workspace:GetServerTimeNow() else 0
+return if aB > 0 then aB else nil
 end
 local function az()
-aw()
-return next(am) ~= nil
+ax()
+local aA = workspace:GetServerTimeNow()
+local aC ,aB= 0
+for b, c in an do
+local d = (c ).End - aA
+if d <= 0 or not ap(b) then
+continue
+elseif b == ag.FieldName then
+return b, d
+elseif d > aC then
+aB = b
+aC = d
 end
-local aA = 14
-local aB, aC = 10, 20
-local function b(c)
-local d = c:FindFirstChild"Top"
-return if d and d:IsA"BasePart"then d else c:FindFirstChildWhichIsA"BasePart"
 end
+return aB, aC
+end
+local function aA()
+ax()
+return next(an) ~= nil
+end
+local aB = 14
+local aC, b = 10, 20
 local function c(d)
-local e= {}
-for f, g in d:GetChildren() do
-local h = ar(g, "Need")
-local i = g:GetAttribute"State"
-if not h or h <= 0 or g:GetAttribute"Locked"== true or i ~= nil and i ~= "Up" then
-continue
-end
-local j = b(g)
-if not j then
-continue
-end
-local k = aA
-if i == "Up" and g:IsA"Model"then
-local l = g:GetExtentsSize()
-k = math.clamp(math.max(l.X, l.Z) / 2, aB, aC)
-end
-table.insert(e, {
-ID = g.Name,
-X = j.Position.X,
-Z = j.Position.Z,
-Done = (ar(g, "Meter") or 0) / h,
-Reach = k,
-})
-end
-return e
+local e = d:FindFirstChild"Top"
+return if e and e:IsA"BasePart"then e else d:FindFirstChildWhichIsA"BasePart"
 end
 local function d(e)
 local f= {}
-local g = ar(e, "Good")
-for h, i in e:GetChildren() do
-local j = tonumber((string.match(i.Name, "^Beam(%d+)$")))
-local k, l = i:GetAttribute"Pos", i:GetAttribute"Vel"
-if j and typeof(k) == "Vector3" then
-local m = if typeof(l) == "Vector3" then l else Vector3.zero
-table.insert(f, {
-Good = j == g,
-X = k.X,
-Z = k.Z,
-VelX = m.X,
-VelZ = m.Z,
-Radius = ar(i, "Radius") or 12,
-Lit = i:GetAttribute"On"== true and i:GetAttribute"Dark"~= true,
-})
+for g, h in e:GetChildren() do
+local i = as(h, "Need")
+local j = h:GetAttribute"State"
+if not i or i <= 0 or h:GetAttribute"Locked"== true or j ~= nil and j ~= "Up" then
+continue
 end
+local k = c(h)
+if not k then
+continue
+end
+local l = aB
+if j == "Up" and h:IsA"Model"then
+local m = h:GetExtentsSize()
+l = math.clamp(math.max(m.X, m.Z) / 2, aC, b)
+end
+table.insert(f, {
+ID = h.Name,
+X = k.Position.X,
+Z = k.Position.Z,
+Done = (as(h, "Meter") or 0) / i,
+Reach = l,
+})
 end
 return f
 end
-local e
-local function f(g)
-local h = if ah.ANOMALIES[g] then aq(g) else nil
-if not h then
+local function e(f)
+local g= {}
+local h = as(f, "Good")
+for i, j in f:GetChildren() do
+local k = tonumber((string.match(j.Name, "^Beam(%d+)$")))
+local l, m = j:GetAttribute"Pos", j:GetAttribute"Vel"
+if k and typeof(l) == "Vector3" then
+local n = if typeof(m) == "Vector3" then m else Vector3.zero
+table.insert(g, {
+Good = k == h,
+X = l.X,
+Z = l.Z,
+VelX = n.X,
+VelZ = n.Z,
+Radius = as(j, "Radius") or 12,
+Lit = j:GetAttribute"On"== true and j:GetAttribute"Dark"~= true,
+})
+end
+end
+return g
+end
+local f
+local function g(h)
+local i = if ai.ANOMALIES[h] then ar(h) else nil
+if not i then
 return nil
 end
-local i = ai.PickLight(d(h))
-if i then
-return i
+local j = aj.PickLight(e(i))
+if j then
+return j
 end
-local j = af.Root.Position
-local k = ai.PickGoal(c(h), j.X, j.Z, e)
-e = if k then k.ID else nil
-return if k then { X = k.X, Z = k.Z, Range = k.Reach } else nil
+local k = ag.Root.Position
+local l = aj.PickGoal(d(i), k.X, k.Z, f)
+f = if l then l.ID else nil
+return if l then { X = l.X, Z = l.Z, Range = l.Reach } else nil
 end
-local function g()
-for h, i in ah.ANOMALIES do
-local j = ac.Events:FindFirstChild(`{i}Event`)
-if j and j:IsA"RemoteEvent"then
+local h = 2
+local function i()
+af.Add("anomaly_look", function()
+while true do
+if ah.anomaly_farm or ao then
+ax()
+end
+task.wait(h)
+end
+end)
+for j, k in ai.ANOMALIES do
+local l = ac.Events:FindFirstChild(`{k}Event`)
+if l and l:IsA"RemoteEvent"then
 ad.Add(
-`anomaly_{i}`,
-j.OnClientEvent:Connect(function(k)
-av(h, k)
+`anomaly_{k}`,
+l.OnClientEvent:Connect(function(m)
+aw(j, m)
 end)
 )
 end
 end
 end
 return {
-Start = g,
-Current = ay,
-LeftIn = ax,
-Level = at,
-Any = az,
-Claim = ap,
-Spot = f,
-InRoboBear = au,
+Start = i,
+Current = az,
+LeftIn = ay,
+Level = au,
+Any = aA,
+Claim = aq,
+Spot = g,
+InRoboBear = av,
 }
 end a.dU=function()local ab=a.cache.dU if not ab then ab={c=aa()}a.cache.dU=ab end return ab.c end end do local function aa()
 local ab = a.T()
@@ -27066,9 +27100,11 @@ am("home_tip", "Your hive could not be read")
 return
 end
 am("home_tip", if aq[1] then `{ap.Color} hive. {aq[1]}` else `{ap.Color} hive, looks good`)
-local ar, as = pcall(ai.Summarize, false)
-local at = if ar and as then as.Suggested[1] else nil
-am("home_combo", if at then `Best combo: {aj(at)}` else "")
+local ar, as, at = pcall(ag.ReadGoal, ac.State.hive_goal)
+am("home_goal", if ar then `{as}: {at.Have} of {at.Total} bees, more on Hive` else "")
+local au, av = pcall(ai.Summarize, false)
+local aw = if au and av then av.Suggested[1] else nil
+am("home_combo", if aw then `Best combo: {aj(aw)}` else "")
 end
 local function ao()
 local ap, aq, ar = pcall(ah.Read)
@@ -29694,7 +29730,7 @@ aR(`Stick Bug Challenge over: level {aw.Level}, score {as(aw.Score)}`)
 local aU = aQ
 aQ = nil
 if aU and aO < ae.stick_deaths then
-ak(aU, 25, 4)
+ak(aU, 4, 25)
 return false
 end
 return true
@@ -30782,7 +30818,7 @@ if aQ then
 aP = true
 elseif aP then
 aJ(aM)
-ap(aN, 30, 4)
+ap(aN, 4, 30)
 return false
 elseif an.Find(af.Root.Position) == aN and os.clock() - aO > 90 then
 aH[aM.Name] = os.clock() + az
@@ -31324,7 +31360,7 @@ local aD = os.clock() - au < aq - 5
 if aD then
 aC.Log"Mondo Chick is dead"
 if ad.mondo_loot then
-am(ap, 40, 4)
+am(ap, 4, 40)
 end
 end
 return false
@@ -32278,63 +32314,55 @@ end
 end
 return false
 end
-local function ap()
-local aq= {}
-for ar, as in am do
-local at = `planters_nectar_{string.lower(as)}`
-if not ag[at] then continue end
-local au = 0
-for av, aw in ad() do
-local ax = ac.Find(aw.Pos)
-if ax and ah.GetNectar(ax) == as then
-au += 1
+local ap = { 1, 0.9, 0.7, 0.5, 0.3 }
+local aq, ar = 24, 3
+local as, at = 4, 0.05
+local function au()
+local av = ah.GetAvailable(af.planters_nectar_allowed_planters)
+local aw, ax,ay,az = 0
+for aA, aB in am do
+local aC = `planters_nectar_{string.lower(aB)}`
+if not ag[aC] then continue end
+local aD = 0
+for aE, aF in ad() do
+local aG = ac.Find(aF.Pos)
+if aG and ah.GetNectar(aG) == aB then
+aD += 1
 end
 end
-local av = ah.GetNectarHours(as)
-local aw = av < (ag[at .. "_min"] )
-if au == 0 or au == 1 and aw then
-table.insert(aq, {
-Name = as,
-Hours = av,
-Low = aw,
-Priority = ag[at .. "_p"] ,
-})
+local aE = ah.GetNectarHours(aB)
+local aF = aE < (ag[aC .. "_min"] )
+if aD > 1 or aD == 1 and not aF then
+continue
+end
+local aG, aH = {}, {}
+for aI, aJ in al[aB] or {} do
+if af.planters_nectar_fields_bl[aJ] then
+continue
+end
+local aK = not af.planters_nectar_ignore_field_degradation
+and ai.LastFields[aB] == aJ
+table.insert(if aK then aH else aG, aJ)
+end
+local aI, aJ, aK = ah.FindBest(av, aG, aB)
+if not aI then
+aI, aJ, aK = ah.FindBest(av, aH, aB)
+end
+local aL = math.clamp((aq - aE - aD * ar) / as, at, 1)
+local aM = aK * (ap[ag[aC .. "_p"] ] or at) * aL
+if aI and aJ and aM > aw then
+aw, ax, ay, az = aM, aI, aJ, aB
 end
 end
-table.sort(aq, function(ar, as)
-if ar.Low ~= as.Low then
-return ar.Low
-elseif ar.Low and ar.Priority ~= as.Priority then
-return ar.Priority < as.Priority
+return ax, ay, az
 end
-return ar.Hours < as.Hours
-end)
-local ar = ah.GetAvailable(af.planters_nectar_allowed_planters)
-for as, at in aq do
-local au = at.Name
-local av = {}
-for aw, ax in al[au] or {} do
-if
-not af.planters_nectar_fields_bl[ax]
-and (af.planters_nectar_ignore_field_degradation or ai.LastFields[au] ~= ax)
-then
-table.insert(av, ax)
-end
-end
-local aw, ax = ah.FindBest(ar, av, au)
-if aw and ax then
-return aw, ax, au
-end
-end
-return nil, nil, nil
-end
-local function aq()
+local function av()
 while ak.CanPlant() do
-local ar, as, at = ap()
-if not ar or not as then
+local aw, ax, ay = au()
+if not aw or not ax then
 break
 end
-if not ak.Plant(ar, as, at) then
+if not ak.Plant(aw, ax, ay) then
 return false
 end
 end
@@ -32343,7 +32371,7 @@ end
 return {
 Check = an,
 Harvest = ao,
-Plant = aq,
+Plant = av,
 }
 end a.e_=function()local ab=a.cache.e_ if not ab then ab={c=aa()}a.cache.e_=ab end return ab.c end end do local function aa()a.g()
 local ac = a.k().Values

@@ -22,6 +22,7 @@ return UI.Tab("Home", "", {
 		UI.Label("", "home_config", { Wrap = true }),
 		UI.Label("", "home_errands", { Wrap = true }),
 		UI.Label("Reading your hive...", "home_tip", { Wrap = true }),
+		UI.Label("", "home_goal", { Wrap = true }),
 		UI.Label("", "home_combo", { Wrap = true }),
 	}, { Right = true, Enabled = true }),
 

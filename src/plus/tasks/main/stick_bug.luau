@@ -63,7 +63,7 @@ const function finish(): boolean
 	const field = last_field
 	last_field = nil
 	if field and deaths < StateConfig.stick_deaths then
-		Loot(field, 25, 4)
+		Loot(field, 4, 25)
 		return false
 	end
 	return true

@@ -170,7 +170,7 @@ const function fight_in_field(boss: Boss, field: string): boolean
 			seen = true
 		elseif seen then
 			finished(boss)
-			Loot(field, 30, 4)
+			Loot(field, 4, 30)
 			return false
 		elseif Field.Find(State.Root.Position) == field and os.clock() - started > 90 then
 			paused_until[boss.Name] = os.clock() + RETRY

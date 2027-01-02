@@ -55,15 +55,16 @@ const function Harvest(planters: { Types.Planter }): boolean
 	return false
 end
 
-type WantedNectar = {
-	Name: string,
-	Hours: number,
-	Low: boolean,
-	Priority: number,
-}
+--- How much an hour of a nectar counts, by its priority
+const WEIGHTS = { 1, 0.9, 0.7, 0.5, 0.3 }
+--- A nectar lasts for a day at most, what comes on top is lost. A planter that grows brings about this many hours
+const MOST_HOURS, GROWING_HOURS = 24, 3
+--- From this many hours below the limit on a nectar counts less, down to the least
+const ROOM, LEAST = 4, 0.05
 
 const function find_best(): (Types.PlanterTypeName?, string?, string?)
-	const wanted: { WantedNectar } = {}
+	const available = Planters.GetAvailable(StateConfig.planters_nectar_allowed_planters)
+	local top, top_type, top_field, top_nectar = 0, nil, nil, nil
 
 	for _, nectar in Nectars do
 		-- stylua: ignore start
@@ -82,49 +83,36 @@ const function find_best(): (Types.PlanterTypeName?, string?, string?)
 
 		const hours = Planters.GetNectarHours(nectar)
 		const low = hours < (Values[key .. "_min"] :: number)
-
-		if growing == 0 or growing == 1 and low then
-			table.insert(wanted, {
-				Name = nectar,
-				Hours = hours,
-				Low = low,
-				Priority = Values[key .. "_p"] :: number,
-			})
-		end
-	end
-
-	table.sort(wanted, function(a: WantedNectar, b: WantedNectar)
-		if a.Low ~= b.Low then
-			return a.Low
-		elseif a.Low and a.Priority ~= b.Priority then
-			return a.Priority < b.Priority
+		if growing > 1 or growing == 1 and not low then
+			continue
 		end
 
-		return a.Hours < b.Hours
-	end)
-
-	const available = Planters.GetAvailable(StateConfig.planters_nectar_allowed_planters)
-
-	for _, nectar in wanted do
-		const name = nectar.Name
-		const fields = {}
-
-		for _, field in NectarFields[name] or {} do
-			if
-				not StateConfig.planters_nectar_fields_bl[field]
-				and (StateConfig.planters_nectar_ignore_field_degradation or PlantersState.LastFields[name] ~= field)
-			then
-				table.insert(fields, field)
+		const fields, worn = {}, {}
+		for _, field in NectarFields[nectar] or {} do
+			if StateConfig.planters_nectar_fields_bl[field] then
+				continue
 			end
+			const last = not StateConfig.planters_nectar_ignore_field_degradation
+				and PlantersState.LastFields[nectar] == field
+			table.insert(if last then worn else fields, field)
 		end
 
-		const best_type, best_field = Planters.FindBest(available, fields, name)
-		if best_type and best_field then
-			return best_type, best_field, name
+		local best_type, best_field, score = Planters.FindBest(available, fields, nectar)
+		if not best_type then
+			--the only field that is left is better than none
+			best_type, best_field, score = Planters.FindBest(available, worn, nectar)
+		end
+
+		--a planter goes where it does the most: its bonus and growth, how much the nectar is wanted, and whether there
+		--is room for more of it
+		const room = math.clamp((MOST_HOURS - hours - growing * GROWING_HOURS) / ROOM, LEAST, 1)
+		const gain = score * (WEIGHTS[Values[key .. "_p"] :: number] or LEAST) * room
+		if best_type and best_field and gain > top then
+			top, top_type, top_field, top_nectar = gain, best_type, best_field, nectar
 		end
 	end
 
-	return nil, nil, nil
+	return top_type, top_field, top_nectar
 end
 
 const function Plant(): boolean

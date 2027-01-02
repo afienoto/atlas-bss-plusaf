@@ -10,8 +10,8 @@ local function look(now, urgent, hold)
 	return Core.Look(state, now, STAY, QUESTS, urgent == true, hold == true)
 end
 
--- it starts in the field, and a trip ends with quests
-assert(look(100) == false and Core.Left(state, 100, STAY) == STAY and look(999) == false)
+-- it starts in the field, the first trip comes after three minutes, and a trip ends with quests
+assert(look(820) == false and Core.Left(state, 820, STAY) == 180 and look(999) == false)
 assert(state.Trips == 0 and select(2, look(1000)) == "Trip" and Core.Left(state, 1000, STAY) == nil)
 assert(state.Trips == 1)
 assert(look(1200) == true, "a trip goes on until everything is done")

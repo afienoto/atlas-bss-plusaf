@@ -66,6 +66,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"15 2 puff",
 		"15 2 vicious",
 		"12 2 mobs",
+		"45 4 planters",
+		"14 3 loot",
+		"40 4 balloon",
 		"40 4 rbc",
 	}
 	local phone = {
@@ -80,6 +83,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 	local puff = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_PUFF = "1" }
 	local vicious = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_VICIOUS = "1" }
 	local followed = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_MOBS = "1" }
+	local planted = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_PLANTERS = "1", WORLD_PRESET = "Red Farm", WORLD_SET = "errands_stay=8" }
+	local looting = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_LOOT = "1" }
+	local blessed = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_BALLOON = "1", WORLD_PRESET = "Red Farm" }
 	local results, playing = {}, 0
 	for index, how in worlds do
 		while playing >= 4 do
@@ -96,6 +102,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 					elseif how:find("puff") then puff
 					elseif how:find("vicious") then vicious
 					elseif how:find("mobs") then followed
+					elseif how:find("planters") then planted
+					elseif how:find("loot") then looting
+					elseif how:find("balloon") then blessed
 					else {},
 			})
 			playing -= 1
@@ -376,6 +385,130 @@ return function(game)
 		["Super Smoothie"] = { "Red Extract", "Glue", "Enzymes", "Oil", "Purple Potion", "Tropical Drink" },
 	}
 
+	-- WORLD_PLANTERS=1: planters grow twelve times as fast as in the game, and nectars run out as fast. The numbers of
+	-- the red planters are from the game. What a harvest gives is from players: an hour of growth is an hour of nectar,
+	-- times the bonus of the planter, and it slows the next planter of the same field down by as much, one hour at least
+	local planting = { On = setting("WORLD_PLANTERS", 0) == 1, Speed = 12, Worn = {}, Hours = {}, Sum = {}, Time = 0 }
+	planting.Count, planting.Lost, planting.Planted, planting.Away = 0, 0, 0, 0
+	if planting.On then
+		local NECTAR_OF = {}
+		for nectar, list in import("@s/utils/constants/planters/nectar_fields") do
+			planting.Hours[nectar], planting.Sum[nectar] = 6, 0
+			for _, field in list do
+				NECTAR_OF[field] = nectar
+			end
+		end
+		local function kind(name, hours, zones, colors, nectars)
+			return {
+				DisplayName = name,
+				MaxGrowth = hours * 3600,
+				Reusable = true,
+				GrowthMultipliers = { Zones = zones, Colors = colors },
+				NectarMultipliers = nectars,
+			}
+		end
+		table.clear(game.planter_types)
+		local kinds = game.planter_types
+		kinds.Candy = kind("Candy Planter", 4, { ["Strawberry Field"] = 1.25, ["Pineapple Patch"] = 1.25 }, {}, { Motivating = 1.2 })
+		kinds.RedClay = kind("Red Clay Planter", 6, {}, { Red = 1.25 }, { Invigorating = 1.2, Satisfying = 1.2 })
+		kinds.BlueClay = kind("Blue Clay Planter", 6, {}, { Blue = 1.25 }, { Refreshing = 1.2, Comforting = 1.2 })
+		kinds.Tacky = kind("Tacky Planter", 8, { ["Sunflower Field"] = 1.25, ["Dandelion Field"] = 1.25 }, {}, { Satisfying = 1.25, Comforting = 1.25 })
+		kinds.Pesticide = kind("Pesticide Planter", 10, { ["Spider Field"] = 1.3, ["Strawberry Field"] = 1.3 }, {}, { Satisfying = 1.3, Motivating = 1.3 })
+		for name in kinds do
+			cache.Eggs[`{name}Planter`] = 1
+		end
+		--tokens of every field, like in the game
+		for field in PLACES do
+			if not Items.Field[field] then
+				local bucket = {}
+				for key in Items.Field["Pepper Patch"] do
+					bucket[key] = {}
+				end
+				Items.Field[field] = bucket
+			end
+		end
+		function planting.Plant(item)
+			local field = Field.Find(vector3(body.X, body.Y, body.Z))
+			local name
+			for key, data in kinds do
+				name = if data.DisplayName == item then key else name
+			end
+			if not name or not field or #game.planters >= 3 or (cache.Eggs[`{name}Planter`] or 0) < 1 then
+				planting.Lost += 1
+				return
+			end
+			for _, other in game.planters do
+				if Field.Find(other.Pos) == field then
+					planting.Lost += 1
+					return
+				end
+			end
+			cache.Eggs[`{name}Planter`] -= 1
+			planting.ID = (planting.ID or 0) + 1
+			planting.Planted += 1
+			table.insert(game.planters, {
+				ActorID = planting.ID,
+				Type = name,
+				Pos = vector3(body.X, body.Y, body.Z),
+				GrowthPercent = 0,
+				Active = true,
+				Field = field,
+				Worn = planting.Worn[field] or 0,
+				BulbPart = { PuffshroomSpores = { Enabled = false } },
+			})
+		end
+		function planting.Harvest(id)
+			for i, planter in game.planters do
+				if planter.ActorID == id and (planter.Pos.X - body.X) ^ 2 + (planter.Pos.Z - body.Z) ^ 2 < 20 ^ 2 then
+					local data = kinds[planter.Type]
+					local grown = planter.GrowthPercent * data.MaxGrowth / 3600
+					local nectar = NECTAR_OF[planter.Field]
+					if nectar then
+						local more = grown * (data.NectarMultipliers[nectar] or 1)
+						planting.Hours[nectar] = math.min(planting.Hours[nectar] + more, 24)
+					end
+					planting.Worn[planter.Field] = math.min((planting.Worn[planter.Field] or 0) + math.max(grown, 1), 48)
+					planting.Count += 1
+					planter.Active = false
+					table.remove(game.planters, i)
+					cache.Eggs[`{planter.Type}Planter`] += 1
+					return
+				end
+			end
+			planting.Lost += 1
+		end
+		function planting.Step()
+			local hours = TICK * planting.Speed / 3600
+			planting.Time += TICK
+			for _, planter in game.planters do
+				local data = kinds[planter.Type]
+				local faster = data.GrowthMultipliers.Zones[planter.Field]
+					or data.GrowthMultipliers.Colors[Field.FieldColors[planter.Field]]
+					or 1
+				--what the field is worn has to be grown on top
+				local needed = data.MaxGrowth / 3600 / faster + planter.Worn
+				planter.GrowthPercent = math.min(planter.GrowthPercent + hours / needed, 1)
+			end
+			for field, worn in planting.Worn do
+				planting.Worn[field] = math.max(worn - hours, 0)
+			end
+			for nectar, left in planting.Hours do
+				planting.Hours[nectar] = math.max(left - hours, 0)
+				planting.Sum[nectar] += planting.Hours[nectar] * TICK
+				tiles[`{nectar} Nectar`] = {
+					TimerStart = game.now(),
+					TimerDur = planting.Hours[nectar] * 3600,
+					Combo = 1,
+					Obj = game.make("tile"),
+				}
+			end
+			local task1 = State.Task1
+			if task1 and task1.Name == "planters" and Field.Find(vector3(body.X, body.Y, body.Z)) ~= Config.State.field then
+				planting.Away += TICK
+			end
+		end
+	end
+
 	-- items work at once
 	local BUFFS = import("@s/plus/boost_core").Seconds
 	local names = import("@s/plus/boost_mode").Items
@@ -386,10 +519,17 @@ return function(game)
 	Remotes.Event = setmetatable({}, {
 		__index = function(_, name)
 			return function(data)
-				if name ~= "PlayerActivesCommand" then
+				if name == "PlanterModelCollect" and planting.On then
+					planting.Harvest(data)
+					return nil
+				elseif name ~= "PlayerActivesCommand" then
 					return nil
 				end
 				local item = data.Name
+				if planting.On and item:find("Planter", 1, true) then
+					planting.Plant(item)
+					return nil
+				end
 				local egg = names[item] or item
 				if (cache.Eggs[egg] or 0) > 0 then
 					cache.Eggs[egg] -= 1
@@ -1142,8 +1282,120 @@ return function(game)
 		end
 	end
 
+	-- WORLD_BALLOON=1: a balloon at the hive that takes a minute and a half to convert, after the bag. Only an empty one
+	-- gives the blessing, for an hour. The world has twelve hours a day, so it runs out after twenty minutes here
+	local balloon = { On = setting("WORLD_BALLOON", 0) == 1, Full = 90, Given = 0, Left = 0, Blessed = 0, AtHive = 0 }
+	if balloon.On then
+		balloon.Pollen = balloon.Full
+		cache.HiveBalloon = { Pollen = 1e9, LastDecayUpdate = 0, PollenReached = 1e9 }
+		function balloon.Work(near)
+			if not near then
+				if balloon.Working then
+					balloon.Left += 1
+					log("BALLOON left before it was empty")
+				end
+				balloon.Working = false
+			elseif stats.Pollen.Value <= 0 and cache.HiveBalloon then
+				balloon.Working = true
+				balloon.AtHive += TICK
+				balloon.Pollen -= TICK
+				if balloon.Pollen <= 0 then
+					balloon.Working = false
+					balloon.Given += 1
+					balloon.Until = game.now() + 1200
+					--forty minutes of the hour are over already
+					tiles["Balloon Blessing"] = { TimerStart = game.now() - 2400, TimerDur = 3600, Combo = 20, Obj = game.make("tile") }
+					cache.HiveBalloon = nil
+					balloon.Next = game.now() + 120
+					log("BALLOON is empty")
+				end
+			end
+		end
+		function balloon.Step()
+			if balloon.Next and game.now() >= balloon.Next then
+				balloon.Next, balloon.Pollen = nil, balloon.Full
+				cache.HiveBalloon = { Pollen = 1e9, LastDecayUpdate = 0, PollenReached = 1e9 }
+			end
+			if balloon.Until and game.now() < balloon.Until then
+				balloon.Blessed += TICK
+			elseif balloon.Until then
+				balloon.Until, tiles["Balloon Blessing"] = nil, nil
+			end
+		end
+	end
+
+	-- WORLD_LOOT=1: Mondo Chick and a Sprout take turns. Both are gone after half a minute of farming next to them, and
+	-- leave thirty items all over their field, for half a minute
+	local loot = { On = setting("WORLD_LOOT", 0) == 1, Next = 60, Left = {}, Got = {}, All = {}, Seen = 0 }
+	if loot.On then
+		Config.Set("mondo", true)
+		Config.Set("mondo_loot", true)
+		Config.Set("mondo_prep", false)
+		Config.Set("sprouts_enabled", true)
+		for field in PLACES do
+			if not Items.Field[field] then
+				local bucket = {}
+				for key in Items.Field["Pepper Patch"] do
+					bucket[key] = {}
+				end
+				Items.Field[field] = bucket
+			end
+		end
+		function loot.Step(time)
+			if not loot.Model and time >= loot.Next then
+				loot.Seen += 1
+				loot.Kind = if loot.Seen % 2 == 1 then "Mondo" else "Sprout"
+				loot.Field = if loot.Kind == "Mondo" then "Mountain Top Field" else "Strawberry Field"
+				loot.Model, loot.Time = game.make(loot.Kind), 0
+				rawset(loot.Model, "Parent", game.world)
+				local place = PLACES[loot.Field]
+				if loot.Kind == "Mondo" then
+					Items.Mondo = loot.Model
+				else
+					Items.Sprout[loot.Model] = {
+						Rarity = 3,
+						RarityName = "Moon",
+						Pos = vector3(place[1], place[2], place[3]),
+						Field = loot.Field,
+					}
+					Manager.EnabledTasks.sprouts = true
+				end
+				log(`{loot.Kind} comes`)
+			elseif loot.Model then
+				loot.Time += if here() == loot.Field and body.Dead <= 0 then TICK else 0
+				if loot.Time >= 30 then
+					rawset(loot.Model, "Parent", false)
+					Items.Mondo = nil
+					Items.Sprout[loot.Model] = nil
+					loot.Model, loot.Next = nil, time + 60
+					local place = PLACES[loot.Field]
+					for _ = 1, 30 do
+						ids += 1
+						local id = ids
+						local pos = vector3(place[1] + roll(-32, 32), body.Y, place[3] + roll(-25, 25))
+						tokens[id] = { Pos = pos, End = game.now() + 30, Loot = loot.Kind }
+						loot.All[loot.Kind] = (loot.All[loot.Kind] or 0) + 1
+						later(function()
+							on_token("Spawn", { ID = id, Pos = pos, Dur = 30, Icon = "rbxassetid://900001" })
+						end)
+					end
+					log(`{loot.Kind} is gone`)
+				end
+			end
+		end
+	end
+
 	for tick = 1, total / TICK do
 		game.pass(TICK)
+		if loot.On then
+			loot.Step(game.now() - started)
+		end
+		if balloon.On then
+			balloon.Step()
+		end
+		if planting.On then
+			planting.Step()
+		end
 		local now = game.now()
 		local time = now - started
 
@@ -1236,7 +1488,10 @@ return function(game)
 			local part = math.min(stats.Pollen.Value, 1e6 / 25 * TICK)
 			rawset(stats.Pollen, "Value", stats.Pollen.Value - part)
 			rawset(stats.Honey, "Value", stats.Honey.Value + part)
-			if stats.Pollen.Value <= 0 or hive_distance() > 30 then
+			if balloon.On then
+				balloon.Work(hive_distance() <= 30)
+			end
+			if (stats.Pollen.Value <= 0 and not cache.HiveBalloon) or hive_distance() > 30 then
 				bags += if stats.Pollen.Value <= 0 then 1 else 0
 				empty_trips += if pressed_with < 1e5 then 1 else 0
 				log(`BAG {math.floor(pressed_with)} done, {math.floor(stats.Pollen.Value)} left`)
@@ -1537,7 +1792,7 @@ return function(game)
 			real.Link = false
 			for id, token in tokens do
 				if
-					token.Kind.Name == "Token Link"
+					token.Kind ~= nil and token.Kind.Name == "Token Link"
 					and token.End >= now
 					and (token.Pos.X - body.X) ^ 2 + (token.Pos.Z - body.Z) ^ 2 < 20
 				then
@@ -1546,7 +1801,7 @@ return function(game)
 			end
 			real.Links += if linked then 1 else 0
 			for id, token in if linked then tokens else {} do
-				if token.Kind.Name ~= "Honey" and token.Kind.Name ~= "Token Link" then
+				if token.Kind and token.Kind.Name ~= "Honey" and token.Kind.Name ~= "Token Link" then
 					--it comes to the player
 					token.Pos = vector3(body.X, body.Y, body.Z)
 				end
@@ -1555,6 +1810,10 @@ return function(game)
 		for id, token in tokens do
 			if token.End < now then
 				tokens[id] = nil
+			elseif token.Loot and (token.Pos.X - body.X) ^ 2 + (token.Pos.Z - body.Z) ^ 2 < 20 then
+				tokens[id] = nil
+				loot.Got[token.Loot] = (loot.Got[token.Loot] or 0) + 1
+				on_token("Collect", { ID = id })
 			elseif (token.Pos.X - body.X) ^ 2 + (token.Pos.Z - body.Z) ^ 2 < 20 then
 				tokens[id] = nil
 				collected += 1
@@ -2201,6 +2460,61 @@ return function(game)
 	print(table.concat(parts, ", "))
 	print(import("@s/plus/farm_check").Text())
 
+	if balloon.On then
+		print(
+			string.format(
+				"balloon: %d blessings for %d%% of the time, left %d times before the end, %d s at the hive",
+				balloon.Given,
+				balloon.Blessed / total * 100,
+				balloon.Left,
+				balloon.AtHive
+			)
+		)
+		expect_later = function(expect)
+			expect(balloon.Given >= 3 and balloon.Blessed / total > 0.85, `{balloon.Given} blessings`)
+			expect(balloon.Left == 0, `the balloon was left {balloon.Left} times before it was empty`)
+			expect(balloon.AtHive <= balloon.Given * balloon.Full + balloon.Full, "it stays at the hive too long")
+		end
+	end
+	if loot.On then
+		local shares = {}
+		for kind, all in loot.All do
+			shares[kind] = (loot.Got[kind] or 0) / all
+			print(`loot: {loot.Got[kind] or 0} of {all} items of {kind} collected`)
+		end
+		expect_later = function(expect)
+			expect((shares.Mondo or 0) > 0.7, `only {(shares.Mondo or 0) * 100 // 1}% of what Mondo Chick left`)
+			expect((shares.Sprout or 0) > 0.7, `only {(shares.Sprout or 0) * 100 // 1}% of what Sprouts left`)
+		end
+	end
+	if planting.On then
+		--the buff of each nectar, weighted in the order that red hives want them
+		local WEIGHTS = { Invigorating = 1, Refreshing = 1, Satisfying = 0.7, Motivating = 0.5, Comforting = 0.3 }
+		local value, full, list = 0, 0, {}
+		for nectar, weight in WEIGHTS do
+			local average = planting.Sum[nectar] / planting.Time
+			value += weight * (average / 24) ^ 0.7
+			full += weight
+			table.insert(list, string.format("%s %.1f h", nectar, average))
+		end
+		table.sort(list)
+		expect_later = function(expect)
+			expect(planting.Count >= 6 and planting.Lost == 0, `{planting.Count} planters harvested, {planting.Lost} refused`)
+			expect(planting.Away / total < 0.2, `planters took {planting.Away // 60} minutes`)
+		end
+		print(
+			string.format(
+				"planters: %d planted, %d harvested, %d refused, away for %.1f%% of the time. Nectar %.0f%%: %s",
+				planting.Planted,
+				planting.Count,
+				planting.Lost,
+				planting.Away / total * 100,
+				value / full * 100,
+				table.concat(list, ", ")
+			)
+		)
+	end
+
 	local Errors = import("@s/plus/errors")
 	if Errors.Count() > 0 then
 		report("world", Errors.Text())
@@ -2247,7 +2561,7 @@ return function(game)
 		end
 		--a booster is below a platform, and nobody falls in this world: every try there takes half a minute
 		expect(longest_still < 90, `it stood still for {math.floor(longest_still)} s in {still_task}`)
-	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On then
+	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On and not planting.On and not loot.On and not balloon.On then
 		expect(
 			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
 			`only {math.floor(share.field / total * 100)}% of the time in the field`

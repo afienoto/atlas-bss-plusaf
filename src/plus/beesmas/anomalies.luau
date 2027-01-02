@@ -2,6 +2,7 @@ const Types = require("@s/types")
 const Remotes = require("@s/plus/remotes")
 const Listeners = require("@s/core/listeners")
 const Manager = require("@s/core/manager")
+const Tasks = require("@s/core/tasks")
 const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
 const Runes = require("@s/plus/beesmas/runes")
@@ -94,6 +95,10 @@ const function look()
 		const known = running[field]
 		if folder and not known then
 			running[field] = { End = workspace:GetServerTimeNow() + FALLBACK_SECONDS, Seen = now }
+			--the message did not come, and a trip goes on for minutes
+			if Wanted(field) and not InRoboBear() then
+				Manager.CancelTask1("anomaly")
+			end
 		elseif known and folder then
 			known.Seen = now
 		elseif known and now - known.Seen > FOLDER_SECONDS then
@@ -214,7 +219,17 @@ const function Spot(field: string): Types.AnomalySpot?
 	return if goal then { X = goal.X, Z = goal.Z, Range = goal.Reach } else nil
 end
 
+const LOOK_SECONDS = 2
+
 const function Start()
+	Tasks.Add("anomaly_look", function()
+		while true do
+			if StateConfig.anomaly_farm or claimed then
+				look()
+			end
+			task.wait(LOOK_SECONDS)
+		end
+	end)
 	for field, name in Runes.ANOMALIES do
 		const event = Remotes.Events:FindFirstChild(`{name}Event`)
 		if event and event:IsA("RemoteEvent") then

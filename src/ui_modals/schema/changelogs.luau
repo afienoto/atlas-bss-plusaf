@@ -1,5 +1,19 @@
 return {
 	{
+		Version = "Plus v2.7.0",
+		Changes = {
+			"Loot of Mondo Chick, Stick Bug and the bosses in fields: it looked for 4 seconds only and left a third of it behind. Now it stays until nothing is left, 25 to 40 seconds at most",
+			"Auto Planters (Nectar): a planter goes where it does the most, by its bonus, how fast it grows there, your priorities and how full the nectar is already. In tests over days there was more of every nectar with as many trips",
+			"Planters rotate fields in Red Farm and Red 21, because a harvest slows the next planter of that field down. Load them again for it",
+			"The first trip comes three minutes after the start, so planters grow from the beginning and not after 45 minutes",
+			"Vicious Bee: the daily reward is read from the game, and nothing else keeps going when one appears that should be fought",
+			"From Atlas: the menu is aligned better, a cannon that lands too low gets a new route, and your field is farmed again once a boss is gone",
+			"An anomaly that starts during a trip is farmed at once, also when the message of the game was missed",
+			"Star Signs are never put into the Sticker Stack",
+			"Home shows how many bees of the Meta Hive you have",
+		},
+	},
+	{
 		Version = "Plus v2.6.0",
 		Changes = {
 			"Hive > Meta Hive, new: how far your hive is from the hives of guides. It lists the bees to get, which of yours goes for each, what to make gifted, mutations and beequips. For red: Red Meta, Red Combos, Red Endgame and Red Robo Bear, and one hive for blue and white",

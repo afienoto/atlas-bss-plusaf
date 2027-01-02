@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.6.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.7.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,22 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.7.0: module jucate cap-coadă și Atlas până la #267
+
+- **Pradă**: `Loot(câmp, așteptare, limită)` primea timpii inversați la Mondo Chick, Stick Bug și boșii din câmpuri, deci căuta 4 secunde.
+- **Planters** (`features/planters/nectar.luau`): înainte umplea nectarele strict în ordinea priorității, și cu planters fără bonus acolo. Acum alege perechea care aduce cel mai mult: bonus × creștere × prioritate × cât loc mai e până la 24 de ore. Simulat 6 zile, cu planterele de mijloc (Candy, Red și Blue Clay, Tacky, Pesticide):
+
+| Ore de nectar, în medie | înainte | acum |
+|---|---|---|
+| Invigorating | 17,8 | 20,3 |
+| Refreshing | 16,8 | 20,5 |
+| Satisfying | 13,5 | 18,5 |
+| Motivating | 0,9 | 9,2 |
+
+  Creșterea și bonusurile sunt din joc. Cât „obosește” câmpul după o recoltă e o estimare; cu trei estimări diferite ordinea variantelor rămâne aceeași.
+- **Primul drum** vine la 3 minute după pornire, nu după tot timpul de stat în câmp (la Red Farm: 45 de minute fără planters).
+- **Atlas #267**: luate interfața aliniată, traseul nou după tun, câmpul ales refăcut după boss. Ce am lăsat deoparte și de ce: [UPSTREAM.md](UPSTREAM.md).
 
 ### v2.6.0: stup roșu meta și combouri pentru tot stupul
 
@@ -53,6 +69,10 @@ Câte 4 partide de o oră, condiții de telefon, cu questuri și mobi:
 | Trei mobi care urmăresc jucătorul (`WORLD_MOBS`), 6 minute | 9–13 lovituri (41–69), 61–76 de tokenuri pe minut (56–69) |
 | Puffshrooms (`WORLD_PUFF`) | 97–99% din timp lângă ciupercă (70%) |
 | Boost Mode cu nuci și stele, Easy, Medium, Max | 100% din boost în câmp |
+| Planters, pe drumuri (`WORLD_PLANTERS`) și zile întregi (`tests/planters.luau`) | niciunul refuzat sau pierdut; nectar mai jos |
+| Prada de la Mondo Chick și Sprouts (`WORLD_LOOT`) | 100% adunată (Mondo înainte: 65%) |
+| Balonul de la stup (`WORLD_BALLOON`) | binecuvântare 96% din timp, niciodată lăsat la jumătate |
+| Memory Match (`tests/memory_match.luau`), 1.000 de jocuri | toate jucate până la capăt |
 | Robo Bear Challenge, anomalii, questuri, toys, lob-uri, stele, nuci | vezi secțiunile de mai jos |
 
 La Windy Bee erau două greșeli vechi. Când ajungea peste caracter, direcția de fugă se schimba la fiecare cadru și caracterul stătea pe loc. Iar după două morți, sau în Boost Mode, scriptul farma lângă el fără să-l mai evite.
@@ -238,7 +258,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.5.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
-2. Modulele care doar pornesc: planters, Sprouts, Mondo Chick, Ant Challenge, Memory Match, balonul. De jucat cap-coadă, ca luptele.
+1. Raportul din joc pentru v2.5.0 sau mai nou. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
+2. Ant Challenge doar pornește în teste. De jucat cap-coadă, ca luptele.
 3. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 4. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

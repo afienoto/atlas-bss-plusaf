@@ -236,6 +236,12 @@ local game = make("game")
 local world = game.Workspace
 rawset(game, "workspace", world)
 rawset(world, "ServerTime", valued("ServerTime", 50))
+-- the picture of an item, so that tests/world.luau can drop one
+rawset(game.ReplicatedStorage.EggTypes, "GetChildren", function()
+	local picture = make("Decal")
+	rawset(picture, "Texture", "rbxassetid://900001")
+	return { picture }
+end)
 rawset(game.ReplicatedFirst, "IsBeesmas", valued("IsBeesmas", true))
 local player = game.Players.LocalPlayer
 local stats = { Capacity = valued("Capacity", 1e6), Honey = valued("Honey", 1e6), Pollen = valued("Pollen", 10) }
@@ -321,6 +327,9 @@ do
 end
 
 local buff_tiles = {}
+--- Planters that stand somewhere, and the kinds there are. tests/world.luau lets them grow
+local planters = {}
+local planter_types = { Plastic = { DisplayName = "Plastic Planter", MaxGrowth = 7200 } }
 local function get_upvalue(fn)
 	local name = names[fn] or ""
 	if type(fn) == "function" then
@@ -337,7 +346,9 @@ local function get_upvalue(fn)
 			end,
 		})
 	elseif name:find("PlanterTypes", 1, true) then
-		return { Plastic = { DisplayName = "Plastic Planter", MaxGrowth = 7200 } }
+		return planter_types
+	elseif name:find("LocalPlanters", 1, true) then
+		return planters
 	elseif name:find("Quests", 1, true) then
 		return { Example = {} }
 	end
@@ -738,6 +749,8 @@ if MODE == "world" then
 		stats = stats,
 		cache = cache,
 		tiles = buff_tiles,
+		planters = planters,
+		planter_types = planter_types,
 		background = background,
 		hooks = hooks,
 		env = env,

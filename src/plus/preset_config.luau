@@ -153,6 +153,8 @@ const function red_hive(): Core.Values
 	options.planters_enabled = true
 	options.planters_method = "Nectar"
 	options.planters_nectar_preset = "Red"
+	--a harvest slows the next planter of that field down, so the fields take turns
+	options.planters_nectar_ignore_field_degradation = false
 	options.planters_nectar_allowed_planters = reusable_planters()
 
 	--its blessing gives more capacity and honey at the hive for an hour. A new one starts it again
@@ -334,8 +336,8 @@ type Ready = {
 }
 const DEFAULT = "Red 21"
 const READY: { [string]: Ready } = {
-	["Red Farm"] = { Version = 1, Change = only_farm },
-	["Red 21"] = { Version = 8, Change = every_day },
+	["Red Farm"] = { Version = 2, Change = only_farm },
+	["Red 21"] = { Version = 9, Change = every_day },
 	["Red Boost"] = { Version = 1, Change = for_boosts },
 	["Red RBC"] = { Version = 2, Change = for_challenges },
 }

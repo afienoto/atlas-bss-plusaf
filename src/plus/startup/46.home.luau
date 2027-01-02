@@ -26,6 +26,9 @@ const function read_hive()
 	end
 	set_label("home_tip", if advice[1] then `{summary.Color} hive. {advice[1]}` else `{summary.Color} hive, looks good`)
 
+	const known, name, progress = pcall(Hive.ReadGoal, Config.State.hive_goal)
+	set_label("home_goal", if known then `{name}: {progress.Have} of {progress.Total} bees, more on Hive` else "")
+
 	const fine, combos = pcall(Combos.Summarize, false)
 	const plan = if fine and combos then combos.Suggested[1] else nil
 	set_label("home_combo", if plan then `Best combo: {Describe(plan)}` else "")

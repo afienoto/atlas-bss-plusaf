@@ -137,11 +137,12 @@ const function is_free(field: string): boolean
 	return true
 end
 
+--- The third result is how good it is: 1 is a planter without any bonus
 const function FindBest(
 	available: Types.PlanterTypes,
 	fields: { string },
 	nectar: string?
-): (Types.PlanterTypeName?, string?)
+): (Types.PlanterTypeName?, string?, number)
 	local best_type, best_field
 	local best_score, best_reusable = 0, false
 
@@ -165,11 +166,12 @@ const function FindBest(
 		end
 	end
 
-	return best_type, best_field
+	return best_type, best_field, best_score
 end
 
 const function FindSpecific(name: string, field: string): (Types.PlanterTypeName?, string?)
-	return FindBest(GetAvailable({ [name] = true }), { field })
+	const best_type, best_field = FindBest(GetAvailable({ [name] = true }), { field })
+	return best_type, best_field
 end
 
 return {

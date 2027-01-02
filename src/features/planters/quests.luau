@@ -134,7 +134,8 @@ const function find_best_nectar(
 		return nil, nil
 	end
 
-	return Planters.FindBest(available, fields, nectar)
+	const best_type, best_field = Planters.FindBest(available, fields, nectar)
+	return best_type, best_field
 end
 
 const function find_best(
