@@ -59,5 +59,5 @@ Manager.Add("petals", function(context)
 	end
 
 	return if nearest and id then FarmParticle(nearest, 5, bucket, id, true) else true
-end, { "NoFarm" })
+end, { "NoFarm", "Planned" })
 return nil

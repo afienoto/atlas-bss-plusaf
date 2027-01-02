@@ -31,6 +31,8 @@ export type TaskSkipCondition =
 	| "IgnoreTokenLink"
 	| "IgnorePrio"
 	| "NoWait"
+	| "Planned"
+	| "PlannedTokens"
 	| "SkipConvert"
 	| "SkipSprinklers"
 	| "SkipFlower"
@@ -62,6 +64,10 @@ export type Context = {
 	Arriving: boolean?,
 	--Plus: walks through targets and stars, and looks for new ones itself
 	Following: boolean?,
+	--- One plan looked at everything that falls, at targets and lobs in this pass, and at tokens too. The tasks that
+	--- do only one of these are not needed
+	Planned: boolean?,
+	PlannedTokens: boolean?,
 	Changed: boolean?,
 	--- Something was collected, so the farm tasks start again from the first one
 	Collected: boolean?,

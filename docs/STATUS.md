@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.3.1`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.4.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,33 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red 21, partide de 60 de minute, ținte la 40 de studs | 80–83% din timp în câmp, 0 resetări, 0 drumuri degeaba |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.4.0: un singur plan pentru tot ce se adună
+
+Până acum 15 taskuri alegeau fiecare pentru el și se întrerupeau. Acum `farm_things.luau` adună tot ce merită din câmp, cu valoarea în „secunde de farm” și fereastra de timp, `plan_core.luau` caută drumul cel mai bun (6 pași înainte), iar `farm_plan.luau` merge pe el. Taskurile vechi au rămas pentru ce rămâne după un toy sau o luptă.
+
+Valorile vin din descrierile din joc, citite din codul lui:
+
+- Majoritatea tokenurilor stau 4 secunde. Valoarea lor (`token_value_core.luau`) depinde de ce buff-uri sunt active.
+- Trei ținte atinse adună toate tokenurile din câmp și dau o treaptă de Precision. O țintă ratată lasă un Red Boost, deci una singură nu merită un drum lung.
+- Cine stă pe o țintă exact când trage albina adună iar toate tokenurile.
+
+Lumea simulată are pentru asta un mod nou, `WORLD_REAL=1`: tokenurile a 50 de albine cu duratele din joc, ținte doar din *Target Practice*, stea din 30 de tokenuri Boost și un **scor**, adică polenul tuturor efectelor la un loc. Scorul e un model, nu miere reală. Contează doar comparația.
+
+Câte 32 de partide de 9 minute, condiții de telefon, viteză 30:
+
+| | v2.3.1 | v2.4.0 |
+|---|---|---|
+| Scor | 35,4 | 46,0 |
+| Tokenuri adunate | 681 | 830 |
+| Grupuri de ținte complete | 8,4 | 9,9 |
+| Precision, în medie | x1,4 | x1,7 |
+| Stele prinse | 26% | 30% |
+| Cadre pe loc, în câmp | 14,9% | 5,6% |
+| Combo Coconuts prinse | 65 | 48 |
+| Ținte atinse, una câte una | 54% | 43% |
+
+La viteză 40: scor 44,0 → 52,8, Precision x5,8 → x6,3. Calculul costă mai mult: 0,05 → 0,13 ms pe cadru aici. Se face de cel mult 7 ori pe secundă, iar pe un telefon de 5–8 ori mai lent durează câteva milisecunde de fiecare dată. Dacă raportul arată mai puține FPS decât înainte, `WIDTH` din `plan_core.luau` e primul lucru de micșorat.
 
 ### v2.3.1: nuci de cocos, obiecte pentru questuri, stat pe loc
 

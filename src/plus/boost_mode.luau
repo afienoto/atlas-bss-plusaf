@@ -45,6 +45,8 @@ type Run = {
 	Length: number,
 	Phase: Core.BoostPhase,
 	PhaseAt: number,
+	--- When it came to the field to get it ready
+	CameAt: number?,
 	StartedAt: number,
 	Honey: number,
 	--- Honey per hour before it started, 0 when it is not known
@@ -395,6 +397,9 @@ const function Step()
 		current.StackSeconds += seconds * view.Stacks
 	end
 
+	if current.Phase == "Prepare" and view.InField then
+		current.CameAt = current.CameAt or now
+	end
 	const settings = options()
 	const capacity = math.max(stats.Capacity.Value, 1)
 	const following = Core.NextPhase(current.Phase, {
@@ -402,6 +407,7 @@ const function Step()
 		Bag = stats.Pollen.Value / capacity,
 		BoosterDone = current.BoosterDone,
 		InField = view.InField,
+		Here = if current.CameAt then now - current.CameAt else 0,
 		Sprinklers = State.SprinklersField == State.FieldName,
 		Ready = precision_ready(),
 		Rolling = Core.Rolling(current.Level, view, settings),
@@ -454,6 +460,10 @@ const function Describe(): string
 	elseif current.Phase == "Boost" then
 		const left = math.max(current.Length - (os.clock() - current.PhaseAt), 0)
 		return `{clock_text(left)} left`
+	elseif current.Phase == "Prepare" and current.CameAt and not precision_ready() then
+		const _, stacks = Remotes.GetBuffInfo("Precision")
+		const left = math.max(StateConfig.boost_prepare - (os.clock() - current.CameAt), 0)
+		return `waiting for Precision x{PRECISION_STACKS}, it has x{stacks or 0}, {clock_text(left)} at most`
 	end
 	return PHASES[current.Phase]
 end

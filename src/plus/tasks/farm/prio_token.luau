@@ -119,7 +119,7 @@ Manager.Add("prio_token", function(context)
 	end
 
 	return if nearest and id then FarmParticle(nearest, 4, id_bucket, id, true) else true
-end, { "IgnorePrio" })
+end, { "IgnorePrio", "PlannedTokens" })
 
 Manager.EnabledTasks.prio_token = true
 return nil

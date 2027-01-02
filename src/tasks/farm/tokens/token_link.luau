@@ -55,7 +55,7 @@ Manager.Add("token_link", function(context)
 	end
 
 	return if nearest and id then FarmParticle(nearest, 4, bucket, id, true) else true
-end, { "IgnoreTokenLink" })
+end, { "IgnoreTokenLink", "PlannedTokens" })
 
 Manager.EnabledTasks.token_link = true
 return nil

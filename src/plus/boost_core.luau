@@ -386,6 +386,8 @@ export type BoostPhaseLook = {
 	Bag: number,
 	BoosterDone: boolean,
 	InField: boolean,
+	--- Seconds since it came to the field in this phase
+	Here: number,
 	Sprinklers: boolean,
 	--- Precision has all its stacks, or is not wanted
 	Ready: boolean,
@@ -395,7 +397,7 @@ export type BoostPhaseLook = {
 
 --- With less in the bag the way to the hive and back costs more than it brings
 const EMPTY = 0.2
-const CONVERT_SECONDS, BOOSTER_SECONDS, WALK_SECONDS, DICE_SECONDS, FINISH_SECONDS = 240, 150, 90, 240, 300
+const CONVERT_SECONDS, BOOSTER_SECONDS, DICE_SECONDS, FINISH_SECONDS = 240, 150, 240, 300
 
 --- The phase that follows now, or the same one. Every phase ends by itself. "Finish" to nil is the end.
 const function NextPhase(phase: BoostPhase, look: BoostPhaseLook, length: number, prepare: number): BoostPhase?
@@ -407,8 +409,8 @@ const function NextPhase(phase: BoostPhase, look: BoostPhaseLook, length: number
 		if look.InField and look.Sprinklers and look.Ready then
 			return "Dice"
 		end
-		--without a way to the field everything would be wasted, but the way there is not part of the waiting
-		return if look.Since >= prepare + WALK_SECONDS and look.InField then "Dice" else phase
+		--without a way to the field everything would be wasted, and the way there is not part of the waiting
+		return if look.InField and look.Here >= prepare then "Dice" else phase
 	elseif phase == "Dice" then
 		return if not look.Rolling or look.Since >= DICE_SECONDS then "Boost" else phase
 	elseif phase == "Boost" then

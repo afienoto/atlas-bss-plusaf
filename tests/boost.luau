@@ -281,6 +281,7 @@ local function look(changes)
 		Bag = 0.5,
 		BoosterDone = false,
 		InField = false,
+		Here = 0,
 		Sprinklers = false,
 		Ready = false,
 		Rolling = false,
@@ -296,7 +297,8 @@ assert(Core.NextPhase("Convert", look({ Bag = 0 }), 900, 90) == "Booster")
 assert(Core.NextPhase("Convert", look({ Since = 500 }), 900, 90) == "Booster")
 assert(Core.NextPhase("Booster", look({ BoosterDone = true }), 900, 90) == "Prepare")
 assert(Core.NextPhase("Prepare", look({ InField = true, Sprinklers = true, Ready = true }), 900, 90) == "Dice")
-assert(Core.NextPhase("Prepare", look({ InField = true, Since = 200 }), 900, 90) == "Dice")
+assert(Core.NextPhase("Prepare", look({ InField = true, Since = 200, Here = 90 }), 900, 90) == "Dice")
+assert(Core.NextPhase("Prepare", look({ InField = true, Since = 200, Here = 60 }), 900, 90) == "Prepare")
 assert(Core.NextPhase("Dice", look({ Rolling = true }), 900, 90) == "Dice")
 assert(Core.NextPhase("Dice", look({}), 900, 90) == "Boost")
 assert(Core.NextPhase("Prepare", look({ Since = 2000 }), 900, 90) == "Prepare")

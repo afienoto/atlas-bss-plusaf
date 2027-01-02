@@ -20,6 +20,8 @@ export type Token = {
 	read End: number,
 	read Bucket1: TokenBucket,
 	read Bucket2: TokenBucket?,
+	--- The ability or item, when its picture is known
+	read Name: string?,
 }
 export type TokenBucket = { [number]: Vector3? } | { [number]: BuffToken? }
 

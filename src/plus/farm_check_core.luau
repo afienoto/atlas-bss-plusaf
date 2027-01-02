@@ -71,7 +71,7 @@ const LEAST_SECONDS = 300
 const SLOW_FPS = 20
 const BUSY_SHARE, FULL_SHARE, ERRAND_SHARE = 0.2, 0.08, 0.25
 const LEAST_TARGETS = 15
-const GOOD_PRECISION, GOOD_HITS = 8, 0.6
+const GOOD_PRECISION, GOOD_GROUPS = 8, 0.35
 const RED_LEAST, RED_MOST = 9, 12
 const LEAST_HEAT = 0.4
 --- A star lasts 45 seconds and needs 60 to come back, so about 5 fit in ten minutes
@@ -201,11 +201,13 @@ const function Advice(m: FarmMeasure, setup: FarmSetup): { FarmAdvice }?
 	end
 
 	if setup.Precise and m.Targets >= LEAST_TARGETS then
-		const average, hits = m.PrecisionSum / farm, m.Hit / m.Targets
+		const average = m.PrecisionSum / farm
+		--only three targets of one bee together give a stack
+		const complete = if m.Groups > 0 then m.Complete / m.Groups else m.Hit / m.Targets
 		if average < GOOD_PRECISION then
 			local text = string.format("Precision was x%.1f on average", average)
-			if hits < GOOD_HITS then
-				text ..= `, only {percent(hits)} of the targets were hit. More speed (Haste, Oil) or a faster connection helps`
+			if complete < GOOD_GROUPS then
+				text ..= `, all three targets were hit for {percent(complete)} of the bees. More speed (Haste, Oil) or a faster connection helps`
 			elseif setup.PreciseBees < RED_LEAST then
 				text ..= `. You have {setup.PreciseBees} Precise Bees, red hives use {RED_LEAST} to {RED_MOST}`
 			else

@@ -1,5 +1,17 @@
 return {
 	{
+		Version = "Plus v2.4.0",
+		Changes = {
+			"One plan for everything in the field: targets, falling stars, coconuts, lobs, tokens, petals, bubbles, clouds and flames. Before, every one of them had its own task and they interrupted each other",
+			"Tokens are worth what they give right now: a Red Boost that keeps your stacks, Baby Love when it is not active, Boost tokens while a star waits for them, a Token Link when many tokens are around",
+			"No more stopping under stars, coconuts and lobs: the character keeps walking slowly to the next thing and is there when they land",
+			"Three complete targets count instead of single ones, because only those give Precision and collect all tokens",
+			"In a Scorching Star it stays near flames while it collects, instead of standing in them",
+			"Farming Priorities now say how much more something is worth",
+			"Boost Mode: waiting for Precision starts when you are in the field, and the status says how long it still waits",
+		},
+	},
+	{
 		Version = "Plus v2.3.1",
 		Changes = {
 			"No more standing under coconuts: targets, stars and tokens are collected until just before they land",

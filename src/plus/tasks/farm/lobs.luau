@@ -93,5 +93,5 @@ Manager.Add("lobs", function(context)
 		Lobs.Luck.Missed(os.clock())
 	end
 	return not context.Cancelled and not context.Cancelled2
-end, { "NoFarm" })
+end, { "NoFarm", "Planned" })
 return nil

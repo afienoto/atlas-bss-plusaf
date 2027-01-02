@@ -139,7 +139,7 @@ Manager.Add("precise", function(context)
 	if not field then
 		return false
 	end
-	const ok, walked = Plan.Run(context, field, true)
+	const ok, walked = Plan.Run(context, field, { Targets = true })
 	return if ok and walked then "again" else ok
-end, { "NoFarm" })
+end, { "NoFarm", "Planned" })
 return nil

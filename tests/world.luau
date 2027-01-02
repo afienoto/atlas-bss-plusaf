@@ -64,7 +64,14 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"25 4 phone",
 		"40 4 rbc",
 	}
-	local phone = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_TARGETS = "2.5", WORLD_GUIDE = "1" }
+	local phone = {
+		WORLD_PHONE = "1",
+		WORLD_SPEED = "30",
+		WORLD_TARGETS = "2.5",
+		WORLD_GUIDE = "1",
+		WORLD_REAL = "1",
+		WORLD_COMBO = "120",
+	}
 	local results, playing = {}, 0
 	for index, how in worlds do
 		while playing >= 4 do
@@ -772,24 +779,80 @@ return function(game)
 	local soon, falling = {}, {}
 	local shower_at, shower_left, shower_ready, boost_tokens = nil, 0, 0, 0
 	local first_star
+	-- WORLD_REAL=1: the tokens of 50 bees with the times of the game, most of them for 4 seconds. Targets come from the
+	-- Target Practice token, a star from 30 Boost tokens, and the score is the pollen of all these effects together,
+	-- in seconds of farming without any. One in a hundred or less lasts longer here than it is worth to model
+	local REAL = setting("WORLD_REAL", 0) == 1
+	local real = {
+		Life = setting("WORLD_TOKEN_LIFE", 1.5),
+		Rate = setting("WORLD_TOKENS", 1.4),
+		Score = 0,
+		--seconds of farming that the shot at a target is worth
+		Shot = setting("WORLD_SHOT", 2),
+		StarReady = 0,
+		StarSize = 0,
+		Got = {},
+		--all ability tokens of the field come to the player: by a Token Link, by three targets, and by a shot at the
+		--target the player stand.Tasks on
+		Link = false,
+		Links = 0,
+		Targets = false,
+	}
+	real.Kinds = {
+		{ Name = "Red Boost", Icon = "1442859163", Share = 22, Dur = 4, Boost = true, Stay = 15, Most = 10 },
+		{ Name = "Focus", Icon = "1629649299", Share = 15, Dur = 4, Battle = true, Stay = 20, Most = 10 },
+		{ Name = "Haste", Icon = "65867881", Share = 13, Dur = 4, Battle = true, Stay = 20, Most = 10 },
+		{ Name = "Target Practice", Icon = "8173559749", Share = 12, Dur = 8, Battle = true },
+		{ Name = "Token Link", Icon = "1629547638", Share = 7, Dur = 4, Battle = true },
+		{ Name = "Blue Boost", Icon = "1442863423", Share = 5, Dur = 4, Boost = true },
+		{ Name = "Rage", Icon = "1442700745", Share = 6, Dur = 24, Battle = true },
+		{ Name = "Melody", Icon = "253828517", Share = 4, Dur = 8, Battle = true, Stay = 30, Most = 1 },
+		{ Name = "Flame Fuel", Icon = "4528208186", Share = 3, Dur = 8, Battle = true },
+		{ Name = "Inferno", Icon = "4519549299", Share = 2, Dur = 4, Battle = true },
+		{ Name = "Baby Love", Icon = "1472256444", Share = 2, Dur = 8, Battle = true, Stay = 30, Most = 1 },
+		{ Name = "Inspire", Icon = "2000457501", Share = 1, Dur = 8, Stay = 5, Most = 50 },
+		{ Name = "Honey", Icon = "1472135114", Share = 8, Dur = 10 },
+	}
+	if REAL then
+		star_at = math.huge
+	end
 	-- every 25th battle token makes an X of flames around the player
 	local battle_tokens, x_flames, x_ready = 0, 0, 0
 	local stars_thrown, stars_caught, SHOWER_TOKENS = 0, 0, 40
 	-- a Coconut Canister: every 5th stack of Inspire drops 5 coconuts. WORLD_COCONUTS is the seconds between two of
 	-- them, 0 for none. A falling star gives Inspire too
-	local nut_every, next_nut, nuts_left, nuts = setting("WORLD_COCONUTS", if game.micros > 0 then 0 else 40), 30, 0, {}
-	local nut_at, nuts_thrown, nuts_caught = 0, 0, 0
+	local nuts = {
+		Every = setting("WORLD_COCONUTS", if game.micros > 0 then 0 else 40),
+		Next = 30,
+		Left = 0,
+		At = 0,
+		Thrown = 0,
+		Caught = 0,
+		List = {},
+	}
 	-- a Coconut Belt: a Combo Coconut that is caught falls again, a bit faster every time. WORLD_COMBO is the seconds
 	-- between two of these, 0 for none
-	local combo_every, next_combo, combo_catches, combo_best, combos = setting("WORLD_COMBO", 0), 20, 0, 0, 0
+	local combo = { Every = setting("WORLD_COMBO", 0), Next = 20, Catches = 0, Best = 0, Count = 0 }
 	local drop_nut
 	-- how long the player stood in one place in the field, and what for
-	local stand_x, stand_z, stand_from, stands, stand_longest, stand_task = 0, 0, 0, {}, 0, ""
+	local stand = { X = 0, Z = 0, From = 0, Tasks = {}, Longest = 0, Task = "" }
 	local function later(run)
 		if PING <= 0 then
 			run()
 		else
 			table.insert(soon, 1, { At = game.now() + PING, Run = run })
+		end
+	end
+	local function drop_token(name, pos)
+		for _, kind in real.Kinds do
+			if kind.Name == name then
+				ids += 1
+				local id, dur = ids, kind.Dur * real.Life
+				tokens[id] = { Pos = pos, End = game.now() + dur, Kind = kind, Boost = kind.Boost }
+				later(function()
+					on_token("Spawn", { ID = id, Pos = pos, Dur = dur, Icon = `rbxassetid://{kind.Icon}` })
+				end)
+			end
 		end
 	end
 	local turns, turn_x, turn_z, before_x, before_z, star_hits = 0, 0, 0, body.X, body.Z, 0
@@ -973,27 +1036,30 @@ return function(game)
 				local old = past[(tick - SERVER_LAG) % 40] or past[tick % 40]
 				local way = math.sqrt((star.X - old[1]) ^ 2 + (star.Z - old[2]) ^ 2)
 				stars_caught += if way < 4.5 then 1 else 0
-				if way < 4.5 and stars_caught % 5 == 0 and nut_every > 0 then
-					nuts_left += 5
+				if REAL and way < 4.5 then
+					tile("Inspire", 5, math.min(stacks_of("Inspire") + 1, 50))
+				end
+				if way < 4.5 and stars_caught % 5 == 0 and nuts.Every > 0 then
+					nuts.Left += 5
 				end
 				log(`STAR {if way < 4.5 then "caught" else "missed"}, {math.floor(way)} studs away`)
 			end
 		end
 
 		-- coconuts: caught under the 13 studs wide shadow, in the moment they are down
-		if nut_every > 0 and time >= next_nut and field then
-			next_nut = time + nut_every * roll(0.6, 1.4)
-			nuts_left += 5
+		if nuts.Every > 0 and time >= nuts.Next and field then
+			nuts.Next = time + nuts.Every * roll(0.6, 1.4)
+			nuts.Left += 5
 		end
 		drop_nut = drop_nut
-			or function(combo)
+			or function(times)
 				local there = State.FieldName
 				if not there or not PLACES[there] then
 					return
 				end
-				local dur = if combo then math.max(4 * 0.93 ^ combo, 1.6) else 2.6
+				local dur = if times then math.max(4 * 0.93 ^ times, 1.6) else 2.6
 				local pos = vector3(PLACES[there][1] + roll(-34, 34), body.Y, PLACES[there][3] + roll(-27, 27))
-				table.insert(nuts, { X = pos.X, Z = pos.Z, At = game.now() + dur, Combo = combo })
+				table.insert(nuts.List, { X = pos.X, Z = pos.Z, At = game.now() + dur, Combo = times })
 				later(function()
 					on_effect("FallingCoconut", {
 						Target = game.player,
@@ -1002,40 +1068,44 @@ return function(game)
 						Pos = pos,
 						FallDuration = 0.6,
 						Dur = dur,
-						Combo = combo,
-						ComboOwner = if combo then game.player else nil,
-						Points = if combo then combo else nil,
+						Combo = times,
+						ComboOwner = if times then game.player else nil,
+						Points = if times then times else nil,
 					})
 				end)
 			end
-		if nuts_left > 0 and time >= nut_at and field then
-			nuts_left -= 1
-			nut_at = time + 0.25
-			nuts_thrown += 1
+		if nuts.Left > 0 and time >= nuts.At and field then
+			nuts.Left -= 1
+			nuts.At = time + 0.25
+			nuts.Thrown += 1
 			drop_nut()
 		end
-		if combo_every > 0 and time >= next_combo and field then
-			next_combo = time + combo_every * roll(0.7, 1.3)
-			combos += 1
+		if combo.Every > 0 and time >= combo.Next and field then
+			combo.Next = time + combo.Every * roll(0.7, 1.3)
+			combo.Count += 1
 			drop_nut(0)
 		end
-		for i = #nuts, 1, -1 do
-			local nut = nuts[i]
+		for i = #nuts.List, 1, -1 do
+			local nut = nuts.List[i]
 			if nut.At <= now then
-				table.remove(nuts, i)
+				table.remove(nuts.List, i)
 				local old = past[(tick - SERVER_LAG) % 40] or past[tick % 40]
 				local way = math.sqrt((nut.X - old[1]) ^ 2 + (nut.Z - old[2]) ^ 2)
 				if nut.Combo then
 					--the first one has to be caught in its blue circle, else it goes on in the field of someone else
 					if way < 11.7 and body.Dead <= 0 then
-						combo_catches += 1
-						combo_best = math.max(combo_best, nut.Combo + 1)
+						combo.Catches += 1
+						combo.Best = math.max(combo.Best, nut.Combo + 1)
+						if REAL then
+							tile("Coconut Combo", 30, nut.Combo + 1)
+						end
 						if nut.Combo > 0 or way < 13 * 0.45 then
 							drop_nut(nut.Combo + 1)
 						end
 					end
 				elseif way < 11.7 and body.Dead <= 0 then
-					nuts_caught += 1
+					nuts.Caught += 1
+					real.Score += 4
 					local part = stats.Pollen.Value * 0.1
 					rawset(stats.Pollen, "Value", stats.Pollen.Value - part)
 					rawset(stats.Honey, "Value", stats.Honey.Value + part)
@@ -1060,7 +1130,8 @@ return function(game)
 		end
 
 		-- three targets of a bee, seen by the server a bit later and only a few times a second
-		if time >= next_targets and field then
+		if (if REAL then real.Targets else time >= next_targets) and field then
+			real.Targets = nil
 			next_targets = time + roll(4, 9)
 			ids += 1
 			log(`TARGETS {ids}`)
@@ -1100,6 +1171,24 @@ return function(game)
 			local old = past[(tick - SERVER_LAG) % 40] or past[tick % 40]
 			for id, target in targets do
 				if target.End < now then
+					if REAL and target.Shot == nil then
+						--the shot comes a moment after it is too late to touch it
+						target.Shot = now + SHOT
+					end
+					if REAL and target.Shot > now then
+						continue
+					elseif REAL then
+						drop_token(if target.Touched then "Focus" else "Red Boost", target.Pos)
+						if target.Touched then
+							--29 flowers with double the attack of the bee, times up to 4 with Flame Heat
+							real.Score += real.Shot
+								* (real.Now or 1)
+								* (if stacks_of("Flame Heat") > 0 then 1 else 0.35)
+							if (target.Pos.X - old[1]) ^ 2 + (target.Pos.Z - old[2]) ^ 2 < REACH_SQ then
+								real.Link = true
+							end
+						end
+					end
 					--only the marked one of three: a Precise Mark
 					if target.Mark and target.Touched then
 						local others = 0
@@ -1137,6 +1226,7 @@ return function(game)
 					end
 					if open == 0 then
 						groups_done += 1
+						real.Link = real.Link or REAL
 						tile("Precision", 60, math.min(stacks_of("Precision") + 1, 10))
 					end
 				end
@@ -1144,7 +1234,34 @@ return function(game)
 		end
 
 		-- tokens
-		if time >= next_token and field then
+		if REAL and time >= next_token and field then
+			next_token = time + roll(0.2, 1.8) / real.Rate
+			ids += 1
+			local id, left = ids, roll(0, 100)
+			local kind = real.Kinds[1]
+			for _, other in real.Kinds do
+				if left < other.Share then
+					kind = other
+					break
+				end
+				left -= other.Share
+			end
+			--the bees are where the player is, most of them
+			local pos = vector3(
+				math.clamp(body.X + roll(-26, 26), PLACES[field][1] - 38, PLACES[field][1] + 38),
+				body.Y,
+				math.clamp(body.Z + roll(-24, 24), PLACES[field][3] - 30, PLACES[field][3] + 30)
+			)
+			local dur = kind.Dur * real.Life
+			tokens[id] = { Pos = pos, End = now + dur, Kind = kind, Boost = kind.Boost }
+			--Melody and Flame Fuel have the other way to write a picture
+			local icon = if kind.Name == "Melody"
+				then `http://www.roblox.com/asset/?id={kind.Icon}`
+				else `rbxassetid://{kind.Icon}`
+			later(function()
+				on_token("Spawn", { ID = id, Pos = pos, Dur = dur, Icon = icon })
+			end)
+		elseif not REAL and time >= next_token and field then
 			next_token = time + roll(0.4, 1.4)
 			ids += 1
 			local names = { "1442859163", "1629649299", "65867881", "1472135114", "8173559749" }
@@ -1155,19 +1272,73 @@ return function(game)
 				on_token("Spawn", { ID = id, Pos = pos, Dur = 8, Icon = `rbxassetid://{names[kind]}` })
 			end)
 		end
+		real.Apply = real.Apply
+			or function(token)
+				local kind = token.Kind
+				if not kind then
+					return
+				end
+				real.Got[kind.Name] = (real.Got[kind.Name] or 0) + 1
+				if kind.Stay then
+					tile(kind.Name, kind.Stay, math.min(stacks_of(kind.Name) + 1, kind.Most))
+				elseif kind.Name == "Target Practice" then
+					real.Targets = true
+				elseif kind.Name == "Flame Fuel" then
+					for flame, ends in flames do
+						flames[flame] = ends + 2
+					end
+				elseif kind.Name == "Inferno" then
+					for i = 1, 6 do
+						local flame = vector3(body.X + math.cos(i) * 10, body.Y, body.Z + math.sin(i) * 10)
+						flames[flame] = game.now() + 4
+						on_effect("LocalFlames", { PID = 7, P = flame, T = 4 })
+					end
+				end
+			end
+		if REAL then
+			local linked = real.Link
+			real.Link = false
+			for id, token in tokens do
+				if
+					token.Kind.Name == "Token Link"
+					and token.End >= now
+					and (token.Pos.X - body.X) ^ 2 + (token.Pos.Z - body.Z) ^ 2 < 20
+				then
+					linked = true
+				end
+			end
+			real.Links += if linked then 1 else 0
+			for id, token in if linked then tokens else {} do
+				if token.Kind.Name ~= "Honey" and token.Kind.Name ~= "Token Link" then
+					--it comes to the player
+					token.Pos = vector3(body.X, body.Y, body.Z)
+				end
+			end
+		end
 		for id, token in tokens do
 			if token.End < now then
 				tokens[id] = nil
 			elseif (token.Pos.X - body.X) ^ 2 + (token.Pos.Z - body.Z) ^ 2 < 20 then
 				tokens[id] = nil
 				collected += 1
+				real.Apply(token)
 				--every 40th Boost Token, half a minute apart at least
 				boost_tokens += if token.Boost then 1 else 0
-				battle_tokens = if time < x_ready then battle_tokens else battle_tokens + (if ids % 3 == 0 then 0 else 1)
+				battle_tokens = if time < x_ready
+					then battle_tokens
+					else battle_tokens + (if REAL then if token.Kind.Battle then 1 else 0 elseif ids % 3 == 0 then 0 else 1)
+				if REAL and token.Boost and time >= real.StarReady then
+					real.StarSize += 1
+					if real.StarSize >= 30 then
+						real.StarSize, real.StarReady, star_at = 0, time + 60, time
+					end
+				end
 				--with the options of it turned off nothing listens
 				pcall(game.fire, "PlayerAbilityEvent", {
 					["X-Flame"] = { Action = "Update", Values = { battle_tokens } },
-					["Scorching Star"] = { Action = "Update", Values = { math.min(boost_tokens, 29) } },
+					["Scorching Star"] = if REAL and time < real.StarReady
+						then { Action = "Remove" }
+						else { Action = "Update", Values = { if REAL then real.StarSize else math.min(boost_tokens, 29) } },
 				})
 				if battle_tokens >= 25 then
 					battle_tokens, x_ready = 0, time + 20
@@ -1288,6 +1459,10 @@ return function(game)
 				if body.Dead <= 0 and falls and distance < 81 then
 					lobs[id] = nil
 					lobs_caught += 1
+					if REAL and real.Apply then
+						--a lob is a token that flies
+						real.Apply({ Kind = real.Kinds[math.floor(roll(1, #real.Kinds - 0.01))] })
+					end
 					on_effect("Lob", { Caught = id, By = game.player.UserId })
 				elseif now - ball.Start > ball.Flight.TimeFloor and ball.Ground <= 0 then
 					log(`LOB {id} lost, {math.floor(math.sqrt((at.X - body.X) ^ 2 + (at.Z - body.Z) ^ 2))} studs away`)
@@ -1302,7 +1477,9 @@ return function(game)
 			local flame = vector3(body.X + roll(-20, 20), body.Y, body.Z + roll(-20, 20))
 			flames[flame] = now + 4
 			on_effect("LocalFlames", { PID = 7, P = flame, T = 4 })
-			tile("Flame Heat", 20, 1)
+			if not REAL then
+				tile("Flame Heat", 20, 1)
+			end
 		end
 		--a star grows near flames
 		local near = 0
@@ -1312,6 +1489,9 @@ return function(game)
 			elseif (flame.X - body.X) ^ 2 + (flame.Z - body.Z) ^ 2 <= 225 then
 				near += 1
 			end
+		end
+		if REAL and near > 0 then
+			tile("Flame Heat", 8, 1)
 		end
 		if tiles["Scorching Star Aura"] and field then
 			in_star += TICK
@@ -1329,9 +1509,29 @@ return function(game)
 		before_x, before_z = body.X, body.Z
 
 		if time >= star_at and setting("WORLD_STAR", 1) == 1 then
-			star_at = time + 110
+			star_at = if REAL then math.huge else time + 110
 			stars += 1
-			tile("Scorching Star Aura", 45, math.floor(roll(80, 250)))
+			tile("Scorching Star Aura", 45, if REAL then 1 else math.floor(roll(80, 250)))
+		end
+		if REAL and field and body.Dead <= 0 then
+			local star = tiles["Scorching Star Aura"]
+			if star and star.TimerStart + star.TimerDur > now then
+				star.Combo = math.min(star.Combo + near * 4.5 * TICK, 250)
+			end
+			--red pollen: boosts, stars and critical hits, like the buffs of the game say
+			local critical = math.min(0.25 + 0.03 * stacks_of("Focus"), 1)
+			local power = 1 + stacks_of("Melody")
+			local super = 0.02 * stacks_of("Precision")
+			local rate = (1 + 0.2 * stacks_of("Red Boost"))
+				* (1 + stacks_of("Inspire"))
+				* (if stacks_of("Baby Love") > 0 then 2 else 1)
+				* (if stacks_of("Scorching Star Aura") > 0 then 2 + 3 * stacks_of("Scorching Star Aura") / 250 else 1)
+				* (if stacks_of("Coconut Combo") > 0 then 1.2 + 0.8 * stacks_of("Coconut Combo") / 100 else 1)
+				* (1 + critical * power * (1 + super * 2))
+			--flowers are empty where the player stand.Tasks
+			rate *= if time - stand.From > 1 then 0.6 else 1
+			real.Score += rate * TICK
+			real.Now = rate
 		end
 		for name, buff in tiles do
 			if buff.TimerStart + buff.TimerDur < now then
@@ -1478,14 +1678,14 @@ return function(game)
 			field_ticks += 1
 		end
 
-		if (body.X - stand_x) ^ 2 + (body.Z - stand_z) ^ 2 > 1 or not field or phase.Value ~= "Idle" or body.Dead > 0 then
-			stand_x, stand_z, stand_from = body.X, body.Z, time
-		elseif time - stand_from > 1 then
+		if (body.X - stand.X) ^ 2 + (body.Z - stand.Z) ^ 2 > 1 or not field or phase.Value ~= "Idle" or body.Dead > 0 then
+			stand.X, stand.Z, stand.From = body.X, body.Z, time
+		elseif time - stand.From > 1 then
 			local task2 = State.Task2
 			local who = if task2 then task2.Name else "between tasks"
-			stands[who] = (stands[who] or 0) + (if time - stand_from <= 1 + TICK then 1 else TICK)
-			if time - stand_from > stand_longest then
-				stand_longest, stand_task = time - stand_from, `{who} at {time // 60}:{time % 60 // 1}`
+			stand.Tasks[who] = (stand.Tasks[who] or 0) + (if time - stand.From <= 1 + TICK then 1 else TICK)
+			if time - stand.From > stand.Longest then
+				stand.Longest, stand.Task = time - stand.From, `{who} at {time // 60}:{time % 60 // 1}`
 			end
 		end
 
@@ -1572,18 +1772,28 @@ return function(game)
 	print(string.format("lobs: %d of %d caught, %d bounced", lobs_caught, lobs_thrown, lob_bounces))
 	print(string.format("X-Flames: %d", x_flames))
 	print(string.format("showers: %d of %d stars caught", stars_caught, stars_thrown))
+	if REAL then
+		local kinds = {}
+		for name, count in real.Got do
+			table.insert(kinds, `{name} {count}`)
+		end
+		table.sort(kinds)
+		print(
+			string.format("score: %.2f a second in the field; %d real.Links, %s", real.Score / total, real.Links, table.concat(kinds, ", "))
+		)
+	end
 	print(
 		string.format(
 			"coconuts: %d of %d caught, %d combos with %d catches, %d in a row",
-			nuts_caught,
-			nuts_thrown,
-			combos,
-			combo_catches,
-			combo_best
+			nuts.Caught,
+			nuts.Thrown,
+			combo.Count,
+			combo.Catches,
+			combo.Best
 		)
 	)
 	local standing, stood = {}, 0
-	for who, seconds in stands do
+	for who, seconds in stand.Tasks do
 		table.insert(standing, string.format("%s %.0f s", who, seconds))
 		stood += seconds
 	end
@@ -1592,8 +1802,8 @@ return function(game)
 		string.format(
 			"stood in the field for over a second: %.1f%% of the time, %.1f s at most in %s (%s)",
 			stood / math.max(share.field, 1) * 100,
-			stand_longest,
-			stand_task,
+			stand.Longest,
+			stand.Task,
 			table.concat(standing, ", ")
 		)
 	)
@@ -1715,7 +1925,14 @@ return function(game)
 		expect(resets == 0, `the script reset the character {resets} times`)
 		expect(longest_still < 30, `it stood still for {math.floor(longest_still)} s in {still_task}`)
 		if PHONE then
-			expect(hit / seen > 0.47, `only {math.floor(hit / seen * 100)}% of the targets were hit`)
+			--a target that is left out leaves a Red Boost, so complete groups count and not every single one
+			expect(hit / seen > 0.35, `only {math.floor(hit / seen * 100)}% of the targets were hit`)
+			if REAL then
+				--in four games it was 36 to 47, and 28 to 35 before there was one plan for everything
+				local score = real.Score / total
+				expect(score > 33, string.format("the score is only %.1f", score))
+				expect(combo.Best >= 8, `only {combo.Best} Combo Coconuts in a row`)
+			end
 			expect(stars_caught / stars_thrown > 0.18, `only {stars_caught} of {stars_thrown} falling stars`)
 		else
 			expect(precision_sum / share.field > 7, string.format("Precision was only x%.1f", precision_sum / share.field))

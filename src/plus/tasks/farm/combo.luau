@@ -6,7 +6,8 @@ const Coconuts = require("@s/plus/coconuts")
 
 const Bucket = require("@s/listeners/state").Items.ComboCoconut
 
---- Combo Coconuts fall again and again when they are caught, and the first time only in their blue middle
+--- Combo Coconuts fall again and again when they are caught, and the first time only in their blue middle. The plan
+--- does that while it farms, this is for the rest.
 Manager.Add("combo", function(context)
 	if not next(Bucket) then
 		Manager.EnabledTasks.combo = nil
@@ -16,10 +17,10 @@ Manager.Add("combo", function(context)
 	const field = State.FieldName
 	if not field then
 		return false
-	elseif not Coconuts.ComboWanted() then
+	elseif Plan.InCharge(context) or not Coconuts.ComboWanted() then
 		return true
 	end
-	const ok, walked = Plan.Run(context, field, Red.WantsPrecise())
+	const ok, walked = Plan.Run(context, field, { Targets = Red.WantsPrecise() })
 	return if ok and walked then "again" else ok
 end, { "NoFarm", "NoWait" })
 return nil

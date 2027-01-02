@@ -101,6 +101,7 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 
 		UI.Folder("Farm Settings", {
 			UI.Button("Farming Priorities", "farm_priorities_open"),
+			UI.Label("All of it is planned in one way. One place up is worth a third more"),
 			UI.Switch("Auto Gummy Star", "gummy_star", true),
 
 			UI.Switch("Farm Blooms", "blooms", false, { Settings = "blooms_open" }),

@@ -112,6 +112,9 @@ const function on_event(name: string, t: unknown): ...unknown
 				End = os.clock() + dur,
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
+				Name = token_names[icon]
+					or buff_tokens[icon]
+					or (if icon_to_morph[icon] then "Bear Morph" else nil),
 			}
 
 			--stop walking to a random flower when there is a token to collect

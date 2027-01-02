@@ -19,7 +19,7 @@ Manager.Add("coconuts", function(context)
 	elseif not Coconuts.Wanted() then
 		return true
 	end
-	const ok, walked = Plan.Run(context, field, Red.WantsPrecise())
+	const ok, walked = Plan.Run(context, field, { Targets = Red.WantsPrecise() })
 	return if ok and walked then "again" else ok
-end, { "NoFarm", "NoWait" })
+end, { "NoFarm", "NoWait", "Planned" })
 return nil

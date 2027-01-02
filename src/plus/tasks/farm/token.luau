@@ -64,7 +64,7 @@ Manager.Add("token", function(context)
 
 	const bucket, id, pos = TokenPick(context, sources)
 	return if pos and id then FarmParticle(pos, 4, bucket, id, true) else true
-end)
+end, { "PlannedTokens" })
 
 Manager.EnabledTasks.token = true
 return nil

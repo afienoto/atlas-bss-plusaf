@@ -276,6 +276,9 @@ end)
 Load("plus/tasks/farm/precise_maintain", function()
 	return require("@s/plus/tasks/farm/precise_maintain")
 end)
+Load("plus/tasks/farm/plan", function()
+	return require("@s/plus/tasks/farm/plan")
+end)
 Load("plus/tasks/farm/showers", function()
 	return require("@s/plus/tasks/farm/showers")
 end)
@@ -311,6 +314,9 @@ Load("tasks/farm/plane/clouds", function()
 end)
 Load("tasks/farm/particles/blooms", function()
 	return require("@s/tasks/farm/particles/blooms")
+end)
+Load("plus/tasks/farm/collect", function()
+	return require("@s/plus/tasks/farm/collect")
 end)
 Load("tasks/farm/plane/fuzz_bombs", function()
 	return require("@s/tasks/farm/plane/fuzz_bombs")
@@ -411,6 +417,7 @@ export type TaskName =
 	| "xflame_lineup"
 	| "precise_avoid"
 	| "precise_maintain"
+	| "plan"
 	| "showers"
 	| "precise"
 	| "duped_smiley"
@@ -423,6 +430,7 @@ export type TaskName =
 	| "prio_token"
 	| "clouds"
 	| "blooms"
+	| "collect"
 	| "fuzz_bombs"
 	| "bubbles"
 	| "flames"

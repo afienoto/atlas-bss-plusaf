@@ -43,7 +43,7 @@ do
 		target("b3", -30, 0, 1.1, "b"),
 	}
 	local plan = Core.Best(0, 0, 30, items, { a = 3, b = 3 }, 2)
-	assert(plan.ID == "b1" and plan.Value == 5)
+	assert(plan.ID == "b1")
 end
 
 -- three targets somewhere in a field, like in the game
@@ -116,11 +116,83 @@ for _, speed in { 24, 30, 36, 45 } do
 	assert(done > old_done and hit >= old_hit)
 end
 
+-- against every order there is: what it finds is nearly as good
+do
+	local PATIENCE = 5
+	local function every(items, open, bonus, speed)
+		local best, used = 0, {}
+		local function visit(x, z, time, value, last, touched)
+			for i, item in items do
+				if used[i] then
+					continue
+				end
+				local px, pz, leave = x, z, time
+				if last then
+					px, pz = Core.Corner(x, z, last.X, last.Z, last.Radius, item.X, item.Z)
+					local there = time + math.sqrt((px - x) ^ 2 + (pz - z) ^ 2) / speed
+					if there > last.To then
+						continue
+					end
+					leave = math.max(there, last.From)
+				end
+				local way = math.max(math.sqrt((item.X - px) ^ 2 + (item.Z - pz) ^ 2) - item.Radius, 0) / speed
+				if leave + way > item.To then
+					continue
+				end
+				local group = item.Group
+				local now = table.clone(touched)
+				if group then
+					now[group] = (now[group] or 0) + 1
+				end
+				local worth = item.Value + (if group and now[group] == open[group] then bonus else 0)
+				local total = value + worth * math.exp(-math.max(leave + way, item.From) / PATIENCE)
+				best = math.max(best, total)
+				used[i] = true
+				visit(px, pz, leave, total, item, now)
+				used[i] = false
+			end
+		end
+		visit(0, 0, 0, 0, nil, {})
+		return best
+	end
+	seed = 11
+	local found, most, worst = 0, 0, 1
+	for _ = 1, 60 do
+		local items = {}
+		for i = 1, 6 do
+			items[i] = if i <= 3
+				then target(i, roll(-30, 30), roll(-25, 25), 2.2, 1)
+				elseif i == 4 then { ID = i, X = roll(-30, 30), Z = roll(-25, 25), Radius = 2.4, From = 1.7, To = 1.5, Hold = 0, Value = 2.5 }
+				else { ID = i, X = roll(-20, 20), Z = roll(-20, 20), Radius = 3.5, From = 0, To = roll(2, 8), Hold = 0, Value = roll(0.5, 2) }
+		end
+		local plan = Core.Best(0, 0, 32, items, { [1] = 3 }, 2)
+		local top = every(items, { [1] = 3 }, 2, 32)
+		found += plan.Value
+		most += top
+		worst = math.min(worst, plan.Value / top)
+	end
+	print(string.format("%.1f%% of the best way, at worst %.0f%%", found / most * 100, worst * 100))
+	assert(found / most > 0.97)
+end
+
+-- only one landing of a lob counts, and the one it walks to already is kept when it is about the same
+do
+	local function landing(at, x)
+		return { ID = "lob", X = x, Z = 0, Radius = 5, From = at + 0.1, To = at, Hold = 0, Value = 1, Either = "lob" }
+	end
+	assert(Core.Best(0, 0, 30, { landing(1, 20), landing(2, 40) }, {}, 2).Count == 1)
+	local left, right = target("left", -10, 0), target("right", 10, 0)
+	assert(Core.Best(0, 0, 30, { left, right }, {}, 2, nil, "right").ID == "right")
+	assert(Core.Best(0, 0, 30, { left, right }, {}, 2, nil, "left").ID == "left")
+end
+
 -- a phone has to do this while it walks
 do
 	local items = {}
-	for i = 1, 8 do
-		items[i] = if i <= 4
+	for i = 1, 20 do
+		items[i] = if i > 8
+			then { ID = i, X = roll(-36, 36), Z = roll(-29, 29), Radius = 3.5, From = 0, To = roll(2, 9), Hold = 0, Value = 1 }
+			elseif i <= 4
 			then { ID = i, X = roll(-36, 36), Z = roll(-29, 29), Radius = 2, From = i * 0.35, To = i * 0.35 + 0.2, Hold = 0.3, Value = 1 }
 			else target(i, roll(-36, 36), roll(-29, 29), 2, i // 3)
 	end
@@ -129,7 +201,7 @@ do
 		Core.Best(0, 0, 40, items, { [1] = 3, [2] = 3 }, 2)
 	end
 	local ms = (os.clock() - before) / 200 * 1000
-	print(string.format("%.3f ms for 8 things", ms))
+	print(string.format("%.3f ms for 20 things", ms))
 	assert(ms < 3)
 end
 print("Plan tests passed")

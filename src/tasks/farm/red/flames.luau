@@ -71,5 +71,5 @@ Manager.Add("flames", function(context)
 	const best_pos = if spot then Vector3.new(spot.X, 0, spot.Z) else nil
 
 	return if best_pos then FarmParticle(best_pos, 5) else true
-end, { "NoFarm" })
+end, { "NoFarm", "Planned" })
 return nil

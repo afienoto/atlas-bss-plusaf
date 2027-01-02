@@ -26,6 +26,11 @@ Manager.Add("xflame", function(context)
 		return false
 	end
 
+	--in the plan what is near flames is worth more in a star
+	if Plan.InCharge(context) then
+		return true
+	end
+
 	const _, scorching = GetBuffInfo("Scorching Star Aura")
 	if not scorching or StateConfig.scorching_score ~= 0 and scorching > StateConfig.scorching_score then
 		return true
@@ -36,7 +41,7 @@ Manager.Add("xflame", function(context)
 	const maintain = started and StateConfig.precise and combo == 10 and workspace:GetServerTimeNow() - started > 40
 
 	if StateConfig.precise and Red.NeedsPrecision() or Plan.Falling() then
-		const ok, walked = Plan.Run(context, field, StateConfig.precise and Red.NeedsPrecision())
+		const ok, walked = Plan.Run(context, field, { Targets = StateConfig.precise and Red.NeedsPrecision() })
 		if not ok then
 			return false
 		elseif walked then
