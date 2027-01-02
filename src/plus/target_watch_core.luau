@@ -1,12 +1,12 @@
 --!strict
 -- Why a Precise target was missed, from short looks at it while it was there. No Roblox access.
 
---- What a target was missed for: "server" when the player stood on it, "far" when nobody could have been there in time,
+--- What a target was missed for: "server" when the player stood on it, "late" when only in the last moment, "far" when nobody could have been there in time,
 --- else what the player went for meanwhile
 export type TargetWatch = {
 	Look: (id: any, away: number, speed: number, left: number, doing: string) -> (),
 	--- The target is gone. Nil when it was not watched.
-	Over: (id: any, stood: boolean) -> string?,
+	Over: (id: any, stood: string?) -> string?,
 }
 
 --- A target counts within 4.25 studs
@@ -23,13 +23,13 @@ const function New(): TargetWatch
 			end
 			entry.Doing[doing] = (entry.Doing[doing] or 0) + 1
 		end,
-		Over = function(id: any, stood: boolean): string?
+		Over = function(id: any, stood: string?): string?
 			const entry = seen[id]
 			seen[id] = nil
 			if not entry then
 				return nil
 			elseif stood then
-				return "server"
+				return stood
 			elseif entry.Far then
 				return "far"
 			end
@@ -46,6 +46,7 @@ end
 
 const NAMES: { [string]: string } = {
 	server = "stood on it, the server did not count it",
+	late = "came a moment too late",
 	far = "too far away",
 	targets = "another target",
 	tokens = "tokens",

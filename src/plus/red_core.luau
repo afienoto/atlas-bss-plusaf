@@ -92,34 +92,36 @@ end
 
 --- Follows which targets the server really activated. It sees the player a moment later than the player does, and
 --- only a few times a second, so running over a target can miss it. A target that is not confirmed in time is
---- walked to again, and when that happens often the character stays on every target for a moment.
+--- walked to again. How long the character stays on every target is found out from that: a bit longer after each one
+--- the server missed, a bit shorter after each one it saw.
 const FIRST_DELAY = 0.3
 const LEAST_GRACE, MOST_GRACE = 0.25, 0.9
-const SURE = 0.85
-const STAY = 0.1
+const MORE_STAY, LESS_STAY, MOST_STAY = 0.03, 0.006, 0.15
 
 const function NewConfirm()
 	local delay = FIRST_DELAY
-	--- Part of the targets that were confirmed without going back
-	local sure = 0.5
+	local stay = 0
 	const reached: { [any]: number } = {}
 	const again: { [any]: boolean } = {}
-	const stood: { [any]: boolean? } = {}
+	const stood: { [any]: string? } = {}
 	const self = {}
 
 	const function grace(): number
 		return math.clamp(delay * 1.3 + 0.1, LEAST_GRACE, MOST_GRACE)
 	end
 
-	--- The player stood on it
-	function self.Reached(id: any, now: number)
+	--- The player stood on it. `left` is for how long it can still be touched.
+	function self.Reached(id: any, now: number, left: number?)
 		reached[id] = now
-		stood[id] = true
+		if stood[id] ~= "server" then
+			stood[id] = if left and left < delay then "late" else "server"
+		end
 	end
 
-	--- Whether the player was ever on a target. It is forgotten with that.
-	function self.Stood(id: any): boolean
-		const was = stood[id] == true
+	--- "server" when the player was on a target in time, "late" when it was too late for the server to see it. It is
+	--- forgotten with that.
+	function self.Stood(id: any): string?
+		const was = stood[id]
 		stood[id] = nil
 		return was
 	end
@@ -131,7 +133,7 @@ const function NewConfirm()
 			delay = delay * 0.8 + math.clamp(now - at, 0, MOST_GRACE) * 0.2
 		end
 		if not again[id] then
-			sure = sure * 0.85 + 0.15
+			stay = math.max(stay - LESS_STAY, 0)
 		end
 		reached[id], again[id] = nil, nil
 	end
@@ -146,7 +148,7 @@ const function NewConfirm()
 		end
 		if not again[id] then
 			again[id] = true
-			sure *= 0.85
+			stay = math.min(stay + MORE_STAY, MOST_STAY)
 		end
 		reached[id] = nil
 		return false
@@ -158,16 +160,12 @@ const function NewConfirm()
 
 	--- Seconds to stay on a target that is not confirmed yet
 	function self.Stay(): number
-		return if sure >= SURE then 0 else STAY
+		return stay
 	end
 
 	--- Seconds from standing on a target to the answer of the server
 	function self.Delay(): number
 		return delay
-	end
-
-	function self.Sure(): number
-		return sure
 	end
 
 	return self

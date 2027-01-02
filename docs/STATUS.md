@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.14.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.15.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,35 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.15.0: simularea ca raportul real, ținte și nuci
+
+**Simularea.** O greșeală făcea jocul simulat prea ușor: un Token Link care aduna mai multe tokenuri Target Practice aducea un singur grup de ținte. În joc, fiecare token aduce trei ținte, deci grupurile vin și câte două-trei deodată. Setări noi: `WORLD_SERVER` (cât de des se uită serverul unde e jucătorul), `WORLD_GROW` (cât crește steaua lângă o flacără), `WORLD_PRACTICE` și `WORLD_TOKENS`.
+
+Raportul nu spune care e cauza, așa că am folosit patru lumi care seamănă cu el:
+
+| | ținte | grupuri | stele | nuci | stea | Precision |
+|---|---|---|---|---|---|---|
+| Raportul (v2.13.0) | 41% | 23% | 30% | 21% | 173 | 8,9 |
+| A: stup plin, serverul se uită la 0,17 s | 53% | 21% | 37% | 33% | 184 | 5,9 |
+| B: tokenuri mai rare, serverul la 0,2 s | 50% | 16% | 38% | 35% | 176 | 3,9 |
+| C: viteză reală mai mică, rază mai mică | 50% | 18% | 34% | 31% | 194 | 4,3 |
+| D: multe grupuri deodată | 59% | 27% | 37% | 32% | 192 | 7,5 |
+
+Nu s-a ajuns la abaterea de cel mult 5 puncte din plan: țintele sunt tot cu 9–18 puncte peste raport. Raportul făcut cu v2.14.0 sau mai nou spune de ce se ratează fiecare țintă și alege lumea potrivită.
+
+**Ce s-a păstrat** (24 de partide de 14 minute în fiecare lume):
+
+| | A | B | C | D |
+|---|---|---|---|---|
+| Scor înainte | 58,0 ± 1,2 | 30,0 ± 0,6 | 49,3 ± 1,1 | 50,1 ± 1,7 |
+| Scor acum | 60,5 ± 1,0 | 31,0 ± 0,7 | 51,9 ± 0,8 | 52,7 ± 1,1 |
+| Precision | 5,9 → 6,3 | 3,9 → 4,4 | 4,3 → 4,5 | 7,5 → 8,0 |
+
+- **Statul pe ținte** (`NewConfirm` din `red_core.luau`): cu 0,03 s mai mult după fiecare țintă nevăzută de server, cu 0,006 s mai puțin după una văzută, cel mult 0,15 s. Un timp fix era mai rău în cel puțin o lume.
+- **Nuci**: valoarea 3 → 1,5 cât sacul nu e plin. Cu sacul plin rămâne 6.
+
+**Încercat și scos:** ținte mai valoroase (chiar și de zece ori: 54–68% ținte, dar același scor), flăcări mai valoroase în stea (steaua 173–210, scorul la fel), tokenuri Boost mai valoroase înainte de stea, tragerea albinei la 0,3 s înainte de sfârșit în loc de 0,2 (scor la fel, mai puține grupuri).
 
 ### v2.14.0: Stick Bug pornește și boosturile făcute de jucător
 

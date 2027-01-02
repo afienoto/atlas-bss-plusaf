@@ -326,10 +326,22 @@ for id = 2, 60 do
 	confirm.Reached(id, id)
 	confirm.Touched(id, id + 0.08)
 end
-assert(confirm.Stay() == 0 and confirm.Sure() > 0.9, "a fast server needs no waiting")
+assert(confirm.Stay() == 0, "a fast server needs no waiting")
 for id = 61, 90 do
 	confirm.Reached(id, id)
 	confirm.Waiting(id, id + 2)
 end
-assert(confirm.Stay() > 0 and confirm.Sure() < 0.2)
+local long = confirm.Stay()
+assert(long > 0.05 and long <= 0.15, `it stays for {long} s`)
+--and shorter again when the server sees every one
+for i = 1, 30 do
+	confirm.Reached(`seen {i}`, 1000 + i)
+	confirm.Touched(`seen {i}`, 1000.2 + i)
+end
+assert(confirm.Stay() < long)
+--on it in time, in the last moment, or never
+confirm.Reached("in time", 2000, 1)
+confirm.Reached("late", 2000, 0.05)
+assert(confirm.Stood("in time") == "server" and confirm.Stood("late") == "late" and confirm.Stood("never") == nil)
+assert(confirm.Stood("in time") == nil)
 print("Field tests passed")
