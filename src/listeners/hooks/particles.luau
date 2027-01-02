@@ -18,6 +18,7 @@ const Puffshrooms = require("@s/features/puffshrooms")
 const Targets = require("@s/plus/precise")
 const LobFlight = require("@s/plus/lobs")
 const Showering = require("@s/plus/showers")
+const CoconutCount = require("@s/plus/coconuts").Count
 const Wants = require("@s/plus/quest_wants")
 const LobKey = require("@s/plus/lobs_core").Key
 const EnabledTasks = Manager.EnabledTasks
@@ -244,12 +245,16 @@ const function on_event(name: string, t: unknown): ...unknown
 					ComboCoconuts[data.Pos] = {
 						End = clock() + data.Dur,
 						Points = data.Points,
+						First = data.Combo == 0,
 					}
 
+					CoconutCount(data.Pos, data.Dur)
 					EnabledTasks.combo = true
 					if StateConfig.combo_field then
 						EnabledTasks.combo_field = true
 						CancelTask1("combo_field")
+					elseif Context.Following then
+						Context.Changed = true
 					else
 						CancelTask2("combo")
 					end
@@ -259,8 +264,13 @@ const function on_event(name: string, t: unknown): ...unknown
 						End = clock() + data.Dur,
 					}
 
+					CoconutCount(data.Pos, data.Dur)
 					EnabledTasks.coconuts = true
-					CancelTask2("coconuts")
+					if Context.Following then
+						Context.Changed = true
+					else
+						CancelTask2("coconuts")
+					end
 				end
 			end
 		end

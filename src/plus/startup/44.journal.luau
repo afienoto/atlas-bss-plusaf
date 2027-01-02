@@ -7,6 +7,7 @@ const Boosts = require("@s/plus/boosts")
 const Field = require("@s/movement/field")
 const Quests = require("@s/features/quests")
 const Core = require("@s/plus/journal_core")
+const Still = require("@s/plus/still_core")
 const Format = require("@s/utils/format")
 const Errors = require("@s/plus/errors")
 const Items = require("@s/listeners/state").Items
@@ -56,6 +57,7 @@ local seconds: Core.Shares = { Farm = 0, Convert = 0, Way = 0 }
 local targets: { [any]: boolean } = {}
 const groups: { [any]: Core.TargetSeen } = {}
 local precision_sum, precision_seconds = 0, 0
+const still = Still.New()
 --- Targets that are there now, true when they were stepped on
 const live: { [any]: boolean } = {}
 const live_group: { [any]: number? } = {}
@@ -169,6 +171,20 @@ const function look(passed: number)
 		seconds.Way += passed
 	end
 	Check.Add(passed, where)
+	--waiting for the hive, a dialog or a fight is not standing around
+	const task2 = State.Task2
+	const at = State.Root.Position
+	const stood = Still.Look(
+		still,
+		now,
+		at.X,
+		at.Z,
+		if where == "Farm" and State.Status == "farm" and not is_dead and task2 then task2.Name else nil
+	)
+	if stood then
+		Check.Stood(stood.What, stood.Seconds)
+		write("Farm", string.format("Stood still for %.1f s, because of %s", stood.Seconds, Still.Name(stood.What)))
+	end
 
 	const _, stacks = Remotes.GetBuffInfo("Precision")
 	precision_sum += (stacks or 0) * passed
@@ -182,7 +198,6 @@ const function look(passed: number)
 			if seen then
 				seen.Hit = targets[id]
 			else
-				const at = State.Root.Position
 				const dx, dz = data.Position.X - at.X, data.Position.Z - at.Z
 				groups[id] = {
 					Group = Items.PreciseGroup[id] or 0,

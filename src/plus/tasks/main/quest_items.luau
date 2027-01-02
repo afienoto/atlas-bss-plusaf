@@ -12,6 +12,7 @@ const Core = require("@s/plus/quest_items_core")
 const Combos = require("@s/plus/beesmas/combos")
 const Key = require("@s/plus/beesmas/combos_core").Key
 const Player = require("@s/services").LocalPlayer
+const FindField = require("@s/movement/field").Find
 
 const CHECK_INTERVAL = 3
 const FEED_RETRY = 300
@@ -19,6 +20,17 @@ const FEED_RETRY = 300
 const HIVE_RANGE = 40
 
 local next_check, next_feed = 0, 0
+--- The field the player was farming when it was last looked at. Items are used in a field that is farmed, not on the way
+--- through one: the game takes a Gumdrop anywhere, and outside of a field it covers nothing.
+local farming: string?
+
+const function in_field(): boolean
+	const here = FindField(State.Root.Position)
+	const field = if here and here == State.FieldName then here else nil
+	const stayed = field ~= nil and field == farming
+	farming = field
+	return stayed
+end
 
 const function get_bees(honeycomb: any): { Types.JellyBee }
 	const bees: { Types.JellyBee } = {}
@@ -211,11 +223,19 @@ Manager.Add("quest_items", function(context)
 		return true
 	end
 	next_check = os.clock() + CHECK_INTERVAL
+	const ready = in_field()
+	--a boost has its own items, and the player chose them
+	if State.Boosting then
+		return true
+	end
 	Quests.Refresh()
 
 	const data = Remotes.Cache()
 	const now = workspace:GetServerTimeNow()
-	const hive_ready = os.clock() >= next_feed and not Remotes.StatTools.CheckIfRoboBearChallengeIsActive(data)
+	--the way to the hive is for a trip, not for the middle of the farming
+	const hive_ready = not context.Stay
+		and os.clock() >= next_feed
+		and not Remotes.StatTools.CheckIfRoboBearChallengeIsActive(data)
 	if hive_ready then
 		const result = change_hive(context)
 		if result ~= nil then
@@ -233,6 +253,8 @@ Manager.Add("quest_items", function(context)
 		return true
 	elseif use.Kind == "feed" then
 		return feed(use, context)
+	elseif not ready then
+		return true
 	end
 
 	const name = Remotes.EggTypes[use.Item].DisplayName
@@ -244,7 +266,7 @@ Manager.Add("quest_items", function(context)
 end, { "Passive" })
 
 const function refresh()
-	next_check, next_feed = 0, 0
+	next_check, next_feed, farming = 0, 0, nil
 	Manager.Cancel(
 		"quest_items",
 		StateConfig.quest_enabled

@@ -960,6 +960,86 @@ if MODE == "leftovers" then
 	run_task("quest_items")
 	was_sent("ConstructHiveCellFromEgg ")
 
+	-- Hide Decorations leaves the steps to Stick Bug alone
+	do
+		local games = world.Decorations:FindFirstChild("JumpGames")
+		local gone, folder_gone = {}, false
+		local children = {}
+		for _, name in { "Mushroom", "RockClimbBamboo" } do
+			local child = make(name)
+			rawset(child, "Name", name)
+			rawset(child, "Destroy", function()
+				gone[name] = true
+			end)
+			table.insert(children, child)
+		end
+		rawset(games, "GetChildren", function()
+			return children
+		end)
+		rawset(games, "Destroy", function()
+			folder_gone = true
+		end)
+		local was = Config.State.hide_decorations
+		Config.Set("hide_decorations", false)
+		Config.Set("hide_decorations", true)
+		if folder_gone or gone.Mushroom or not gone.RockClimbBamboo then
+			report("hide_decorations", "the steps on the mushroom are not handled right")
+		end
+		Config.Set("hide_decorations", was)
+	end
+
+	-- Gumdrops for a quest: only in the field that is farmed, and not while the player is just passing
+	do
+		local FieldApi = import("@s/movement/field")
+		local field_was, stood = State.FieldName, State.Root.Position
+		local zones_before = table.clone(FieldApi.FieldSearch)
+		table.clear(FieldApi.FieldSearch)
+		local places = { ["Rose Field"] = 1000, ["Pepper Patch"] = 2000, [""] = 5000 }
+		for _, name in { "Rose Field", "Pepper Patch" } do
+			local x = places[name]
+			table.insert(
+				FieldApi.FieldSearch,
+				{ name = name, min = vector3(x - 40, -50, -40), max = vector3(x + 40, 50, 40), height = 3 }
+			)
+		end
+		local eggs_was = import("@s/remotes").EggTypes.Gumdrops
+		import("@s/remotes").EggTypes.Gumdrops = { DisplayName = "Gumdrops", Usable = true, UseCooldown = 2 }
+		cache.Eggs.Gumdrops = 50
+		Quests.State.Priority = { { Type = "Items", Item = "Gumdrops", Left = 20 } }
+		State.FieldName = "Pepper Patch"
+		local function drops()
+			local count = 0
+			for _, what in sent do
+				count += if what:find("^PlayerActivesCommand") then 1 else 0
+			end
+			table.clear(sent)
+			return count
+		end
+		table.clear(sent)
+		for _, place in { "", "Rose Field", "Rose Field", "Pepper Patch" } do
+			stand(vector3(places[place], 3, 0))
+			run_task("quest_items")
+			if drops() > 0 then
+				report("quest_items", `a Gumdrop was used {if place == "" then "outside of a field" else `in {place}`}`)
+			end
+		end
+		run_task("quest_items")
+		if drops() ~= 1 then
+			report("quest_items", "no Gumdrop was used in the field")
+		end
+		State.Boosting = "Easy"
+		run_task("quest_items")
+		if drops() > 0 then
+			report("quest_items", "a Gumdrop was used for a quest in a boost")
+		end
+		State.Boosting = nil
+		State.FieldName = field_was
+		stand(stood)
+		table.clear(FieldApi.FieldSearch)
+		table.move(zones_before, 1, #zones_before, 1, FieldApi.FieldSearch)
+		import("@s/remotes").EggTypes.Gumdrops = eggs_was
+	end
+
 	Quests.State.Priority = { { Type = "Ant" } }
 	run_task("ant_challenge")
 	buff_tiles["Ant Challenge"] = { TimerStart = clock, TimerDur = 300, Obj = make("tile") }
@@ -1747,6 +1827,16 @@ if MODE == "leftovers" then
 			report("stick_bug", "it goes for the free entry before it is ready")
 		end
 		cache.SystemTimes.StickBugFreeEntry = nil
+		local Errands = import("@s/plus/errands")
+		local trip = Errands.Trip
+		Errands.Trip = function()
+			return nil
+		end
+		run_task("stick_bug")
+		if presses > 0 or heard("Could not get up") then
+			report("stick_bug", "the free entry interrupts the farming")
+		end
+		Errands.Trip = trip
 		run_task("stick_bug")
 		if presses > 0 or not heard("Could not get up") then
 			report("stick_bug", "it talks to him from the ground")

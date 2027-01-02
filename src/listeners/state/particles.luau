@@ -94,7 +94,8 @@ export type CoconutEventData = {
 	read FallDuration: number,
 	read Dur: number,
 
-	read Combo: boolean?,
+	--- How often this Combo Coconut was caught before
+	read Combo: number?,
 	read Points: number?,
 }
 
@@ -107,6 +108,8 @@ export type CoconutData = {
 export type ComboCoconutData = {
 	read End: number,
 	read Points: number,
+	--- Only when it is caught in the blue circle in its middle, it falls in the same field again
+	read First: boolean?,
 	Field: string?,
 }
 

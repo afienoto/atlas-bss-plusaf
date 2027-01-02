@@ -56,6 +56,15 @@ assert(Core.Advice(Core.New(), setup()) == nil and Core.Advice(session({ Farm = 
 assert(#Core.Advice(session(), setup()) == 0, "a good session needs no advice")
 
 says({ Frames = 600 * 12 }, nil, "12 FPS", "yourself")
+-- coconuts and standing around are told, the longest first
+do
+	local m = session({ Nuts = 20, NutsCaught = 9, Stood = { coconuts = 27, precise = 54 } })
+	local text = table.concat(Core.Numbers(m, tostring), "\n")
+	assert(text:find("9 of 20 coconuts caught", 1, true), text)
+	assert(text:find("Stood still for 15.0% of the farming: Precise targets 54 s, coconuts 27 s", 1, true), text)
+	assert(not table.concat(Core.Numbers(session(), tostring), "\n"):find("Stood", 1, true))
+end
+
 -- quests in other fields all the time, like in the first long log of a player
 says({ Own = 24 }, { Stay = false }, "Only 4% of the time was spent in Pepper Patch", "is off, 15 minutes")
 says({ Own = 150 }, nil, "can be longer")

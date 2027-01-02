@@ -35,7 +35,7 @@ Manager.Add("xflame", function(context)
 	const started, combo = GetBuffInfo("Precision")
 	const maintain = started and StateConfig.precise and combo == 10 and workspace:GetServerTimeNow() - started > 40
 
-	if StateConfig.precise and Red.NeedsPrecision() or next(Items.Shower) ~= nil then
+	if StateConfig.precise and Red.NeedsPrecision() or Plan.Falling() then
 		const ok, walked = Plan.Run(context, field, StateConfig.precise and Red.NeedsPrecision())
 		if not ok then
 			return false

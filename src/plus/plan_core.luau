@@ -24,6 +24,8 @@ export type Plan = {
 	Z: number,
 	--- Seconds from now at which the way goes on
 	Leave: number,
+	--- Seconds that are left over before it is time to go to the first one. Only when it is too early for it now.
+	Spare: number,
 	Count: number,
 	Value: number,
 }
@@ -111,6 +113,10 @@ const function Best(
 	local best_end = math.huge
 	local first: PlanItem?
 	local first_x, first_z, first_leave = 0, 0, 0
+	const function spare(item: PlanItem): number
+		const way = math.max(length(item.X - start_x, item.Z - start_z) - item.Radius, 0) / speed
+		return if item.From > way then math.max(item.To - way, 0) else 0
+	end
 	const used: { [number]: boolean } = {}
 	const left = table.clone(open)
 
@@ -136,7 +142,15 @@ const function Best(
 				goal_x, goal_z = x + (item.X - x) * part, z + (item.Z - z) * part
 				leave = done
 			end
-			best = { ID = head.ID, X = goal_x, Z = goal_z, Leave = leave, Count = count + 1, Value = worth }
+			best = {
+				ID = head.ID,
+				X = goal_x,
+				Z = goal_z,
+				Leave = leave,
+				Spare = spare(head),
+				Count = count + 1,
+				Value = worth,
+			}
 			best_end = done
 		end
 

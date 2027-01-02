@@ -1,6 +1,7 @@
 const Types = require("@s/types")
 const Player = require("@s/services").LocalPlayer
 const Events = require("@s/remotes").Events
+const StickBugWay = require("@s/plus/stick_bug_way")
 
 const Config = require("@s/core/config")
 const StateConfig = Config.State
@@ -131,7 +132,7 @@ const function hide_decorations(value: Types.ConfigValue?)
 					string.find(v.Name, "Blue Flower", 1, true)
 					or v.Name == "Bamboo"
 					or v.Name == "Bush"
-					or v.Name == "Mushroom"
+					or v.Name == "Mushroom" and not StickBugWay.IsPart(v)
 				then
 					v:Destroy()
 				end
@@ -153,7 +154,14 @@ const function hide_decorations(value: Types.ConfigValue?)
 			}
 		do
 			const folder = decorations:FindFirstChild(v)
-			if folder then
+			if folder and v == "JumpGames" then
+				--without the steps on the mushroom nobody gets up to Stick Bug until the next server
+				for _, game in folder:GetChildren() do
+					if game.Name ~= "Mushroom" then
+						game:Destroy()
+					end
+				end
+			elseif folder then
 				folder:Destroy()
 			end
 		end

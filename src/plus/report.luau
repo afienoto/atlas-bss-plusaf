@@ -36,12 +36,13 @@ end
 const function Text(): string
 	const ok, summary = pcall(Hive.Read)
 	const check_ok, check = pcall(FarmCheck.Text)
+	const config = State.SelectedConfig
 	const elapsed = math.max(os.clock() - Session.Start, 1)
 	const now = `{State.StatusText or "nothing"}, field {tostring(State.FieldName)}, {State.Bees or 0} bees`
 	return Errors.Clean(table.concat({
 		Errors.Text(),
 		"\n== Now",
-		`{now}, {if ok then summary.Color else "unknown"} hive`,
+		`{now}, {if ok then summary.Color else "unknown"} hive, config {if type(config) == "string" and config ~= "" then config else "none"}`,
 		`uptime {Format.FormatTime(elapsed)}, {Format.FormatNum(Session.Honey / elapsed * 3600)} honey per hour`,
 		"\n== Farming Check",
 		if check_ok then check else "could not be read",

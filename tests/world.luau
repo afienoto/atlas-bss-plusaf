@@ -358,6 +358,8 @@ return function(game)
 	local BUFFS = import("@s/plus/boost_core").Seconds
 	local names = import("@s/plus/boost_mode").Items
 	local used, star_micros, used_outside = {}, 0, {}
+	-- a quest that asks for Gumdrops: how many were used in the field that is farmed, and elsewhere
+	local drops_in, drops_out = 0, 0
 	local event_before = import("@s/plus/remotes").Event
 	Remotes.Event = setmetatable({}, {
 		__index = function(_, name)
@@ -369,6 +371,13 @@ return function(game)
 				local egg = names[item] or item
 				if (cache.Eggs[egg] or 0) > 0 then
 					cache.Eggs[egg] -= 1
+					if item == "Gumdrops" then
+						if Field.Find(vector3(body.X, body.Y, body.Z)) == State.FieldName then
+							drops_in += 1
+						else
+							drops_out += 1
+						end
+					end
 					if not State.Boosting then
 						used_outside[item] = (used_outside[item] or 0) + 1
 					end
@@ -620,8 +629,21 @@ return function(game)
 		for _ = 1, 5 do
 			new_quest()
 		end
+		quest_left.Drops = 900
+		quest_info.Drops = {
+			Name = "Drops",
+			NPC = "Brown Bear",
+			Repeatable = true,
+			Tasks = { { Type = "Use Items", Item = "Gumdrops", Amount = 900, Description = "Use 900 Gumdrops" } },
+		}
+		table.insert(cache.Quests.Active, { Name = "Drops" })
+		cache.Eggs.Gumdrops = 1000
+		Remotes.EggTypes.Gumdrops = { DisplayName = "Gumdrops", Usable = true, UseCooldown = 2 }
 		Remotes.QuestData = quest_info
 		Remotes.QuestProgress = function(_, _, _, name)
+			if name == "Drops" then
+				return { { (drops_in + drops_out) / 900, 0, 1 } }
+			end
 			return { { 1 - quest_left[name] / quest_info[name].Tasks[1].Amount, 0, 1 } }
 		end
 		for name, data in spawners do
@@ -634,6 +656,7 @@ return function(game)
 			{
 				"quest_enabled",
 				"quest_all_npcs",
+				"quest_items",
 				"ladybug",
 				"beetle",
 				"spider",
@@ -749,7 +772,19 @@ return function(game)
 	local soon, falling = {}, {}
 	local shower_at, shower_left, shower_ready, boost_tokens = nil, 0, 0, 0
 	local first_star
+	-- every 25th battle token makes an X of flames around the player
+	local battle_tokens, x_flames, x_ready = 0, 0, 0
 	local stars_thrown, stars_caught, SHOWER_TOKENS = 0, 0, 40
+	-- a Coconut Canister: every 5th stack of Inspire drops 5 coconuts. WORLD_COCONUTS is the seconds between two of
+	-- them, 0 for none. A falling star gives Inspire too
+	local nut_every, next_nut, nuts_left, nuts = setting("WORLD_COCONUTS", if game.micros > 0 then 0 else 40), 30, 0, {}
+	local nut_at, nuts_thrown, nuts_caught = 0, 0, 0
+	-- a Coconut Belt: a Combo Coconut that is caught falls again, a bit faster every time. WORLD_COMBO is the seconds
+	-- between two of these, 0 for none
+	local combo_every, next_combo, combo_catches, combo_best, combos = setting("WORLD_COMBO", 0), 20, 0, 0, 0
+	local drop_nut
+	-- how long the player stood in one place in the field, and what for
+	local stand_x, stand_z, stand_from, stands, stand_longest, stand_task = 0, 0, 0, {}, 0, ""
 	local function later(run)
 		if PING <= 0 then
 			run()
@@ -871,7 +906,9 @@ return function(game)
 			for i = #cache.Quests.Active, 1, -1 do
 				local name = cache.Quests.Active[i].Name
 				local task = quest_info[name].Tasks[1]
-				if task.Zone == field or not task.Zone and Field.FieldColors[field] == task.Color then
+				if task.Item then
+					continue
+				elseif task.Zone == field or not task.Zone and Field.FieldColors[field] == task.Color then
 					quest_left[name] -= TICK
 					if quest_left[name] <= 0 then
 						quest_left[name] = 0
@@ -936,7 +973,78 @@ return function(game)
 				local old = past[(tick - SERVER_LAG) % 40] or past[tick % 40]
 				local way = math.sqrt((star.X - old[1]) ^ 2 + (star.Z - old[2]) ^ 2)
 				stars_caught += if way < 4.5 then 1 else 0
+				if way < 4.5 and stars_caught % 5 == 0 and nut_every > 0 then
+					nuts_left += 5
+				end
 				log(`STAR {if way < 4.5 then "caught" else "missed"}, {math.floor(way)} studs away`)
+			end
+		end
+
+		-- coconuts: caught under the 13 studs wide shadow, in the moment they are down
+		if nut_every > 0 and time >= next_nut and field then
+			next_nut = time + nut_every * roll(0.6, 1.4)
+			nuts_left += 5
+		end
+		drop_nut = drop_nut
+			or function(combo)
+				local there = State.FieldName
+				if not there or not PLACES[there] then
+					return
+				end
+				local dur = if combo then math.max(4 * 0.93 ^ combo, 1.6) else 2.6
+				local pos = vector3(PLACES[there][1] + roll(-34, 34), body.Y, PLACES[there][3] + roll(-27, 27))
+				table.insert(nuts, { X = pos.X, Z = pos.Z, At = game.now() + dur, Combo = combo })
+				later(function()
+					on_effect("FallingCoconut", {
+						Target = game.player,
+						Friendly = true,
+						Radius = 13,
+						Pos = pos,
+						FallDuration = 0.6,
+						Dur = dur,
+						Combo = combo,
+						ComboOwner = if combo then game.player else nil,
+						Points = if combo then combo else nil,
+					})
+				end)
+			end
+		if nuts_left > 0 and time >= nut_at and field then
+			nuts_left -= 1
+			nut_at = time + 0.25
+			nuts_thrown += 1
+			drop_nut()
+		end
+		if combo_every > 0 and time >= next_combo and field then
+			next_combo = time + combo_every * roll(0.7, 1.3)
+			combos += 1
+			drop_nut(0)
+		end
+		for i = #nuts, 1, -1 do
+			local nut = nuts[i]
+			if nut.At <= now then
+				table.remove(nuts, i)
+				local old = past[(tick - SERVER_LAG) % 40] or past[tick % 40]
+				local way = math.sqrt((nut.X - old[1]) ^ 2 + (nut.Z - old[2]) ^ 2)
+				if nut.Combo then
+					--the first one has to be caught in its blue circle, else it goes on in the field of someone else
+					if way < 11.7 and body.Dead <= 0 then
+						combo_catches += 1
+						combo_best = math.max(combo_best, nut.Combo + 1)
+						if nut.Combo > 0 or way < 13 * 0.45 then
+							drop_nut(nut.Combo + 1)
+						end
+					end
+				elseif way < 11.7 and body.Dead <= 0 then
+					nuts_caught += 1
+					local part = stats.Pollen.Value * 0.1
+					rawset(stats.Pollen, "Value", stats.Pollen.Value - part)
+					rawset(stats.Honey, "Value", stats.Honey.Value + part)
+				end
+				log(
+					`NUT {if way < 11.7 then "caught" else "missed"}, {math.floor(way)} studs away{if nut.Combo
+						then `, combo {nut.Combo}`
+						else ""}`
+				)
 			end
 		end
 
@@ -1055,6 +1163,24 @@ return function(game)
 				collected += 1
 				--every 40th Boost Token, half a minute apart at least
 				boost_tokens += if token.Boost then 1 else 0
+				battle_tokens = if time < x_ready then battle_tokens else battle_tokens + (if ids % 3 == 0 then 0 else 1)
+				--with the options of it turned off nothing listens
+				pcall(game.fire, "PlayerAbilityEvent", {
+					["X-Flame"] = { Action = "Update", Values = { battle_tokens } },
+					["Scorching Star"] = { Action = "Update", Values = { math.min(boost_tokens, 29) } },
+				})
+				if battle_tokens >= 25 then
+					battle_tokens, x_ready = 0, time + 20
+					x_flames += 1
+					for i = -7, 7 do
+						for _, side in { 1, -1 } do
+							local flame = vector3(body.X + i * 4, body.Y, body.Z + i * 4 * side)
+							flames[flame] = now + 5
+							on_effect("LocalFlames", { PID = 7, P = flame, T = 5 })
+						end
+					end
+					pcall(game.fire, "PlayerAbilityEvent", { ["X-Flame"] = { Action = "Use" } })
+				end
 				if boost_tokens >= SHOWER_TOKENS and time >= shower_ready and setting("WORLD_SHOWERS", 1) == 1 then
 					boost_tokens, shower_ready = 0, time + 30
 					shower_at, shower_left = time + 1, 10
@@ -1352,6 +1478,17 @@ return function(game)
 			field_ticks += 1
 		end
 
+		if (body.X - stand_x) ^ 2 + (body.Z - stand_z) ^ 2 > 1 or not field or phase.Value ~= "Idle" or body.Dead > 0 then
+			stand_x, stand_z, stand_from = body.X, body.Z, time
+		elseif time - stand_from > 1 then
+			local task2 = State.Task2
+			local who = if task2 then task2.Name else "between tasks"
+			stands[who] = (stands[who] or 0) + (if time - stand_from <= 1 + TICK then 1 else TICK)
+			if time - stand_from > stand_longest then
+				stand_longest, stand_task = time - stand_from, `{who} at {time // 60}:{time % 60 // 1}`
+			end
+		end
+
 		-- standing around
 		local task1, task2 = State.Task1, State.Task2
 		local name = `{if task1 then task1.Name else "none"}/{if task2 then task2.Name else "none"}`
@@ -1433,7 +1570,33 @@ return function(game)
 		)
 	)
 	print(string.format("lobs: %d of %d caught, %d bounced", lobs_caught, lobs_thrown, lob_bounces))
+	print(string.format("X-Flames: %d", x_flames))
 	print(string.format("showers: %d of %d stars caught", stars_caught, stars_thrown))
+	print(
+		string.format(
+			"coconuts: %d of %d caught, %d combos with %d catches, %d in a row",
+			nuts_caught,
+			nuts_thrown,
+			combos,
+			combo_catches,
+			combo_best
+		)
+	)
+	local standing, stood = {}, 0
+	for who, seconds in stands do
+		table.insert(standing, string.format("%s %.0f s", who, seconds))
+		stood += seconds
+	end
+	table.sort(standing)
+	print(
+		string.format(
+			"stood in the field for over a second: %.1f%% of the time, %.1f s at most in %s (%s)",
+			stood / math.max(share.field, 1) * 100,
+			stand_longest,
+			stand_task,
+			table.concat(standing, ", ")
+		)
+	)
 	if game.busy then
 		print(
 			string.format(
@@ -1527,6 +1690,8 @@ return function(game)
 		expect_later(expect)
 	end
 	if game.busy then
+		print(`Gumdrops for a quest: {drops_in} in the field, {drops_out} elsewhere`)
+		expect(drops_out == 0 and drops_in >= 60, `{drops_in} Gumdrops in the field and {drops_out} elsewhere`)
 		expect(busy_done.quests > 3 and busy_done.mobs > 3 and busy_toys > 3, "quests, mobs or toys were left out")
 		if game.stay ~= 0 then
 			expect(home / total > 0.25, `only {math.floor(home / total * 100)}% of the time in the own field`)

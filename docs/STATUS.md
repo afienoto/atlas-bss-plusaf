@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 1 ianuarie 2027, versiunea `v2.3.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.3.1`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,27 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red 21, partide de 60 de minute, ținte la 40 de studs | 80–83% din timp în câmp, 0 resetări, 0 drumuri degeaba |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.3.1: nuci de cocos, obiecte pentru questuri, stat pe loc
+
+Raportul din joc pe v2.2.0 spunea „se blochează la boosturi când ia coconut”. Lumea simulată nu avea nuci. Acum are (`WORLD_COCONUTS`, `WORLD_COMBO`), la fel și X-Flame. Blocajul s-a reprodus: la un Combo Coconut caracterul stătea la 8 studs de mijloc până la 4 secunde, în afara cercului albastru, și comboul se termina după prima nucă.
+
+Câte 24 de partide de 9 minute, în condiții de telefon, cu un Combo Coconut la 90 de secunde:
+
+| | v2.3.0 | v2.3.1 |
+|---|---|---|
+| Timp stat pe loc peste o secundă | 6,4% | 0,5% |
+| Cea mai lungă oprire | 4,3 s | 1,9 s |
+| Combo Coconuts prinse într-o partidă | 9 | 57 |
+| Cel mai lung șir | 3,7 | 17,6 |
+| Nuci obișnuite prinse | 21% | 33% |
+| Precision, în medie | x2,3 | x1,9 |
+
+Precision scade cât ține un combo, fiindcă personajul aleargă după nuci. Fără centura de cocos rămâne la fel (x2,4 și x2,3).
+
+- `quest_items`: un Gumdrop se consuma oriunde. Acum doar în câmpul farmat, după 3 secunde acolo. În lumea cu questuri: 155 în câmp, 0 în altă parte.
+- Stick Bug: *Hide Decorations* ștergea folderul `JumpGames`, adică treptele de pe ciupercă. Rămân pe loc. Dacă urcarea tot nu merge, consola spune la ce săritură s-a oprit.
+- Consola scrie „Stood still for …” la fiecare oprire de peste 2 secunde în câmp, iar raportul le adună pe cauze.
 
 ### v2.3.0: scriptul comparat cu jocul
 
@@ -147,6 +168,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.3.0, mai ales rândul `Walk speed …`.
-2. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
-3. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).
+1. Raportul din joc pentru v2.3.1: rândurile „Stood still …” și nucile prinse.
+2. Planul „farmul de la un capăt la altul”: un singur planificator pentru tot ce se adună (v2.4.0), drumuri fără zig-zag (v2.4.1), *Red Farm* lângă *Red 21* și verificarea celorlalte module (v2.5.0).
+3. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
+4. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

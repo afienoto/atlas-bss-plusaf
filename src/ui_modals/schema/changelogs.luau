@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "Plus v2.3.1",
+		Changes = {
+			"No more standing under coconuts: targets, stars and tokens are collected until just before they land",
+			"Combo Coconuts are caught in the blue circle, so the combo goes on in your field instead of ending after the first",
+			"Items for quests are only used in the field you farm, never on the way, at the hive or in Boost Mode",
+			"Stick Bug: the free entry waits for a trip. Hide Decorations no longer removes the steps up to him",
+			"Stars: no more waiting in one Precise target until it is over",
+			"The console tells when the character stood still for over 2 seconds, and why. Farming Check adds it up, with the coconuts",
+		},
+	},
+	{
 		Version = "Plus v2.3.0",
 		Changes = {
 			"Beesmas quests are claimed while you have a Present. Before, the Present was in the way and nothing was claimed",

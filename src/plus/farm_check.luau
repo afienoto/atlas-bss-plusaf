@@ -136,6 +136,17 @@ const function Fallen(caught: boolean)
 	measure.Caught += if caught then 1 else 0
 end
 
+--- A coconut came down
+const function Nut(caught: boolean)
+	measure.Nuts += 1
+	measure.NutsCaught += if caught then 1 else 0
+end
+
+--- The character did not move in the field for a while
+const function Stood(what: string, seconds: number)
+	measure.Stood[what] = (measure.Stood[what] or 0) + seconds
+end
+
 const function Trip()
 	measure.Trips += 1
 end
@@ -209,6 +220,8 @@ return {
 	Star = Star,
 	Target = Target,
 	Fallen = Fallen,
+	Nut = Nut,
+	Stood = Stood,
 	Trip = Trip,
 	Died = Died,
 	Reset = Reset,

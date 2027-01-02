@@ -4,6 +4,7 @@
 
 const ReportTime = require("@s/utils/report_time")
 const Journal = require("@s/utils/report_journal")
+const Still = require("@s/plus/still_core")
 
 export type FarmMeasure = {
 	Farm: number,
@@ -27,6 +28,11 @@ export type FarmMeasure = {
 	--- Falling stars, and the ones the player stood under
 	Fallen: number,
 	Caught: number,
+	--- The same for coconuts
+	Nuts: number,
+	NutsCaught: number,
+	--- Seconds in the field without a step, by what was done
+	Stood: { [string]: number },
 	SpeedSum: number,
 	--- Seconds from standing on a target to the answer of the server, and how long targets stay
 	Answer: number?,
@@ -115,6 +121,9 @@ const function New(): FarmMeasure
 		Complete = 0,
 		Fallen = 0,
 		Caught = 0,
+		Nuts = 0,
+		NutsCaught = 0,
+		Stood = {},
 		SpeedSum = 0,
 		Stars = 0,
 		StarSum = 0,
@@ -305,10 +314,32 @@ const function Numbers(m: FarmMeasure, format: (number) -> string): { string }
 	if m.Fallen > 0 then
 		walk ..= `, {m.Caught} of {m.Fallen} falling stars caught`
 	end
+	if m.Nuts > 0 then
+		walk ..= `, {m.NutsCaught} of {m.Nuts} coconuts caught`
+	end
 	if m.Answer and m.Stay then
 		walk ..= string.format(", targets stay %.1f s, the server answers after %.2f s", m.Stay, m.Answer)
 	end
 	table.insert(lines, walk)
+	const stood: { { What: string, Seconds: number } } = {}
+	local stood_sum = 0
+	for what, seconds in m.Stood do
+		table.insert(stood, { What = what, Seconds = seconds })
+		stood_sum += seconds
+	end
+	if #stood > 0 then
+		table.sort(stood, function(a: { What: string, Seconds: number }, b: { What: string, Seconds: number }): boolean
+			return if a.Seconds ~= b.Seconds then a.Seconds > b.Seconds else a.What < b.What
+		end)
+		const parts = {}
+		for i = 1, math.min(#stood, 3) do
+			parts[i] = string.format("%s %.0f s", Still.Name(stood[i].What), stood[i].Seconds)
+		end
+		table.insert(
+			lines,
+			string.format("Stood still for %.1f%% of the farming: %s", stood_sum / farm * 100, table.concat(parts, ", "))
+		)
+	end
 	if m.Deaths > 0 then
 		table.insert(lines, `{m.Deaths} deaths`)
 	end

@@ -15,6 +15,7 @@ const Materials = require("@s/features/materials").Run
 const StickBug = require("@s/plus/stick_bug")
 const Core = require("@s/plus/stick_core")
 const Dialog = require("@s/features/dialog")
+const Errands = require("@s/plus/errands")
 const FormatNum = require("@s/utils/format").FormatNum
 const Services = require("@s/services")
 const Player = Services.LocalPlayer
@@ -91,7 +92,8 @@ const function start_challenge(): boolean
 		return true
 	end
 	next_check = now + CHECK_SECONDS
-	if State.Boosting or robo_bear() then
+	--he is free for a day and a half, so that waits for the next trip and does not interrupt the farming
+	if State.Boosting or robo_bear() or not Errands.Trip() then
 		return true
 	end
 	const left = StickBug.FreeEntry()
@@ -114,10 +116,15 @@ const function start_challenge(): boolean
 
 	const console = assert(State.Console)
 	console.Status(nil, "Going to Stick Bug for the free challenge")
-	if not ReachNPC(StickBug.NPC, platform) then
+	const there, problem = ReachNPC(StickBug.NPC, platform)
+	if not there then
 		if not Context.Cancelled then
 			next_check = os.clock() + NO_WAY_RETRY
-			say("Could not get up to Stick Bug. Talk to him yourself, the script fights along then")
+			say(
+				`Could not get up to Stick Bug{if problem
+					then `: {problem}`
+					else ""}. Talk to him yourself, the script fights along then`
+			)
 		end
 		return false
 	end
