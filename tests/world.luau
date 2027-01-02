@@ -1127,11 +1127,11 @@ return function(game)
 
 
 	-- WORLD_MOBS=1: three mobs follow the player for a minute now and then. They are walked around, not run from
-	local mobs = { On = setting("WORLD_MOBS", 0) == 1, Next = 40, List = {}, Time = 0, Hits = 0, Tokens = 0 }
+	local mobs = { On = setting("WORLD_MOBS", 0) == 1, Next = 40, List = {}, Time = 0, Hits = 0, Tokens = 0, Before = 0 }
 	if mobs.On then
 		function mobs.Step(time)
 			if not mobs.Ends and time >= mobs.Next and here() == "Pepper Patch" then
-				mobs.Ends, mobs.Next, mobs.Before = time + 60, time + 120, collected
+				mobs.Ends, mobs.Next = time + 60, time + 120
 				for i = 1, 3 do
 					local model, root, target = game.make("Ladybug"), game.make("mob root"), game.make("Target")
 					rawset(model, "Name", `Ladybug {i}`)
@@ -1154,13 +1154,17 @@ return function(game)
 				end
 			elseif mobs.Ends and time >= mobs.Ends then
 				mobs.Ends = nil
-				mobs.Tokens += collected - mobs.Before
 				for _, mob in mobs.List do
 					Items.Mob[mob.Model] = nil
 				end
 				table.clear(mobs.List)
 			end
-			mobs.Time += if mobs.Ends then TICK else 0
+			--a trip to the toys in between is not farming with mobs around
+			if mobs.Ends and here() == "Pepper Patch" then
+				mobs.Time += TICK
+				mobs.Tokens += collected - mobs.Before
+			end
+			mobs.Before = collected
 			for _, mob in mobs.List do
 				local dx, dz = body.X - mob.X, body.Z - mob.Z
 				local far = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
