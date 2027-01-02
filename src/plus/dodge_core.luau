@@ -15,6 +15,8 @@ export type Danger = {
 	To: number,
 	--- It walks after the player this fast, from the first place of its way
 	Follow: number?,
+	--- This many seconds before it hurts the player has to be on the way, when that is more than usual
+	Early: number?,
 	--- It waits at the first place, and when it begins to hurt it jumps this fast to where the player is then
 	Leap: number?,
 }
@@ -181,7 +183,7 @@ const function play(
 	const wish_sq = if wish then wish.Range * wish.Range else math.huge
 	const away = (room.Away or AWAY) * TICK
 	local cost = length * WALK
-	local first: number?
+	local first: number?, early = nil, 0
 	local walked = 0
 	for tick = 0, TICKS do
 		const time = tick * TICK
@@ -234,7 +236,9 @@ const function play(
 			const far = dx * dx + dz * dz
 			if far < radius * radius then
 				cost += HIT * TICK * weight * (2 - math.sqrt(far) / radius)
-				first = first or time
+				if not first then
+					first, early = time, danger.Early or 0
+				end
 			elseif far < (radius + MARGIN) * (radius + MARGIN) then
 				cost += CLOSE * TICK * weight * (1 - (math.sqrt(far) - radius) / MARGIN)
 			end
@@ -250,7 +254,7 @@ const function play(
 			break
 		end
 	end
-	return cost, first
+	return cost, if first then first - early else nil
 end
 
 const function Play(me: DodgePoint, goal: DodgePoint, dangers: { Danger }, room: DodgeRoom): (number, number?)

@@ -79,6 +79,8 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"14 3 mondo",
 		"14 3 crab",
 		"12 4 stick still",
+		"14 3 mondo period",
+		"12 3 followed lock",
 	}
 	local phone = {
 		WORLD_PHONE = "1",
@@ -95,8 +97,15 @@ if debug.info(1, "s") ~= '[string "world"]' then
 	local planted = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_PLANTERS = "1", WORLD_PRESET = "Red Farm", WORLD_SET = "errands_stay=8" }
 	local looting = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_LOOT = "1" }
 	local blessed = { WORLD_PHONE = "1", WORLD_REAL = "1", WORLD_BALLOON = "1", WORLD_PRESET = "Red Farm" }
-	local function fight(kind, odd)
-		return { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_FIGHT = kind, WORLD_ODD = odd }
+	local function fight(kind, odd, ai)
+		return {
+			WORLD_PHONE = "1",
+			WORLD_SPEED = "30",
+			WORLD_REAL = "1",
+			WORLD_FIGHT = kind,
+			WORLD_ODD = odd,
+			WORLD_AI = ai,
+		}
 	end
 	local results, playing = {}, 0
 	for index, how in worlds do
@@ -121,8 +130,10 @@ if debug.info(1, "s") ~= '[string "world"]' then
 					elseif how:find("ants") then fight("ants")
 					elseif how:find("still") then fight("stick", "still")
 					elseif how:find("stick") then fight("stick")
+					elseif how:find("mondo period") then fight("mondo", nil, "period")
 					elseif how:find("mondo") then fight("mondo")
 					elseif how:find("crab") then fight("crab")
+					elseif how:find("followed lock") then fight("mobs", nil, "lock")
 					elseif how:find("followed") then fight("mobs")
 					elseif how:find("robots") then fight("robots")
 					else {},

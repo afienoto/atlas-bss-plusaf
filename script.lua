@@ -597,7 +597,7 @@ NewBreaker = u,
 Short = o,
 }
 end a.d=function()local c=a.cache.d if not c then c={c=b()}a.cache.d=c end return c.c end end do local function b()
-return "Atlas BSS Plus v2.9.0"
+return "Atlas BSS Plus v2.9.1"
 end a.e=function()local c=a.cache.e if not c then c={c=b()}a.cache.e=c end return c.c end end do local function b()
 local c = a.d()
 local d = a.e()
@@ -6681,6 +6681,14 @@ f("Discard Stickers", "discard_stickers", "sticker_discard_open"),
 }
 end a.aL=function()local c=a.cache.aL if not c then c={c=b()}a.cache.aL=c end return c.c end end do local function b()
 return {
+{
+Version = "Plus v2.9.1",
+Changes = {
+"Dodge Attacks knows how far each monster hits. In v2.9.0 it was the same short distance for all of them, so Mondo Chick, Stick Bug and other big ones could come too close",
+"Big monsters are not let close enough to begin an attack. When one does, you leave earlier",
+"Jumps are expected at both times the game files allow for, and where the monster is by then, not where it is seen",
+},
+},
 {
 Version = "Plus v2.9.0",
 Changes = {
@@ -16223,74 +16231,76 @@ local n, o = if m then m.X else 0, if m then m.Z else 0
 local p = if m then m.Range * m.Range else math.huge
 local q = (aC.Away or al) * ac
 local r = i * am
-local s
-local t = 0
-for u = 0, ar do
-local v = u * ac
-if u > 0 and t < i then
-t = math.min(t + j, i)
-e, f = c + g * t, d + h * t
+local t ,s= 0
+local u = 0
+for v = 0, ar do
+local w = v * ac
+if v > 0 and u < i then
+u = math.min(u + j, i)
+e, f = c + g * u, d + h * u
 end
-local w = 1.25 - v / ab
-local y = k[u + 1]
-for z = 1, #y, 3 do
-local A, B, C = e - y[z], f - y[z + 1], y[z + 2]
-local D = A * A + B * B
-if D < C * C then
-r += aj * ac * w * (2 - math.sqrt(D) / C)
-s = s or v
-elseif D < (C + af) * (C + af) then
-r += ak * ac * w * (1 - (math.sqrt(D) - C) / af)
-end
-end
-for z, A in l do
-local B, C = at[z], au[z]
-local D, E = e - B, f - C
-local F = A.Leap
-if F then
-if v >= A.From then
-if av[z] == 0 and aw[z] == 0 then
-local G = math.max(math.sqrt(D * D + E * E), 0.01)
-av[z], aw[z] = D / G, E / G
-end
-local G = F * (math.min(v, A.To) - math.max(A.From, 0))
-D -= av[z] * G
-E -= aw[z] * G
-end
-elseif u > 0 then
-local G = math.sqrt(D * D + E * E)
-if G > 0.01 then
-local H = math.min((A.Follow or 0) * ac / G, 1)
-B += D * H
-C += E * H
-at[z], au[z] = B, C
-D, E = e - B, f - C
+local y = 1.25 - w / ab
+local z = k[v + 1]
+for A = 1, #z, 3 do
+local B, C, D = e - z[A], f - z[A + 1], z[A + 2]
+local E = B * B + C * C
+if E < D * D then
+r += aj * ac * y * (2 - math.sqrt(E) / D)
+s = s or w
+elseif E < (D + af) * (D + af) then
+r += ak * ac * y * (1 - (math.sqrt(E) - D) / af)
 end
 end
-if v < A.From - ac or v > A.To + ac then
+for A, B in l do
+local C, D = at[A], au[A]
+local E, F = e - C, f - D
+local G = B.Leap
+if G then
+if w >= B.From then
+if av[A] == 0 and aw[A] == 0 then
+local H = math.max(math.sqrt(E * E + F * F), 0.01)
+av[A], aw[A] = E / H, F / H
+end
+local H = G * (math.min(w, B.To) - math.max(B.From, 0))
+E -= av[A] * H
+F -= aw[A] * H
+end
+elseif v > 0 then
+local H = math.sqrt(E * E + F * F)
+if H > 0.01 then
+local I = math.min((B.Follow or 0) * ac / H, 1)
+C += E * I
+D += F * I
+at[A], au[A] = C, D
+E, F = e - C, f - D
+end
+end
+if w < B.From - ac or w > B.To + ac then
 continue
 end
-local G = A.Radius
-local H = D * D + E * E
-if H < G * G then
-r += aj * ac * w * (2 - math.sqrt(H) / G)
-s = s or v
-elseif H < (G + af) * (G + af) then
-r += ak * ac * w * (1 - (math.sqrt(H) - G) / af)
+local H = B.Radius
+local I = E * E + F * F
+if I < H * H then
+r += aj * ac * y * (2 - math.sqrt(I) / H)
+if not s then
+s, t = w, B.Early or 0
+end
+elseif I < (H + af) * (H + af) then
+r += ak * ac * y * (1 - (math.sqrt(I) - H) / af)
 end
 end
 if m then
-local z, A = e - n, f - o
-local B = z * z + A * A
-if B > p then
-r += q * math.min(1 + (math.sqrt(B) - m.Range) / 20, 3)
+local A, B = e - n, f - o
+local C = A * A + B * B
+if C > p then
+r += q * math.min(1 + (math.sqrt(C) - m.Range) / 20, 3)
 end
 end
 if r >= b then
 break
 end
 end
-return r, s
+return r, if s then s - t else nil
 end
 local function ay(az, aA, aB, aC)
 return ax(az, aA.X, aA.Z, as(aB), aC, math.huge)
@@ -16389,112 +16399,162 @@ return false
 end
 return { Near = ap, Play = ay, Goal = az, Blocked = aC }
 end a.cc=function()local ab=a.cache.cc if not ab then ab={c=aa()}a.cache.cc=ab end return ab.c end end do local function aa()
-local ab, ac = 6.5, 4
-local ad = 1.3
-local ae = 18
-local af = 0.3
-local ag = 99
-local ah = 1.5
-local ai, aj = 0.05, 0.5
-local ak = 2
-local function al(
-am,
-an,
-ao,
-ap,
-aq,
-ar
-)
-local as, at, au = am.X, am.Z, am.At
-if as and at and au then
-local av = ap - au
-if av < ai then
-if math.abs(aq) + math.abs(ar) > ak then
-return aq, ar
-end
-return am.SpeedX or 0, am.SpeedZ or 0
-end
-local aw = av < aj
-am.SpeedX = if aw then (an - as) / av else 0
-am.SpeedZ = if aw then (ao - at) / av else 0
-end
-am.X, am.Z, am.At = an, ao, ap
-if math.abs(aq) + math.abs(ar) > ak then
-return aq, ar
-end
-return am.SpeedX or 0, am.SpeedZ or 0
-end
-local function am(an, ao, ap, aq, ar)
-return an or aq < ar + 3 and math.abs(ao) + math.abs(ap) < ak
-end
-local function an(ao, ap, aq, ar)
-local as = { X = ao.X, Z = ao.Z, T = 0 }
-local at = math.sqrt(ao.VelX * ao.VelX + ao.VelZ * ao.VelZ)
-if at > math.max(ao.WalkSpeed * ad, ae) then
-local au = ap.LeapedAt or aq
-ap.LeapedAt, ap.AimedAt, ap.LastAim = au, nil, nil
-local av = math.max(ao.LeapTime - (aq - au), 0.2)
-return {
-Name = ao.Name,
-Way = { as, { X = ao.X + ao.VelX * av, Z = ao.Z + ao.VelZ * av, T = av } },
-Radius = ab,
-From = 0,
-To = av,
-}
-end
-ap.LeapedAt = nil
-if ao.Aims then
-ap.LastAim = aq
-end
-local au = ap.LastAim
-if au and aq - au < af then
-local av = ap.AimedAt or aq
-ap.AimedAt = av
-local aw = if ao.Aims then av + ao.Delay - aq - ar else 0
-if aw > -ah then
-return {
-Name = ao.Name,
-Way = { as },
-Radius = ab,
-From = math.max(aw, 0),
-To = math.max(aw, 0) + ao.LeapTime,
-Leap = ao.Leap,
-}
-end
-else
-ap.AimedAt = nil
-end
-return { Name = ao.Name, Way = { as }, Radius = ac, From = 0, To = ag, Follow = ao.WalkSpeed }
-end
-local ao = 6.5
-local function ap(aq)
-local ar = { { X = aq.X, Z = aq.Z, T = 0 } }
-local as, at, au = aq.ToX, aq.ToZ, aq.Seconds
-if as and at and au and au > 0 then
-table.insert(ar, { X = as, Z = at, T = au })
-end
-return { Name = aq.Name, Way = ar, Radius = ao, From = 0, To = ag, Follow = aq.Follow }
-end
-local function aq(
-ar,
+local ab, ac = 2, 4
+local ad, ae = 9, 2
+local af = 0.6
+local ag = 0.1
+local ah = 0.2
+local ai = 1.3
+local aj = 18
+local ak = 0.3
+local al = 99
+local am = 1
+local an = 0.3
+local ao, ap = 0.05, 0.5
+local aq = 2
+local function ar(
 as,
 at,
 au,
 av,
 aw,
-ax,
-ay
+ax
 )
-if ax <= 0 or ax <= aw then
+local ay, az, aA = as.X, as.Z, as.At
+if ay and az and aA then
+local aB = av - aA
+if aB < ao then
+if math.abs(aw) + math.abs(ax) > aq then
+return aw, ax
+end
+return as.SpeedX or 0, as.SpeedZ or 0
+end
+local aC = aB < ap
+as.SpeedX = if aC then (at - ay) / aB else 0
+as.SpeedZ = if aC then (au - az) / aB else 0
+end
+as.X, as.Z, as.At = at, au, av
+if math.abs(aw) + math.abs(ax) > aq then
+return aw, ax
+end
+return as.SpeedX or 0, as.SpeedZ or 0
+end
+local function as(at, au, av, aw, ax)
+local ay = { X = au.X, Z = au.Z, T = 0 }
+local az = math.sqrt(au.VelX * au.VelX + au.VelZ * au.VelZ)
+local aA = au.Radius + ab
+local aB = if au.Radius >= ad then af else nil
+if az > math.max(au.WalkSpeed * ai, aj) then
+local aC = av.LeapedAt or aw
+av.LeapedAt, av.AimedAt, av.LastAim = aC, nil, nil
+local b = aw - aC + ax
+local c = math.max(au.LeapTime - b, 0.2)
+local d = math.clamp(au.Back - b, 0, c)
+local e = if au.Back > b - ax then math.min(ax, math.max(au.Back - b + ax, 0)) else ax
+local f, g = au.X + au.VelX * e, au.Z + au.VelZ * e
+local h = { { X = f, Z = g, T = 0 } }
+if d > 0 then
+table.insert(h, { X = f + au.VelX * d, Z = g + au.VelZ * d, T = d })
+table.insert(h, { X = f, Z = g, T = d * 2 })
+else
+table.insert(h, { X = f + au.VelX * c, Z = g + au.VelZ * c, T = c })
+end
+table.insert(at, { Name = au.Name, Way = h, Radius = aA, From = 0, To = c, Early = aB })
+return
+end
+av.LeapedAt = nil
+local aC = az < aq
+local b = au.Looks and not av.Looked or aC and (au.Looks or au.Away < au.Target + 3)
+av.Looked = au.Looks
+local c = av.AimedAt
+if c then
+if au.Looks or aC then
+av.LastAim = aw
+end
+if aw - (av.LastAim or aw) > ak or aw - c > au.Delay + am then
+c = nil
+end
+elseif b then
+c = aw
+av.LastAim = aw
+av.OldX, av.OldZ = au.DirX, au.DirZ
+end
+av.AimedAt = c
+if not c then
+table.insert(
+at,
+{
+Name = au.Name,
+Way = { ay },
+Radius = if au.Radius >= ad then au.Target + ae else ac,
+From = 0,
+To = al,
+Follow = au.WalkSpeed,
+}
+)
+return
+end
+local d = math.sqrt(au.DirX * au.DirX + au.DirZ * au.DirZ)
+local e = not au.Looks
+and d > 0.1
+and math.abs(au.DirX - (av.OldX or 0)) + math.abs(au.DirZ - (av.OldZ or 0)) > 0.01
+local function f(g)
+local h = math.max(g, 0)
+local i= {
+Name = au.Name,
+Way = { ay },
+Radius = aA,
+From = h,
+To = h + au.Back + ah,
+Early = aB,
+}
+if e then
+local j = au.Leap * au.Back
+i.Way = {
+{ X = au.X, Z = au.Z, T = h },
+{ X = au.X + au.DirX / d * j, Z = au.Z + au.DirZ / d * j, T = h + au.Back },
+}
+else
+i.Leap = au.Leap
+end
+table.insert(at, i)
+end
+local g = c + au.Aim - aw - ax - ag
+local h = g + au.Delay - au.Aim
+if g > -an then
+f(g)
+end
+f(h)
+end
+local at = 6.5
+local function au(av)
+local aw = { { X = av.X, Z = av.Z, T = 0 } }
+local ax, ay, az = av.ToX, av.ToZ, av.Seconds
+if ax and ay and az and az > 0 then
+table.insert(aw, { X = ax, Z = ay, T = az })
+end
+return { Name = av.Name, Way = aw, Radius = at, From = 0, To = al, Follow = av.Follow }
+end
+local function av(
+aw,
+ax,
+ay,
+az,
+aA,
+aB,
+aC,
+b
+)
+if aC <= 0 or aC <= aB then
 return nil
 end
-local az = math.clamp(-aw / (ax - aw), 0, 1)
-local aA =
-{ { X = as + (au - as) * az, Z = at + (av - at) * az, T = math.max(aw, 0) } }
-table.insert(aA, { X = au, Z = av, T = ax })
-return { Name = ar, Way = aA, Radius = ay, From = math.max(aw, 0), To = ax }
+local c = math.clamp(-aB / (aC - aB), 0, 1)
+local d =
+{ { X = ax + (az - ax) * c, Z = ay + (aA - ay) * c, T = math.max(aB, 0) } }
+table.insert(d, { X = az, Z = aA, T = aC })
+return { Name = aw, Way = d, Radius = b, From = math.max(aB, 0), To = aC }
 end
-return { Danger = an, Robot = ap, Flight = aq, Speed = al, Aims = am }
+return { Add = as, Robot = au, Flight = av, Speed = ar }
 end a.cd=function()local ab=a.cache.cd if not ab then ab={c=aa()}a.cache.cd=ab end return ab.c end end do local function aa()
 local ab= {}
 local ac = 0.5
@@ -17345,22 +17405,27 @@ local z= f[t] or {}
 f[t] = z
 local A, B = ai.Speed(z, v.X, v.Z, r, y.X, y.Z)
 local C = math.sqrt((v.X - q.X) ^ 2 + (v.Z - q.Z) ^ 2)
-local D = m(t, "LookAt") ~= nil
-table.insert(
-o,
-ai.Danger({
+local D = t:FindFirstChild"AimingDir"
+local E = if D and D:IsA"Vector3Value"then D.Value else Vector3.zero
+ai.Add(o, {
 Name = t.Name,
 X = v.X,
 Z = v.Z,
 VelX = A,
 VelZ = B,
 WalkSpeed = l(t, "WalkSpeed", if w then w.WalkSpeed else 12),
-Aims = ai.Aims(D, A, B, C, l(t, "AttackRadius", 8)),
+Looks = m(t, "LookAt") ~= nil,
+DirX = E.X,
+DirZ = E.Z,
+Away = C,
+Target = l(t, "TargetingDistance", 20),
+Radius = l(t, "AttackRadius", 6),
+Aim = l(t, "AimingPeriod", 2.9),
 Delay = l(t, "AttackDelay", 3),
 Leap = l(t, "LungePower", 50),
+Back = l(t, "LungeBackDelay", 0.55),
 LeapTime = l(t, "LungeAttackDuration", 1.1),
 }, z, r, s)
-)
 end
 end
 local function o(p)

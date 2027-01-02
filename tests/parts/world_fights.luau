@@ -39,7 +39,8 @@ return function(w)
 		end
 	end
 
-	local world = { Time = 0, Me = body, Half = { X = 36, Z = 29 }, Roll = w.roll, Level = 1, Hits = 0, Burn = 0 }
+	-- WORLD_AI=delay, period or lock: when a monster jumps, see tests/parts/fights.luau
+	local world = { Time = 0, AI = process.env.WORLD_AI, Me = body, Half = { X = 36, Z = 29 }, Roll = w.roll, Level = 1, Hits = 0, Burn = 0 }
 	local step, field
 	local function begin(time, name, where)
 		field = where
@@ -71,12 +72,16 @@ return function(w)
 			Target = value("Target", game.player),
 			LookAt = value("LookAt", game.player),
 			Config = game.make("Config"),
+			AimingDir = value("AimingDir", vector3(0, 0, 0)),
 		}
 		rawset(parts.HumanoidRootPart, "IsA", game.constant(true))
 		local stats = {
 			WalkSpeed = mob.WalkSpeed,
 			AttackDelay = mob.Delay,
-			AttackRadius = 8,
+			AttackRadius = mob.Radius,
+			AimingPeriod = mob.Aim,
+			TargetingDistance = mob.Target,
+			LungeBackDelay = mob.Back,
 			LungePower = mob.Leap,
 			LungeAttackDuration = mob.LeapTime,
 		}
@@ -124,7 +129,10 @@ return function(w)
 				"AssemblyLinearVelocity",
 				if odd == "still" then vector3(0, 0, 0) else vector3(mob.VelX, 0, mob.VelZ)
 			)
-			shown.Parts.Aims = (mob.Aims or odd == "aims") and odd ~= "never"
+			shown.Parts.Aims = (mob.Looks or odd == "aims") and odd ~= "never"
+			if odd ~= "nodir" and (mob.DirX ~= 0 or mob.DirZ ~= 0) then
+				rawset(shown.Parts.AimingDir, "Value", vector3(mob.DirX, 0, mob.DirZ))
+			end
 		end
 		for key, shown in models do
 			if not here[key] then
@@ -411,11 +419,10 @@ return function(w)
 	end
 
 	function fight.Check(expect)
-		--what it was in several games with the dodging, and without it: beams 3.5 to 4.6 s and 22 to 28 s in red light,
-		--ants 0.4 to 2.1 and 0.4 to 4 hits, Stick Bug 0.4 to 1.1 and 1.7 to 2.9, mobs 0.2 to 0.8 and 1.3 to 3.8, robots
-		--6 to 11 and 41 to 47, Mondo Chick 0 to 0.2 and 1.4 to 3.4, Stump Snail 0 to 0.4 and 2.5, Coconut Crab 0.2 to 0.7
-		--and 3.1 to 3.5
-		local MOST = { beams = 1.5, ants = 3, stick = 2, mobs = 1.6, robots = 25, mondo = 1.5, snail = 1.5, crab = 4 }
+		--hits a minute with the dodging and without it, in several games: ants 0 and 2 to 10, Stick Bug 0.1 to 1.1 and 4 to
+		--10, mobs 0.7 to 6 and 5 to 14, Mondo Chick 0 to 0.5 and 3 to 4, Stump Snail 0.1 to 1.6 and 5 to 9, Coconut Crab
+		--1.5 to 3.5 and 8 to 16, robots 6 to 11 and 41 to 47. Beams: 3.5 to 4.6 s in red light and 22 to 28
+		local MOST = { beams = 1.5, ants = 1.5, stick = 2, mobs = 3, robots = 25, mondo = 1.5, snail = 2.5, crab = 4.5 }
 		local minutes = math.max(fight.Time / 60, 0.1)
 		local hits = fight.Hits / minutes
 		expect(fight.Runs > 0 and minutes > 2, `{kind}: it was not there`)

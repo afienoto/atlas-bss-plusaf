@@ -1,5 +1,13 @@
 return {
 	{
+		Version = "Plus v2.9.1",
+		Changes = {
+			"Dodge Attacks knows how far each monster hits. In v2.9.0 it was the same short distance for all of them, so Mondo Chick, Stick Bug and other big ones could come too close",
+			"Big monsters are not let close enough to begin an attack. When one does, you leave earlier",
+			"Jumps are expected at both times the game files allow for, and where the monster is by then, not where it is seen",
+		},
+	},
+	{
 		Version = "Plus v2.9.0",
 		Changes = {
 			"Dodge Attacks works at Mondo Chick, the Stump Snail, Coconut Crab and Windy Bee too. They were kept at a distance before, now the whole field is farmed and only their jumps and coconuts are dodged",

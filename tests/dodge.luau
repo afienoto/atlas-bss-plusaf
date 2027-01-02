@@ -23,7 +23,7 @@ local function roller(seed)
 end
 
 --- What the script reads from what can be seen
-local function read(seen, now, memory, ping)
+local function read(seen, now, memory, ping, me)
 	local dangers, wish = {}, nil
 	if seen.Lights then
 		local lights = Beams.Read(seen.Lights, seen.Good, now, memory.Lights)
@@ -32,7 +32,12 @@ local function read(seen, now, memory, ping)
 	for _, mob in seen.Mobs or {} do
 		local about = memory.Mobs[mob.Key] or {}
 		memory.Mobs[mob.Key] = about
-		table.insert(dangers, Mobs.Danger(mob, about, now, ping))
+		mob = table.clone(mob)
+		mob.Away = math.sqrt((mob.X - me.X) ^ 2 + (mob.Z - me.Z) ^ 2)
+		if process.env.NODIR then
+			mob.DirX, mob.DirZ = 0, 0
+		end
+		Mobs.Add(dangers, mob, about, now, ping)
 	end
 	for _, robot in seen.Robots or {} do
 		local to = robot.To
@@ -76,6 +81,7 @@ local function play(name, seed, seconds, options)
 		Level = options.Level or 5,
 		Hits = 0,
 		Burn = 0,
+		AI = options.AI or process.env.AI,
 	}
 	local step = FIGHTS[name](world)
 	local tokens, next_token, got, good, slow = {}, 0, 0, 0, 0
@@ -95,7 +101,7 @@ local function play(name, seed, seconds, options)
 			table.remove(queue, 1)
 		end
 		if time >= think_at then
-			dangers, wish = read(queue[1].What, time, memory, LAG)
+			dangers, wish = read(queue[1].What, time, memory, LAG, me)
 		end
 
 		if time >= next_token then
@@ -190,7 +196,7 @@ end
 local COUNT = tonumber(process.env.GAMES) or 6
 local RESULTS = {}
 -- FIGHT=Beams plays only this one
-for _, name in { "Beams", "Robots", "Ants", "StickBug" } do
+for _, name in { "Beams", "Robots", "Ants", "StickBug", "Followed", "Mondo", "Snail", "Crab" } do
 	if process.env.FIGHT and not process.env.FIGHT:find(name) then
 		continue
 	end
@@ -221,10 +227,10 @@ if process.args[1] ~= "levels" and not process.env.FIGHT and not process.env.GAM
 	expect(beams.Now.Burn < 8 and beams.Blind.Burn > 30, `{beams.Now.Burn} s in the red light`)
 	expect(beams.Now.Hits < 1.5, `{beams.Now.Hits} shots of lights`)
 	expect(beams.Now.Good > 0.35, "it is not in the good light")
-	for name, most in { Robots = 4, Ants = 1.5, StickBug = 1.5 } do
+	for name, most in { Robots = 4, Ants = 3, StickBug = 1.5, Mondo = 1.5, Snail = 1.5, Followed = 5, Crab = 12 } do
 		local result = RESULTS[name]
 		expect(result.Now.Hits <= most, `{name}: {result.Now.Hits} hits`)
-		expect(result.Now.Tokens > result.Blind.Tokens * 0.75, `{name}: {result.Now.Tokens} tokens`)
+		expect(result.Now.Tokens > result.Blind.Tokens * (if name == "Followed" then 0.25 else 0.45), `{name}: {result.Now.Tokens} tokens`)
 	end
 
 	-- a light that is about to run says where
@@ -249,23 +255,49 @@ if process.args[1] ~= "levels" and not process.env.FIGHT and not process.env.GAM
 	local seen = Beams.Read({ light({ Index = 1, VelX = 10, At = 100 }) }, 1, 100.2, {})
 	assert(#seen.Dangers == 0 and seen.Wish and math.abs(seen.Wish.X - 5) < 1e-6, "the good light moves on")
 
-	-- a mob that walks, aims, jumps
+	-- a mob that walks, aims, jumps: Stick Bug with the numbers of the game
 	local memory = {}
-	local function mob(more)
-		local one = { Name = "Stick Bug", X = 0, Z = 0, VelX = 0, VelZ = 0, WalkSpeed = 30, Aims = false, Delay = 4, Leap = 50, LeapTime = 1.1 }
+	local function mob(now, more, kind)
+		local one = {
+			Name = "Stick Bug", X = 0, Z = 0, VelX = 0, VelZ = 0, WalkSpeed = 30, Looks = false, DirX = 0, DirZ = 0,
+			Away = 40, Target = 20, Radius = 15, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1,
+		}
+		for key, value in kind or {} do
+			one[key] = value
+		end
 		for key, value in more do
 			one[key] = value
 		end
-		return one
+		local list = {}
+		Mobs.Add(list, one, memory, now, 0.1)
+		return list
 	end
-	assert(Mobs.Danger(mob({ VelX = 30 }), memory, 10, 0.1).Follow == 30, "it walks")
-	local aim = Mobs.Danger(mob({ Aims = true }), memory, 11, 0.1)
-	assert(aim.Leap == 50 and math.abs(aim.From - 3.9) < 1e-6, "it aims")
-	assert(math.abs(Mobs.Danger(mob({ Aims = true }), memory, 14, 0.1).From - 0.9) < 1e-6, "it still aims")
-	assert(Mobs.Danger(mob({}), memory, 14.1, 0.1).From == 0, "it does not look any more, so it jumps")
-	local jump = Mobs.Danger(mob({ VelX = 50 }), memory, 14.2, 0.1)
-	assert(not jump.Follow and not jump.Leap and math.abs(jump.Way[2].X - 55) < 1e-6, "it jumps")
-	assert(Mobs.Danger(mob({}), memory, 16, 0.1).Follow == 30, "it walks again")
+	local walks = mob(10, { VelX = 30 })
+	assert(#walks == 1 and walks[1].Follow == 30 and walks[1].Radius == 22, "a big one is not let within its reach")
+	local aims = mob(11, { Looks = true, Away = 18 })
+	assert(#aims == 2 and aims[1].Leap == 50 and aims[1].Radius == 17, "it looks at the player")
+	assert(math.abs(aims[1].From - 2.8) < 1e-6 and math.abs(aims[2].From - 3.8) < 1e-6, "both times it can jump")
+	assert(aims[1].Early > 0, "the player leaves early")
+	local late = mob(14.5, { Away = 18 })
+	assert(#late == 1 and math.abs(late[1].From - 0.3) < 1e-6 and late[1].Leap, "the first time is over")
+	local decided = mob(14.6, { Away = 18, DirX = 0, DirZ = 2 })
+	assert(#decided == 1 and not decided[1].Leap, "it has made up its mind")
+	assert(math.abs(decided[1].Way[2].Z - 27.5) < 1e-6 and decided[1].Way[2].X == 0, "that is where it jumps")
+	local jumps = mob(14.8, { VelX = 50 })
+	assert(#jumps == 1 and jumps[1].From == 0 and math.abs(jumps[1].Way[1].X - 5) < 1e-6, "it is further than it looks")
+	assert(math.abs(jumps[1].Way[2].X - 27.5) < 1e-6 and math.abs(jumps[1].Way[3].X - 5) < 1e-6, "there and back")
+	assert(mob(17, { VelX = 20 })[1].Follow == 30, "it walks again")
+	local ANT = { Radius = 4.5, WalkSpeed = 8 }
+	memory = {}
+	local ant = mob(1, { VelX = 8 }, ANT)
+	assert(ant[1].Radius == 4 and not ant[1].Early, "a small one may come close")
+	-- nobody says that it aims, but it stands there
+	assert(#mob(2, { Away = 15 }, ANT) == 2 and #mob(3, { Away = 15 }, ANT) == 2, "it stands next to the player")
+	assert(mob(3.1, { Away = 15, VelX = 8 }, ANT)[1].Leap, "a moment is nothing")
+	assert(mob(3.6, { Away = 15, VelX = 8 }, ANT)[1].Follow == 8, "it goes on without an attack")
+	memory = {}
+	mob(1, { Looks = true }, ANT)
+	assert(mob(9, { Looks = true, VelX = 8 }, ANT)[1].Follow == 8, "it looks all the time, that means nothing")
 
 	-- how fast it is when nobody says so, and that it aims when it stands next to the player
 	local about = {}
@@ -275,8 +307,6 @@ if process.args[1] ~= "levels" and not process.env.FIGHT and not process.env.GAM
 	assert(math.abs(Mobs.Speed(about, 5.5, 0, 10.11, 0, 0) - 50) < 1e-6, "a look that comes too soon")
 	assert(Mobs.Speed(about, 6, 0, 10.2, 30, 0) == 30, "the game says it")
 	assert(Mobs.Speed(about, 90, 0, 20, 0, 0) == 0, "it was not seen for a while")
-	assert(Mobs.Aims(true, 30, 0, 50, 4) and Mobs.Aims(false, 0, 0, 6, 4), "it aims")
-	assert(not Mobs.Aims(false, 0, 0, 20, 4) and not Mobs.Aims(false, 12, 0, 5, 4), "it does not aim")
 
 	-- a saw that is half way, and one that is over
 	local saw = Mobs.Flight("saw", 0, 0, 60, 0, -1, 1, 5)

@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.9.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.9.1`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,25 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.9.1: raza reală a fiecărui mob
+
+**Greșeală în v2.8.0 și v2.9.0:** toți mobii erau ocoliți la 6,5 studs. În fișierele jocului fiecare are `AttackRadius`, și după toate semnele asta e distanța la care lovește saltul: 4,5 la furnici, 10 la Ladybug, 15 la Stick Bug, 16 la Mondo Chick, 25 la Coconut Crab. Semnele: Tunnel Bear aproape nu sare (`LungePower = 5`) și tot lovește de la 15, iar Crab începe atacul abia la 16 studs și are raza 25. La Mondo și Stick Bug v2.9.0 te putea lăsa prea aproape. Tabelele de mai jos pentru v2.8.0 și v2.9.0 sunt măsurate cu raza greșită.
+
+Ce spune jocul despre un atac: mobul începe de la `TargetingDistance`, se uită la tine `AimingPeriod` secunde, atacă după `AttackDelay`, sare cu `LungePower` și se întoarce după `LungeBackDelay`. Codul care le folosește e pe server, deci ferirea ține pentru toate cele trei feluri posibile (`WORLD_AI`): sare când termină de țintit, sare la sfârșit spre tine, sau sare la sfârșit spre locul unde erai.
+
+Partide de 13 minute, lovituri pe minut, cel mai bun și cel mai rău dintre cele trei feluri:
+
+| | *Dodge Attacks* oprit | v2.9.1 |
+|---|---|---|
+| Mondo Chick | 3,2–3,8 | 0–0,5 |
+| Stick Bug | 4,1–9,7 | 0,1–1,1 |
+| Stump Snail | 5,1–9,1 | 0,1–1,6 |
+| Coconut Crab | 8,0–15,7 | 1,5–3,5 |
+| Patru mobi care te urmăresc | 5,3–13,6 | 0,7–5,8 |
+| Ant Challenge | 1,9–9,6 | 0–0,2 |
+
+Tokenurile: mai multe la Mondo, Stick Bug și Crab, la fel la mobi și Snail, cu 10% mai puține la furnici.
 
 ### v2.9.0: ferirea și la boși, mai ieftină
 
@@ -264,7 +283,7 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.2.0 a rulat și ea** (consola din 1 ianuarie 2027, 6 minute): toate verificările OK, stea la 250 din 250, Precision x10, dar blocaje la nuci, Gumdrops în afara câmpului și Stick Bug fără cale. Toate trei sunt reparate în v2.3.1. **v2.3.0–v2.9.0 nu au rulat încă în joc**, sau nu am primit un raport. Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
+**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.2.0 a rulat și ea** (consola din 1 ianuarie 2027, 6 minute): toate verificările OK, stea la 250 din 250, Precision x10, dar blocaje la nuci, Gumdrops în afara câmpului și Stick Bug fără cale. Toate trei sunt reparate în v2.3.1. **v2.3.0–v2.9.1 nu au rulat încă în joc**, sau nu am primit un raport. Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
 
 De încercat, în ordinea asta:
 
@@ -307,7 +326,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.9.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
+1. Raportul din joc pentru v2.9.1. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
 2. Dacă ferirea merge bine în joc: aceeași pentru Gummy Invasion și arenele lui King Beetle și Tunnel Bear.
 3. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 4. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

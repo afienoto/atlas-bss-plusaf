@@ -1,6 +1,8 @@
 --!strict
--- What a mob does next, with no Roblox access. It walks after the player, and in reach it stands still and aims for
--- some seconds. Then it jumps to where the player is at that moment. Only the jump hurts.
+-- What a mob does next, with no Roblox access. It walks after the player, and when it is close enough it stands still
+-- and looks at the player. Some seconds later it jumps, and whoever is inside of its radius then is hit. The code for
+-- that is on the server. The files of the game have the times: how long it looks (AimingPeriod) and how long until it
+-- attacks (AttackDelay). It can jump at the end of either, so the player is out of the way both times.
 
 export type MobLook = {
 	read Name: string,
@@ -9,18 +11,33 @@ export type MobLook = {
 	read VelX: number,
 	read VelZ: number,
 	read WalkSpeed: number,
-	--- It looks at somebody, so it is about to jump
-	read Aims: boolean,
-	--- Seconds from there to the jump, how fast and how long it jumps
+	--- It looks at somebody
+	read Looks: boolean,
+	--- The way it has made up its mind to jump, 0 while nobody knows
+	read DirX: number,
+	read DirZ: number,
+	--- Studs to the player, and from how far away it begins to attack
+	read Away: number,
+	read Target: number,
+	--- Studs around it that are hit
+	read Radius: number,
+	--- Seconds that it looks, and seconds until it attacks, both from the beginning
+	read Aim: number,
 	read Delay: number,
+	--- How fast it jumps, when it turns back, and when it is over
 	read Leap: number,
+	read Back: number,
 	read LeapTime: number,
 }
 --- What is remembered about one mob
 export type MobMemory = {
 	AimedAt: number?,
-	--- When it was seen to aim last
+	--- When it was seen to attack last
 	LastAim: number?,
+	Looked: boolean?,
+	--- The way it was going to jump before this attack
+	OldX: number?,
+	OldZ: number?,
 	LeapedAt: number?,
 	--- Where it was seen last, and how fast it went from one look to the next
 	X: number?,
@@ -37,19 +54,30 @@ export type MobDanger = {
 	To: number,
 	Follow: number?,
 	Leap: number?,
+	Early: number?,
 }
 
---- Studs from its middle that are touched in a jump, and that are left free around one that walks
-const TOUCH, WALKING = 6.5, 4
+--- Studs more than its radius, and what is left free around one that walks
+const WIDER, WALKING = 2, 4
+--- One that hits this far is hard to get away from once it attacks, so it is not let so close that it begins to.
+--- These studs more than it needs for that
+const BIG, REACH = 9, 2
+--- And when it does, the player leaves this many seconds earlier than for a small one
+const EARLY = 0.6
+--- The beginning of an attack is seen a bit late
+const SOONER = 0.1
+--- The jump is over that much later than the files say, as far as the player can tell
+const LATER = 0.2
 --- Faster than this many times its walking speed is a jump. Stick Bug walks with 30 and jumps with 50
 const JUMPS = 1.3
 const LEAST_JUMP = 18
---- It does not look at the player any more, so the jump begins now and is seen a moment later
+--- It moves again without having jumped
 const LOST = 0.3
 const ALWAYS = 99
 --- It waited longer than the files say, so it did not jump after all
-const TOO_LONG = 1.5
-
+const TOO_LONG = 1
+--- A jump at the first of the two times is seen that much later at most
+const PASSED = 0.3
 --- Looks closer together than this say nothing about its speed, and after a longer time it was somewhere in between
 const LEAST_LOOK, MOST_LOOK = 0.05, 0.5
 --- Studs a second that are standing still
@@ -85,51 +113,99 @@ const function Speed(
 	return memory.SpeedX or 0, memory.SpeedZ or 0
 end
 
---- Whether it is about to jump: it says so, or it stands still right next to the player
-const function Aims(says: boolean, speed_x: number, speed_z: number, away: number, reach: number): boolean
-	return says or away < reach + 3 and math.abs(speed_x) + math.abs(speed_z) < STILL
-end
-
---- `ping`: what is seen happened that long ago, and the server sees the player that much later
-const function Danger(mob: MobLook, memory: MobMemory, now: number, ping: number): MobDanger
+--- Everything that one mob can do to the player soon. `ping`: what is seen happened that long ago, and the server sees
+--- the player that much later
+const function Add(list: { MobDanger }, mob: MobLook, memory: MobMemory, now: number, ping: number)
 	const here = { X = mob.X, Z = mob.Z, T = 0 }
 	const speed = math.sqrt(mob.VelX * mob.VelX + mob.VelZ * mob.VelZ)
+	const radius = mob.Radius + WIDER
+	const early = if mob.Radius >= BIG then EARLY else nil
 	if speed > math.max(mob.WalkSpeed * JUMPS, LEAST_JUMP) then
 		const began = memory.LeapedAt or now
 		memory.LeapedAt, memory.AimedAt, memory.LastAim = began, nil, nil
-		const left = math.max(mob.LeapTime - (now - began), 0.2)
-		return {
-			Name = mob.Name,
-			Way = { here, { X = mob.X + mob.VelX * left, Z = mob.Z + mob.VelZ * left, T = left } },
-			Radius = TOUCH,
-			From = 0,
-			To = left,
-		}
+		const since = now - began + ping
+		const left = math.max(mob.LeapTime - since, 0.2)
+		const forward = math.clamp(mob.Back - since, 0, left)
+		--it is further already than where it is seen
+		const late = if mob.Back > since - ping then math.min(ping, math.max(mob.Back - since + ping, 0)) else ping
+		const x, z = mob.X + mob.VelX * late, mob.Z + mob.VelZ * late
+		const way = { { X = x, Z = z, T = 0 } }
+		if forward > 0 then
+			table.insert(way, { X = x + mob.VelX * forward, Z = z + mob.VelZ * forward, T = forward })
+			table.insert(way, { X = x, Z = z, T = forward * 2 })
+		else
+			table.insert(way, { X = x + mob.VelX * left, Z = z + mob.VelZ * left, T = left })
+		end
+		table.insert(list, { Name = mob.Name, Way = way, Radius = radius, From = 0, To = left, Early = early })
+		return
 	end
 	memory.LeapedAt = nil
 
-	if mob.Aims then
+	const stands = speed < STILL
+	const begins = mob.Looks and not memory.Looked or stands and (mob.Looks or mob.Away < mob.Target + 3)
+	memory.Looked = mob.Looks
+	local since = memory.AimedAt
+	if since then
+		if mob.Looks or stands then
+			memory.LastAim = now
+		end
+		if now - (memory.LastAim or now) > LOST or now - since > mob.Delay + TOO_LONG then
+			since = nil
+		end
+	elseif begins then
+		since = now
 		memory.LastAim = now
+		memory.OldX, memory.OldZ = mob.DirX, mob.DirZ
 	end
-	const last = memory.LastAim
-	if last and now - last < LOST then
-		const since = memory.AimedAt or now
-		memory.AimedAt = since
-		const left = if mob.Aims then since + mob.Delay - now - ping else 0
-		if left > -TOO_LONG then
-			return {
+	memory.AimedAt = since
+	if not since then
+		table.insert(
+			list,
+			--nobody is hit before it attacks, and it does not attack from further away
+			{
 				Name = mob.Name,
 				Way = { here },
-				Radius = TOUCH,
-				From = math.max(left, 0),
-				To = math.max(left, 0) + mob.LeapTime,
-				Leap = mob.Leap,
+				Radius = if mob.Radius >= BIG then mob.Target + REACH else WALKING,
+				From = 0,
+				To = ALWAYS,
+				Follow = mob.WalkSpeed,
 			}
-		end
-	else
-		memory.AimedAt = nil
+		)
+		return
 	end
-	return { Name = mob.Name, Way = { here }, Radius = WALKING, From = 0, To = ALWAYS, Follow = mob.WalkSpeed }
+
+	--it looks away from the player when it has made up its mind
+	const dir = math.sqrt(mob.DirX * mob.DirX + mob.DirZ * mob.DirZ)
+	const known = not mob.Looks
+		and dir > 0.1
+		and math.abs(mob.DirX - (memory.OldX or 0)) + math.abs(mob.DirZ - (memory.OldZ or 0)) > 0.01
+	const function jump(left: number)
+		const from = math.max(left, 0)
+		const danger: MobDanger = {
+			Name = mob.Name,
+			Way = { here },
+			Radius = radius,
+			From = from,
+			To = from + mob.Back + LATER,
+			Early = early,
+		}
+		if known then
+			const far = mob.Leap * mob.Back
+			danger.Way = {
+				{ X = mob.X, Z = mob.Z, T = from },
+				{ X = mob.X + mob.DirX / dir * far, Z = mob.Z + mob.DirZ / dir * far, T = from + mob.Back },
+			}
+		else
+			danger.Leap = mob.Leap
+		end
+		table.insert(list, danger)
+	end
+	const first = since + mob.Aim - now - ping - SOONER
+	const second = first + mob.Delay - mob.Aim
+	if first > -PASSED then
+		jump(first)
+	end
+	jump(second)
 end
 
 export type RobotLook = {
@@ -179,4 +255,4 @@ const function Flight(
 	return { Name = name, Way = way, Radius = radius, From = math.max(starts, 0), To = ends }
 end
 
-return { Danger = Danger, Robot = Robot, Flight = Flight, Speed = Speed, Aims = Aims }
+return { Add = Add, Robot = Robot, Flight = Flight, Speed = Speed }

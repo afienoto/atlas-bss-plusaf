@@ -89,22 +89,27 @@ const function add_mobs(list: { Danger }, bucket: { [any]: any }, me: Vector3, n
 		memory[mob] = about
 		const speed_x, speed_z = Mobs.Speed(about, pos.X, pos.Z, now, told.X, told.Z)
 		const away = math.sqrt((pos.X - me.X) ^ 2 + (pos.Z - me.Z) ^ 2)
-		const says = value_of(mob, "LookAt") ~= nil
-		table.insert(
-			list,
-			Mobs.Danger({
-				Name = mob.Name,
-				X = pos.X,
-				Z = pos.Z,
-				VelX = speed_x,
-				VelZ = speed_z,
-				WalkSpeed = stat_of(mob, "WalkSpeed", if humanoid then humanoid.WalkSpeed else 12),
-				Aims = Mobs.Aims(says, speed_x, speed_z, away, stat_of(mob, "AttackRadius", 8)),
-				Delay = stat_of(mob, "AttackDelay", 3),
-				Leap = stat_of(mob, "LungePower", 50),
-				LeapTime = stat_of(mob, "LungeAttackDuration", 1.1),
-			}, about, now, ping)
-		)
+		const dir = mob:FindFirstChild("AimingDir")
+		const aims = if dir and dir:IsA("Vector3Value") then dir.Value else Vector3.zero
+		Mobs.Add(list, {
+			Name = mob.Name,
+			X = pos.X,
+			Z = pos.Z,
+			VelX = speed_x,
+			VelZ = speed_z,
+			WalkSpeed = stat_of(mob, "WalkSpeed", if humanoid then humanoid.WalkSpeed else 12),
+			Looks = value_of(mob, "LookAt") ~= nil,
+			DirX = aims.X,
+			DirZ = aims.Z,
+			Away = away,
+			Target = stat_of(mob, "TargetingDistance", 20),
+			Radius = stat_of(mob, "AttackRadius", 6),
+			Aim = stat_of(mob, "AimingPeriod", 2.9),
+			Delay = stat_of(mob, "AttackDelay", 3),
+			Leap = stat_of(mob, "LungePower", 50),
+			Back = stat_of(mob, "LungeBackDelay", 0.55),
+			LeapTime = stat_of(mob, "LungeAttackDuration", 1.1),
+		}, about, now, ping)
 	end
 end
 

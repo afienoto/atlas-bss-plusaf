@@ -204,20 +204,23 @@ function FIGHTS.Robots(world)
 	end
 end
 
+-- From the game files: how fast a monster walks, how close it has to be to begin (Target), how long it looks at the
+-- player (Aim) and how long until it jumps (Delay), how fast it jumps, for how long and when it turns back (Back), and
+-- how close to it the player is hit (Radius)
 local KINDS = {
-	Ant = { Speed = 8, Reach = 4.5, Delay = 4, Leap = 50, LeapTime = 1.1, Health = 4 },
-	["Army Ant"] = { Speed = 9.5, Reach = 7, Delay = 1.8, Leap = 30, LeapTime = 0.5, Health = 7 },
-	["Fire Ant"] = { Speed = 10, Reach = 4.5, Delay = 4, Leap = 50, LeapTime = 1.1, Health = 5 },
-	["Flying Ant"] = { Speed = 16, Reach = 7, Delay = 3.5, Leap = 45, LeapTime = 1.8, Health = 5 },
-	["Giant Ant"] = { Speed = 8, Reach = 12, Delay = 4, Leap = 50, LeapTime = 1.1, Health = 30 },
-	["Stick Bug"] = { Speed = 30, Reach = 15, Delay = 4, Leap = 50, LeapTime = 1.1, Health = 1e9 },
-	Ladybug = { Speed = 16, Reach = 10, Delay = 4, Leap = 40, LeapTime = 1.1, Health = 1e9 },
-	["Rhino Beetle"] = { Speed = 16, Reach = 10, Delay = 3.5, Leap = 40, LeapTime = 1.2, Health = 1e9 },
-	Werewolf = { Speed = 25, Reach = 13, Delay = 2.75, Leap = 55, LeapTime = 0.8, Health = 1e9 },
-	["Mondo Chick"] = { Speed = 12, Reach = 16, Delay = 4, Leap = 50, LeapTime = 1.1, Health = 1e9 },
-	["Coconut Crab"] = { Speed = 25, Reach = 25, Delay = 3.5, Leap = 40, LeapTime = 1.2, Health = 1e9 },
-	["Stump Snail"] = { Speed = 9, Reach = 15, Delay = 3.5, Leap = 40, LeapTime = 1.2, Health = 1e9 },
-	["Stick Nymph"] = { Speed = 12, Reach = 4.5, Delay = 3, Leap = 40, LeapTime = 1, Health = 12 },
+	Ant = { Speed = 8, Target = 20, Radius = 4.5, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1, Health = 4 },
+	["Army Ant"] = { Speed = 9.5, Target = 12, Radius = 7, Aim = 1.3, Delay = 1.8, Leap = 30, Back = 0.25, LeapTime = 0.5, Health = 7 },
+	["Fire Ant"] = { Speed = 10, Target = 20, Radius = 4.5, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1, Health = 5 },
+	["Flying Ant"] = { Speed = 16, Target = 20, Radius = 7, Aim = 2.8, Delay = 3.5, Leap = 45, Back = 0.8, LeapTime = 1.8, Health = 5 },
+	["Giant Ant"] = { Speed = 8, Target = 20, Radius = 12, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1, Health = 30 },
+	["Stick Bug"] = { Speed = 30, Target = 20, Radius = 15, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1, Health = 1e9 },
+	["Stick Nymph"] = { Speed = 12, Target = 20, Radius = 4.5, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1, Health = 12 },
+	Ladybug = { Speed = 16, Target = 16, Radius = 10, Aim = 3, Delay = 4, Leap = 40, Back = 0.55, LeapTime = 1.1, Health = 1e9 },
+	["Rhino Beetle"] = { Speed = 16, Target = 16, Radius = 10, Aim = 2.8, Delay = 3.5, Leap = 40, Back = 0.6, LeapTime = 1.2, Health = 1e9 },
+	Werewolf = { Speed = 25, Target = 30, Radius = 13, Aim = 1.75, Delay = 2.75, Leap = 55, Back = 0.4, LeapTime = 0.8, Health = 1e9 },
+	["Mondo Chick"] = { Speed = 12, Target = 20, Radius = 16, Aim = 3, Delay = 4, Leap = 50, Back = 0.55, LeapTime = 1.1, Health = 1e9 },
+	["Coconut Crab"] = { Speed = 25, Target = 16, Radius = 25, Aim = 2.8, Delay = 3.5, Leap = 40, Back = 0.6, LeapTime = 1.2, Health = 1e9 },
+	["Stump Snail"] = { Speed = 9, Target = 16, Radius = 15, Aim = 2.8, Delay = 3.5, Leap = 40, Back = 0.6, LeapTime = 1.2, Health = 1e9 },
 }
 local function mob_of(name, world)
 	local mob = table.clone(KINDS[name])
@@ -227,36 +230,58 @@ local function mob_of(name, world)
 	return mob
 end
 
---- Mobs that walk after the player. In reach they stand still and aim, then they jump to where the player is then
+--- Mobs that walk after the player. In reach they stand still, look at the player and jump. The code for that is on
+--- the server, so there are three ways it can be, by `world.AI`: "delay", they look until they jump to where the player
+--- is then. "period", they jump as soon as they have looked long enough. "lock", they look, wait, and jump to where the
+--- player was before the waiting
 local function mobs_step(world, mobs, time, tick)
 	local me, seen = world.Me, {}
+	local ai = world.AI or "delay"
 	--they stay in their field
 	local near_x, near_z = inside(world, me.X, me.Z)
 	local out = world.Dead or math.abs(near_x - me.X) + math.abs(near_z - me.Z) > 12
+	tick = math.max(tick, TICK_LEAST)
 	for i, mob in mobs do
 		local x, z = mob.X, mob.Z
-		if mob.Lunge then
-			if time >= mob.Lunge + mob.LeapTime then
-				mob.Lunge, mob.To, mob.Hit = nil, nil, nil
-			elseif time >= mob.Lunge then
-				if not mob.To then
-					local away = math.max(distance(mob, me), 0.01)
-					mob.To = { X = mob.X + (me.X - mob.X) / away * 99, Z = mob.Z + (me.Z - mob.Z) / away * 99 }
+		local looks = false
+		local dir_x, dir_z = 0, 0
+		if mob.Since then
+			local since = time - mob.Since
+			local jumps = if ai == "period" then mob.Aim else mob.Delay
+			local ends = math.max(jumps + mob.LeapTime, mob.Delay)
+			looks = since < (if ai == "delay" then mob.Delay else mob.Aim)
+			if ai ~= "lock" or looks then
+				mob.At = { X = me.X, Z = me.Z }
+			end
+			if not looks and ai == "lock" then
+				local away = math.max(distance(mob, mob.At), 0.01)
+				dir_x, dir_z = (mob.At.X - mob.X) / away, (mob.At.Z - mob.Z) / away
+			end
+			if since >= ends then
+				mob.Since, mob.Way, mob.Hit = nil, nil, nil
+			elseif since >= jumps and since < jumps + mob.LeapTime then
+				if not mob.Way then
+					local away = math.max(distance(mob, mob.At), 0.01)
+					mob.Way = { X = (mob.At.X - mob.X) / away, Z = (mob.At.Z - mob.Z) / away }
 				end
-				walk(mob, mob.To, mob.Leap * tick)
-				if not mob.Hit and distance(mob, me) < 4 and not world.Dead then
+				--half of the time forward, then back again
+				local speed = if since < jumps + mob.Back then mob.Leap else -mob.Leap
+				mob.X += mob.Way.X * speed * tick
+				mob.Z += mob.Way.Z * speed * tick
+				if not mob.Hit and distance(mob, me) < mob.Radius and not world.Dead then
 					mob.Hit = true
 					world.Hits += 1
 				end
 			end
 		elseif not out then
-			walk(mob, me, mob.Speed * tick)
-			mob.X, mob.Z = inside(world, mob.X, mob.Z)
-			if distance(mob, me) < mob.Reach then
-				mob.Lunge = time + mob.Delay
+			if distance(mob, me) < mob.Target then
+				mob.Since, looks = time, true
+				mob.At = { X = me.X, Z = me.Z }
+			else
+				walk(mob, me, mob.Speed * tick)
+				mob.X, mob.Z = inside(world, mob.X, mob.Z)
 			end
 		end
-		tick = math.max(tick, TICK_LEAST)
 		seen[i] = {
 			Name = mob.Name,
 			X = mob.X,
@@ -264,10 +289,16 @@ local function mobs_step(world, mobs, time, tick)
 			VelX = (mob.X - x) / tick,
 			VelZ = (mob.Z - z) / tick,
 			WalkSpeed = mob.Speed,
-			Aims = mob.Lunge ~= nil and mob.To == nil,
+			Looks = looks,
+			DirX = dir_x,
+			DirZ = dir_z,
+			Aim = mob.Aim,
 			Delay = mob.Delay,
 			Leap = mob.Leap,
 			LeapTime = mob.LeapTime,
+			Back = mob.Back,
+			Radius = mob.Radius,
+			Target = mob.Target,
 			Key = mob,
 		}
 	end

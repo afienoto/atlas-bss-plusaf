@@ -29,6 +29,7 @@ export type BeamDanger = {
 	To: number,
 	Follow: number?,
 	Leap: number?,
+	Early: number?,
 }
 --- The same form that PickLight of anomaly_core takes
 export type BeamSpot = {
