@@ -66,6 +66,7 @@ Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and
 - Colors, levels, gifted bees, what to improve first, and one button that sets farming up for your color. Another one puts your settings back.
 - **Combo Suggestions, Combo Maker and Auto Combo**: puts Hive Combos in order by what they do for your color, shows the swaps on a picture of the hive and builds the one you pick, inside your limits for Slot Swappers. All 204 combos from player guides can be built before they are discovered.
 - **Hive Maker**: recommends which bee to change into which and what it costs, and does it with one button or on its own: Royal Jellies, your bee eggs and jellies, mythic eggs and Star Treats, all with limits. Mythic, event and combo bees are never touched, gifted and mutated ones only when you allow it.
+- **Beequips and mutations**: rates every beequip you own with the numbers of the game, wears the best ones on the right bees and can put back what you had. Shows which bee to mutate next, how many Bitterberries it takes, and does it inside your limit.
 - **Meta Hive**: how far your hive is from the red, blue and white hives of guides, with the bees to get, the ones to give up, mutations and beequips. The Whole Hive Combo Maker fits as many good combos into one hive as it can and builds them with one button.
 
 **What is not public in Atlas**

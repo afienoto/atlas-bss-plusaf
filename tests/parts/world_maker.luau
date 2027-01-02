@@ -63,6 +63,26 @@ return function(w)
 	end
 	cache.Honeycomb, cache.UnlockedCells = hive, 30
 	cache.Eggs.RoyalJelly, cache.Eggs.PhotonBeeJelly, cache.Eggs.StarTreat = 4000, 1, 3
+	cache.Eggs.Bitterberry, cache.Eggs.Neonberry = 1200, 2
+	-- nine beequips, four places. Three are worn: a good one, a bad one and one that guides put on another bee
+	local KINDS = {
+		Good = { DisplayName = "Good", EquipLimit = 2 },
+		Bad = { DisplayName = "Bad" },
+		Single = { DisplayName = "Single", EquipLimit = 1 },
+	}
+	local function beequip(id, kind, value)
+		return { IDs = { 1, id, 3, 4 }, T = kind, S = id, Value = value }
+	end
+	local own = { Case = {}, CaseSize = 4, Storage = {}, StorageSize = 10, Inbox = {}, Permanents = {} }
+	for id, entry in { { "Good", 0.02, 1 }, { "Bad", -0.01, 2 }, { "Single", 0.01, 3 } } do
+		local bee = hive[`x{entry[3]}`].y1
+		bee.Equips = { beequip(id, entry[1], entry[2]) }
+		own.Case[id] = { IDs = { 1, id, 3, 4 }, BX = entry[3], BY = 1 }
+	end
+	for id, entry in { { "Good", 0.03 }, { "Good", 0.04 }, { "Single", 0.05 }, { "Bad", -0.02 }, { "Good", 0.005 }, { "Bad", 0.002 } } do
+		own.Storage[id] = beequip(id + 3, entry[1], entry[2])
+	end
+	cache.Beequips = own
 	--settings of the player that would never stop
 	local MINE = { RollToGifted = true, RollToMythic = true, RollToBeeType = false }
 	for name, value in MINE do
@@ -124,6 +144,37 @@ return function(w)
 		return RARITY[name]
 	end)
 	rawset(tools, "StopsFor", stops)
+	local folder = game.env.game.ReplicatedStorage
+	rawset(folder.Beequips.BeequipFile, "FromData", function(file)
+		return file
+	end)
+	rawset(folder.Beequips.BeequipFile, "GenerateModifiers", function(file)
+		return {}, { { Type = "PollenBonus", Op = "Mul", Value = 1 + file.Value } }, {}
+	end)
+	rawset(folder.Beequips.BeequipTypes, "Get", function(name)
+		return KINDS[name]
+	end)
+	rawset(folder.Beequips.BeequipTypes, "CheckReqs", function(_, bee)
+		return bee.Lvl >= 12
+	end)
+	rawset(folder.BeeStats.BeeStatMods, "GetTypes", function()
+		return {}
+	end)
+	rawset(folder.StatModifiers, "Description", function(bonus)
+		return `+{math.floor((bonus.Value - 1) * 100 + 0.5)}% Pollen`
+	end)
+	local GROUPS = { Attack = 1.25, Movespeed = 0.1, Energy = 1, ["Convert Rate"] = 1.5, ["Gather Amount"] = 1.5, ["Ability Rate"] = 0.1 }
+	local function def(name)
+		return { Group = name, BaseChance = GROUPS[name] }
+	end
+	rawset(folder.BeeStats.BeeMutations, "GetMutationDef", def)
+	rawset(folder.BeeStats.BeeMutations, "GetMutationTypes", function()
+		local all = {}
+		for name in GROUPS do
+			all[name] = def(name)
+		end
+		return all
+	end)
 	rawset(w.Api, "BeeTypes", {
 		Get = function(_, name)
 			return TYPES[name]
@@ -154,10 +205,14 @@ return function(w)
 		return "Rad"
 	end
 	local stock = cache.Eggs.RoyalJelly
-	local function construct(x, y, item, _amount)
+	local feed
+	local function construct(x, y, item, _amount, until_what)
 		maker.Calls += 1
 		wait(0.15)
 		local spawn = w.Spawn()
+		if item == "Neonberry" or item == "Bitterberry" then
+			return feed(x, y, item, _amount, until_what)
+		end
 		if math.sqrt((body.X - spawn.X) ^ 2 + (body.Z - spawn.Z) ^ 2) > 45 then
 			problem("an item was used away from the hive")
 			return stock, false
@@ -212,6 +267,113 @@ return function(w)
 		cache.Eggs.RoyalJelly = stock
 		return stock, true, select(3, answer(true))
 	end
+	-- beequips: what may be moved where, like BeequipCaseEntry and the menus of the game
+	local function entry_of(ids)
+		for index, entry in own.Case do
+			if entry.IDs[2] == ids[2] then
+				return entry, index
+			end
+		end
+		return nil
+	end
+	local function take_off(entry)
+		local bee = hive[`x{entry.BX}`][`y{entry.BY}`]
+		entry.File = bee.Equips[1]
+		bee.Equips, entry.BX, entry.BY = nil, nil, nil
+	end
+	local function beequip_event(action, data)
+		wait(0.1)
+		maker.Moves = (maker.Moves or 0) + 1
+		local entry, index = entry_of(data.BeequipIDs)
+		if action == "MoveToCase" then
+			for at, file in own.Storage do
+				if file.IDs[2] == data.BeequipIDs[2] and #own.Case < own.CaseSize then
+					table.remove(own.Storage, at)
+					table.insert(own.Case, { IDs = file.IDs, File = file })
+					return true
+				end
+			end
+			problem("a beequip did not get into the case")
+			return false
+		elseif not entry then
+			problem("%s for a beequip that is not in the case", action)
+			return false
+		elseif action == "Unequip" and entry.BX then
+			take_off(entry)
+		elseif action == "Store" and entry.File and #own.Storage < own.StorageSize then
+			table.remove(own.Case, index)
+			table.insert(own.Storage, entry.File)
+		elseif action == "Equip" and entry.File then
+			local bee = hive[`x{data.X}`][`y{data.Y}`]
+			local same = 0
+			for _, other in own.Case do
+				local worn = other.BX and hive[`x{other.BX}`][`y{other.BY}`].Equips[1]
+				same += if worn and worn.T == entry.File.T then 1 else 0
+			end
+			if bee.Equips or same >= (KINDS[entry.File.T].EquipLimit or math.huge) then
+				problem("a beequip that may not be worn there")
+				return false, "no"
+			end
+			bee.Equips, entry.BX, entry.BY, entry.File = { entry.File }, data.X, data.Y, nil
+		else
+			problem("%s is not possible", action)
+			return false
+		end
+		return true
+	end
+	local function copy_of(value)
+		if type(value) ~= "table" then
+			return value
+		end
+		local copy = {}
+		for key, part in value do
+			copy[key] = copy_of(part)
+		end
+		return copy
+	end
+	local function worn_now()
+		local list = {}
+		for _, entry in own.Case do
+			if entry.BX then
+				table.insert(list, `{entry.IDs[2]}@{entry.BX}{entry.BY}`)
+			end
+		end
+		table.sort(list)
+		return table.concat(list, " ")
+	end
+	local worn_first = worn_now()
+
+	-- mutations: one in a hundred on a radioactive bee, the kind by its share
+	local berries, neons = cache.Eggs.Bitterberry, cache.Eggs.Neonberry
+	function feed(x, y, item, amount, until_what)
+		local bee = hive[`x{x}`][`y{y}`]
+		if item == "Neonberry" then
+			neons -= 1
+			bee.Radiation = 1
+			cache.Eggs.Neonberry = neons
+			return neons, true, select(3, answer(true))
+		elseif until_what ~= "Mutation" or amount > berries then
+			problem("%d Bitterberries were fed without a limit", amount)
+			return berries, false
+		end
+		for _ = 1, amount do
+			berries -= 1
+			maker.Berries = (maker.Berries or 0) + 1
+			if w.roll(0, 1) < (if bee.Radiation then 0.01 else 0.001) then
+				local luck = w.roll(0, 5.45)
+				for name, chance in GROUPS do
+					luck -= chance
+					if luck <= 0 then
+						bee.Mutas, maker.Mutated = { [name] = 1 }, `{bee.Type} {name}`
+						break
+					end
+				end
+				break
+			end
+		end
+		cache.Eggs.Bitterberry = berries
+		return berries, true, select(3, answer(true))
+	end
 	local old = w.Remotes.Event
 	w.Remotes.Event = setmetatable({}, {
 		__index = function(_, name)
@@ -221,6 +383,19 @@ return function(w)
 				return function(id, value)
 					wait(0.05)
 					settings[id] = value
+				end
+			elseif name == "BeequipEvent" then
+				return beequip_event
+			elseif name == "RetrievePlayerStat" then
+				return function(path)
+					wait(0.05)
+					return copy_of(if path == "Beequips" then own elseif path == "Honeycomb" then hive else nil)
+				end
+			elseif name == "GetBondToLevel" then
+				return function(x, y)
+					wait(0.05)
+					local hot = hive[`x{x}`][`y{y}`].Radiation ~= nil
+					return 1000, 1, { Rate = if hot then 0.01 else 0.001, Radioactive = hot }
 				end
 			elseif name == "AutoJellyCancel" then
 				return function()
@@ -237,10 +412,28 @@ return function(w)
 	if how == "auto" then
 		w.Config.Set("maker_auto", true)
 	end
+	-- the buttons, one after the other: bees, beequips, one mutation, and the beequips back
+	local PRESSES = {
+		{ At = 60, Id = "maker_start" },
+		{ At = 200, Id = "bq_start" },
+		{ At = 280, Id = "mutate_start" },
+		{ At = 330, Id = "bq_undo" },
+	}
+	if how == "press" then
+		w.Config.Set("bq_keep", false)
+		w.Config.Set("mutate_most", 1000)
+		w.Config.Set("hive_goal", "Red Meta")
+	else
+		w.Config.Set("bq_auto", true)
+	end
 	function maker.Step(time)
-		if how == "press" and not maker.Pressed and time > 60 then
-			maker.Pressed = true
-			w.Config.RunAction("maker_start")
+		local first = PRESSES[1]
+		if how == "press" and first and time > first.At then
+			table.remove(PRESSES, 1)
+			if first.Id == "bq_undo" then
+				maker.Worn = worn_now()
+			end
+			w.Config.RunAction(first.Id)
 		end
 	end
 
@@ -254,7 +447,8 @@ return function(w)
 		end
 		table.sort(now)
 		return `hive maker: {#now} bees are others now for {maker.Used} Royal Jellies, {maker.Most or 0} for one at most, `
-			.. `{maker.Cancels} times stopped. {table.concat(now, ", ")}`
+			.. `{maker.Cancels} times stopped. {table.concat(now, ", ")}. Beequips: {worn_first} to {maker.Worn or worn_now()} `
+			.. `in {maker.Moves or 0} moves. {maker.Mutated or "no mutation"} after {maker.Berries or 0} Bitterberries`
 	end
 	function maker.Check(expect)
 		local state = w.Config.State
@@ -271,7 +465,23 @@ return function(w)
 			`only {maker.Changed} bees were changed`
 		)
 		if how == "press" then
-			expect(maker.Calls <= state.maker_bees, `{maker.Calls} changes for one press, {state.maker_bees} are allowed`)
+			--two berries or more are for the mutation
+			local changes = maker.Changed + if maker.Own then 1 else 0
+			expect(changes <= state.maker_bees, `{changes} changes for one press, {state.maker_bees} are allowed`)
+			--the two best Good ones and the best Single one, the Bad ones are worth nothing
+			local kept = {}
+			for id in (maker.Worn or ""):gmatch("(%d+)@") do
+				table.insert(kept, id)
+			end
+			table.sort(kept)
+			expect(table.concat(kept, " ") == "4 5 6 9", `wears {table.concat(kept, " ")} instead of 4 5 6 9`)
+			expect(worn_now() == worn_first, `the beequips from before did not come back: {worn_now()}`)
+			expect(maker.Mutated ~= nil and neons == 1, "no bee was mutated")
+			expect(maker.Berries <= 1000 and berries >= state.mutate_keep, `{maker.Berries} Bitterberries`)
+		else
+			--only the free place is filled
+			expect(worn_now():find(worn_first:sub(1, 4), 1, true) and maker.Moves == 2, `{maker.Moves or 0} moves, {worn_now()}`)
+			expect(maker.Berries == nil, "Bitterberries were used without a button")
 		end
 		expect(stock >= state.maker_keep_jelly, `{stock} Royal Jellies are left, {state.maker_keep_jelly} are kept`)
 		expect((maker.Most or 0) <= state.maker_most_jelly * 1.05 + 12, `{maker.Most} Royal Jellies for one bee`)

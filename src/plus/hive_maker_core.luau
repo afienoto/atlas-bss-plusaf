@@ -37,7 +37,7 @@ export type MakerLimits = {
 	UseTreats: boolean,
 }
 export type MakerStep = {
-	Kind: "own" | "mythic" | "jelly" | "treat",
+	Kind: "own" | "mythic" | "jelly" | "treat" | "mutate",
 	X: number,
 	Y: number,
 	Type: string,
@@ -56,6 +56,9 @@ export type MakerStep = {
 }
 
 const JELLY, TREAT, CHOOSE = "RoyalJelly", "StarTreat", "Choose-A-Mythic"
+const BERRY, NEON = "Bitterberry", "Neonberry"
+--- The chance of a mutation from a Bitterberry on a bee that a Neonberry made radioactive
+const BERRY_CHANCE = 0.01
 --- All of them make a random mythic bee
 const MYTHICS = { "MythicJelly", "Mythic", "GiftedMythic" }
 const RANK: { [string]: number } = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Event = 5, Mythic = 6 }
@@ -363,6 +366,81 @@ const function Treats(gifts: { MakerBee }, count: number, allowed: boolean): { M
 	return steps
 end
 
+export type MutationWish = { Bee: string, Count: number, Mutation: string, Combo: boolean }
+export type MutationLimits = {
+	--- Bitterberries that may be spent, how many for one bee, and the Neonberries there are
+	Berries: number,
+	MostForOne: number,
+	Neons: number,
+	LeastChance: number,
+	Allowed: boolean,
+}
+
+--- Bees to mutate, the ones a combo needs first. A combo wants one kind of mutation, all others are fine with any that
+--- is `good` for their kind: the kinds are not equally likely, Movespeed is 1 in 58 and Attack 1 in 5. `shares` tells
+--- that. The best bee of a kind goes first.
+const function Mutations(
+	bees: { MakerBee },
+	wishes: { MutationWish },
+	good: (bee: string) -> { string },
+	shares: { [string]: number },
+	limits: MutationLimits
+): { MakerStep }
+	const order = table.clone(bees)
+	table.sort(order, function(a: MakerBee, b: MakerBee): boolean
+		if a.Gifted ~= b.Gifted then
+			return a.Gifted
+		elseif a.Level ~= b.Level then
+			return a.Level > b.Level
+		end
+		return a.X * 100 + a.Y < b.X * 100 + b.Y
+	end)
+	const taken: { [MakerBee]: boolean? } = {}
+	const steps: { MakerStep } = {}
+	local berries = limits.Berries
+	for _, combo in { true, false } do
+		for _, wish in wishes do
+			if wish.Combo ~= combo then
+				continue
+			end
+			const kinds = if combo then { wish.Mutation } else good(wish.Bee)
+			local share = 0
+			for _, kind in kinds do
+				share += shares[kind] or 0
+			end
+			local left = wish.Count
+			for _, bee in order do
+				if left <= 0 or share <= 0 then
+					break
+				elseif bee.Type ~= wish.Bee or bee.Mutated or taken[bee] then
+					continue
+				end
+				taken[bee] = true
+				left -= 1
+				const chance = BERRY_CHANCE * share
+				const budget = math.max(math.min(limits.MostForOne, berries), 0)
+				const enough = Within(chance, budget)
+				const step: MakerStep = {
+					Kind = "mutate",
+					X = bee.X,
+					Y = bee.Y,
+					Type = bee.Type,
+					Level = bee.Level,
+					With = kinds,
+					Item = BERRY,
+					Expected = 1 / chance,
+					Budget = budget,
+					Chance = enough,
+					Ready = limits.Allowed and limits.Neons - #steps > 0 and enough >= limits.LeastChance,
+				}
+				table.insert(steps, step)
+				berries -= math.min(1 / chance, budget)
+			end
+		end
+	end
+	return steps
+end
+
 --- Bees in the words of a plan, as `Missing` of a combo has them. nil when one of them needs more than being there.
 const function PlainBees(missing: { string }): { string }?
 	const bees = {}
@@ -395,6 +473,11 @@ const function Describe(step: MakerStep, name_of: (item: string) -> string, most
 		return `{bee}: gifted with a {name_of(step.Item)}`
 	end
 	const with = or_list(step.With, most or 3)
+	if step.Kind == "mutate" then
+		const percent = math.floor(step.Chance * 100 + 0.5)
+		return `{bee} with {with}: a Neonberry and about {number_text(step.Expected or 0)} Bitterberries, `
+			.. `{percent}% with {number_text(step.Budget or 0)}`
+	end
 	if step.Kind == "jelly" then
 		const percent = math.floor(step.Chance * 100 + 0.5)
 		const limit = number_text(step.Budget or 0)
@@ -412,9 +495,12 @@ return {
 	Steps = Steps,
 	Gifts = Gifts,
 	Treats = Treats,
+	Mutations = Mutations,
 	PlainBees = PlainBees,
 	NumberText = number_text,
 	Describe = Describe,
 	JELLY = JELLY,
 	TREAT = TREAT,
+	BERRY = BERRY,
+	NEON = NEON,
 }

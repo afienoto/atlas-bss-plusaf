@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.12.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.13.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -13,10 +13,26 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Build, sintaxă, compilare cu Luau 0.600, 0.650 și 0.700 | trece |
 | Toate testele din `tests/`, și într-o copie curată | trec |
 | `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile, butoanele și taskurile rulate; și pe un executor aproape fără funcții (`weak`) | nicio eroare |
-| `tests/options.luau`: fiecare opțiune din meniu face ceva | 615 de opțiuni |
+| `tests/options.luau`: fiecare opțiune din meniu face ceva | 625 de opțiuni |
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.13.0: beequip-uri și mutații
+
+Pagina *Hive > Beequips*.
+
+- **Cât valorează** (`beequips.luau`, `beequips_core.luau`): bonusurile vin din `GenerateModifiers`, funcția jocului, deci din beequip-ul real, cu ceara lui. Bonusurile pentru stup sunt punctate ca la combouri, tokenurile (Honey Mark, Melody, Token Link) după ce cer ghidurile. Greutățile sunt estimate și servesc doar la ordonare.
+- **Unde se pun**: pe albinele din ghid, apoi pe cele non-mythic din țintă; albinele pe care Hive Maker le-ar schimba sunt ultimele. Cerințele le spune `CheckReqs` al jocului.
+- **Cum se mută**: `Unequip`, `Store`, `MoveToCase`, `Equip`, fiecare verificat prin ce răspunde serverul la `RetrievePlayerStat`. Ce era purtat e salvat în `atlas/_beequips.json`, iar *Put Back What I Had* îl readuce. Totul e gratuit.
+- **Mutații** (`Mutations` din `hive_maker_core.luau`, `Mutate` din `auto_jelly.luau`): un Neonberry, apoi Bitterberry cu număr exact cerut serverului. Doar din buton. Șansele pe feluri vin din `BaseChance`: Attack 21,6%, Movespeed, Ability Rate și Critical Chance câte 1,7%, deci o mutație anume de mers ia cam 5.800 de Bitterberry.
+
+| Verificare | Rezultat |
+|---|---|
+| Alegerea față de toate variantele posibile, 400 de cazuri mici | 99,8% din cel mai bun |
+| Modulele adevărate ale jocului, 14 jucători cu 20 de beequip-uri (local) | toate puse, 0 pași rămași, puse la loc identic |
+| Ordinea pentru un stup roșu, cu beequip-uri făcute de codul jocului (local) | Camphor Lip Balm, Kazoo, Horn Ornament, Paper Angel, Poinsettia sus, ca în ghiduri |
+| Partide cap-coadă cu un server fals care refuză mutările nepermise | nicio mutare refuzată |
 
 ### v2.12.0: Auto Hive Maker și Auto Combo Maker
 
@@ -378,7 +394,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.12.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
+1. Raportul din joc pentru v2.13.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
 2. Boost Mode: după un boost real cu Gumdrops, comparat cu unul fără, se vede dacă merită pornite în *Red Boost*.
 3. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 4. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

@@ -195,6 +195,37 @@ do
 	assert(#gifts == 3 and gifts[1].Type == "Precise" and gifts[2].Type == "Rad" and gifts[3].X == 2)
 	assert(#Core.Treats(gifts, 2, true) == 2 and not Core.Treats(gifts, 1, false)[1].Ready)
 end
+-- Mutations: a combo wants one kind, the others any good one. The chances are the ones of the game
+do
+	local SHARES = { Attack = 1.25 / 5.8, ["Convert Rate"] = 1.5 / 5.8, Movespeed = 0.1 / 5.8, ["Critical Chance"] = 0.1 / 5.8 }
+	local function good()
+		return { "Movespeed", "Attack" }
+	end
+	local bees = {
+		member(1, 1, "Spicy", { Level = 15, Gifted = true }),
+		member(2, 1, "Spicy", { Level = 20 }),
+		member(3, 1, "Spicy", { Level = 21, Gifted = true, Mutated = true }),
+		member(4, 1, "Precise", { Level = 19, Gifted = true }),
+	}
+	local wishes = {
+		{ Bee = "Precise", Count = 1, Mutation = "Movespeed", Combo = false },
+		{ Bee = "Spicy", Count = 1, Mutation = "Critical Chance", Combo = true },
+		{ Bee = "Spicy", Count = 1, Mutation = "Movespeed", Combo = false },
+	}
+	local rules = { Berries = 2000, MostForOne = 1000, Neons = 2, LeastChance = 0.8, Allowed = true }
+	local steps = Core.Mutations(bees, wishes, good, SHARES, rules)
+	assert(#steps == 3 and steps[1].X == 1 and steps[1].With[1] == "Critical Chance", "the combo first, with the gifted one")
+	assert(math.abs(steps[1].Expected - 5800) < 1 and not steps[1].Ready, `{steps[1].Expected} Bitterberries for one kind`)
+	assert(steps[2].Type == "Precise" and math.abs(steps[2].Expected - 430) < 1 and steps[2].Ready, `{steps[2].Expected}`)
+	assert(steps[3].X == 2 and not steps[3].Ready, "two Neonberries are not enough for three bees")
+	rules.Neons, rules.Berries = 9, 300
+	steps = Core.Mutations(bees, wishes, good, SHARES, rules)
+	assert(steps[2].Budget == 0 and not steps[2].Ready and steps[1].Budget == 300, "no more berries than there are")
+	local text = Core.Describe(steps[1], function(item)
+		return item
+	end)
+	assert(text:find("Spicy 15 (column 1, row 1) with Critical Chance: a Neonberry and about 5,800 Bitterberries, 5% with 300", 1, true), text)
+end
 assert(table.concat(Core.PlainBees({ "Rad Bee", "Fire Bee" }), " ") == "Rad Fire")
 assert(Core.PlainBees({ "Gifted Rad Bee" }) == nil and Core.PlainBees({ "Critical Chance Spicy Bee" }) == nil)
 

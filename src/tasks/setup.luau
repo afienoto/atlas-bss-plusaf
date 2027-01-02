@@ -169,6 +169,9 @@ end)
 Load("plus/tasks/main/hive_maker", function()
 	return require("@s/plus/tasks/main/hive_maker")
 end)
+Load("plus/tasks/main/beequips", function()
+	return require("@s/plus/tasks/main/beequips")
+end)
 Load("plus/tasks/main/toys", function()
 	return require("@s/plus/tasks/main/toys")
 end)
@@ -395,6 +398,7 @@ export type TaskName =
 	| "hidden_stickers"
 	| "quests_priority"
 	| "hive_maker"
+	| "beequips"
 	| "toys"
 	| "dapper_shop"
 	| "nectar_condenser"

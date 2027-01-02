@@ -685,6 +685,7 @@ return {
 	CanFinish = CanFinish,
 	PlanChanged = PlanChanged,
 	BeesOf = BeesOf,
+	StatNow = stat_now,
 	BEST = BEST,
 	Picked = Picked,
 	Swap = Swap,

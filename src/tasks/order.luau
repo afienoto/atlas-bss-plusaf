@@ -34,6 +34,7 @@ return {
 		"hidden_stickers",
 		"quests_priority",
 		"hive_maker",
+		"beequips",
 		"toys",
 		"dapper_shop",
 		"nectar_condenser",

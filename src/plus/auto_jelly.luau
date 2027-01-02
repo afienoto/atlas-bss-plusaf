@@ -7,7 +7,7 @@ const HttpService, ReplicatedStorage = Services.HttpService, Services.Replicated
 
 const Tools = GameModule(ReplicatedStorage:FindFirstChild("AutoJellyTools"))
 
-const JELLY = "RoyalJelly"
+const JELLY, BERRY, NEON = "RoyalJelly", "Bitterberry", "Neonberry"
 const BACKUP_PATH = "atlas/_auto_jelly.json"
 --- Everything Auto-Jelly looks at. What is not set here is turned off for the time
 const SETTINGS = {
@@ -89,10 +89,15 @@ const function look_for(types: { string }): string?
 	return if Tools.StopsFor(now, "", "Mythic") == "Always" then nil else "Auto-Jelly would not stop at a mythic bee"
 end
 
-const function type_at(honeycomb: any, x: number, y: number): string?
+const function bee_at(honeycomb: any, x: number, y: number): any
 	const column = if type(honeycomb) == "table" then honeycomb[`x{x}`] else nil
 	const bee = if type(column) == "table" then column[`y{y}`] else nil
-	return if type(bee) == "table" then bee.Type else nil
+	return if type(bee) == "table" then bee else nil
+end
+
+const function type_at(honeycomb: any, x: number, y: number): string?
+	const bee = bee_at(honeycomb, x, y)
+	return if bee then bee.Type else nil
 end
 
 --- What the hive menu does after the server answered
@@ -119,6 +124,68 @@ const function Use(x: number, y: number, item: string, choice: string?): (string
 	end
 	remember(item, left, honeycomb, discovered, uses)
 	return type_at(Remotes.Cache().Honeycomb, x, y), nil
+end
+
+--- What the server tells about a berry on this bee: whether it is radioactive now, and the chance of a mutation
+const function berry_info(x: number, y: number): any
+	const ok, _, _, info = pcall(Remotes.Event.GetBondToLevel, x, y, BERRY)
+	return if ok and type(info) == "table" then info else nil
+end
+
+--- Makes the bee radioactive and feeds berries until it has a mutation that `wanted` likes. The game stops at the first
+--- mutation, whatever it is, and the next one replaces it. `budget` is never passed, the server gets that number.
+const function Mutate(
+	x: number,
+	y: number,
+	budget: number,
+	wanted: (bee: any) -> boolean,
+	stop: () -> boolean
+): JellyResult
+	const function bee(): any
+		return bee_at(Remotes.Cache().Honeycomb, x, y)
+	end
+	local info = berry_info(x, y)
+	if not info then
+		return { Used = 0, Reason = "the game does not tell about mutations now" }
+	end
+	if not info.Radioactive then
+		const _, reason = Use(x, y, NEON)
+		if reason then
+			return { Used = 0, Reason = reason }
+		end
+		info = berry_info(x, y)
+		if not info or not info.Radioactive then
+			return { Used = 0, Reason = "the Neonberry did not make it radioactive" }
+		end
+	end
+
+	local used = 0
+	while used < budget do
+		if stop() then
+			break
+		end
+		const before = Remotes.Cache().Eggs[BERRY] or 0
+		const ok, left, done, honeycomb, discovered, uses =
+			pcall(Remotes.Event.ConstructHiveCellFromEgg, x, y, BERRY, budget - used, "Mutation")
+		if not ok then
+			return { Used = used, Reason = tostring(left) }
+		end
+		remember(BERRY, left, honeycomb, discovered, uses)
+		const spent = if type(left) == "number" then before - left else 0
+		used += math.max(spent, 0)
+		const now = bee()
+		if now and wanted(now) then
+			return { Type = now.Type, Used = used }
+		elseif not done or spent <= 0 then
+			return { Used = used, Reason = "the game refused it" }
+		end
+		--eleven minutes are over at some point
+		info = berry_info(x, y)
+		if not info or not info.Radioactive then
+			return { Used = used, Reason = "the bee is not radioactive any more" }
+		end
+	end
+	return { Used = used, Reason = if used >= budget then "no luck this time" else "stopped" }
 end
 
 --- Royal Jellies on the bee at (x, y) until it is one of `types` or a mythic one. About `budget` at most: the server
@@ -207,4 +274,4 @@ const function Roll(x: number, y: number, types: { string }, budget: number, sto
 	return if ok then result else { Used = used, Reason = tostring(result) }
 end
 
-return { Roll = Roll, Use = Use, Restore = Restore }
+return { Roll = Roll, Use = Use, Mutate = Mutate, Restore = Restore }

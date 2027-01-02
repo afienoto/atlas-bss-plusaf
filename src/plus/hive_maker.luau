@@ -4,12 +4,18 @@ const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
 const Remotes = require("@s/plus/remotes")
 const Hive = require("@s/plus/hive")
-const Goals = require("@s/plus/constants/hive_goals").Goals
+const HiveGoals = require("@s/plus/constants/hive_goals")
+const Goals, Guides = HiveGoals.Goals, HiveGoals.Guides
+const MutationGroups = require("@s/plus/mutation_groups")
+const GameModule = require("@s/plus/beesmas/game_module")
 const Core = require("@s/plus/hive_maker_core")
 const Combos = require("@s/plus/beesmas/combos")
 const Grade = require("@s/plus/beesmas/combo_value").Grade
 const Key = require("@s/plus/beesmas/combos_core").Key
 const AutoJelly = require("@s/plus/auto_jelly")
+
+const BeeStats = require("@s/services").ReplicatedStorage:FindFirstChild("BeeStats")
+const BeeMutations = GameModule(if BeeStats then BeeStats:FindFirstChild("BeeMutations") else nil)
 
 --- Kinds of bees of each rarity and the chances of a Royal Jelly, when the game does not tell
 const POOLS: { [string]: number } = { Common = 1, Rare = 9, Epic = 11, Legendary = 8, Mythic = 6, Event = 11 }
@@ -144,6 +150,51 @@ const function goal_look(): MakerLook
 		Hive = hive,
 		New = going,
 	}
+end
+
+local shares: { [string]: number }?
+--- How likely each kind of mutation is, by the numbers of the game
+const function read_shares(): { [string]: number }
+	if shares then
+		return shares
+	end
+	const found: { [string]: number } = {}
+	local sum = 0
+	pcall(function()
+		for _, def in BeeMutations.GetMutationTypes() do
+			const chance = if type(def.BaseChance) == "number" then def.BaseChance else 1
+			found[def.Group] = (found[def.Group] or 0) + chance
+			sum += chance
+		end
+	end)
+	for kind, chance in found do
+		found[kind] = chance / sum
+	end
+	shares = found
+	return found
+end
+
+--- Bees to mutate for the goal, its combos first
+const function Mutations(): { Types.MakerStep }
+	const bees = read_bees()
+	const goal, progress = Hive.CompareGoal(StateConfig.hive_goal, bees)
+	const guide = Guides[Goals[goal].Color].Mutations
+	const items = Remotes.Cache().Eggs
+	return Core.Mutations(
+		bees,
+		progress.Mutations,
+		function(bee)
+			return guide[bee] or guide.Any or {}
+		end,
+		read_shares(),
+		{
+			Berries = math.max((items[Core.BERRY] or 0) - StateConfig.mutate_keep, 0),
+			MostForOne = StateConfig.mutate_most,
+			Neons = items[Core.NEON] or 0,
+			LeastChance = StateConfig.maker_chance / 100,
+			Allowed = true,
+		}
+	)
 end
 
 --- The combos that lack a bee that can be made, the best first
@@ -419,6 +470,21 @@ const function Change(step: Types.MakerStep, stop: () -> boolean): (string, bool
 		const good = table.find(step.With, bee) ~= nil or rarity_of(bee) == "Mythic"
 		return `{step.Type} became {bee} after {Core.NumberText(result.Used)} Royal Jellies`, good, result.Used
 	end
+	if step.Kind == "mutate" then
+		const result = AutoJelly.Mutate(step.X, step.Y, step.Budget or 0, function(bee)
+			for kind in MutationGroups(bee.Mutas) or {} do
+				if table.find(step.With, kind) then
+					return true
+				end
+			end
+			return false
+		end, stop)
+		const spent = `{Core.NumberText(result.Used)} Bitterberries`
+		if not result.Type then
+			return `{step.Type} {step.Level}: {result.Reason or "nothing happened"} after {spent}`, false, result.Used
+		end
+		return `{step.Type} {step.Level} has a good mutation after {spent}`, true, result.Used
+	end
 	const bee, reason = AutoJelly.Use(step.X, step.Y, step.Item, step.Choice)
 	if not bee then
 		return reason or "nothing happened", false, 0
@@ -458,6 +524,17 @@ const function Question(look: MakerLook, most: number): string
 	return `{table.concat(parts, ". ")}{more}.{jellies}{combos} The old bees are gone for good. Press again to start`
 end
 
+const function MutateQuestion(): string
+	const first = Mutations()[1]
+	if not first then
+		return "No bee of your goal needs a mutation"
+	end
+	const text = Describe(first)
+	return if first.Ready
+		then `{text}. The berries are gone also without luck. Press again to start`
+		else `{text}. That is less than your limits ask for`
+end
+
 const function ComboQuestion(change: ComboChange): string
 	const parts = {}
 	for i, step in change.Steps do
@@ -481,6 +558,8 @@ return {
 	Look = goal_look,
 	CombosToMake = CombosToMake,
 	NextCombo = NextCombo,
+	Mutations = Mutations,
+	MutateQuestion = MutateQuestion,
 	NextStep = NextStep,
 	Problem = Problem,
 	Advice = Advice,

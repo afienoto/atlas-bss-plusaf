@@ -1,5 +1,13 @@
 return {
 	{
+		Version = "Plus v2.13.0",
+		Changes = {
+			"Beequips, new under Hive > Beequips: every beequip you own is rated by what the game says it gives, for your color and field. Wear The Best puts them on the bees guides use, and Put Back What I Had undoes it. Moving beequips is free",
+			"Wear The Best Automatically: looks on a trip whether you have got a better one. Keep What Is Worn only fills free places",
+			"Mutations: which bee of your goal to mutate next and how many Bitterberries that really takes. Attack is 1 in 5 mutations, Movespeed 1 in 58. Mutate The First Bee uses one Neonberry and never more Bitterberries than you allow",
+		},
+	},
+	{
 		Version = "Plus v2.12.0",
 		Changes = {
 			"Auto Hive Maker, new under Hive > Hive Maker: turns bees you do not need into the ones your goal hive lacks, with Royal Jellies, bee eggs and jellies you have, and if you allow it mythic eggs and Star Treats. One button, or on its own. It uses the Auto-Jelly of the game and gives your own settings back",

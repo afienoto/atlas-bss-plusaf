@@ -7,8 +7,9 @@ const Maker = require("@s/plus/hive_maker")
 const Combos = require("@s/plus/beesmas/combos")
 const Errors = require("@s/plus/errors")
 const AutoJelly = require("@s/plus/auto_jelly")
+const Beequips = require("@s/plus/beequips")
 
-const LINES, COMBO_LINES = 8, 5
+const LINES, COMBO_LINES, BEEQUIP_LINES, MUTATION_LINES = 8, 5, 8, 4
 const INTERVAL = 10
 
 const function set_label(id: string, value: any)
@@ -39,6 +40,46 @@ const function update()
 	end
 end
 
+const function update_beequips()
+	const look = Beequips.Look()
+	if not look then
+		set_label("bq_have", "Beequips are not in the game now")
+		return
+	end
+	local worn = 0
+	for _, item in look.Items do
+		worn += if item.On then 1 else 0
+	end
+	const inbox = if look.Inbox > 0 then `. {look.Inbox} wait in your inbox, take them first` else ""
+	set_label("bq_have", `{#look.Items} beequips, {worn} worn, {look.CaseSize} places{inbox}`)
+	const lines = if look.Reason then { look.Reason } else Beequips.Changes(look)
+	for i = 1, BEEQUIP_LINES do
+		set_label(
+			`bq_line{i}`,
+			if lines[i] then `{i}. {lines[i]}` elseif i == 1 then "You wear the best ones already" else ""
+		)
+	end
+end
+
+const function update_mutations()
+	const steps = Maker.Mutations()
+	for i = 1, MUTATION_LINES do
+		set_label(
+			`mutate_line{i}`,
+			if steps[i]
+				then `{i}. {Maker.Describe(steps[i], 4)}`
+				elseif i == 1 then "No bee of your goal needs one"
+				else ""
+		)
+	end
+end
+
+const PARTS: { [string]: () -> () } = {
+	["hive maker"] = update,
+	beequips = update_beequips,
+	mutations = update_mutations,
+}
+
 Tasks.Add("hive_maker_page", function()
 	--the game was left while bees were changed
 	const ok, restored = pcall(AutoJelly.Restore)
@@ -47,15 +88,32 @@ Tasks.Add("hive_maker_page", function()
 	end
 	while true do
 		if TabOpen("Hive") then
-			const fine, problem = pcall(update)
-			if not fine then
-				Errors.Record("hive maker", tostring(problem))
-				set_label("maker_goal", "Could not read your hive")
+			for name, run in PARTS do
+				const fine, problem = pcall(run)
+				if not fine then
+					Errors.Record(name, tostring(problem))
+				end
 			end
 			task.wait(INTERVAL)
 		else
 			task.wait(1)
 		end
+	end
+end)
+
+Config.OnChange("bq_read", function()
+	const notify = State.Notify
+	const ok, lines = pcall(function(): { string }
+		const look = Beequips.Look()
+		return if look then Beequips.Changes(look) else {}
+	end)
+	if notify then
+		const some = ok and #lines > 0
+		notify(
+			"Best Beequips",
+			if some then table.concat(lines, "\n") else "You wear the best ones already",
+			{ Type = "info", Persistent = some }
+		)
 	end
 end)
 

@@ -46,6 +46,27 @@ const function combo_change_question(): string
 	return Maker.Blocked() or if change then Maker.ComboQuestion(change) else "No combo can be made with other bees now"
 end
 
+const function beequip_question(): string
+	const Beequips = require("@s/plus/beequips")
+	const look = Beequips.Look()
+	if not look then
+		return "Beequips are not in the game now"
+	elseif look.Reason then
+		return look.Reason
+	end
+	const lines = Beequips.Changes(look)
+	if #lines == 0 then
+		return "You wear the best ones already"
+	end
+	const more = if #lines > 3 then ` and {#lines - 3} more` else ""
+	return `{table.concat(lines, ". ", 1, math.min(#lines, 3))}{more}. It is free and can be undone. Press again to start`
+end
+
+const function mutate_question(): string
+	const Maker = require("@s/plus/hive_maker")
+	return Maker.Blocked() or Maker.MutateQuestion()
+end
+
 --- What the layout has, in the colors of the picture
 const layout_items: { any } = {
 	UI.Dropdown("Made Of", "layout_from", { "My Bees", "The Goal Hive" }, "My Bees", {
@@ -177,6 +198,47 @@ return UI.Tab("Hive", "rbxassetid://1472135114", {
 				Values = Hive.BeeNames,
 			}),
 		}, { Right = true, Enabled = true }),
+	}),
+	UI.NavBar("Beequips", {
+		UI.Folder("Best Beequips For Your Hive", {
+			UI.Label("Reading your beequips...", "bq_have", { Wrap = true }),
+			line("bq_line1"),
+			line("bq_line2"),
+			line("bq_line3"),
+			line("bq_line4"),
+			line("bq_line5"),
+			line("bq_line6"),
+			line("bq_line7"),
+			line("bq_line8"),
+			UI.Button("Read All Of It", "bq_read"),
+		}, { Enabled = true }),
+
+		UI.Folder("Mutations", {
+			UI.Label("Reading your hive...", "mutate_line1", { Wrap = true }),
+			line("mutate_line2"),
+			line("mutate_line3"),
+			line("mutate_line4"),
+			UI.Slider("Keep Bitterberries", "mutate_keep", 0, 2000, 100),
+			UI.Slider("Most Bitterberries For One Bee", "mutate_most", 10, 6000, 500, {
+				Tooltip = "Any mutation takes about 100. Attack is 1 in 5 of them, Movespeed, Ability Rate and Critical "
+					.. "Chance 1 in 58 each",
+			}),
+			UI.Button("Mutate The First Bee", "mutate_start", { Confirm = mutate_question }),
+			UI.Label("Stops at Least Chance of the Hive Maker."),
+		}, { Right = true, Enabled = true }),
+
+		UI.Folder("Wear Them", {
+			UI.Switch("Keep What Is Worn", "bq_keep", true, {
+				Tooltip = "Only fills free places. Off also takes worse ones off, and moves one to a bee that guides use",
+			}),
+			UI.Button("Wear The Best", "bq_start", { Confirm = beequip_question }),
+			UI.Button("Put Back What I Had", "bq_undo"),
+			UI.Switch("Wear The Best Automatically", "bq_auto", false, {
+				Tooltip = "Looks on a trip whether you have got a better one. Moving beequips is free",
+			}),
+			UI.Label("Rated by what the game says each of yours"),
+			UI.Label("gives, for your color and field."),
+		}, { Enabled = true }),
 	}),
 	UI.NavBar("Meta Hive", {
 		UI.Folder("Goal", {

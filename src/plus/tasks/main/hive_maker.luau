@@ -15,6 +15,8 @@ const PAUSE = 1.2
 type Job = {
 	--- A combo, or nil for the goal hive
 	Combo: string?,
+	--- Mutations instead of other bees
+	Mutate: boolean?,
 	--- Bees that may still be changed
 	Left: number,
 	Done: { string },
@@ -47,13 +49,25 @@ const function next_step(now: Job): (any, string?)
 		end
 		return nil, if #now.Done > 0 then nil else `No bee can be changed for {combo}`
 	end
+	if now.Mutate then
+		const first = Maker.Mutations()[1]
+		if first and first.Ready then
+			return first, nil
+		end
+		return nil,
+			if first
+				then `{Maker.Describe(first)}. That is less than your limits ask for`
+				else "No bee of your goal needs a mutation"
+	end
 	const look = Maker.Look()
 	return Maker.NextStep(look), Maker.Problem(look)
 end
 
 --- Slot Swappers for the bees that are there now, with the limits of the layout and of Auto Combo
 const function build_combos(now: Job)
-	if now.Combo then
+	if now.Mutate then
+		return
+	elseif now.Combo then
 		--like the button, so it starts at once. The choice in the menu stays what it was
 		const pick = Config.Values.combo_pick
 		Config.Values.combo_pick = now.Combo
@@ -140,7 +154,13 @@ Manager.Add("hive_maker", function(context)
 			next_check = 0
 			return false
 		end
-		console.Status(true, `Changing {step.Type} {step.Level} to {table.concat(step.With, " or ")}`)
+		const what = table.concat(step.With, " or ")
+		console.Status(
+			true,
+			if now.Mutate
+				then `Mutating {step.Type} {step.Level}: {what}`
+				else `Changing {step.Type} {step.Level} to {what}`
+		)
 		const text, good, used = Maker.Change(step, function()
 			return not not context.Cancelled
 		end)
@@ -195,6 +215,10 @@ for _, id in { "combo_auto", "hive_goal" } do
 end
 Config.OnChange("maker_start", function()
 	job = { Left = StateConfig.maker_bees, Done = {}, Asked = true }
+	refresh()
+end)
+Config.OnChange("mutate_start", function()
+	job = { Mutate = true, Left = 1, Done = {}, Asked = true }
 	refresh()
 end)
 Config.OnChange("maker_stop", function()
