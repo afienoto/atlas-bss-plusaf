@@ -248,7 +248,7 @@ Manager.Add("quest_items", function(context)
 	end, function(item)
 		const last = data.PlayerActiveTimes[Remotes.EggTypes[item].DisplayName]
 		return if last then now - last else nil
-	end, hive_ready)
+	end, hive_ready, StateConfig.quest_items_keep, StateConfig.quest_items_rare)
 	if not use then
 		return true
 	elseif use.Kind == "feed" then

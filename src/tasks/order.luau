@@ -63,6 +63,7 @@ return {
 		"avoid_snail",
 		"avoid_vicious",
 		"avoid_aphid",
+		"avoid_windy",
 		"farm_graph_status",
 		"combo",
 		"anomaly_spot",

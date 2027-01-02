@@ -243,6 +243,9 @@ end)
 Load("tasks/farm/avoid/avoid_aphid", function()
 	return require("@s/tasks/farm/avoid/avoid_aphid")
 end)
+Load("plus/tasks/farm/avoid_windy", function()
+	return require("@s/plus/tasks/farm/avoid_windy")
+end)
 Load("tasks/farm/farm_graph_status", function()
 	return require("@s/tasks/farm/farm_graph_status")
 end)
@@ -406,6 +409,7 @@ export type TaskName =
 	| "avoid_snail"
 	| "avoid_vicious"
 	| "avoid_aphid"
+	| "avoid_windy"
 	| "farm_graph_status"
 	| "combo"
 	| "anomaly_spot"

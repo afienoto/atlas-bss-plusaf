@@ -170,7 +170,9 @@ const function Run(
 		local use = false
 
 		if name == "Gumdrops" and elapsed > 2.5 then
-			use = (options and options.Gumdrops) or GetBuffInfo("Unlimited Gumdrops") ~= nil
+			--for a goo quest, but not the ones the player keeps
+			use = options ~= nil and options.Gumdrops == true and (round ~= nil or amount > StateConfig.quest_items_keep)
+				or GetBuffInfo("Unlimited Gumdrops") ~= nil
 		elseif name == "Stinger" and options then
 			use = (options.Stingers and elapsed > 29) or (options.StarSaw and has_star_saw and elapsed > 10)
 		elseif name == "Enzymes" and options then

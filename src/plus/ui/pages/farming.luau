@@ -6,7 +6,7 @@ return UI.Tab("Farming", "", {
 			UI.Label("Farms your field, then does what is ready:"),
 			UI.Label("Toys, mobs, planters and quests in one trip"),
 			UI.Slider("Stay For (minutes)", "errands_stay", 0, 60, 15),
-			UI.Slider("Then Quest Fields For (min)", "errands_quests", 1, 60, 5),
+			UI.Slider("Then Quest Fields For (min)", "errands_quests", 0, 60, 5),
 			UI.Label("0 minutes: go as soon as something is ready"),
 			UI.Label("", "errands_line"),
 			UI.Button("Start A Trip Now", "errands_go"),

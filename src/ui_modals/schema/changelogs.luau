@@ -1,5 +1,18 @@
 return {
 	{
+		Version = "Plus v2.5.0",
+		Changes = {
+			"New config Red Farm, for honey: stays in Pepper Patch and leaves it once every 45 minutes for the Wealth Clock, the booster and planters",
+			"Red 21 makes fewer, longer trips and may use items for quests: nothing rare, and 25 of every item are kept. Config > Make It New Again",
+			"Quests > Use Items has Keep Of Every Item, and a switch for rare ones",
+			"Monsters: runs away at once and in one direction. Before, it stood still when Windy Bee was on top of it",
+			"Windy Bee is also avoided in Boost Mode and when it is not fought. Before, it farmed next to it and died again and again",
+			"Vicious Bee: steps out of the thorns at once, and stays closer so the bees can fight",
+			"Puffshrooms: stays next to them until they are gone",
+			"Precise Marks are off for red hives: they took a tenth of the time and hardly helped",
+		},
+	},
+	{
 		Version = "Plus v2.4.0",
 		Changes = {
 			"One plan for everything in the field: targets, falling stars, coconuts, lobs, tokens, petals, bubbles, clouds and flames. Before, every one of them had its own task and they interrupted each other",

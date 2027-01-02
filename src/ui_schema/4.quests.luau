@@ -68,6 +68,8 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 		UI.Switch("Share Jelly Beans", "quest_share_beans", false),
 		UI.Switch("Craft Items", "quest_craft", false),
 		UI.Switch("Use Items", "quest_items", false),
+		UI.Slider("Keep Of Every Item", "quest_items_keep", 0, 200, 0, { Indent = true, ShowIf = { Id = "quest_items" } }),
+		UI.Switch("Rare Items Too", "quest_items_rare", false, { Indent = true, ShowIf = { Id = "quest_items" } }),
 		UI.Switch("Use Toys", "quest_toys", false),
 		UI.Switch("Use Tools", "quest_tools", false),
 

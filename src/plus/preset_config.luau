@@ -18,6 +18,8 @@ const Player = Services.LocalPlayer
 const IS_TOUCH = Services.UserInputService.TouchEnabled
 
 const FLAME_TOOL = "Dark Scythe"
+--- So many of every item are left when quests use them
+const QUEST_KEEP = 25
 const MASKS = { "Demon Mask", "Fire Mask" }
 
 const function best_mask(): string
@@ -200,6 +202,9 @@ const function every_day(options: Core.Values)
 	options.puffs_enabled = true
 
 	--quests from everyone, a few minutes of their fields on every trip. What costs items or stickers stays off
+	--fewer trips with more time in the fields of quests: the same time at home, and more quests for the ways there
+	options.errands_stay = 30
+	options.errands_quests = 10
 	options.quest_enabled = true
 	options.quest_all_npcs = true
 	options.quest_anywhere = true
@@ -249,6 +254,24 @@ const function stay_home(options: Core.Values)
 	for _, id in NO_ERRANDS do
 		options[id] = false
 	end
+end
+
+--- Honey and nothing else: it stays in the field, and leaves it less than once an hour for what makes more honey.
+--- The Wealth Clock is up to 5% more, the booster often hits the own field, and planters give nectar.
+const FARM_TOYS = { "Wealth Clock" }
+
+const function only_farm(options: Core.Values)
+	stay_home(options)
+	for _, id in ToyOptions do
+		if type(options[id]) == "boolean" and id ~= "boosters_enabled" then
+			options[id] = false
+		end
+	end
+	for _, name in FARM_TOYS do
+		options[ToyOptions[name]] = is_free(name)
+	end
+	options.errands_stay = 45
+	options.errands_quests = 0
 end
 
 --- To play with boosts: between them it farms and fetches what is free, in them nothing walks to the hive that can
@@ -311,7 +334,8 @@ type Ready = {
 }
 const DEFAULT = "Red 21"
 const READY: { [string]: Ready } = {
-	["Red 21"] = { Version = 7, Change = every_day },
+	["Red Farm"] = { Version = 1, Change = only_farm },
+	["Red 21"] = { Version = 8, Change = every_day },
 	["Red Boost"] = { Version = 1, Change = for_boosts },
 	["Red RBC"] = { Version = 2, Change = for_challenges },
 }
@@ -329,6 +353,12 @@ const function Options(name: string?): Core.Values
 	ready.Change(options)
 	const instants, tickets = options.convert_allowed_instants, options.convert_ticket_boost
 	keep_items(options)
+	--a quest may use items where the player wants quests, but never the last ones
+	if options.quest_enabled == true then
+		options.quest_items = true
+		options.quest_items_keep = QUEST_KEEP
+		options.quest_goo_method = "Gumdrops"
+	end
 	--in Boost Mode only, like the Micro-Converters
 	if tickets == true then
 		options.convert_allowed_instants = instants
@@ -414,7 +444,7 @@ const function FieldText(): string
 end
 
 return {
-	Names = { "Red 21", "Red Boost", "Red RBC" },
+	Names = { "Red Farm", "Red 21", "Red Boost", "Red RBC" },
 	Current = Current,
 	Options = Options,
 	Create = Create,

@@ -62,6 +62,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"40 9 busy",
 		"16 3 anomaly",
 		"25 4 phone",
+		"15 3 windy",
+		"15 2 puff",
+		"15 2 vicious",
 		"40 4 rbc",
 	}
 	local phone = {
@@ -72,6 +75,9 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		WORLD_REAL = "1",
 		WORLD_COMBO = "120",
 	}
+	local windy = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_BOSS = "1" }
+	local puff = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_PUFF = "1" }
+	local vicious = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_VICIOUS = "1" }
 	local results, playing = {}, 0
 	for index, how in worlds do
 		while playing >= 4 do
@@ -81,7 +87,13 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		task.spawn(function()
 			local args = { "run", "tests/boot.luau", "world", table.unpack(how:split(" ")) }
 			results[index] = process.exec("lune", args, {
-				env = if how:find("slow") then slow_phone elseif how:find("phone") then phone else {},
+				env = if how:find("slow")
+					then slow_phone
+					elseif how:find("phone") then phone
+					elseif how:find("windy") then windy
+					elseif how:find("puff") then puff
+					elseif how:find("vicious") then vicious
+					else {},
 			})
 			playing -= 1
 		end)
@@ -659,8 +671,9 @@ return function(game)
 		Remotes.IsMobReady = function(name)
 			return mob_times[name] ~= nil and (mob_time[name] or -1e9) + mob_times[name] < game.now()
 		end
+		--a ready-made config knows itself what to do
 		for _, id in
-			{
+			if process.env.WORLD_PRESET then {} else {
 				"quest_enabled",
 				"quest_all_npcs",
 				"quest_items",
@@ -903,6 +916,177 @@ return function(game)
 
 	local function here()
 		return Field.Find(vector3(body.X, body.Y, body.Z))
+	end
+
+	-- WORLD_BOSS=1: a Windy Bee comes to the field for two minutes now and then. It flies after the player, rests a
+	-- bit, and hits when it is close. Three hits are a death
+	local boss = { On = setting("WORLD_BOSS", 0) == 1, Next = 40, Hits = 0, Hurt = 0, Close = 0, Time = 0, Fights = 0, Ready = 0 }
+	if boss.On then
+		Config.Set("windy", true)
+		Config.Set("windy_min", 1)
+		Config.Set("windy_max", 25)
+		function boss.Step(time)
+			if not boss.Ends and time >= boss.Next and here() == "Pepper Patch" then
+				boss.Ends, boss.Next = time + 120, time + 200
+				boss.Fights += 1
+				local model, root = game.make("Windy Bee"), game.make("windy root")
+				rawset(model, "Name", "Windy Bee (Lvl 5)")
+				rawset(model, "Parent", game.world)
+				rawset(root, "IsA", game.constant(true))
+				rawset(root, "Parent", model)
+				rawset(model, "HumanoidRootPart", root)
+				rawset(model, "FindFirstChild", function(_, name)
+					return if name == "HumanoidRootPart" then root else nil
+				end)
+				boss.Model, boss.Root = model, root
+				boss.X, boss.Z = PLACES["Pepper Patch"][1] + roll(-30, 30), PLACES["Pepper Patch"][3] + roll(-25, 25)
+				Items.WindyMob[model] = true
+				log("WINDY comes")
+			elseif boss.Ends and time >= boss.Ends then
+				Items.WindyMob[boss.Model] = nil
+				rawset(boss.Model, "Parent", false)
+				boss.Ends = nil
+				log("WINDY leaves")
+			end
+			if not boss.Ends then
+				return
+			end
+			boss.Time += TICK
+			local dx, dz = body.X - boss.X, body.Z - boss.Z
+			local far = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
+			--two seconds of flying, one of rest
+			local speed = if time % 3 < 2 then 17 else 0
+			local vx, vz = dx / far * speed, dz / far * speed
+			if far > 2 then
+				--it stays in its field
+				local place = PLACES["Pepper Patch"]
+				boss.X = math.clamp(boss.X + vx * TICK, place[1] - 36, place[1] + 36)
+				boss.Z = math.clamp(boss.Z + vz * TICK, place[3] - 29, place[3] + 29)
+			end
+			rawset(boss.Root, "Position", vector3(boss.X, body.Y, boss.Z))
+			rawset(boss.Root, "AssemblyLinearVelocity", vector3(vx, 0, vz))
+			if body.Dead > 0 then
+				return
+			end
+			boss.Close += if far < 9 then TICK else 0
+			if far < 5 and time >= boss.Ready then
+				boss.Ready = time + 1.5
+				boss.Hits += 1
+				boss.Hurt += 1
+				log("WINDY hits")
+				if boss.Hurt >= 3 then
+					boss.Hurt = 0
+					death_every = time
+				end
+			end
+		end
+	end
+
+
+	-- WORLD_VICIOUS=1: a Vicious Bee stands in the field, and thorns come out of the ground where the player just was
+	local vicious = { On = setting("WORLD_VICIOUS", 0) == 1, Next = 40, Thorns = {}, Count = 0, Hits = 0, Near = 0, Time = 0, Hurt = 0 }
+	if vicious.On then
+		Config.Set("vicious", true)
+		Config.Set("vicious_min", 1)
+		Config.Set("vicious_max", 12)
+		--it is awake, so there is no thorn to wake it with
+		rawset(game.world.Particles, "FindFirstChild", function(_, name)
+			return game.world.Particles[name]
+		end)
+		rawset(game.world.Particles.WTs, "FindFirstChild", function() end)
+		function vicious.Step(time)
+			if not vicious.Ends and time >= vicious.Next and here() == "Pepper Patch" then
+				vicious.Ends, vicious.Next, vicious.Thorn = time + 100, time + 180, time + 2
+				local model, root, place = game.make("Vicious Bee"), game.make("vicious root"), PLACES["Pepper Patch"]
+				vicious.X, vicious.Z = place[1] + roll(-20, 20), place[3] + roll(-15, 15)
+				rawset(model, "Parent", game.world)
+				rawset(root, "Parent", model)
+				rawset(root, "IsA", game.constant(true))
+				rawset(root, "Position", vector3(vicious.X, place[2], vicious.Z))
+				Items.Vicious = { Instance = model, Root = root, Field = "Pepper Patch", Lvl = 8, Gifted = false }
+				Manager.EnabledTasks.avoid_vicious = true
+				Manager.CancelTask1("vicious")
+				log("VICIOUS comes")
+			elseif vicious.Ends and time >= vicious.Ends then
+				rawset(Items.Vicious.Instance, "Parent", false)
+				Items.Vicious, vicious.Ends = nil, nil
+				log("VICIOUS leaves")
+			end
+			if vicious.Ends then
+				vicious.Time += TICK
+				vicious.Near += if (vicious.X - body.X) ^ 2 + (vicious.Z - body.Z) ^ 2 < 30 ^ 2 then TICK else 0
+			end
+			if vicious.Ends and time >= vicious.Thorn and body.Dead <= 0 and here() == "Pepper Patch" then
+				vicious.Thorn = time + roll(1, 2.5)
+				vicious.Count += 1
+				local pos = vector3(body.X, body.Y, body.Z)
+				table.insert(vicious.Thorns, { Pos = pos, At = time + 1.3, Gone = time + 3 })
+				Items.Avoid[pos] = 8
+				if State.Status == "farm" and time - (vicious.Stopped or 0) > 1 then
+					vicious.Stopped = time
+					State.Context.Cancelled2 = true
+				end
+			end
+			for i = #vicious.Thorns, 1, -1 do
+				local thorn = vicious.Thorns[i]
+				local close = (thorn.Pos.X - body.X) ^ 2 + (thorn.Pos.Z - body.Z) ^ 2 < 5.5 ^ 2
+				if time >= thorn.At and not thorn.Hit and close and body.Dead <= 0 then
+					thorn.Hit = true
+					vicious.Hits += 1
+					vicious.Hurt += 1
+					if vicious.Hurt >= 3 then
+						vicious.Hurt, death_every = 0, time
+					end
+				elseif time >= thorn.Gone then
+					Items.Avoid[thorn.Pos] = nil
+					table.remove(vicious.Thorns, i)
+				end
+			end
+		end
+	end
+
+	-- WORLD_PUFF=1: a Puffshroom in the field. Pollen that is collected within 25 studs of it takes its health
+	local puff = { On = setting("WORLD_PUFF", 0) == 1, Next = 30, Near = 0, Time = 0, Count = 0, Done = 0 }
+	if puff.On then
+		Config.Set("puffs_enabled", true)
+		function puff.Step(time)
+			if not puff.Model and time >= puff.Next and here() == "Pepper Patch" then
+				local model, place = game.make("Puffshroom"), PLACES["Pepper Patch"]
+				rawset(model, "Parent", game.world)
+				puff.Model, puff.Health = model, 60
+				puff.X, puff.Z = place[1] + roll(-26, 26), place[3] + roll(-20, 20)
+				puff.Count += 1
+				local label = game.make("TimeLabel")
+				rawset(label, "Text", "9:00")
+				Items.Puffshroom[model] = {
+					Rarity = 1,
+					RarityName = "Common",
+					Level = 3,
+					TimeLabel = label,
+					Pos = vector3(puff.X, place[2], puff.Z),
+					Field = "Pepper Patch",
+				}
+				Manager.EnabledTasks.puffshrooms = true
+				Manager.CancelTask1("puffshrooms")
+				log("PUFF comes")
+			elseif puff.Model then
+				--a boost goes first, so only the time it is farmed counts
+				local task1 = State.Task1
+				local farmed = task1 ~= nil and task1.Name == "puffshrooms" and here() == "Pepper Patch"
+				puff.Time += if farmed then TICK else 0
+				if body.Dead <= 0 and (puff.X - body.X) ^ 2 + (puff.Z - body.Z) ^ 2 < 25 ^ 2 then
+					puff.Near += if farmed then TICK else 0
+					puff.Health -= TICK
+				end
+				if puff.Health <= 0 then
+					puff.Done += 1
+					rawset(puff.Model, "Parent", false)
+					Items.Puffshroom[puff.Model] = nil
+					puff.Model, puff.Next = nil, time + 30
+					log("PUFF gone")
+				end
+			end
+		end
 	end
 
 	for tick = 1, total / TICK do
@@ -1519,9 +1703,19 @@ return function(game)
 				star.Combo = math.min(star.Combo + near * 4.5 * TICK, 250)
 			end
 			--red pollen: boosts, stars and critical hits, like the buffs of the game say
-			local critical = math.min(0.25 + 0.03 * stacks_of("Focus"), 1)
+			--a Precise Mark helps while the player is in it
+			local inside = 0
+			for id in mark_ends do
+				local mark = Items.Mark[id]
+				if mark and (mark.Position.X - body.X) ^ 2 + (mark.Position.Z - body.Z) ^ 2 < mark.Radius ^ 2 then
+					inside += 1
+				end
+			end
+			inside = math.min(inside, 3)
+			real.InMarks = (real.InMarks or 0) + inside * TICK
+			local critical = math.min(0.25 + 0.03 * stacks_of("Focus") + 0.07 * inside, 1)
 			local power = 1 + stacks_of("Melody")
-			local super = 0.02 * stacks_of("Precision")
+			local super = 0.02 * stacks_of("Precision") + 0.07 * inside
 			local rate = (1 + 0.2 * stacks_of("Red Boost"))
 				* (1 + stacks_of("Inspire"))
 				* (if stacks_of("Baby Love") > 0 then 2 else 1)
@@ -1541,6 +1735,16 @@ return function(game)
 					rawset(stats.Pollen, "Value", 0)
 				end
 			end
+		end
+
+		if boss.Step then
+			boss.Step(time)
+		end
+		if puff.Step then
+			puff.Step(time)
+		end
+		if vicious.Step then
+			vicious.Step(time)
 		end
 
 		-- a death now and then
@@ -1715,6 +1919,10 @@ return function(game)
 			end
 		end
 		local boost = import("@s/plus/boost_mode").Current()
+		if boost and boost.Phase == "Boost" then
+			real.Boost = (real.Boost or 0) + TICK
+			real.BoostHome = (real.BoostHome or 0) + (if field == "Pepper Patch" then TICK else 0)
+		end
 		if boost and boost.Phase == "Booster" and field == "Pepper Patch" and phase.Value == "Idle" then
 			--it was at the hive before this, and the booster is on the way
 			detour += TICK
@@ -1771,6 +1979,41 @@ return function(game)
 	)
 	print(string.format("lobs: %d of %d caught, %d bounced", lobs_caught, lobs_thrown, lob_bounces))
 	print(string.format("X-Flames: %d", x_flames))
+	if real.Boost then
+		print(
+			string.format("boost: %.0f s, %.0f%% of it in the field", real.Boost, real.BoostHome / real.Boost * 100)
+		)
+	end
+	if vicious.On then
+		print(
+			string.format(
+				"Vicious Bee: %d of %d thorns hit, %.0f%% of the time within 30 studs",
+				vicious.Hits,
+				vicious.Count,
+				vicious.Near / math.max(vicious.Time, 1) * 100
+			)
+		)
+	end
+	if puff.On then
+		print(
+			string.format(
+				"Puffshrooms: %d of %d, %.0f%% of their time within 25 studs",
+				puff.Done,
+				puff.Count,
+				puff.Near / math.max(puff.Time, 1) * 100
+			)
+		)
+	end
+	if boss.On then
+		print(
+			string.format(
+				"Windy Bee: %d fights, %d hits, %.1f%% of the time too close",
+				boss.Fights,
+				boss.Hits,
+				boss.Close / math.max(boss.Time, 1) * 100
+			)
+		)
+	end
 	print(string.format("showers: %d of %d stars caught", stars_caught, stars_thrown))
 	if REAL then
 		local kinds = {}
@@ -1779,7 +2022,13 @@ return function(game)
 		end
 		table.sort(kinds)
 		print(
-			string.format("score: %.2f a second in the field; %d real.Links, %s", real.Score / total, real.Links, table.concat(kinds, ", "))
+			string.format(
+				"score: %.2f a second in the field; %d links, in %.2f marks, %s",
+				real.Score / total,
+				real.Links,
+				(real.InMarks or 0) / math.max(share.field, 1),
+				table.concat(kinds, ", ")
+			)
 		)
 	end
 	print(
@@ -1899,6 +2148,18 @@ return function(game)
 	if expect_later then
 		expect_later(expect)
 	end
+	if boss.On then
+		--it was 48 in five fights before the way out was played first
+		expect(boss.Fights >= 3 and boss.Hits <= boss.Fights * 3, `{boss.Hits} hits in {boss.Fights} fights`)
+	elseif vicious.On then
+		expect(
+			vicious.Count > 100 and vicious.Hits / vicious.Count < 0.025,
+			`{vicious.Hits} of {vicious.Count} thorns hit`
+		)
+		expect(vicious.Near / vicious.Time > 0.8, "it did not stay near Vicious Bee")
+	elseif puff.On then
+		expect(puff.Done >= 3 and puff.Near / puff.Time > 0.85, `only {puff.Near // 1} of {puff.Time // 1} s near Puffshrooms`)
+	end
 	if game.busy then
 		print(`Gumdrops for a quest: {drops_in} in the field, {drops_out} elsewhere`)
 		expect(drops_out == 0 and drops_in >= 60, `{drops_in} Gumdrops in the field and {drops_out} elsewhere`)
@@ -1916,7 +2177,7 @@ return function(game)
 		end
 		--a booster is below a platform, and nobody falls in this world: every try there takes half a minute
 		expect(longest_still < 90, `it stood still for {math.floor(longest_still)} s in {still_task}`)
-	elseif not game.everything and not game.anomaly and not game.rbc then
+	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On then
 		expect(
 			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
 			`only {math.floor(share.field / total * 100)}% of the time in the field`

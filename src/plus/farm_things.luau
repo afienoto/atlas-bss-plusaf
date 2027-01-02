@@ -80,6 +80,9 @@ const PETAL_RADIUS, PETAL_VALUE, PETAL_QUEST = 4.5, 1, 4
 const BUBBLE_RADIUS, BUBBLE_VALUE, BUBBLE_STAR = 8, 0.7, 2.5
 const CLOUD_RADIUS, CLOUD_VALUE, CLOUD_WAIT = 7, 4, 0.3
 const FUZZ_RADIUS, FUZZ_VALUE = 1.8, 1.5
+--- Around a Puffshroom, a bloom or a monster that is fought, what is further away is worth this much of it, and
+--- nothing when that is too little to leave for. Without anything else it goes back there
+const OUTSIDE, LEAST_OUTSIDE, RETURN_VALUE = 0.1, 0.5, 6
 --- Of the tokens that are there, some would be collected anyway
 const LINK_SHARE = 0.7
 const MORE_HEIGHT = 6
@@ -467,6 +470,21 @@ const function Collect(
 			or StateConfig.flames and not (warm and workspace:GetServerTimeNow() - warm <= HEAT_SECONDS)
 		if grow or heat then
 			near_flames(context, field, items, add, grow, heat)
+		end
+	end
+	if origin and range and not context.XFlame then
+		const limit = range * range
+		for i = #items, 1, -1 do
+			const item = items[i]
+			if (item.X - origin.X) ^ 2 + (item.Z - origin.Z) ^ 2 > limit then
+				item.Value *= OUTSIDE
+				if item.Value < LEAST_OUTSIDE then
+					table.remove(items, i)
+				end
+			end
+		end
+		if (root.X - origin.X) ^ 2 + (root.Z - origin.Z) ^ 2 > limit then
+			add("origin", origin.X, origin.Z, range * 0.7, 0, 60, RETURN_VALUE)
 		end
 	end
 	return items, open, group_value

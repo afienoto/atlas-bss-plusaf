@@ -13,7 +13,9 @@ const setups: { [string]: HiveSetup } = {
 		Options = {
 			--three targets give a stack of Precision and collect all tokens
 			precise = true,
-			precise_mark = true,
+			--a mark needs two targets left out and a special way to the third, a tenth of the time. It only helps inside
+			--of it, and the player is there for an eighth of the time
+			precise_mark = false,
 			--waiting in the mark leaves the Boost tokens outside, and 30 of those start the star
 			precise_mark_stand = false,
 			convert_precise_stand = true,

@@ -7,14 +7,18 @@ const Things = require("@s/plus/farm_things")
 const Targets = require("@s/plus/precise")
 const Stride = require("@s/plus/stride")
 const Coconuts = require("@s/plus/coconuts")
+const KeepAway = require("@s/plus/keep_away_core")
 const Items = require("@s/listeners/state").Items
 const RunService = require("@s/services").RunService
 const Hit = require("@s/tasks/farm/utils/hit")
 
 --- Seconds until the way is looked at again
 const THINK_EVERY = 0.15
---- Every now and then the rest of the script gets a turn: the bag, toys, quests. It comes back in the same frame
-const TURN_SECONDS = 1
+--- Every now and then the rest of the script gets a turn: the bag, toys, quests. It comes back in the same frame.
+--- Next to a monster that is soon, because the fights keep the player away from it in their turn
+const TURN_SECONDS, DANGER_SECONDS = 1, 0.25
+--- Studs more than a monster reaches, for planning a way around it
+const WIDER = 6
 --- It was seen in time, when the answers are faster than expected
 const LAST_CHANCE = 0.15
 --- With less than this left over it is time to go for something that is not down yet. A combo is worth waiting for
@@ -27,9 +31,20 @@ const function Next(context: Types.Context, field: string, wanted: Things.Wanted
 	const root = State.Root.Position
 	const speed = State.Humanoid.WalkSpeed
 	const avoid = context.Avoid
+	const wide: Types.AvoidMap = {}
+	for what, radius in avoid or {} do
+		--monsters move while the player walks
+		wide[what] = (radius or 0) + (if typeof(what) == "Vector3" then 0 else WIDER)
+	end
+	if avoid then
+		--thorns that came out of the ground after this turn began
+		for what, radius in Items.Avoid do
+			wide[what] = radius
+		end
+	end
 	const blocked = if avoid
 		then function(from_x: number, from_z: number, to_x: number, to_z: number): boolean
-			return Hit(avoid, Vector3.new(from_x, root.Y, from_z), Vector3.new(to_x, root.Y, to_z))
+			return Hit(wide, Vector3.new(from_x, root.Y, from_z), Vector3.new(to_x, root.Y, to_z))
 		end
 		else nil
 
@@ -118,6 +133,37 @@ const function InCharge(context: Types.Context): boolean
 	)
 end
 
+--- Whether a monster is so close that getting away comes first
+const function in_danger(avoid: Types.AvoidMap, pos: Vector3): boolean
+	for what, radius in avoid do
+		if typeof(what) ~= "Vector3" and radius then
+			const dx, dz = what.Position.X - pos.X, what.Position.Z - pos.Z
+			if dx * dx + dz * dz < radius * radius then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+--- The way out of a place where thorns are about to come out of the ground
+const function step_out(avoid: Types.AvoidMap, pos: Vector3): Vector3?
+	const spots: { KeepAway.Spot } = {}
+	for _, map in { avoid, Items.Avoid } do
+		for what, radius in map do
+			if typeof(what) == "Vector3" and radius then
+				table.insert(spots, { X = what.X, Z = what.Z, Radius = radius })
+			end
+		end
+	end
+	const center, size = State.FieldPosition, State.FieldSize
+	if #spots == 0 or not center or not size then
+		return nil
+	end
+	const way = KeepAway.StepOut(pos, spots, center, size)
+	return if way then Vector3.new(way.X, 0, way.Z) else nil
+end
+
 --- Whether something is falling that the player wants to catch
 const function Falling(): boolean
 	return next(Items.Shower) ~= nil
@@ -156,7 +202,7 @@ const function Run(context: Types.Context, field: string, wanted: Things.Wanted)
 		end
 		if not plan then
 			return done(true)
-		elseif walked and now - start > TURN_SECONDS then
+		elseif walked and now - start > (if context.Avoid then DANGER_SECONDS else TURN_SECONDS) then
 			return done(true)
 		end
 		const go = if Items.ComboCoconut[plan.ID] then GO_COMBO else GO_NOW
@@ -167,6 +213,20 @@ const function Run(context: Types.Context, field: string, wanted: Things.Wanted)
 		walked = true
 
 		const pos = root.Position
+		const avoid = context.Avoid
+		if avoid and now > start and in_danger(avoid, pos) then
+			return done(true)
+		end
+		const out = if avoid then step_out(avoid, pos) else nil
+		if out then
+			if now - start > TURN_SECONDS then
+				return done(true)
+			end
+			humanoid:Move(out, false)
+			frame = RunService.PreRender:Wait()
+			last = root.Position
+			continue
+		end
 		if pick_up(pos.X, pos.Z) then
 			think_at = 0
 			continue

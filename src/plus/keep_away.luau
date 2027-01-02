@@ -4,12 +4,12 @@ const RunService = require("@s/services").RunService
 const Core = require("@s/plus/keep_away_core")
 
 const MAX_SECONDS = 3
---a bit more than the radius, so it does not start again right away
+--- A bit more than the radius, so it does not start again right away
 const EXTRA = 3
---the way out is chosen for where the mob will be in this many seconds
-const LOOK_AHEAD = 0.7
+--- How often the way out is looked at again, and how fast a monster is thought to be at least
+const LOOK_SECONDS, LEAST_FOLLOW = 0.15, 12
 
---walks away from a mob until it is `radius` away; false when it had to move
+--- Walks away from a mob until it is `radius` away; false when it had to move
 return function(mob: BasePart, radius: number): boolean
 	const field_pos, field_size = State.FieldPosition, State.FieldSize
 	const root = State.Root
@@ -20,6 +20,7 @@ return function(mob: BasePart, radius: number): boolean
 	const start = os.clock()
 	local moved = false
 	local goal: Core.Point?
+	local look_at = 0
 
 	while mob.Parent and os.clock() - start < MAX_SECONDS and State.Humanoid.Health > 0 and not Context.Cancelled do
 		const me = root.Position
@@ -27,12 +28,16 @@ return function(mob: BasePart, radius: number): boolean
 			break
 		end
 
-		--changing the goal every frame would keep a slow character on the spot
-		const seen = mob.Position + mob.AssemblyLinearVelocity * LOOK_AHEAD
-		const target = if goal and Core.Good(me, goal, seen, radius)
-			then goal
-			else Core.Escape(me, seen, field_pos, field_size, radius + EXTRA)
-		goal = target
+		const now = os.clock()
+		if not goal or now >= look_at or Core.Closest(me, me, goal) < 2 then
+			look_at = now + LOOK_SECONDS
+			const speed = mob.AssemblyLinearVelocity
+			goal = Core.Escape(me, mob.Position, field_pos, field_size, radius + EXTRA, {
+				Speed = State.Humanoid.WalkSpeed,
+				Follow = math.max(math.sqrt(speed.X * speed.X + speed.Z * speed.Z), LEAST_FOLLOW),
+			}, goal)
+		end
+		const target = goal :: Core.Point
 
 		const direction = Vector3.new(target.X - me.X, 0, target.Z - me.Z)
 		if direction.Magnitude < 2 then

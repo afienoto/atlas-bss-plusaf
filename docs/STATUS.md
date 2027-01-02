@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.4.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.5.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -13,10 +13,39 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Build, sintaxă, compilare cu Luau 0.600, 0.650 și 0.700 | trece |
 | Toate testele din `tests/`, și într-o copie curată | trec |
 | `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile, butoanele și taskurile rulate; și pe un executor aproape fără funcții (`weak`) | nicio eroare |
-| `tests/options.luau`: fiecare opțiune din meniu face ceva | 576 de opțiuni |
+| `tests/options.luau`: fiecare opțiune din meniu face ceva | 597 de opțiuni |
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
-| Red 21, partide de 60 de minute, ținte la 40 de studs | 80–83% din timp în câmp, 0 resetări, 0 drumuri degeaba |
+| Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.5.0: două configuri și lupte jucate cap-coadă
+
+Câte 4 partide de o oră, condiții de telefon, cu questuri și mobi:
+
+| | Red 21 în v2.3.1 | Red 21 | Red Farm |
+|---|---|---|---|
+| Scor | 36,3 | 48,3 | 59,2 |
+| Timp în câmpul propriu | 71% | 72% | 94% |
+| Questuri | 9,8 | 12,0 | 0 |
+| Mobi | 12,5 | 9,5 | 0 |
+
+*Precise Marks* sunt oprite pentru stup roșu: cu efectul lor din joc pus în simulare, scorul e 53,4 cu ele și 59,7 fără.
+
+**Ce module sunt jucate cap-coadă în lumea simulată:**
+
+| Modul | Rezultat |
+|---|---|
+| Windy Bee (`WORLD_BOSS`), 5 lupte | lovituri 48 → 2–8, morți 16 → 1–2 |
+| Vicious Bee (`WORLD_VICIOUS`), 270 de țepi | lovit de 0,6% (v2.3.1: 1,1%), 93% din timp aproape de el (79%) |
+| Puffshrooms (`WORLD_PUFF`) | 97–99% din timp lângă ciupercă (70%) |
+| Boost Mode cu nuci și stele, Easy, Medium, Max | 100% din boost în câmp |
+| Robo Bear Challenge, anomalii, questuri, toys, lob-uri, stele, nuci | vezi secțiunile de mai jos |
+
+La Windy Bee erau două greșeli vechi. Când ajungea peste caracter, direcția de fugă se schimba la fiecare cadru și caracterul stătea pe loc. Iar după două morți, sau în Boost Mode, scriptul farma lângă el fără să-l mai evite.
+
+**Doar pornite, nu jucate:** planters, Sprouts, Mondo Chick, Ant Challenge, rezolvarea Memory Match, balonul de la stup. Rulează fără erori în jocul fals, dar nimic nu verifică dacă fac bine ce trebuie.
+
+**Drumurile (etapa 4 din plan) nu s-au schimbat.** Măsurat pe harta scriptului: îndreptate în limita a 7 studs ar fi cu 0,9% mai scurte, adică 0,1% din timp, cu risc de blocaj la gropi și ziduri.
 
 ### v2.4.0: un singur plan pentru tot ce se adună
 
@@ -153,14 +182,14 @@ Simulările folosesc un model simplu. Arată că logica e corectă, nu cât câ�
 
 ## Ce NU este verificat
 
-**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.1.0–v2.3.0 nu au rulat încă în joc.** Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
+**v2.0.1 a mers în jocul real** (Delta 1.2.750, telefon, 8 minute): toate cele 23 de verificări din *Self Check* OK, nicio eroare, 88% din timp în câmp, 59 FPS, 276 B miere pe oră. Slab: 33% ținte, Precision x2,0, stelele din shower. **v2.2.0 a rulat și ea** (consola din 1 ianuarie 2027, 6 minute): toate verificările OK, stea la 250 din 250, Precision x10, dar blocaje la nuci, Gumdrops în afara câmpului și Stick Bug fără cale. Toate trei sunt reparate în v2.3.1. **v2.3.0–v2.5.0 nu au rulat încă în joc.** Utilizatorul are stup roșu, nivel 21, 50 de albine, și vrea Pepper Patch.
 
 De încercat, în ordinea asta:
 
 1. Pornirea. Dacă apare caseta cu o eroare: butonul *Copy*.
 2. *Settings > Run Self Check*, apoi *Copy Report For Help*.
-3. *Config > Load Red 21*, apoi *Make It New Again*. 20 de minute de farmat, apoi *Settings > Copy Report For Help*.
-4. În raport, rândul `Walk speed …`: viteza, grupurile complete, stelele și întârzierea serverului. Cu ele se poate regla simularea pe telefonul real.
+3. *Config > Load Red Farm*. 30 de minute de farmat, apoi *Settings > Copy Report For Help*. La fel cu *Load Red 21* și *Make It New Again*.
+4. În raport: rândul `Walk speed …` (viteza, grupurile complete, stelele, nucile, întârzierea serverului), rândul `Stood still …` și FPS-ul. Planul nou calculează mai mult, deci FPS-ul arată dacă telefonul îl duce.
 5. În consolă, `Star Shower: stood under …`.
 6. *Beesmas > Runes*: dacă rândurile se completează.
 7. *Load Red Boost* și un boost de pe Home: dacă golește sacul pe loc.
@@ -195,7 +224,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.3.1: rândurile „Stood still …” și nucile prinse.
-2. Planul „farmul de la un capăt la altul”: un singur planificator pentru tot ce se adună (v2.4.0), drumuri fără zig-zag (v2.4.1), *Red Farm* lângă *Red 21* și verificarea celorlalte module (v2.5.0).
+1. Raportul din joc pentru v2.5.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
+2. Modulele care doar pornesc: planters, Sprouts, Mondo Chick, Ant Challenge, Memory Match, balonul. De jucat cap-coadă, ca luptele.
 3. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 4. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

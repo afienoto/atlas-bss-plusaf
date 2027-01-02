@@ -114,6 +114,9 @@ const function load_preset(name: string, again: boolean?)
 	preset(name, ok, err, `Farming {Preset.FieldText()}{more}`)
 end
 
+OnChange("preset_farm_load", function()
+	load_preset("Red Farm")
+end)
 OnChange("preset_red_load", function()
 	load_preset("Red 21")
 end)

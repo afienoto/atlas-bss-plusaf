@@ -23,23 +23,26 @@ const KEEP: { [string]: boolean? } = {
 	Whirligig = true,
 }
 
---- `ago` is how many seconds ago an item was last used, nil when never.
+--- `ago` is how many seconds ago an item was last used, nil when never. `keep` of every item are never used for a
+--- quest, and `rare` also allows the ones that are worth more than most quests.
 const function Next(
 	quests: { ItemQuest },
 	eggs: { [string]: number? },
 	info: (item: string) -> ItemInfo?,
 	ago: (item: string) -> number?,
-	feed: boolean
+	feed: boolean,
+	keep: number?,
+	rare: boolean?
 ): ItemUse?
 	for _, quest in quests do
 		const kind = quest.Type
 		const item = if kind == "Share" then "JellyBeans" else quest.Item
 		const left = quest.Left or 0
-		if not item or left < 1 or KEEP[item] or kind ~= "Feed" and kind ~= "Items" and kind ~= "Share" then
+		if not item or left < 1 or KEEP[item] and not rare or kind ~= "Feed" and kind ~= "Items" and kind ~= "Share" then
 			continue
 		end
 
-		const have = eggs[item] or 0
+		const have = (eggs[item] or 0) - (keep or 0)
 		const data = info(item)
 		if have < 1 or not data then
 			continue

@@ -68,8 +68,8 @@ if copied then
 	notify(
 		"Atlas BSS Plus 2",
 		if copied > 0
-			then "Your config is loaded, and a copy of it is kept. Config > Load Red 21 has the new settings for a red hive"
-			else "A red hive? Config > Load Red 21 sets everything up",
+			then "Your config is loaded, and a copy of it is kept. Config > Load Red Farm or Red 21 have the new settings for a red hive"
+			else "A red hive? Config > Load Red Farm for honey, or Red 21 for a bit of everything",
 		{ Type = "info", Duration = 20 }
 	)
 end

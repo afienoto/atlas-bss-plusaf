@@ -1318,10 +1318,18 @@ if MODE == "leftovers" then
 		end
 		everything.quest_goo_method, everything.rbc_goo_method = "Gumdrops", "Gumdrops"
 		everything.rbc_buy_drives = { Red = true }
+		--quests may use items in Red 21, but never the last ones of a kind and nothing rare
+		local for_quests = { quest_items = true, quest_goo_method = "Gumdrops" }
+		if red.quest_items_keep < 25 or red.quest_items_rare then
+			report("spending", "quests use up everything in Red 21")
+		end
 		for name, options in all_presets do
 			local values = core.Merge(everything, Config.Defaults, options, looks)
 			for id, off in spending do
 				local value = values[id]
+				if name == "Red 21" and for_quests[id] == value then
+					continue
+				end
 				if if type(off) == "table" then next(value) ~= nil else value ~= off then
 					report("spending", `{id} stays on in {name}`)
 				end
@@ -1341,6 +1349,8 @@ if MODE == "leftovers" then
 			local value = merged[id]
 			if Config.Defaults[id] == nil then
 				report("spending", `{id} is no option`)
+			elseif for_quests[id] == value then
+				continue
 			elseif if type(off) == "table" then next(value) ~= nil else value ~= off then
 				report("spending", `{id} stays on`)
 			end
