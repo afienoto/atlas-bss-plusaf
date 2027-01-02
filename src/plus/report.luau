@@ -8,6 +8,8 @@ const Session = require("@s/features/session").State
 const Format = require("@s/utils/format")
 const Hive = require("@s/plus/hive")
 const FarmCheck = require("@s/plus/farm_check")
+const HiveText = require("@s/plus/hive_text")
+const History = require("@s/plus/boost_history")
 
 const PATH = "atlas/_report.txt"
 
@@ -42,10 +44,17 @@ const function Text(): string
 	return Errors.Clean(table.concat({
 		Errors.Text(),
 		"\n== Now",
-		`{now}, {if ok then summary.Color else "unknown"} hive, config {if type(config) == "string" and config ~= "" then config else "none"}`,
+		`{now}, {if ok then summary.Color else "unknown"} hive, config {if type(config) == "string"
+				and config ~= ""
+			then config
+			else "none"}`,
 		`uptime {Format.FormatTime(elapsed)}, {Format.FormatNum(Session.Honey / elapsed * 3600)} honey per hour`,
 		"\n== Farming Check",
 		if check_ok then check else "could not be read",
+		"\n== Hive",
+		HiveText(),
+		"\n== Last boosts",
+		History.Text(),
 		"\n== Missing",
 		missing(),
 		"\n== Changed options",

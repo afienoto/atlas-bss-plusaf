@@ -9,6 +9,7 @@ const NectarPresets = require("@s/utils/constants/planters/nectar_presets")
 const SessionOptions = require("@s/plus/constants/session_options")
 const ToyOptions = require("@s/plus/constants/toys")
 const Spending = require("@s/plus/constants/spending")
+const is_free = require("@s/plus/free_toy")
 const Utils = require("@s/features/config/files")
 const Autoload = require("@s/features/config/autoload")
 
@@ -62,13 +63,6 @@ const TOYS = {
 	"Extreme Memory Match",
 }
 const EVENT_TOYS = { "Winter Memory Match", "Beesmas Feast", "Samovar", "Stockings", "Onett's Lid Art" }
-
---- Whether the game takes nothing for it
-const function is_free(name: string): boolean
-	const toy = workspace.Toys:FindFirstChild(name)
-	const cost = if toy then toy:FindFirstChild("CostAmount") else nil
-	return toy ~= nil and not (cost and (cost:IsA("IntValue") or cost:IsA("NumberValue")) and cost.Value > 0)
-end
 
 --- Toys with a task of their own
 const OTHER_TOYS: { [string]: string } = {
@@ -277,7 +271,8 @@ const function only_farm(options: Core.Values)
 end
 
 --- To play with boosts: between them it farms and fetches what is free, in them nothing walks to the hive that can
---- be converted on the spot. The boost itself still starts with the button on Home.
+--- be converted on the spot. A boost the player made with dice or Glitter is noticed, and only what runs all the time is
+--- used in it. The whole boost with drinks and dice starts with the button on Home.
 const function for_boosts(options: Core.Values)
 	stay_home(options)
 	options.errands_stay = 30
@@ -288,6 +283,26 @@ const function for_boosts(options: Core.Values)
 	options.boost_length = 15
 	options.boost_precision = true
 	options.boost_booster = true
+
+	options.boost_watch = true
+	options.boost_watch_from = 2
+	options.boost_watch_stay = true
+	options.boost_watch_glitter = false
+	options.boost_stingers = true
+	options.boost_stingers_most = 60
+	options.boost_beans = true
+	options.boost_beans_most = 30
+	options.materials_boosted = true
+
+	--between two boosts: what is worth a walk and costs nothing
+	options.mondo = true
+	options.vicious = true
+	options.vicious_daily = true
+	options.stick_bug = true
+	options.stick_start = true
+	if Remotes.IsBeesmas then
+		options[ToyOptions["Honeyday Candles"]] = is_free("Honeyday Candles")
+	end
 end
 
 --- One Robo Bear Challenge after another, with every Robo Pass there is. Passes are never bought.
@@ -338,7 +353,7 @@ const DEFAULT = "Red 21"
 const READY: { [string]: Ready } = {
 	["Red Farm"] = { Version = 2, Change = only_farm },
 	["Red 21"] = { Version = 10, Change = every_day },
-	["Red Boost"] = { Version = 1, Change = for_boosts },
+	["Red Boost"] = { Version = 2, Change = for_boosts },
 	["Red RBC"] = { Version = 2, Change = for_challenges },
 }
 

@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.13.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.14.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -13,10 +13,32 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Build, sintaxă, compilare cu Luau 0.600, 0.650 și 0.700 | trece |
 | Toate testele din `tests/`, și într-o copie curată | trec |
 | `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile, butoanele și taskurile rulate; și pe un executor aproape fără funcții (`weak`) | nicio eroare |
-| `tests/options.luau`: fiecare opțiune din meniu face ceva | 625 de opțiuni |
+| `tests/options.luau`: fiecare opțiune din meniu face ceva | 641 de opțiuni |
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.14.0: Stick Bug pornește și boosturile făcute de jucător
+
+După primul raport din jocul real (v2.13.0, stup roșu, 30 de minute, 0 erori).
+
+- **Stick Bug nu pornea**: taskul lui era înaintea lui `errands`. Dacă pe drum nu era nimic altceva de făcut, drumul începea și se termina în aceeași trecere, iar el nu era întrebat niciodată. Acum `stick_start` vine imediat după `errands`. Testul (`tests/parts/world_stick.luau`) pică pe codul vechi.
+- **Boost Watch** (`boost_mode.luau`, nivelul `Watch`): pornește când câmpul are cel puțin 2 trepte, din orice sursă, și se oprește la 3 secunde după ce boostul se termină. Folosește doar ce merge tot timpul (Star Saw, Jelly Beans, Snowflakes, Micro-Converter, plus Gumdrops, nuci și nori dacă sunt pornite). Limitele se numără din nou la fiecare 15 minute. Zaruri, Glitter și băuturi: niciodată singur (*Keep It Going With Glitter* e oprit).
+- **Star Saw**: în joc, fiecare al treilea Stinger e dat înapoi și aduce ferăstrăul pentru 30 de secunde. Deci unul la 10 secunde îl ține pornit și costă 60 la 15 minute. Înainte mergea doar în stele, doar la Max.
+- **Get Ready To Boost** (nivelul `Ready`): Mondo, Honeyday Candles, Honey Wreath, Onett's Lid Art, booster, sac gol, Precision x10, apoi anunță. Nu consumă nimic.
+- **Istoric** (`boost_history.luau`): ultimele 10 boosturi în `atlas/_boosts.json`.
+- **Raport**: de ce s-au ratat țintele (`target_watch_core.luau`), viteza reală, tokenuri pe minut, flăcări în stele, stupul și sfaturile Hive Maker.
+- **Red Boost, versiunea 2**: Boost Watch pornit, iar între boosturi Mondo, Vicious zilnic și Stick Bug.
+
+| Verificare | Rezultat |
+|---|---|
+| Boost de 7 minute făcut de jucător, fără niciun buton | Star Saw 95% din timp, 28 de Stingere, 100% în câmp, nimic folosit după |
+| Cu 15 Stingere de folosit | toate, în stele, 50% din timp |
+| Boost Watch oprit, Auto Materials cu *Only While My Field Is Boosted* | obiecte doar în boost |
+| Get Ready, 4 partide | Precision x10 în toate, după 4–6 minute |
+| Get Ready cu Mondo | învins, apoi jucăriile |
+
+**De aflat din următorul raport:** de ce se ratează țintele în jocul real (41% prinse, în simulare 62–68%) și cât crește steaua. Ele sunt pentru v2.15.0.
 
 ### v2.13.0: beequip-uri și mutații
 

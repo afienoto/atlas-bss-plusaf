@@ -16,10 +16,10 @@ return UI.Tab("Toys", "", {
 	}),
 	UI.NavBar("Boost Mode", {
 		UI.Folder("The Boost", {
-			UI.Label("Only runs when you press Start Boost on Home."),
+			UI.Label("The whole boost only runs when you press Start Boost on Home."),
 			UI.Label("Easy: Red Extract, Glue, Enzymes, Oil"),
-			UI.Label("Medium: Purple Potion, Glitter, dice to x2, Snowflakes"),
-			UI.Label("Max: Super Smoothie, Glitter, dice to x4, Snowflakes"),
+			UI.Label("Medium: Purple Potion, Glitter, dice to x2, Star Saw, Snowflakes"),
+			UI.Label("Max: Super Smoothie, Glitter, dice to x4, Star Saw, Snowflakes"),
 			UI.Label("Gumdrops, Coconuts and Cloud Vials: any level, off until you turn them on under Extras"),
 			UI.Slider("Length (minutes)", "boost_length", 5, 60, 15, {
 				Tooltip = "The time starts when the field is ready. Glitter can be used again after 15 minutes",
@@ -33,6 +33,36 @@ return UI.Tab("Toys", "", {
 			}),
 			UI.Switch("Follow The Boost", "boost_follow", false, {
 				Tooltip = "Easy farms the field the booster picked. Medium and Max go to another field of its color when the dice gave it 2 more stacks than yours",
+			}),
+		}, { Enabled = true }),
+
+		UI.Folder("Boost Watch", {
+			UI.Switch("Help In Boosts I Make", "boost_watch", false, {
+				Tooltip = "Notices when you boosted your field with dice, Glitter or anything else. Uses the Star Saw, Jelly Beans, Micro-Converters and what else is on under Extras until the boost ends. Dice and drinks stay yours",
+			}),
+			UI.Slider("From Field Boost", "boost_watch_from", 1, 4, 2, {
+				Tooltip = "The field booster alone gives 1. Auto Materials uses this too, with Only While My Field Is Boosted",
+			}),
+			UI.Switch("Stay In The Field", "boost_watch_stay", true, {
+				Tooltip = "No toys, mobs, planters or quests until the boost is over",
+				ShowIf = { Id = "boost_watch" },
+			}),
+			UI.Switch("Keep It Going With Glitter", "boost_watch_glitter", false, {
+				Tooltip = "Uses a Glitter right before the boost ends, every 15 minutes, until only the ones to keep are left",
+				ShowIf = { Id = "boost_watch" },
+			}),
+			UI.Label("The limits under Extras count for every 15 minutes of such a boost."),
+		}, { Enabled = true }),
+
+		UI.Folder("Get Ready", {
+			UI.Switch("Get Ready Before Start Boost", "boost_ready_first", false, {
+				Tooltip = "Start Boost first does what the button Get Ready To Boost on Home does",
+			}),
+			UI.Switch("Use Free Beesmas Toys", "boost_ready_toys", true, {
+				Tooltip = "Honeyday Candles, Honey Wreath and Onett's Lid Art, when they are ready",
+			}),
+			UI.Slider("Wait For Mondo Chick (minutes)", "boost_ready_mondo", 0, 15, 5, {
+				Tooltip = "Beats him first when he is there or comes within so many minutes. 0 leaves him alone",
 			}),
 		}, { Enabled = true }),
 
@@ -50,9 +80,9 @@ return UI.Tab("Toys", "", {
 
 		UI.Folder("Extras", {
 			UI.Switch("Stingers For The Star Saw", "boost_stingers", true, {
-				Tooltip = "Only on Max, during a star, and only when you wear the Star Saw item",
+				Tooltip = "Medium, Max and Boost Watch, when you wear the Star Saw item. One every 10 seconds keeps it there all the time, and every third comes back. With fewer than that takes they are kept for stars",
 			}),
-			UI.Slider("Most Stingers Per Boost", "boost_stingers_most", 0, 200, 30),
+			UI.Slider("Most Stingers Per Boost", "boost_stingers_most", 0, 200, 60),
 			UI.Slider("Most Micro-Converters Per Boost", "boost_micros_most", 0, 50, 5),
 			UI.Switch("Snowflakes (Beesmas)", "boost_snowflakes", true, {
 				Tooltip = "Medium and Max. Each makes the Cool Breeze longer, and a long one gives up to 25% more pollen, 5% more honey and a bigger bag. 130 fill it",
@@ -99,7 +129,17 @@ return UI.Tab("Toys", "", {
 				5,
 				{ ShowIf = { Id = "boost_clouds" } }
 			),
-			UI.Switch("Jelly Beans During Stars", "boost_beans", false),
+			UI.Switch("Jelly Beans", "boost_beans", false, {
+				Tooltip = "One every 30 seconds. With fewer than that takes, one right before or in every star",
+			}),
+			UI.Slider(
+				"Most Jelly Beans Per Boost",
+				"boost_beans_most",
+				0,
+				120,
+				30,
+				{ ShowIf = { Id = "boost_beans" } }
+			),
 			UI.Switch("Marshmallow Bee", "boost_marshmallow", false),
 		}, { Enabled = true }),
 
@@ -129,6 +169,11 @@ return UI.Tab("Toys", "", {
 		}, { Right = true, Enabled = true }),
 	}),
 	UI.NavBar("Items", {
+		UI.Folder("Materials", {
+			UI.Switch("Only While My Field Is Boosted", "materials_boosted", false, {
+				Tooltip = "Auto Materials waits until the field has as many stacks as Boost Watch wants, and stops when the boost ends",
+			}),
+		}),
 		UI.Folder("Stickers", {
 			UI.Slider("Keep Tickets (Stacker)", "stacker_keep_tickets", 0, 5000, 100),
 		}),

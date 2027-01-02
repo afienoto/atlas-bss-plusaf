@@ -91,6 +91,9 @@ end)
 Load("plus/tasks/main/errands", function()
 	return require("@s/plus/tasks/main/errands")
 end)
+Load("plus/tasks/main/stick_start", function()
+	return require("@s/plus/tasks/main/stick_start")
+end)
 Load("plus/tasks/main/anomaly", function()
 	return require("@s/plus/tasks/main/anomaly")
 end)
@@ -372,6 +375,7 @@ export type TaskName =
 	| "hive"
 	| "field_boost"
 	| "errands"
+	| "stick_start"
 	| "anomaly"
 	| "ant_challenge"
 	| "amulet"

@@ -19,7 +19,8 @@ local glitter_at = -math.huge
 
 const function roll()
 	--Boost Mode has its own dice and limits
-	if not StateConfig.boosters_enabled or not StateConfig.autofarm or State.Boosting then
+	const own = State.Boosting ~= nil and State.Boosting ~= "Watch"
+	if not StateConfig.boosters_enabled or not StateConfig.autofarm or own then
 		return
 	end
 	const data = Remotes.Cache()

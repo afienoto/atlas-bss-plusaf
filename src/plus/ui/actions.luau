@@ -6,6 +6,7 @@ const State = require("@s/state")
 const Errors = require("@s/plus/errors")
 const SelfCheck = require("@s/plus/self_check")
 const BoostMode = require("@s/plus/boost_mode")
+const History = require("@s/plus/boost_history")
 const FarmCheck = require("@s/plus/farm_check")
 const Preset = require("@s/plus/preset_config")
 const CreateSettings = require("@s/ui_modals/settings")
@@ -42,6 +43,17 @@ OnChange("boost_start", function()
 	})
 end)
 OnChange("boost_stop", BoostMode.Stop)
+OnChange("boost_ready", function()
+	const ok, text = BoostMode.Start("Ready")
+	notify(if ok then "Getting ready" else "Not now", text, {
+		Type = if ok then "success" else "warning",
+		Duration = 8,
+	})
+end)
+
+OnChange("boost_copy", function()
+	copy("Last Boosts", History.Text())
+end)
 
 OnChange("check_read", function()
 	const numbers, advice = FarmCheck.Read()
@@ -137,12 +149,15 @@ const function load_preset(name: string, again: boolean?)
 		table.insert(parts, "turn on Auto Farm to begin")
 	end
 	if #loaded.Wrong > 0 then
-		table.insert(parts, `{#loaded.Wrong} options did not change: {table.concat(
-			loaded.Wrong,
-			", ",
-			1,
-			math.min(#loaded.Wrong, SHOWN_WRONG)
-		)}`)
+		table.insert(
+			parts,
+			`{#loaded.Wrong} options did not change: {table.concat(
+				loaded.Wrong,
+				", ",
+				1,
+				math.min(#loaded.Wrong, SHOWN_WRONG)
+			)}`
+		)
 	end
 	const text = table.concat(parts, ", ")
 	if console then

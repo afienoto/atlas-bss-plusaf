@@ -10,6 +10,9 @@ return UI.Tab("Home", "", {
 			end,
 		}),
 		UI.Button("Stop Boost", "boost_stop"),
+		UI.Button("Get Ready To Boost", "boost_ready", {
+			Tooltip = "Before you use your dice: Mondo Chick when he comes soon, free Beesmas toys, the field booster, an empty bag and Precision x10. Nothing is used up, and it tells you when it is ready",
+		}),
 		UI.Label("Reading your items...", "boost_line1", { Wrap = true }),
 		UI.Label("", "boost_line2", { Wrap = true }),
 		UI.Label("", "boost_line3", { Wrap = true }),
@@ -25,6 +28,18 @@ return UI.Tab("Home", "", {
 		UI.Label("", "home_goal", { Wrap = true }),
 		UI.Label("", "home_combo", { Wrap = true }),
 	}, { Right = true, Enabled = true }),
+
+	UI.Folder("Last Boosts", {
+		UI.Label(
+			"No boost yet. Yours count too with Boost Watch, in Toys > Boost Mode",
+			"boost_last1",
+			{ Wrap = true }
+		),
+		UI.Label("", "boost_last2", { Wrap = true }),
+		UI.Label("", "boost_last3", { Wrap = true }),
+		UI.Label("", "boost_last4", { Wrap = true }),
+		UI.Button("Copy All Boosts", "boost_copy"),
+	}, { Enabled = true }),
 
 	UI.Folder("Farming Check", {
 		UI.Label("Measures while you farm...", "check_line1", { Wrap = true }),

@@ -18,6 +18,8 @@ export type PlanItem = {
 	Group: any?,
 	--- Only one of these counts, like the places where one lob comes down
 	Either: any?,
+	--- What it is, for the Farming Check
+	Kind: string?,
 }
 export type Plan = {
 	ID: any,

@@ -4,7 +4,7 @@ Atlas BSS Plus v2 pornește de la [Chris12089/atlasbss](https://github.com/Chris
 
 | | |
 |---|---|
-| Ultimul commit luat | `f194f26616434f1aad4d47417138a8992f52a59a` (2 ianuarie 2027, #283) |
+| Ultimul commit luat | `35182aa542294261719a977d229f9c5575459375` (2 ianuarie 2027) |
 
 Nu sunt luate: `bss/` (codul decompilat al jocului), `script.lua` (fișierul obfuscat) și `rewrite.lua`. Din cauza lor nici istoricul original nu e aici.
 

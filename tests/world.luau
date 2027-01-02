@@ -87,6 +87,12 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"20 5 red medium items",
 		"15 1 red maker",
 		"12 2 red pressed",
+		"11 1 red own",
+		"11 2 red few",
+		"7 3 red unseen",
+		"15 4 red ready",
+		"7 1 red free",
+		"4 2 red sent",
 	}
 	local phone = {
 		WORLD_PHONE = "1",
@@ -104,6 +110,28 @@ if debug.info(1, "s") ~= '[string "world"]' then
 	local maker, pressed = table.clone(phone), table.clone(phone)
 	maker.WORLD_MAKER, maker.WORLD_SET = "auto", "errands_stay=3;maker_treats=true;maker_bees=12"
 	pressed.WORLD_MAKER = "press"
+	--a boost the player makes, and the free challenge of Stick Bug
+	local function own(kind, set)
+		return {
+			WORLD_PHONE = "1",
+			WORLD_REAL = "1",
+			WORLD_SPEED = "46",
+			WORLD_TARGETS = "2.5",
+			WORLD_PRESET = "Red Boost",
+			WORLD_WATCH = kind,
+			WORLD_SET = set,
+		}
+	end
+	local function free(kind, stay)
+		return {
+			WORLD_PHONE = "1",
+			WORLD_REAL = "1",
+			WORLD_BOOST = "0",
+			WORLD_PRESET = "Red Farm",
+			WORLD_STICK = kind,
+			WORLD_SET = `errands_stay={stay};stick_start=true;stick_bug=true;toys_enabled=false;planters_enabled=false;boosters_enabled=false`,
+		}
+	end
 	local windy = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_BOSS = "1" }
 	local puff = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_PUFF = "1" }
 	local vicious = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_VICIOUS = "1" }
@@ -136,6 +164,12 @@ if debug.info(1, "s") ~= '[string "world"]' then
 					elseif how:find("items") then items
 					elseif how:find("maker") then maker
 					elseif how:find("pressed") then pressed
+					elseif how:find("own") then own("watch")
+					elseif how:find("few") then own("few")
+					elseif how:find("unseen") then own("off", "boost_watch=false;materials=true;materials_jellybeans=true;materials_jellybeans_after_interval=true;materials_boosted=true")
+					elseif how:find("ready") then own("ready")
+					elseif how:find("free") then free("1", 3)
+					elseif how:find("sent") then free("press", 45)
 					elseif how:find("windy") then windy
 					elseif how:find("puff") then puff
 					elseif how:find("vicious") then vicious
@@ -603,6 +637,9 @@ return function(game)
 						used_outside[item] = (used_outside[item] or 0) + 1
 					end
 					used[item] = (used[item] or 0) + 1
+					if game.watch and game.watch.Use then
+						game.watch.Use(item)
+					end
 					if game.items and game.items.Use then
 						game.items.Use(item)
 					end
@@ -1249,6 +1286,30 @@ return function(game)
 		Boosting = function()
 			return State.Boosting ~= nil
 		end,
+	})
+
+	-- WORLD_STICK: only the free challenge of Stick Bug is ready
+	game.stick = luau.load(fs.readFile("tests/parts/world_stick.luau"), { debugName = "world_stick" })()({
+		game = game,
+		body = body,
+		vector3 = vector3,
+		PLACES = PLACES,
+		Config = Config,
+		Remotes = Remotes,
+		Time = function()
+			return game.seconds or 0
+		end,
+	})
+
+	-- WORLD_WATCH: the player makes a boost, nobody presses Start Boost
+	game.watch = luau.load(fs.readFile("tests/parts/world_watch.luau"), { debugName = "world_watch" })()({
+		game = game,
+		cache = cache,
+		vector3 = vector3,
+		height = height_at,
+		tile = tile,
+		State = State,
+		Config = Config,
 	})
 
 	-- WORLD_MOBS=1: three mobs follow the player for a minute now and then. They are walked around, not run from
@@ -2290,6 +2351,7 @@ return function(game)
 			and not game.rbc
 			and not boost_started
 			and process.env.WORLD_BOOST ~= "0"
+			and not game.watch.On
 			and not fight.On
 			and time > 360
 		then
@@ -2301,8 +2363,15 @@ return function(game)
 			end
 		end
 
+		game.seconds = time
 		if game.maker.Step then
 			game.maker.Step(time)
+		end
+		if game.stick.Step then
+			game.stick.Step(time)
+		end
+		if game.watch.Step then
+			game.watch.Step(time, field, TICK)
 		end
 
 		-- the script
@@ -2613,6 +2682,14 @@ return function(game)
 	if game.items.On then
 		print(game.items.Text())
 	end
+	if game.watch.On then
+		print(game.watch.Text())
+		expect_later = game.watch.Check
+	end
+	if game.stick.On then
+		print(game.stick.Text())
+		expect_later = game.stick.Check
+	end
 	if game.maker.On then
 		print(game.maker.Text())
 		expect_later = game.maker.Check
@@ -2723,7 +2800,7 @@ return function(game)
 		end
 		--a booster is below a platform, and nobody falls in this world: every try there takes half a minute
 		expect(longest_still < 90, `it stood still for {math.floor(longest_still)} s in {still_task}`)
-	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On and not fight.On and not game.maker.On and not planting.On and not loot.On and not balloon.On then
+	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On and not fight.On and not game.maker.On and not game.stick.On and not game.watch.On and not planting.On and not loot.On and not balloon.On then
 		expect(
 			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
 			`only {math.floor(share.field / total * 100)}% of the time in the field`

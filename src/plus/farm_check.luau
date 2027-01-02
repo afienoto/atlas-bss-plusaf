@@ -7,6 +7,7 @@ const Hive = require("@s/plus/hive")
 const Dodge = require("@s/plus/dodge").State
 const Core = require("@s/plus/farm_check_core")
 const Precise = require("@s/plus/precise")
+const Items = require("@s/listeners/state").Items
 const FormatNum = require("@s/utils/format").FormatNum
 const Listeners = require("@s/core/listeners")
 const CannonLinks = require("@s/movement/pathfinding/mesh_data/cannonlinks")
@@ -42,12 +43,26 @@ local honey_from = Services.LocalPlayer.CoreStats.Honey.Value
 local frames = 0
 --- For the summary every 10 minutes
 const FREEZE_SECONDS = 0.25
+const LONGEST_STEP, FLAME_RANGE = 8, 15
+local walked, last_x, last_z = 0, 0, 0
+local tokens = 0
 local seen, freezes, seen_from = 0, 0, os.clock()
 Listeners.Add(
 	"fps",
 	Services.RunService.Heartbeat:Connect(function(passed)
 		frames += 1
 		seen += 1
+		const root = State.Root
+		if root then
+			const pos = root.Position
+			const dx, dz = pos.X - last_x, pos.Z - last_z
+			const step = math.sqrt(dx * dx + dz * dz)
+			last_x, last_z = pos.X, pos.Z
+			--a cannon or a new character is no walking
+			if step < LONGEST_STEP then
+				walked += step
+			end
+		end
 		if passed > FREEZE_SECONDS then
 			freezes += 1
 		end
@@ -88,7 +103,12 @@ const function Add(passed: number, where: "Farm" | "Convert" | "Way")
 		measure.Own += passed
 	end
 	measure.Frames += frames
-	frames = 0
+	const collected = State.TokensCollected or 0
+	if where == "Farm" then
+		measure.Walked += walked
+		measure.Tokens += collected - tokens
+	end
+	frames, walked, tokens = 0, 0, collected
 	measure.Honey = math.max(Services.LocalPlayer.CoreStats.Honey.Value - honey_from, 0)
 
 	if where == "Farm" then
@@ -102,6 +122,16 @@ const function Add(passed: number, where: "Farm" | "Convert" | "Way")
 		const _, stacks = Remotes.GetBuffInfo("Precision")
 		measure.PrecisionSum += (stacks or 0) * passed
 		measure.SpeedSum += State.Humanoid.WalkSpeed * passed
+		if Remotes.GetBuffInfo("Scorching Star Aura") then
+			const at = State.Root.Position
+			local near = 0
+			for pos in Items.Flame do
+				const dx, dz = pos.X - at.X, pos.Z - at.Z
+				near += if dx * dx + dz * dz <= FLAME_RANGE * FLAME_RANGE then 1 else 0
+			end
+			measure.StarSeconds += passed
+			measure.StarFlames += near * passed
+		end
 	end
 end
 
@@ -118,9 +148,13 @@ end
 --- The bees whose targets are counted now: how many of the three are over, and how many were hit
 const groups: { [number]: { Seen: number, Hit: number }? } = {}
 
-const function Target(hit: boolean, group: number?)
+--- `why` it was missed, from target_watch_core
+const function Target(hit: boolean, group: number?, why: string?)
 	measure.Targets += 1
 	measure.Hit += if hit then 1 else 0
+	if not hit and why then
+		measure.Missed[why] = (measure.Missed[why] or 0) + 1
+	end
 	if not group then
 		return
 	end

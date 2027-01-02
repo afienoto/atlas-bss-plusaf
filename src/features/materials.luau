@@ -3,6 +3,7 @@ const State = require("@s/state")
 const StateConfig = require("@s/core/config").Values
 
 const Remotes = require("@s/plus/remotes")
+const Boosts = require("@s/plus/boosts")
 const GetBuffInfo = Remotes.GetBuffInfo
 
 export type Material =
@@ -116,6 +117,14 @@ const function wants_drive(name: string, round: number, amount: number, keep: un
 		and GetBuffInfo(name) == nil
 end
 
+--- Whether the field that is farmed has the boost the player wants to use them in
+const function boosted(): boolean
+	const field = State.FieldName
+	const boost = if field then Boosts.Running()[field] else nil
+	const least: any = StateConfig.boost_watch_from
+	return boost ~= nil and boost.Stacks >= (tonumber(least) or 1)
+end
+
 const function has_item_buff(name: Material): boolean
 	if name == "Cloud Vial" then
 		return GetBuffInfo("Cloud Boost") ~= nil or GetBuffInfo("Cloud Boost+") ~= nil
@@ -150,7 +159,11 @@ const function Run(
 
 	const round = if options then options.Round else nil
 	const rbc = round ~= nil and options ~= nil and options.RBC == true
-	const use_config = (StateConfig.materials or rbc) and not (options and options.Skip)
+	const use_config = (StateConfig.materials or rbc)
+		and not (options and options.Skip)
+		and (rbc or not StateConfig.materials_boosted or boosted())
+	--a boost that runs has its own times and limits for these
+	const in_boost = State.BoostItems
 	const has_star_saw = data.Abilities and data.Abilities["Star Saw"] ~= nil
 
 	const now = workspace:GetServerTimeNow()
@@ -171,7 +184,9 @@ const function Run(
 
 		if name == "Gumdrops" and elapsed > 2.5 then
 			--for a goo quest, but not the ones the player keeps
-			use = options ~= nil and options.Gumdrops == true and (round ~= nil or amount > StateConfig.quest_items_keep)
+			use = options ~= nil
+					and options.Gumdrops == true
+					and (round ~= nil or amount > StateConfig.quest_items_keep)
 				or GetBuffInfo("Unlimited Gumdrops") ~= nil
 		elseif name == "Stinger" and options then
 			use = (options.Stingers and elapsed > 29) or (options.StarSaw and has_star_saw and elapsed > 10)
@@ -189,7 +204,7 @@ const function Run(
 			if use and round then
 				drives[name] = { Round = round, At = now }
 			end
-		elseif not use and use_config and StateConfig[material.Enabled] then
+		elseif not use and use_config and StateConfig[material.Enabled] and not (in_boost and in_boost[name]) then
 			const saved = StateConfig[material.Interval]
 			const interval = if type(saved) == "number" then saved else material.DefaultInterval
 

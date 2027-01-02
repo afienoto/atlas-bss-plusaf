@@ -1,37 +1,26 @@
--- Fights along in a Stick Bug Challenge, whoever started it, and starts the free one when he can be reached.
+-- Fights along in a Stick Bug Challenge, whoever started it. Starting the free one is a task of its own, stick_start.
 const Types = require("@s/types")
 const Manager = require("@s/core/manager")
 const Config = require("@s/core/config")
 const StateConfig = Config.State
 const State = require("@s/state")
-const Context = State.Context
 const Remotes = require("@s/plus/remotes")
 const Field = require("@s/movement/field")
-const ReachNPC = require("@s/plus/npc_reach")
 const Loot = require("@s/features/loot")
 const Escape = require("@s/plus/bee_escape")
 const KeepAway = require("@s/plus/keep_away").Away
 const Materials = require("@s/features/materials").Run
 const StickBug = require("@s/plus/stick_bug")
 const Core = require("@s/plus/stick_core")
-const Dialog = require("@s/features/dialog")
-const Errands = require("@s/plus/errands")
 const FormatNum = require("@s/utils/format").FormatNum
-const Services = require("@s/services")
-const Player = Services.LocalPlayer
-const WaitWhile = Services.WaitWhile
 
 const challenge = StickBug.Challenge
 const LOOK_SECONDS, TOTEM_LOOK_SECONDS = 0.5, 2
-const CHECK_SECONDS = 20
-const RETRY, NO_WAY_RETRY = 600, 7200
 const TOTEM_SECONDS = 40
 const TOTEM_STAY = 22
 const BOSS_KEEP = 26
 
-local next_check, next_look, next_totem_look = 0, 0, 0
---- Times he was talked to without a challenge after it
-local failed_starts = 0
+local next_look, next_totem_look = 0, 0
 local boss: BasePart?
 local avoid: Types.AvoidMap = {}
 local totems: { any } = {}
@@ -86,72 +75,19 @@ const function look()
 	totems = seen
 end
 
-const function start_challenge(): boolean
-	const now = os.clock()
-	if not StateConfig.stick_start or now < next_check then
-		return true
-	end
-	next_check = now + CHECK_SECONDS
-	--he is free for a day and a half, so that waits for the next trip and does not interrupt the farming
-	if State.Boosting or robo_bear() or not Errands.Trip() then
-		return true
-	end
-	const left = StickBug.FreeEntry()
-	if not left or left > 0 then
-		next_check = now + math.clamp(left or RETRY, CHECK_SECONDS, RETRY)
-		return true
-	end
-
-	const npc = workspace.NPCs:FindFirstChild(StickBug.NPC)
-	const platform = if npc then npc:FindFirstChild("Platform") else nil
-	const available = if npc then npc:FindFirstChild("Available") else nil
-	if
-		not npc
-		or not platform
-		or not platform:IsA("BasePart")
-		or available and available:IsA("BoolValue") and not available.Value
-	then
-		return true
-	end
-
-	const console = assert(State.Console)
-	console.Status(nil, "Going to Stick Bug for the free challenge")
-	const there, problem = ReachNPC(StickBug.NPC, platform)
-	if not there then
-		if not Context.Cancelled then
-			next_check = os.clock() + NO_WAY_RETRY
-			say(
-				`Could not get up to Stick Bug{if problem then `: {problem}` else ""}. Talk to him yourself, the script fights along then`
-			)
-		end
-		return false
-	end
-
-	failed_starts += 1
-	next_check = os.clock() + (if failed_starts < 3 then RETRY else NO_WAY_RETRY)
-	Dialog.Want(StickBug.NPC, Core.Choice)
-	Remotes.Button("NPCs", nil, Player, npc)
-	WaitWhile(function()
-		return not Context.Cancelled and not Dialog.Gui.Visible
-	end, 4)
-	--the menus task talks to him
-	return false
-end
-
 Manager.Add("stick_bug", function(context)
 	const left = StickBug.Left()
 	if not left then
 		if joined then
 			return finish()
 		end
-		return start_challenge()
+		return true
 	elseif not StateConfig.stick_bug and not StateConfig.stick_start or robo_bear() then
 		return true
 	end
 
 	if not joined then
 		joined, deaths, character = true, 0, State.Character
-		failed_starts = 0
 		say(`Joining the Stick Bug Challenge, {math.floor(left / 60 + 0.5)} minutes left`)
 	elseif character ~= State.Character then
 		character = State.Character
@@ -235,7 +171,7 @@ Manager.Add("stick_bug", function(context)
 end)
 
 const function refresh()
-	next_check, next_look = 0, 0
+	next_look = 0
 	const enabled = StateConfig.stick_bug or StateConfig.stick_start
 	Manager.Cancel("stick_bug", enabled, State.Task1, "Cancelled", true)
 end

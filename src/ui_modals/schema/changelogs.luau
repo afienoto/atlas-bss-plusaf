@@ -1,5 +1,20 @@
 return {
 	{
+		Version = "Plus v2.14.0",
+		Changes = {
+			"Stick Bug is started now. A trip on which nothing else was ready ended before he got his turn. The console says when his next free challenge is, or what is missing. New button in Combat: Go To Stick Bug Now",
+			"Boost Watch, new under Toys > Boost Mode: notices a boost you made with your own dice or Glitter, keeps the Star Saw there, uses Jelly Beans, Snowflakes and Micro-Converters, and stops when the boost ends. It never rolls dice or drinks for you",
+			"The Star Saw runs for the whole boost, on Medium too: one Stinger every 10 seconds, and every third comes back. With few Stingers they are kept for stars. It was only in stars before, and only on Max",
+			"Jelly Beans every 30 seconds in a boost when you have enough, else right before each star",
+			"Get Ready To Boost, a new button on Home: Mondo Chick when he comes soon, free Beesmas toys, the field booster, an empty bag and Precision x10. Then it tells you to roll your dice",
+			"Last Boosts on Home: the honey, stars and items of your last 10 boosts",
+			"Auto Materials can wait for a boost: Only While My Field Is Boosted, in Toys > Items",
+			"Red Boost has Boost Watch on, and between boosts Mondo Chick, a daily Vicious Bee and Stick Bug. Load it again in the Config tab to get that",
+			"Copy Report For Help tells why Precise targets were missed, how fast you really move, and what is in your hive",
+			"From Atlas: no more getting stuck on ladders with a glider",
+		},
+	},
+	{
 		Version = "Plus v2.13.0",
 		Changes = {
 			"Beequips, new under Hive > Beequips: every beequip you own is rated by what the game says it gives, for your color and field. Wear The Best puts them on the bees guides use, and Put Back What I Had undoes it. Moving beequips is free",

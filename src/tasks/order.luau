@@ -8,6 +8,7 @@ return {
 		"hive",
 		"field_boost",
 		"errands",
+		"stick_start",
 		"anomaly",
 		"ant_challenge",
 		"amulet",

@@ -144,7 +144,7 @@ const function Run(cache: Types.ClientStatCache, now: number): ("used" | "restar
 	end
 
 	const tickets = allowed["Ticket Converters"]
-		and (State.Boosting ~= nil or not StateConfig.convert_ticket_boost)
+		and (State.BoostMicros ~= nil or not StateConfig.convert_ticket_boost)
 		and (eggs.Ticket or 0) > StateConfig.convert_ticket_keep
 	if tickets and can_use_toys then
 		--one that is much further away than the hive saves nothing

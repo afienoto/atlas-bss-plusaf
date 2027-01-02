@@ -144,7 +144,11 @@ export type State = {
 	--- The level of the boost that runs now, see plus/boost_mode
 	Boosting: string?,
 	--- Micro-Converters used in this boost, nil without one
+	--- Tokens that were picked up next to the player since the start
+	TokensCollected: number?,
 	BoostMicros: number?,
+	--- Items the boost that runs uses itself, so Auto Materials leaves them alone
+	BoostItems: { [string]: boolean? }?,
 	--- Empty the bag now, however full it is
 	ConvertNow: boolean?,
 	Gyro: BodyGyro?,

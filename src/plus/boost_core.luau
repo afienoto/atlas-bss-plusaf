@@ -1,8 +1,10 @@
 --!strict
 -- What Boost Mode does and in which order, with no Roblox access.
 
-export type BoostLevel = "Easy" | "Medium" | "Max"
-export type BoostPhase = "Convert" | "Booster" | "Prepare" | "Dice" | "Boost" | "Finish"
+--- "Watch" is a boost the player made, with dice or Glitter: only what runs all the time is used in it. "Ready" gets
+--- everything free ready before one, and ends then.
+export type BoostLevel = "Easy" | "Medium" | "Max" | "Watch" | "Ready"
+export type BoostPhase = "Fetch" | "Convert" | "Booster" | "Prepare" | "Dice" | "Boost" | "Finish"
 
 type Rule = {
 	read Drink: string,
@@ -34,7 +36,7 @@ const LEVELS: { read [string]: Rule } = {
 		Dice = { "Smooth Dice", "Field Dice" },
 		Glitter = true,
 		Stacks = 2,
-		Saw = false,
+		Saw = true,
 		Breeze = true,
 		Lower = "Easy",
 	},
@@ -47,6 +49,23 @@ const LEVELS: { read [string]: Rule } = {
 		Saw = true,
 		Breeze = true,
 		Lower = "Medium",
+	},
+	Watch = {
+		Drink = "",
+		Extras = {},
+		Dice = {},
+		Glitter = false,
+		Stacks = 1,
+		Saw = true,
+		Breeze = true,
+	},
+	Ready = {
+		Drink = "",
+		Extras = {},
+		Dice = {},
+		Glitter = false,
+		Stacks = 0,
+		Saw = false,
 	},
 }
 const NAMES: { BoostLevel } = { "Easy", "Medium", "Max" }
@@ -118,8 +137,11 @@ const RETRY_SECONDS = 8
 const TRIES = 3
 --- A new one is not opened for less than this part of its time
 const WORTH = 0.4
-const SAW_SECONDS = 10
-const BEANS_SECONDS = 45
+--- Every third Stinger comes back and brings a Star Saw for 30 seconds: it collects tokens, and converts as much from
+--- the bag as it gathers. So one every 10 seconds keeps it there, and two of three are gone
+const SAW_SECONDS, SAW_TRIPLE = 10, 3
+--- Jelly Beans can be used every 30 seconds. With fewer than that takes, one right before or in every star
+const BEANS_EVERY, BEANS_SECONDS = 30.5, 60
 --- Every Snowflake makes the Cool Breeze 10 seconds longer, up to 15 minutes, and the longer it is the more it gives:
 --- up to 25% more from bees and tools, 5% more honey from pollen and a bag that is a quarter bigger. One every 3
 --- seconds is the most the game takes
@@ -136,7 +158,11 @@ export type BoostOptions = {
 	MostDice: number,
 	--- The drink waits for this many stacks on the field. 0 never waits.
 	DrinkFrom: number,
+	--- Stingers that are gone afterwards, without the ones that come back
 	MostStingers: number,
+	MostBeans: number?,
+	--- Keeps a boost of the player alive with Glitter
+	Glitter: boolean?,
 	MostSnowflakes: number?,
 	--- How many of these may be used, 0 for none
 	MostGumdrops: number?,
@@ -167,15 +193,25 @@ export type BoostLook = {
 	--- Times in a row an item was used and nothing happened
 	Failed: { [string]: number },
 	Star: boolean,
+	--- A star is about to start
+	Nearly: boolean?,
+	--- The player has the Star Saw
 	Saw: boolean,
 	--- How full the bag is, and the clouds over the field
 	Bag: number?,
 	Clouds: number?,
+	--- The player lets Glitter keep a boost of their own going
+	KeepAlive: boolean?,
 }
 
 const function DrinkOf(level: string, blue: boolean?): string
 	const drink = LEVELS[level].Drink
 	return if drink == "Red Extract" and blue then "Blue Extract" else drink
+end
+
+--- How many of an item are gone after it was used `times` times
+const function Spent(item: string, times: number, saw: boolean): number
+	return if item == "Stinger" and saw then times - times // SAW_TRIPLE else times
 end
 
 const function covered(item: string, active: (name: string) -> boolean): boolean
@@ -201,12 +237,12 @@ end
 --- A new stack starts the 15 minutes of all stacks again. Glitter can be used every 905 seconds and a boost lasts
 --- 900, so when a die hits after it, the next Glitter still finds the stacks and keeps them for another 15 minutes.
 const function wants_glitter(rule: Rule, look: BoostLook): boolean
-	return rule.Glitter
+	return (rule.Glitter or look.KeepAlive == true and look.Stacks > 0)
 		and (look.Have.Glitter or 0) > 0
 		and (look.Since.Glitter or math.huge) >= GLITTER_COOLDOWN
 		and (look.Failed.Glitter or 0) < TRIES
 		and (look.Stacks < rule.Stacks or look.StacksLeft < ENDING_SECONDS)
-		and look.Left >= LEAST_SECONDS
+		and (look.KeepAlive or look.Left >= LEAST_SECONDS)
 end
 
 --- The next die, or nil when the field has enough stacks or no more may be rolled
@@ -287,24 +323,6 @@ const function Next(level: string, look: BoostLook, options: BoostOptions): stri
 	if options.Marshmallow and wanted("Marshmallow Bee") then
 		return "Marshmallow Bee"
 	end
-
-	if look.Star and look.InField then
-		if
-			rule.Saw
-			and look.Saw
-			and (look.Have.Stinger or 0) > 0
-			and (look.Used.Stinger or 0) < options.MostStingers
-			and (look.Since.Stinger or math.huge) >= SAW_SECONDS
-		then
-			return "Stinger"
-		elseif
-			options.Beans
-			and (look.Have["Jelly Beans"] or 0) > 0
-			and (look.Since["Jelly Beans"] or math.huge) >= BEANS_SECONDS
-		then
-			return "Jelly Beans"
-		end
-	end
 	return nil
 end
 
@@ -329,19 +347,36 @@ const CLOUD_SECONDS, MOST_CLOUDS = 180, 6
 --- The part of a boost that is in a star
 const STAR_PART = 0.45
 
---- Gumdrops, Coconuts and Cloud Vials, only in the boost itself and when the player turned them on. They do not wait
---- for each other: the game has a time for each.
+--- What is used again and again, only in the boost itself. They do not wait for each other: the game has a time for
+--- each. Stingers keep the Star Saw there all the time, or only in stars when there are not enough for that.
+--- Gumdrops, Coconuts and Cloud Vials only when the player turned them on.
 ---
 --- Goo adds to the honey of what is collected from it, and that is several times more in a star. So with fewer
 --- Gumdrops than the boost has room for they are kept for stars. A Coconut empties the bag, which only helps when it is
 --- nearly full. Vials are spread, so that there are as many clouds as possible all the time.
-const function Streams(look: BoostLook, options: BoostOptions): { string }
+const function Streams(level: string, look: BoostLook, options: BoostOptions): { string }
 	const list: { string } = {}
 	if not look.InField or look.Left <= 0 then
 		return list
 	end
 	const function left_of(item: string, most: number?): number
-		return math.min((most or 0) - (look.Used[item] or 0), look.Have[item] or 0)
+		return math.min((most or 0) - Spent(item, look.Used[item] or 0, look.Saw), look.Have[item] or 0)
+	end
+	const star = look.Star or look.Nearly == true
+
+	if LEVELS[level].Saw and look.Saw and (look.Since.Stinger or math.huge) >= SAW_SECONDS then
+		const stings = left_of("Stinger", options.MostStingers)
+		if stings > 0 and (star or stings >= look.Left / SAW_SECONDS * (1 - 1 / SAW_TRIPLE) - 1) then
+			table.insert(list, "Stinger")
+		end
+	end
+	if options.Beans then
+		const beans = left_of("Jelly Beans", options.MostBeans or math.huge)
+		const since = look.Since["Jelly Beans"] or math.huge
+		const enough = beans >= look.Left / BEANS_EVERY - 1
+		if beans > 0 and since >= (if enough then BEANS_EVERY else BEANS_SECONDS) and (enough or star) then
+			table.insert(list, "Jelly Beans")
+		end
 	end
 
 	const drops = left_of("Gumdrops", options.MostGumdrops)
@@ -396,7 +431,9 @@ const function Preview(level: string, have: { [string]: number }, options: Boost
 	end
 
 	const drink = DrinkOf(level, options.Blue)
-	add(drink, uses(SECONDS[drink], options.Length))
+	if SECONDS[drink] then
+		add(drink, uses(SECONDS[drink], options.Length))
+	end
 	for _, item in rule.Extras do
 		add(item, uses(SECONDS[item], options.Length))
 	end
@@ -421,10 +458,10 @@ const function Preview(level: string, have: { [string]: number }, options: Boost
 		add("Marshmallow Bee", uses(SECONDS["Marshmallow Bee"], options.Length))
 	end
 	if rule.Saw and saw then
-		add("Stinger", options.MostStingers)
+		add("Stinger", math.min(options.MostStingers, math.ceil(options.Length / SAW_SECONDS * (1 - 1 / SAW_TRIPLE))))
 	end
 	if options.Beans then
-		add("Jelly Beans", math.ceil(options.Length / BEANS_SECONDS))
+		add("Jelly Beans", math.min(options.MostBeans or math.huge, math.ceil(options.Length / BEANS_EVERY)))
 	end
 	return lines
 end
@@ -476,6 +513,8 @@ export type BoostPhaseLook = {
 	Since: number,
 	--- How full the bag is, 1 is full
 	Bag: number,
+	--- Mondo Chick and the toys that help a boost were there, or can't be used now
+	Fetched: boolean,
 	BoosterDone: boolean,
 	InField: boolean,
 	--- Seconds since it came to the field in this phase
@@ -490,10 +529,14 @@ export type BoostPhaseLook = {
 --- With less in the bag the way to the hive and back costs more than it brings
 const EMPTY = 0.2
 const CONVERT_SECONDS, BOOSTER_SECONDS, DICE_SECONDS, FINISH_SECONDS = 240, 150, 240, 300
+--- Mondo Chick may have to be waited for, and has a lot of health
+const FETCH_SECONDS = 1500
 
 --- The phase that follows now, or the same one. Every phase ends by itself. "Finish" to nil is the end.
 const function NextPhase(phase: BoostPhase, look: BoostPhaseLook, length: number, prepare: number): BoostPhase?
-	if phase == "Convert" then
+	if phase == "Fetch" then
+		return if look.Fetched or look.Since >= FETCH_SECONDS then "Convert" else phase
+	elseif phase == "Convert" then
 		return if look.Bag <= EMPTY or look.Since >= CONVERT_SECONDS then "Booster" else phase
 	elseif phase == "Booster" then
 		return if look.BoosterDone or look.Since >= BOOSTER_SECONDS then "Prepare" else phase
@@ -522,6 +565,7 @@ return {
 	Breeze = BREEZE,
 	WantsSnowflake = WantsSnowflake,
 	Streams = Streams,
+	Spent = Spent,
 	Rolling = Rolling,
 	Preview = Preview,
 	Missing = Missing,

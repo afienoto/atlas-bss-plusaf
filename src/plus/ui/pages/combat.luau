@@ -12,8 +12,9 @@ return UI.Tab("Combat", "", {
 			Tooltip = "Fights along in a challenge that runs, whoever started it",
 		}),
 		UI.Switch("Start With Free Entry", "stick_start", false, {
-			Tooltip = "Once in 36 hours, with his Translator. Tickets are never paid",
+			Tooltip = "Once in 36 hours on a trip, with his Translator. Tickets are never paid",
 		}),
+		UI.Button("Go To Stick Bug Now", "stick_now"),
 		UI.Switch("Break Defense Totems", "stick_totems", true, { ShowIf = { Id = "stick_bug" } }),
 		UI.Switch("Convert During The Challenge", "stick_convert", false, { ShowIf = { Id = "stick_bug" } }),
 		UI.Slider("Leave After Deaths", "stick_deaths", 1, 20, 5, { ShowIf = { Id = "stick_bug" } }),

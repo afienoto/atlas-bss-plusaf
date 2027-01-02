@@ -143,4 +143,24 @@ do
 	assert(source:find(title, 1, true) and menus:find(`"{title}`, 1, true), `there is no option "{title}"`)
 end
 
+-- why targets were missed
+do
+	local Watch = require("../src/plus/target_watch_core")
+	local watch = Watch.New()
+	watch.Look(1, 60, 30, 1.5, "targets")
+	assert(watch.Over(1, false) == "far", "nobody gets there in time")
+	watch.Look(2, 20, 30, 2, "tokens")
+	watch.Look(2, 15, 30, 1.5, "stars")
+	watch.Look(2, 25, 30, 1, "stars")
+	assert(watch.Over(2, false) == "stars", "what it did most of the time")
+	watch.Look(3, 3, 30, 2, "targets")
+	assert(watch.Over(3, true) == "server" and watch.Over(3, true) == nil and watch.Over(4, false) == nil)
+	local function name(what)
+		return what
+	end
+	assert(Watch.Text({}, name) == nil)
+	local text = Watch.Text({ far = 1, stars = 3, dodge = 4 }, name)
+	assert(text == "8 targets missed. What it did instead: dodge 50%, falling stars 38%, too far away 12%", text)
+end
+
 print("Farming Check tests passed")

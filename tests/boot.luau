@@ -1828,7 +1828,9 @@ if MODE == "leftovers" then
 	end
 	boost_to_the_end()
 	local used = counts()
-	if order[1] ~= "Glitter" or order[2] ~= "Loaded Dice" or order[5] ~= "Super Smoothie" then
+	--the Star Saw starts with the boost, it does not wait for the drink
+	local first = if order[5] == "Stinger" then order[6] else order[5]
+	if order[1] ~= "Glitter" or order[2] ~= "Loaded Dice" or first ~= "Super Smoothie" then
 		report("boost_mode", `wrong order: {table.concat(order, ", ", 1, math.min(#order, 8))}`)
 	end
 	if
@@ -2067,28 +2069,28 @@ if MODE == "leftovers" then
 		stand(vector3(5, 3, 5))
 		Config.State.stick_bug, Config.State.stick_start = false, true
 		cache.SystemTimes.StickBugFreeEntry = clock + 5000
-		run_task("stick_bug")
+		run_task("stick_start")
 		if presses > 0 or heard("Could not get up") then
 			report("stick_bug", "it goes for the free entry before it is ready")
 		end
 		cache.SystemTimes.StickBugFreeEntry = nil
-		local Errands = import("@s/plus/errands")
-		local trip = Errands.Trip
-		Errands.Trip = function()
-			return nil
-		end
-		run_task("stick_bug")
+		clock += 5000
+		table.clear(State.Context)
+		State.Context.Stay = true
+		State.Task1 = find_task("stick_start")
+		run("stick_start", function()
+			return find_task("stick_start").FN(State.Context)
+		end, 400)
 		if presses > 0 or heard("Could not get up") then
 			report("stick_bug", "the free entry interrupts the farming")
 		end
-		Errands.Trip = trip
-		run_task("stick_bug")
+		run_task("stick_start")
 		if presses > 0 or not heard("Could not get up") then
 			report("stick_bug", "it talks to him from the ground")
 		end
 		stand(vector3(5, 12, 5))
 		clock += 5000
-		run_task("stick_bug")
+		run_task("stick_start")
 		if presses ~= 1 then
 			report("stick_bug", `it pressed the button of the NPC {presses} times`)
 		end

@@ -104,6 +104,7 @@ const function NewConfirm()
 	local sure = 0.5
 	const reached: { [any]: number } = {}
 	const again: { [any]: boolean } = {}
+	const stood: { [any]: boolean? } = {}
 	const self = {}
 
 	const function grace(): number
@@ -113,6 +114,14 @@ const function NewConfirm()
 	--- The player stood on it
 	function self.Reached(id: any, now: number)
 		reached[id] = now
+		stood[id] = true
+	end
+
+	--- Whether the player was ever on a target. It is forgotten with that.
+	function self.Stood(id: any): boolean
+		const was = stood[id] == true
+		stood[id] = nil
+		return was
 	end
 
 	--- The server says it is active

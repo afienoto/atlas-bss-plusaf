@@ -60,6 +60,8 @@ const buff_tokens: { read [string]: string? } = {
 const HONEY = "rbxassetid://1472135114"
 const TREAT = "rbxassetid://2028574353"
 const TOKEN_LINK = "rbxassetid://1629547638"
+--- Other players collect tokens too, these were the one's own
+const NEAR = 12
 
 const Events = Remotes.Events
 const func = getconnections(Events.CollectibleEvent.OnClientEvent)[1].Function
@@ -144,6 +146,11 @@ const function on_event(name: string, t: unknown): ...unknown
 		const token = TokensIdMap[id]
 
 		if token then
+			const place: any = token.Bucket1[id]
+			const at = if type(place) == "table" then place.Pos else place
+			if at and (at - State.Root.Position).Magnitude < NEAR then
+				State.TokensCollected = (State.TokensCollected or 0) + 1
+			end
 			TokensIdMap[id] = nil
 			token.Bucket1[id] = nil
 

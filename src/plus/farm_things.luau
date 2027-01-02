@@ -263,9 +263,10 @@ const function Collect(
 	const root = State.Root.Position
 	local group_value = GROUP_VALUE
 
+	local kind = "tokens"
 	const function add(id: any, x: number, z: number, radius: number, from: number, to: number, value: number)
 		const item: Core.PlanItem =
-			{ ID = id, X = x, Z = z, Radius = radius, From = from, To = to, Hold = 0, Value = value }
+			{ ID = id, X = x, Z = z, Radius = radius, From = from, To = to, Hold = 0, Value = value, Kind = kind }
 		table.insert(items, item)
 		return item
 	end
@@ -339,6 +340,7 @@ const function Collect(
 		end
 	end
 
+	kind = "targets"
 	if wanted.Targets then
 		const precise = weight("precise")
 		group_value = (GROUP_VALUE + linked + (if Red.NeedsPrecision() then PRECISION_VALUE else 0)) * precise
@@ -378,6 +380,7 @@ const function Collect(
 	end
 
 	const delay = Targets.Confirm.Delay()
+	kind = "stars"
 	if StateConfig.showers or Wants.Showers then
 		const value = (Value.Ability("Inspire", moment) + STAR_EXTRA) * weight("showers")
 		for pos, star_data in Items.Shower do
@@ -399,6 +402,7 @@ const function Collect(
 			add(pos, pos.X, pos.Z, radius, down + LATE, math.max(down - early, 0.02), value)
 		end
 	end
+	kind = "coconuts"
 	if Coconuts.Wanted() then
 		const value = (if Coconuts.Converts() then NUT_FULL else NUT_VALUE) * weight("coconuts")
 		for pos, data in Items.Coconut do
@@ -411,6 +415,7 @@ const function Collect(
 		end
 	end
 
+	kind = "stars"
 	const guide, left = Hint()
 	if guide and FindField(guide) == field and CheckRange(guide, origin, range) then
 		const dx, dz = guide.X - root.X, guide.Z - root.Z
@@ -419,6 +424,7 @@ const function Collect(
 		end
 	end
 
+	kind = "lobs"
 	if wanted.Lobs and next(Items.Lob) ~= nil and not Lobs.Luck.Paused(now) then
 		const config: any = Config.Values
 		for id, data in Items.Lob do
@@ -458,10 +464,12 @@ const function Collect(
 		end
 	end
 
+	kind = "petals, bubbles and clouds"
 	if wanted.Rest then
 		flying(context, field, near, add)
 	end
 
+	kind = "flames"
 	if wanted.Rest and next(Items.Flame) ~= nil then
 		const _, size = GetBuffInfo("Scorching Star Aura")
 		const full = StateConfig.scorching_score ~= 0 and (size or 0) >= StateConfig.scorching_score

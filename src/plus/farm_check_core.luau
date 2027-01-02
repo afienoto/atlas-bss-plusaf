@@ -5,6 +5,7 @@
 const ReportTime = require("@s/utils/report_time")
 const Journal = require("@s/utils/report_journal")
 const Still = require("@s/plus/still_core")
+const Watch = require("@s/plus/target_watch_core")
 
 export type FarmMeasure = {
 	Farm: number,
@@ -34,6 +35,14 @@ export type FarmMeasure = {
 	--- Seconds in the field without a step, by what was done
 	Stood: { [string]: number },
 	SpeedSum: number,
+	--- Studs that were really walked in the field, and tokens that were picked up there
+	Walked: number,
+	Tokens: number,
+	--- Targets that were missed, by the reason
+	Missed: { [string]: number },
+	--- Seconds in a star, and the flames near the player in them
+	StarSeconds: number,
+	StarFlames: number,
 	--- Seconds from standing on a target to the answer of the server, and how long targets stay
 	Answer: number?,
 	Stay: number?,
@@ -128,6 +137,11 @@ const function New(): FarmMeasure
 		NutsCaught = 0,
 		Stood = {},
 		SpeedSum = 0,
+		Walked = 0,
+		Tokens = 0,
+		Missed = {},
+		StarSeconds = 0,
+		StarFlames = 0,
 		Stars = 0,
 		StarSum = 0,
 		Heat = 0,
@@ -324,10 +338,20 @@ const function Numbers(m: FarmMeasure, format: (number) -> string): { string }
 	if m.Nuts > 0 then
 		walk ..= `, {m.NutsCaught} of {m.Nuts} coconuts caught`
 	end
+	walk ..= string.format(", really moved at %.0f", m.Walked / farm)
 	if m.Answer and m.Stay then
 		walk ..= string.format(", targets stay %.1f s, the server answers after %.2f s", m.Stay, m.Answer)
 	end
 	table.insert(lines, walk)
+	const missed = Watch.Text(m.Missed, Still.Name)
+	if missed then
+		table.insert(lines, missed)
+	end
+	local picked = string.format("%.0f tokens a minute", m.Tokens / farm * 60)
+	if m.StarSeconds > 0 then
+		picked ..= string.format(", %.1f flames around you in stars", m.StarFlames / m.StarSeconds)
+	end
+	table.insert(lines, picked)
 	const stood: { { What: string, Seconds: number } } = {}
 	local stood_sum = 0
 	for what, seconds in m.Stood do

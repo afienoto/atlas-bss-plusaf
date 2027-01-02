@@ -29,6 +29,8 @@ const LAST_CHANCE = 0.15
 const GO_NOW, GO_COMBO = 0.5, 0.7
 
 local heading: any
+--- What kind of thing it goes for, for the Farming Check
+local doing: string?
 local near: { Things.Near } = {}
 
 const function Next(context: Types.Context, field: string, wanted: Things.Wanted): Core.Plan?
@@ -63,6 +65,7 @@ const function Next(context: Types.Context, field: string, wanted: Things.Wanted
 		plan = Core.Best(root.X, root.Z, speed, items, open, bonus, blocked, heading)
 	end
 	heading = if plan then plan.ID else nil
+	doing = if plan then plan.Item.Kind else nil
 	return plan
 end
 
@@ -279,4 +282,9 @@ const function Run(context: Types.Context, field: string, wanted: Things.Wanted)
 	end
 end
 
-return { Run = Run, Falling = Falling, InCharge = InCharge }
+--- "targets", "tokens", "stars" and so on, as long as it walks
+const function Doing(): string?
+	return doing
+end
+
+return { Run = Run, Falling = Falling, InCharge = InCharge, Doing = Doing }

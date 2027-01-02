@@ -28,7 +28,7 @@ Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and
 
 **For a red hive**
 
-- **Four ready-made configs** (Config tab) for a red hive in Pepper Patch. No anti lag option is turned on, items are only used in Boost Mode (and by Red 21 for quests, where 25 of each are kept), and your own configs stay as they are.
+- **Four ready-made configs** (Config tab) for a red hive in Pepper Patch. No anti lag option is turned on, items are only used in a boost (and by Red 21 for quests, where 25 of each are kept), and your own configs stay as they are.
   - **Red Farm**, for honey: stays in the field and leaves it once every 45 minutes for the Wealth Clock, the Red Field Booster and planters.
   - **Red 21**, a bit of everything: farms, then toys, planters, fights, the quests of everyone and one Robo Bear Challenge in trips.
   - **Red Boost**: stays in the field, fetches what is free, and converts with Micro-Converters and tickets while a boost runs. The boost starts with the button on Home.
@@ -36,7 +36,7 @@ Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and
 - **One plan for everything in the field**: targets, falling stars, coconuts, lobs, tokens, petals, bubbles, clouds and flames, each with what it is worth right now. The character walks it without standing under things that still fall.
 - **Precise targets** are only done when the server confirms them, missed ones are walked to again, and the way goes through as many complete groups as possible. In the simulated world Precision is x7.9 on average, with the tasks of Atlas x0.2 (the script of the game draws targets with a radius of 4.25 studs, Atlas stops 6 studs away).
 - **Lobs**: 38 kinds with their own switch and priority. Knows where a lob lands after it bounced: 68% caught instead of 59% in the simulated world.
-- **Boost Mode** (Home): one button for a whole boost in three levels (Red Extract, Purple Potion, Super Smoothie). Gumdrops, Coconuts and Cloud Vials can be turned on for it. Never goes below the amounts you keep, and tells what it earned and used.
+- **Boost Mode** (Home): one button for a whole boost in three levels (Red Extract, Purple Potion, Super Smoothie). **Boost Watch** notices a boost you made yourself and runs the Star Saw, Jelly Beans, Snowflakes and Micro-Converters until it ends. **Get Ready To Boost** does everything free first. Gumdrops, Coconuts and Cloud Vials can be turned on for it. Never goes below the amounts you keep, and tells what it earned and used.
 - **Stay In The Field**: farms your field for a while, then does toys, mobs, planters and quests in one trip. The order of the toys is planned for the whole trip.
 
 **Robo Bear Challenge**

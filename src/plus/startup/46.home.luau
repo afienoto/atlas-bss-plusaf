@@ -8,6 +8,9 @@ const Hive = require("@s/plus/hive")
 const FarmCheck = require("@s/plus/farm_check")
 const Combos = require("@s/plus/beesmas/combos")
 const Describe = require("@s/plus/beesmas/combos_core").Describe
+const History = require("@s/plus/boost_history")
+
+const BOOST_LINES = 4
 
 const HIVE_SECONDS, CHECK_SECONDS = 30, 5
 
@@ -32,6 +35,13 @@ const function read_hive()
 	const fine, combos = pcall(Combos.Summarize, false)
 	const plan = if fine and combos then combos.Suggested[1] else nil
 	set_label("home_combo", if plan then `Best combo: {Describe(plan)}` else "")
+end
+
+const function show_boosts()
+	const boosts = History.List()
+	for i = 1, if #boosts > 0 then BOOST_LINES else 0 do
+		set_label(`boost_last{i}`, if boosts[i] then History.Line(boosts[i], true) else "")
+	end
 end
 
 const function show_check()
@@ -66,6 +76,7 @@ Tasks.Add("home_lines", function()
 			if os.clock() >= next_check then
 				next_check = os.clock() + CHECK_SECONDS
 				show_check()
+				show_boosts()
 			end
 			if os.clock() >= next_hive then
 				next_hive = os.clock() + HIVE_SECONDS

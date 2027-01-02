@@ -11,7 +11,7 @@ local function options(changes)
 		DiceAllowed = ALL_DICE,
 		MostDice = 10,
 		DrinkFrom = 0,
-		MostStingers = 30,
+		MostStingers = 60,
 		MostSnowflakes = 130,
 		Beans = false,
 		Marshmallow = false,
@@ -165,7 +165,7 @@ for _, level in Core.Names do
 		for die in Core.Dice do
 			rolls += used[die] or 0
 		end
-		assert(rolls <= 10 and (used.Glitter or 0) <= 1 and (used.Stinger or 0) <= 30)
+		assert(rolls <= 10 and (used.Glitter or 0) <= 1 and not used.Stinger)
 		assert((used[Core.DrinkOf(level)] or 0) >= 1, `{level} without its drink`)
 		-- the preview is the most that can be used
 		local most = {}
@@ -242,8 +242,8 @@ _, _, used = play("Max", options({ DrinkFrom = 4, DiceAllowed = {} }), PLENTY, 5
 assert(not used["Super Smoothie"], "the drink did not wait for the field")
 _, _, used = play("Easy", options({ Blue = true }), PLENTY, 5)
 assert(used["Blue Extract"] == 2 and not used["Red Extract"] and not used.Glitter)
-_, _, used = play("Max", options({ Beans = true, Marshmallow = true }), PLENTY, 5)
-assert(used["Marshmallow Bee"] == 1 and used["Jelly Beans"] >= 5)
+_, _, used = play("Max", options({ Marshmallow = true }), PLENTY, 5)
+assert(used["Marshmallow Bee"] == 1)
 assert(not play("Medium", options(), few, 5, function(level, look, settings)
 	look.Failed["Purple Potion"] = 3
 	assert(Core.Next(level, look, settings) ~= "Purple Potion", "a drink that does not work is tried forever")
@@ -299,7 +299,7 @@ local function stream(settings, have, spread)
 		for item, count in have do
 			look.Have[item] = count - (used[item] or 0)
 		end
-		local items = Core.Streams(look, settings)
+		local items = Core.Streams("Easy", look, settings)
 		if spread then
 			items = if look.InField and (last.Gumdrops or -99) + math.max(settings.Length / have.Gumdrops, 2.2) <= now then { "Gumdrops" } else {}
 		end
@@ -346,7 +346,77 @@ do
 	local nuts, _, _, with_nuts = stream(options({ MostCoconuts = 60, CoconutFrom = 0.85 }), { Coconut = 99 })
 	print(string.format("%d Coconuts: bag full for %.0f s, %.0f s without", nuts.Coconut, with_nuts, without_nuts))
 	assert(nuts.Coconut <= 60 and with_nuts < without_nuts * 0.6, "Coconuts")
-	assert(#Core.Streams({ InField = true, Left = 900, Used = {}, Have = PLENTY, Since = {}, Bag = 1 }, options()) == 0, "off")
+	assert(#Core.Streams("Easy", { InField = true, Left = 900, Used = {}, Have = PLENTY, Since = {}, Bag = 1 }, options()) == 0, "off")
+end
+
+-- The Star Saw and Jelly Beans: every third Stinger comes back and keeps the saw there for 30 seconds
+local function saw(level, have_stingers, have_beans, settings, length)
+	local have = { Stinger = have_stingers, ["Jelly Beans"] = have_beans }
+	local used, last, saw_until, shines, beans_star = {}, {}, 0, 0, 0
+	local STEP = 0.5
+	for step = 0, length / STEP - 1 do
+		local now = step * STEP
+		local star = now % 110 >= 65
+		local since = {}
+		for item, at in last do
+			since[item] = now - at
+		end
+		local look = {
+			Left = length - now,
+			Buffs = {},
+			Have = have,
+			InField = true,
+			Since = since,
+			Used = used,
+			Failed = {},
+			Star = star,
+			Nearly = now % 110 >= 60,
+			Saw = true,
+		}
+		for _, item in Core.Streams(level, look, settings) do
+			assert(have[item] > 0 and (not last[item] or now - last[item] >= (if item == "Stinger" then 10 else 30)), item)
+			used[item] = (used[item] or 0) + 1
+			last[item] = now
+			have[item] -= 1
+			if item == "Stinger" and used.Stinger % 3 == 0 then
+				have.Stinger += 1
+				saw_until = now + 30
+			elseif item == "Jelly Beans" and now % 110 >= 60 then
+				beans_star += 1
+			end
+		end
+		shines += if saw_until > now then STEP else 0
+	end
+	return shines / length, have_stingers - have.Stinger, used, beans_star
+end
+for _, level in { "Medium", "Max", "Watch" } do
+	local part, gone, taken = saw(level, 500, 500, options({ Beans = true, MostBeans = 30 }), 900)
+	print(string.format("%s: Star Saw for %.0f%% of the boost with %d Stingers, %d Jelly Beans", level, part * 100, gone, taken["Jelly Beans"]))
+	assert(part > 0.9 and gone <= 60 and taken["Jelly Beans"] >= 28 and taken["Jelly Beans"] <= 30, level)
+end
+do
+	local part, gone, taken, in_star = saw("Watch", 24, 9, options({ Beans = true, MostBeans = 30 }), 900)
+	print(string.format("few: Star Saw for %.0f%% of the boost with %d Stingers, %d of %d Jelly Beans for stars", part * 100, gone, in_star, taken["Jelly Beans"]))
+	assert(gone <= 24 and part > 0.25 and in_star >= taken["Jelly Beans"] - 1 and in_star >= 8, "few of them are for stars")
+	local _, none, easy = saw("Easy", 500, 500, options(), 900)
+	assert(none == 0 and not easy["Jelly Beans"], "not on Easy")
+	assert(Core.Spent("Stinger", 9, true) == 6 and Core.Spent("Stinger", 9, false) == 9 and Core.Spent("Glitter", 3, true) == 3)
+end
+
+-- A boost the player made: no drinks, no dice, and Glitter only when it is asked to keep the boost going
+do
+	_, _, used = play("Watch", options(), PLENTY, 5)
+	for item in used do
+		assert(item == "Snowflake", `{item} in a boost that is only watched`)
+	end
+	local look = { Left = 20, Buffs = {}, Have = PLENTY, Stacks = 3, StacksLeft = 20, InField = true, Since = {}, Used = {}, Failed = {} }
+	assert(Core.Next("Watch", look, options()) == nil, "Glitter without being asked")
+	look.KeepAlive = true
+	assert(Core.Next("Watch", look, options()) == "Glitter", "the boost ends")
+	look.StacksLeft = 400
+	assert(Core.Next("Watch", look, options()) == nil, "Glitter too early")
+	look.StacksLeft, look.Since.Glitter = 20, 300
+	assert(Core.Next("Watch", look, options()) == nil, "Glitter before it is ready")
 end
 
 -- nothing that a drink from before already covers

@@ -4,10 +4,14 @@ const State = require("@s/state")
 const StateConfig = require("@s/core/config").State
 const Remotes = require("@s/plus/remotes")
 const Boosts = require("@s/plus/boosts")
+const BoostMode = require("@s/plus/boost_mode")
 const Field = require("@s/movement/field")
 const Quests = require("@s/features/quests")
 const Core = require("@s/plus/journal_core")
 const Still = require("@s/plus/still_core")
+const Watch = require("@s/plus/target_watch_core")
+const Plan = require("@s/plus/farm_plan")
+const Precise = require("@s/plus/precise")
 const Format = require("@s/utils/format")
 const Errors = require("@s/plus/errors")
 const Items = require("@s/listeners/state").Items
@@ -61,6 +65,7 @@ const still = Still.New()
 --- Targets that are there now, true when they were stepped on
 const live: { [any]: boolean } = {}
 const live_group: { [any]: number? } = {}
+const watch = Watch.New()
 
 const function look_at_buffs()
 	const _, stacks = Remotes.GetBuffInfo("Precision")
@@ -77,6 +82,7 @@ const function look_at_buffs()
 		write("Farm", "Scorching Star started")
 	elseif star == "down" then
 		Check.Star(star_most)
+		BoostMode.Star(star_most)
 		write(
 			"Farm",
 			`Scorching Star ended at {star_most} of {STAR_STACKS}, x{string.format(
@@ -189,11 +195,17 @@ const function look(passed: number)
 	const _, stacks = Remotes.GetBuffInfo("Precision")
 	precision_sum += (stacks or 0) * passed
 	precision_seconds += passed
+	const name2 = if task2 then task2.Name else "nothing"
+	const doing = if where ~= "Farm" then "far" elseif name2 == "collect" then Plan.Doing() or "tokens" else name2
 	for id, data in Items.Precise do
 		if data.Field == State.FieldName then
 			targets[id] = targets[id] or data.Touched == true
 			live[id] = targets[id]
 			live_group[id] = live_group[id] or Items.PreciseGroup[id]
+			if not live[id] then
+				const dx, dz = data.Position.X - at.X, data.Position.Z - at.Z
+				watch.Look(id, math.sqrt(dx * dx + dz * dz), State.Humanoid.WalkSpeed, data.End - now, doing)
+			end
 			const seen = groups[id]
 			if seen then
 				seen.Hit = targets[id]
@@ -211,7 +223,7 @@ const function look(passed: number)
 	for id, hit in live do
 		if not Items.Precise[id] then
 			live[id] = nil
-			Check.Target(hit, live_group[id])
+			Check.Target(hit, live_group[id], watch.Over(id, Precise.Confirm.Stood(id)))
 			live_group[id] = nil
 		end
 	end
