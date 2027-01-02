@@ -20,6 +20,8 @@ const THINK_EVERY = 0.15
 const TURN_SECONDS, DANGER_SECONDS = 1, 0.25
 --- Studs more than a monster reaches, for planning a way around it
 const WIDER = 6
+--- So close a mob may come before the player steps aside
+const MOB_RADIUS = 7
 --- It was seen in time, when the answers are faster than expected
 const LAST_CHANCE = 0.15
 --- With less than this left over it is time to go for something that is not down yet. A combo is worth waiting for
@@ -147,13 +149,20 @@ const function in_danger(avoid: Types.AvoidMap, pos: Vector3): boolean
 	return false
 end
 
---- The way out of a place where thorns are about to come out of the ground
+--- The way out of a place where thorns are about to come out of the ground, or away from a mob
 const function step_out(avoid: Types.AvoidMap, pos: Vector3): Vector3?
 	const spots: { KeepAway.Spot } = {}
 	for _, map in { avoid, Items.Avoid } do
 		for what, radius in map do
 			if typeof(what) == "Vector3" and radius then
 				table.insert(spots, { X = what.X, Z = what.Z, Radius = radius })
+			elseif typeof(what) ~= "Vector3" and radius and not Watched(what) then
+				--one step aside from a mob that is about to touch the player
+				table.insert(spots, {
+					X = what.Position.X,
+					Z = what.Position.Z,
+					Radius = math.min(radius, MOB_RADIUS),
+				})
 			end
 		end
 	end

@@ -37,6 +37,7 @@ Câte 4 partide de o oră, condiții de telefon, cu questuri și mobi:
 |---|---|
 | Windy Bee (`WORLD_BOSS`), 5 lupte | lovituri 48 → 2–8, morți 16 → 1–2 |
 | Vicious Bee (`WORLD_VICIOUS`), 270 de țepi | lovit de 0,6% (v2.3.1: 1,1%), 93% din timp aproape de el (79%) |
+| Trei mobi care urmăresc jucătorul (`WORLD_MOBS`), 6 minute | 9–13 lovituri (41–69), 61–76 de tokenuri pe minut (56–69) |
 | Puffshrooms (`WORLD_PUFF`) | 97–99% din timp lângă ciupercă (70%) |
 | Boost Mode cu nuci și stele, Easy, Medium, Max | 100% din boost în câmp |
 | Robo Bear Challenge, anomalii, questuri, toys, lob-uri, stele, nuci | vezi secțiunile de mai jos |

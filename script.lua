@@ -6629,6 +6629,7 @@ Changes = {
 "Monsters: runs away at once and in one direction. Before, it stood still when Windy Bee was on top of it",
 "Windy Bee is also avoided in Boost Mode and when it is not fought. Before, it farmed next to it and died again and again",
 "Vicious Bee: steps out of the thorns at once, and stays closer so the bees can fight",
+"Mobs: steps aside before one touches you, and goes on collecting",
 "Puffshrooms: stays next to them until they are gone",
 "Precise Marks are off for red hives: they took a tenth of the time and hardly helped",
 },
@@ -34603,223 +34604,230 @@ local an = a.bt()
 local ao = 0.15
 local ap, aq = 1, 0.25
 local ar = 6
-local as = 0.15
-local at, au = 0.5, 0.7
-local av local aw= {}
-local function ax(ay, az, aA)
-local aB = ac.Root.Position
-local aC = ac.Humanoid.WalkSpeed
-local aD = ay.Avoid
-local aE= {}
-for aF, aG in aD or {} do
-aE[aF] = (aG or 0) + (if typeof(aF) ~= "Vector3" and ak(aF) then ar else 0)
+local as = 7
+local at = 0.15
+local au, av = 0.5, 0.7
+local aw local ax= {}
+local function ay(az, aA, aB)
+local aC = ac.Root.Position
+local aD = ac.Humanoid.WalkSpeed
+local aE = az.Avoid
+local aF= {}
+for aG, aH in aE or {} do
+aF[aG] = (aH or 0) + (if typeof(aG) ~= "Vector3" and ak(aG) then ar else 0)
 end
-if aD then
-for aF, aG in al.Avoid do
-aE[aF] = aG
+if aE then
+for aG, aH in al.Avoid do
+aF[aG] = aH
 end
 end
-local aF = if aD
-then function(aF, aG, aH, aI)
-return an(aE, Vector3.new(aF, aB.Y, aG), Vector3.new(aH, aB.Y, aI))
+local aG = if aE
+then function(aG, aH, aI, aJ)
+return an(aF, Vector3.new(aG, aC.Y, aH), Vector3.new(aI, aC.Y, aJ))
 end
 else nil
-aw = {}
-local aG, aH, aI = af.Collect(ay, az, aA, ag.Confirm.Delay(), aw)
-local aJ = if #aG > 0
-then ae.Best(aB.X, aB.Z, aC, aG, aH, aI, aF, av)
+ax = {}
+local aH, aI, aJ = af.Collect(az, aA, aB, ag.Confirm.Delay(), ax)
+local aK = if #aH > 0
+then ae.Best(aC.X, aC.Z, aD, aH, aI, aJ, aG, aw)
 else nil
-if not aJ and #aG > 0 then
-aw = {}
-aG, aH, aI = af.Collect(ay, az, aA, as, aw)
-aJ = ae.Best(aB.X, aB.Z, aC, aG, aH, aI, aF, av)
+if not aK and #aH > 0 then
+ax = {}
+aH, aI, aJ = af.Collect(az, aA, aB, at, ax)
+aK = ae.Best(aC.X, aC.Z, aD, aH, aI, aJ, aG, aw)
 end
-av = if aJ then aJ.ID else nil
-return aJ
+aw = if aK then aK.ID else nil
+return aK
 end
-local ay
-local az = math.huge
-local function aA(aB)
-local aC = os.clock() + aB
-if ay then
-if az <= aC and az > os.clock() then
+local az
+local aA = math.huge
+local function aB(aC)
+local aD = os.clock() + aC
+if az then
+if aA <= aD and aA > os.clock() then
 return
 end
-task.cancel(ay)
+task.cancel(az)
 end
-az = aC
-ay = task.delay(aB, function()
-ay = nil
+aA = aD
+az = task.delay(aC, function()
+az = nil
 ad.CancelTask2"collect"
 end)
 end
-local function aB(aC, aD)
-local aE = ac.Root.Position
-for aF, aG in al.Precise do
-if aG.Touched or aG.Field ~= aC or ag.Confirm.Waiting(aF, aD) then
-continue
-end
-local aH, aI = aG.Position.X - aE.X, aG.Position.Z - aE.Z
-if aH * aH + aI * aI <= (af.TargetRadius + 0.2) ^ 2 then
-ag.Confirm.Reached(aF, aD)
-end
-end
-end
 local function aC(aD, aE)
-local aF = false
-for aG = #aw, 1, -1 do
-local aH = aw[aG]
-local aI, aJ = aH.X - aD, aH.Z - aE
-if aI * aI + aJ * aJ > aH.Range * aH.Range then
+local aF = ac.Root.Position
+for aG, aH in al.Precise do
+if aH.Touched or aH.Field ~= aD or ag.Confirm.Waiting(aG, aE) then
 continue
 end
-table.remove(aw, aG)
-local aK = if aH.Bucket then nil else al.TokensIdMap[aH.ID]
-if aH.Bucket then
-aH.Bucket[aH.Key] = nil
-elseif aK then
-aK.Bucket1[aH.ID] = nil
-local aL = aK.Bucket2
-if aL then
-aL[aH.ID] = nil
+local aI, aJ = aH.Position.X - aF.X, aH.Position.Z - aF.Z
+if aI * aI + aJ * aJ <= (af.TargetRadius + 0.2) ^ 2 then
+ag.Confirm.Reached(aG, aE)
 end
 end
-aF = aF or aH.ID == av
 end
-return aF
+local function aD(aE, aF)
+local aG = false
+for aH = #ax, 1, -1 do
+local aI = ax[aH]
+local aJ, aK = aI.X - aE, aI.Z - aF
+if aJ * aJ + aK * aK > aI.Range * aI.Range then
+continue
 end
-local function aD(aE)
+table.remove(ax, aH)
+local aL = if aI.Bucket then nil else al.TokensIdMap[aI.ID]
+if aI.Bucket then
+aI.Bucket[aI.Key] = nil
+elseif aL then
+aL.Bucket1[aI.ID] = nil
+local aM = aL.Bucket2
+if aM then
+aM[aI.ID] = nil
+end
+end
+aG = aG or aI.ID == aw
+end
+return aG
+end
+local function aE(aF)
 return not (
-aE.NoFarm
-or aE.NoWait
-or aE.NoField
-or aE.LootOnly
-or aE.LootTreats
-or aE.IgnorePrio
-or aE.IgnoreTokenLink
+aF.NoFarm
+or aF.NoWait
+or aF.NoField
+or aF.LootOnly
+or aF.LootTreats
+or aF.IgnorePrio
+or aF.IgnoreTokenLink
 )
 end
-local function aE(aF, aG)
-for aH, aI in aF do
-if typeof(aH) ~= "Vector3" and aI and ak(aH) then
-local aJ, aK = aH.Position.X - aG.X, aH.Position.Z - aG.Z
-if aJ * aJ + aK * aK < aI * aI then
+local function aF(aG, aH)
+for aI, aJ in aG do
+if typeof(aI) ~= "Vector3" and aJ and ak(aI) then
+local aK, aL = aI.Position.X - aH.X, aI.Position.Z - aH.Z
+if aK * aK + aL * aL < aJ * aJ then
 return true
 end
 end
 end
 return false
 end
-local function aF(aG, aH)
-local aI= {}
-for aJ, aK in { aG, al.Avoid } do
-for aL, aM in aK do
-if typeof(aL) == "Vector3" and aM then
-table.insert(aI, { X = aL.X, Z = aL.Z, Radius = aM })
+local function aG(aH, aI)
+local aJ= {}
+for aK, aL in { aH, al.Avoid } do
+for aM, aN in aL do
+if typeof(aM) == "Vector3" and aN then
+table.insert(aJ, { X = aM.X, Z = aM.Z, Radius = aN })
+elseif typeof(aM) ~= "Vector3" and aN and not ak(aM) then
+table.insert(aJ, {
+X = aM.Position.X,
+Z = aM.Position.Z,
+Radius = math.min(aN, as),
+})
 end
 end
 end
-local aJ, aK = ac.FieldPosition, ac.FieldSize
-if #aI == 0 or not aJ or not aK then
+local aK, aL = ac.FieldPosition, ac.FieldSize
+if #aJ == 0 or not aK or not aL then
 return nil
 end
-local aL = aj.StepOut(aH, aI, aJ, aK)
-return if aL then Vector3.new(aL.X, 0, aL.Z) else nil
+local aM = aj.StepOut(aI, aJ, aK, aL)
+return if aM then Vector3.new(aM.X, 0, aM.Z) else nil
 end
-local function aG()
+local function aH()
 return next(al.Shower) ~= nil
 or next(al.Coconut) ~= nil and ai.Wanted()
 or next(al.ComboCoconut) ~= nil and ai.ComboWanted()
 end
-local function aH(aI, aJ, aK)
-local aL, aM = ac.Root, ac.Humanoid
-local aN = os.clock()
-local aO
-local aP, aQ, aR = 0, 1.6666666666666665E-2, false
-local aS, aT = aL.Position, 0
-aI.Following = true
-local function aU(aV)
-aI.Following = nil
-return aV, aR
+local function aI(aJ, aK, aL)
+local aM, aN = ac.Root, ac.Humanoid
+local aO = os.clock()
+local aP
+local aQ, aR, aS = 0, 1.6666666666666665E-2, false
+local aT, aU = aM.Position, 0
+aJ.Following = true
+local function aV(aW)
+aJ.Following = nil
+return aW, aS
 end
 while true do
-if aI.Cancelled or aI.Cancelled2 then
-return aU(false)
+if aJ.Cancelled or aJ.Cancelled2 then
+return aV(false)
 end
-local aV = os.clock()
-if aK.Targets then
-aB(aJ, aV)
+local aW = os.clock()
+if aL.Targets then
+aC(aK, aW)
 end
-if aV >= aP or aI.Changed then
-aI.Changed = nil
-aO = ax(aI, aJ, aK)
-aP = aV + ao
+if aW >= aQ or aJ.Changed then
+aJ.Changed = nil
+aP = ay(aJ, aK, aL)
+aQ = aW + ao
 end
-if not aO then
-return aU(true)
-elseif aR and aV - aN > (if aI.Avoid then aq else ap) then
-return aU(true)
+if not aP then
+return aV(true)
+elseif aS and aW - aO > (if aJ.Avoid then aq else ap) then
+return aV(true)
 end
-local aW = if al.ComboCoconut[aO.ID] then au else at
-if aO.Spare > aW then
-aA(aO.Spare - aW)
-return aU(true)
+local aX = if al.ComboCoconut[aP.ID] then av else au
+if aP.Spare > aX then
+aB(aP.Spare - aX)
+return aV(true)
 end
-aR = true
-local aX = aL.Position
-local aY = aI.Avoid
-if aY and aV > aN and aE(aY, aX) then
-return aU(true)
+aS = true
+local aY = aM.Position
+local aZ = aJ.Avoid
+if aZ and aW > aO and aF(aZ, aY) then
+return aV(true)
 end
-local aZ = if aY then aF(aY, aX) else nil
-if aZ then
-if aV - aN > ap then
-return aU(true)
+local a_ = if aZ then aG(aZ, aY) else nil
+if a_ then
+if aW - aO > ap then
+return aV(true)
 end
-aM:Move(aZ, false)
-aQ = am.PreRender:Wait()
-aS = aL.Position
+aN:Move(a_, false)
+aR = am.PreRender:Wait()
+aT = aM.Position
 continue
 end
-if aC(aX.X, aX.Z) then
-aP = 0
+if aD(aY.X, aY.Z) then
+aQ = 0
 continue
 end
-local a_, a0 = aO.X - aX.X, aO.Z - aX.Z
-local a1 = a_ * a_ + a0 * a0
-local a2, a3 = aO.Item, aO.Then
-local a4, a5 = aX.X - a2.X, aX.Z - a2.Z
-local a6 = a1 < 0.25 or a2.From > 0 and a4 * a4 + a5 * a5 < a2.Radius * a2.Radius
-if a6 then
-local a7 = aO.Leave - (aV - aP + ao)
-local a8 = 0
-local a9 = Vector3.zero
-if a3 and a7 > 0 then
-local b = Vector3.new(a3.X - aX.X, 0, a3.Z - aX.Z)
-if b.Magnitude > 1 then
-a9 = b.Unit
-a8 = math.min(ae.Exit(aX.X, aX.Z, a2, a9.X, a9.Z) / (a7 * aM.WalkSpeed), 1)
+local a0, a1 = aP.X - aY.X, aP.Z - aY.Z
+local a2 = a0 * a0 + a1 * a1
+local a3, a4 = aP.Item, aP.Then
+local a5, a6 = aY.X - a3.X, aY.Z - a3.Z
+local a7 = a2 < 0.25 or a3.From > 0 and a5 * a5 + a6 * a6 < a3.Radius * a3.Radius
+if a7 then
+local a8 = aP.Leave - (aW - aQ + ao)
+local a9 = 0
+local b = Vector3.zero
+if a4 and a8 > 0 then
+local ba = Vector3.new(a4.X - aY.X, 0, a4.Z - aY.Z)
+if ba.Magnitude > 1 then
+b = ba.Unit
+a9 = math.min(ae.Exit(aY.X, aY.Z, a3, b.X, b.Z) / (a8 * aN.WalkSpeed), 1)
 end
 end
-if a7 <= 0 then
-aP = 0
+if a8 <= 0 then
+aQ = 0
 end
-aM:Move(a9 * a8, false)
+aN:Move(b * a9, false)
 else
-aM:Move(Vector3.new(a_, 0, a0).Unit * ah(a1, aM.WalkSpeed, aQ), false)
+aN:Move(Vector3.new(a0, 0, a1).Unit * ah(a2, aN.WalkSpeed, aR), false)
 end
-aQ = am.PreRender:Wait()
-if not a6 and aV - aN > 0.2 and (aL.Position - aS).Magnitude < 0.1 then
-aT += aQ
-if aT > 0.15 then
-return aU(false)
+aR = am.PreRender:Wait()
+if not a7 and aW - aO > 0.2 and (aM.Position - aT).Magnitude < 0.1 then
+aU += aR
+if aU > 0.15 then
+return aV(false)
 end
 else
-aS, aT = aL.Position, 0
+aT, aU = aM.Position, 0
 end
 end
 end
-return { Run = aH, Falling = aG, InCharge = aD }
+return { Run = aI, Falling = aH, InCharge = aE }
 end a.fy=function()local ab=a.cache.fy if not ab then ab={c=aa()}a.cache.fy=ab end return ab.c end end do local function aa()
 local ab = a.n()
 local ac = a.i()

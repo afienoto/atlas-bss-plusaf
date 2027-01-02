@@ -65,6 +65,7 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"15 3 windy",
 		"15 2 puff",
 		"15 2 vicious",
+		"12 2 mobs",
 		"40 4 rbc",
 	}
 	local phone = {
@@ -78,6 +79,7 @@ if debug.info(1, "s") ~= '[string "world"]' then
 	local windy = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_BOSS = "1" }
 	local puff = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_PUFF = "1" }
 	local vicious = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_VICIOUS = "1" }
+	local followed = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_MOBS = "1" }
 	local results, playing = {}, 0
 	for index, how in worlds do
 		while playing >= 4 do
@@ -93,6 +95,7 @@ if debug.info(1, "s") ~= '[string "world"]' then
 					elseif how:find("windy") then windy
 					elseif how:find("puff") then puff
 					elseif how:find("vicious") then vicious
+					elseif how:find("mobs") then followed
 					else {},
 			})
 			playing -= 1
@@ -983,6 +986,56 @@ return function(game)
 	end
 
 
+	-- WORLD_MOBS=1: three mobs follow the player for a minute now and then. They are walked around, not run from
+	local mobs = { On = setting("WORLD_MOBS", 0) == 1, Next = 40, List = {}, Time = 0, Hits = 0, Tokens = 0 }
+	if mobs.On then
+		function mobs.Step(time)
+			if not mobs.Ends and time >= mobs.Next and here() == "Pepper Patch" then
+				mobs.Ends, mobs.Next, mobs.Before = time + 60, time + 120, collected
+				for i = 1, 3 do
+					local model, root, target = game.make("Ladybug"), game.make("mob root"), game.make("Target")
+					rawset(model, "Name", `Ladybug {i}`)
+					rawset(root, "IsA", game.constant(true))
+					rawset(target, "IsA", game.constant(true))
+					rawset(target, "Value", game.player)
+					rawset(model, "FindFirstChild", function(_, name)
+						return if name == "HumanoidRootPart" then root elseif name == "Target" then target else nil
+					end)
+					rawset(model, "FindFirstChildOfClass", function() end)
+					local place = PLACES["Pepper Patch"]
+					table.insert(mobs.List, {
+						Model = model,
+						Root = root,
+						X = place[1] + roll(-30, 30),
+						Z = place[3] + roll(-25, 25),
+						Ready = 0,
+					})
+					Items.Mob[model] = true
+				end
+			elseif mobs.Ends and time >= mobs.Ends then
+				mobs.Ends = nil
+				mobs.Tokens += collected - mobs.Before
+				for _, mob in mobs.List do
+					Items.Mob[mob.Model] = nil
+				end
+				table.clear(mobs.List)
+			end
+			mobs.Time += if mobs.Ends then TICK else 0
+			for _, mob in mobs.List do
+				local dx, dz = body.X - mob.X, body.Z - mob.Z
+				local far = math.max(math.sqrt(dx * dx + dz * dz), 0.1)
+				if far > 3 and far < 200 then
+					mob.X += dx / far * 11 * TICK
+					mob.Z += dz / far * 11 * TICK
+				elseif far <= 3 and time >= mob.Ready then
+					mob.Ready = time + 3
+					mobs.Hits += 1
+				end
+				rawset(mob.Root, "Position", vector3(mob.X, body.Y, mob.Z))
+			end
+		end
+	end
+
 	-- WORLD_VICIOUS=1: a Vicious Bee stands in the field, and thorns come out of the ground where the player just was
 	local vicious = { On = setting("WORLD_VICIOUS", 0) == 1, Next = 40, Thorns = {}, Count = 0, Hits = 0, Near = 0, Time = 0, Hurt = 0 }
 	if vicious.On then
@@ -1746,6 +1799,9 @@ return function(game)
 		if vicious.Step then
 			vicious.Step(time)
 		end
+		if mobs.Step then
+			mobs.Step(time)
+		end
 
 		-- a death now and then
 		if time >= death_every and body.Dead <= 0 then
@@ -1984,6 +2040,16 @@ return function(game)
 			string.format("boost: %.0f s, %.0f%% of it in the field", real.Boost, real.BoostHome / real.Boost * 100)
 		)
 	end
+	if mobs.On then
+		print(
+			string.format(
+				"mobs: %.0f tokens a minute while they follow, %d hits in %.0f minutes",
+				mobs.Tokens / math.max(mobs.Time / 60, 1),
+				mobs.Hits,
+				mobs.Time / 60
+			)
+		)
+	end
 	if vicious.On then
 		print(
 			string.format(
@@ -2151,6 +2217,10 @@ return function(game)
 	if boss.On then
 		--it was 48 in five fights before the way out was played first
 		expect(boss.Fights >= 3 and boss.Hits <= boss.Fights * 3, `{boss.Hits} hits in {boss.Fights} fights`)
+	elseif mobs.On then
+		--before there was a step aside it was 41 to 89 hits in six minutes
+		expect(mobs.Hits / mobs.Time * 60 < 5, `{mobs.Hits} hits in {mobs.Time // 60} minutes`)
+		expect(mobs.Tokens / mobs.Time * 60 > 45, "nothing was collected while mobs followed")
 	elseif vicious.On then
 		expect(
 			vicious.Count > 100 and vicious.Hits / vicious.Count < 0.025,
@@ -2177,7 +2247,7 @@ return function(game)
 		end
 		--a booster is below a platform, and nobody falls in this world: every try there takes half a minute
 		expect(longest_still < 90, `it stood still for {math.floor(longest_still)} s in {still_task}`)
-	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On then
+	elseif not game.everything and not game.anomaly and not game.rbc and not boss.On and not puff.On and not vicious.On and not mobs.On then
 		expect(
 			share.field / total > (if setting("WORLD_STAR", 1) == 1 then 0.7 else 0.5),
 			`only {math.floor(share.field / total * 100)}% of the time in the field`

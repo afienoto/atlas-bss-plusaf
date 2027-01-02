@@ -8,6 +8,7 @@ return {
 			"Monsters: runs away at once and in one direction. Before, it stood still when Windy Bee was on top of it",
 			"Windy Bee is also avoided in Boost Mode and when it is not fought. Before, it farmed next to it and died again and again",
 			"Vicious Bee: steps out of the thorns at once, and stays closer so the bees can fight",
+			"Mobs: steps aside before one touches you, and goes on collecting",
 			"Puffshrooms: stays next to them until they are gone",
 			"Precise Marks are off for red hives: they took a tenth of the time and hardly helped",
 		},
