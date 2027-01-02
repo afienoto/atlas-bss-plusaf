@@ -28,7 +28,8 @@ const WEIGHTS: { [string]: number } = {
 	HoneymakingSpeed = 0.3,
 	ContainerSpaceMultiplier = 0.3,
 	PollenCapacity = 0.3,
-	PollenConversion = 0.5,
+	--pollen that is converted at once only saves a part of the trips to the hive
+	PollenConversion = 0.25,
 	HoneyFromInstantConversion = 0.5,
 	CriticalChance = 0.8,
 	CriticalPower = 0.35,
@@ -52,6 +53,8 @@ const WEIGHTS: { [string]: number } = {
 	BeeAttack = 0.02,
 	BeeAttackMultiplier = 0.02,
 	MarkDurationMultiplier = 0.1,
+	--ten stacks are hard to hold when they end twice as fast
+	ColorBoostDuration = 0.25,
 }
 --- Stats that do something for one color of hive only
 const COLOR_WEIGHTS: { [string]: { [string]: number } } = {
@@ -76,13 +79,18 @@ const COLOR_WEIGHTS: { [string]: { [string]: number } } = {
 }
 --- Pollen that is only a part of all pollen, by a word in its tag
 const TAG_WEIGHTS = {
+	{ "Duped", 0.05 },
 	{ "Gather", 0.25 },
 	{ "Tool", 0.1 },
 	{ "Bomb", 0.15 },
 	{ "Flame", 0.15 },
 	{ "Precise", 0.15 },
 	{ "Ability", 0.3 },
+	{ "Triangulate", 0.1 },
+	{ "Bubble", 0.02 },
 }
+--- The part of the bees that a bonus for a kind of bee is for, in a hive like the ones of guides
+const KIND_WEIGHTS: { [string]: number } = { Mythic = 0.5, Legendary = 0.15, Event = 0.15, Epic = 0.1, Rare = 0.1 }
 const OTHER_TAG = 0.05
 const OTHER_STAT = 0.01
 const OWN_COLOR, WHITE_POLLEN, OTHER_COLOR = 0.85, 0.12, 0.03
@@ -92,6 +100,10 @@ const STACK_WEIGHTS: { [string]: { [string]: number } } = {
 	Blue = { ["Blue Boost"] = 0.05, Focus = 0.02, Haste = 0.01 },
 	White = { ["White Boost"] = 0.05, Focus = 0.02, Haste = 0.01 },
 }
+--- One more of the red, blue and white boost alike
+const ANY_BOOST, ANY_BOOST_WEIGHT = "Color Boost", 0.05
+--- Capacity only for fields of a color
+const OTHER_FIELDS = 0.1
 --- What the bees of a combo and their neighbors get only counts for them
 const BEE_WEIGHTS: { [string]: number } = {
 	GatherAmount = 0.35,
@@ -109,6 +121,7 @@ const BEE_WEIGHTS: { [string]: number } = {
 --- Adds are part of a sum that is large already, except for chances
 const SUMS: { [string]: boolean } = {
 	PollenBonus = true,
+	BeePollenBonus = true,
 	ContainerSpaceMultiplier = true,
 	BeeAbilityRate = true,
 	BaseProductionRate = true,
@@ -157,7 +170,7 @@ const function change(kind: string, bonus: ComboBonus, look: ComboLook): number
 	end
 
 	local now: number?, sum: number? = nil, nil
-	if look.Now then
+	if look.Now and kind ~= "PollenPreserved" then
 		now, sum = look.Now(kind, bonus.Params)
 	end
 	if CHANCES[kind] then
@@ -170,14 +183,27 @@ const function change(kind: string, bonus: ComboBonus, look: ComboLook): number
 	return math.clamp(value, -1, 1) * 0.1
 end
 
+--- How much of all honey a stat is
 const function weight_of(kind: string, bonus: ComboBonus, look: ComboLook): number
 	const params = bonus.Params
 	if kind == "PollenBonus" then
 		return pollen_weight(params, look)
 	elseif kind == "PollenConversion" then
 		return WEIGHTS.PollenConversion * pollen_weight(params, look)
+	elseif kind == "BeePollenBonus" then
+		for _, value in params or {} do
+			if KIND_WEIGHTS[tostring(value)] then
+				return KIND_WEIGHTS[tostring(value)]
+			end
+		end
+		return 1 / math.max(look.Bees, 1)
+	elseif kind == "PollenPreserved" then
+		--the part that is not converted at once, so less of it is better
+		return -WEIGHTS.PollenConversion * pollen_weight(params, look)
 	elseif kind == "ContainerSpaceMultiplier" and params and params.Zone and params.Zone ~= look.Field then
 		return 0
+	elseif kind == "ContainerSpaceMultiplier" and params and params.Color then
+		return WEIGHTS[kind] * (if params.Color == look.Color then 1 else OTHER_FIELDS)
 	end
 	const own = COLOR_WEIGHTS[look.Color]
 	return own and own[kind] or WEIGHTS[kind] or OTHER_STAT
@@ -191,7 +217,8 @@ const function Score(bonuses: ComboBonuses, look: ComboLook): number
 		if kind == "MaxComboStacks" then
 			const buff = if bonus.Params then tostring(bonus.Params.Buff) else ""
 			const stacks = STACK_WEIGHTS[look.Color]
-			score += (stacks and stacks[buff] or 0.005) * (bonus.Value or 1)
+			const weight = if buff == ANY_BOOST then ANY_BOOST_WEIGHT else stacks and stacks[buff] or 0.005
+			score += weight * (bonus.Value or 1)
 		else
 			score += change(kind, bonus, look) * weight_of(kind, bonus, look)
 		end
@@ -263,33 +290,28 @@ const function Order<T>(plans: { T & RatedPlan }, score_of: (name: string) -> nu
 	return ordered
 end
 
-export type ComboTip = {
-	read Name: string,
-	read Bees: { string },
-	read Gifted: boolean?,
-	read Mutation: string?,
-	read Gives: string,
-	read Shape: string?,
-	--- The column and the height in half slots of every bee, when a picture of it is known
-	read Slots: { { number } }?,
-	read Worth: number,
-}
+type RecipeSlot = { read Type: string, read Gifted: boolean }
 
---- What is still missing for a combo from the guides. `count` is how many of a bee there are, gifted ones if needed.
-const function TipMissing(tip: ComboTip, count: (bee: string, gifted: boolean) -> number): { string }
-	const needed: { [string]: number } = {}
+--- What is still missing for a recipe. `count` is how many of a bee there are, gifted ones if needed.
+const function TipMissing(
+	recipe: { read Slots: { read [number]: RecipeSlot } },
+	count: (bee: string, gifted: boolean) -> number
+): { string }
+	const needed: { [string]: { Bee: string, Gifted: boolean, Count: number } } = {}
 	const order = {}
-	for _, bee in tip.Bees do
-		if not needed[bee] then
-			table.insert(order, bee)
+	for _, slot in recipe.Slots do
+		const name = if slot.Gifted then `Gifted {slot.Type}` else slot.Type
+		if not needed[name] then
+			needed[name] = { Bee = slot.Type, Gifted = slot.Gifted, Count = 0 }
+			table.insert(order, name)
 		end
-		needed[bee] = (needed[bee] or 0) + 1
+		needed[name].Count += 1
 	end
 	const missing = {}
-	for _, bee in order do
-		const lacking = needed[bee] - count(bee, tip.Gifted == true)
+	for _, name in order do
+		const need = needed[name]
+		const lacking = need.Count - count(need.Bee, need.Gifted)
 		if lacking > 0 then
-			const name = if tip.Gifted then `Gifted {bee}` else bee
 			table.insert(missing, if lacking > 1 then `{lacking} {name}` else name)
 		end
 	end

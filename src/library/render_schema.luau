@@ -7,6 +7,7 @@ const CreateTab = require("@s/library/elements/tab")
 const CreateFolder = require("@s/library/elements/folder")
 const CreateSpace = require("@s/library/elements/space")
 const CreateHiveMap = require("@s/plus/ui/hive_map")
+const WrapLabel = require("@s/plus/ui/wrap_label")
 const CreateLabel = require("@s/library/elements/label")
 const CreateSwitch = require("@s/library/elements/switch")
 const CreateDropdown = require("@s/library/elements/dropdown")
@@ -136,7 +137,10 @@ return function(ui: Types.UI, schema: Types.Schema): { Types.SearchItem }
 				local blacklist = false
 
 				if item.Kind == "label" then
-					CreateLabel(folder.Box, item.Text, item.ID, item.Options)
+					const label = CreateLabel(folder.Box, item.Text, item.ID, item.Options)
+					if item.Options and item.Options.Wrap then
+						WrapLabel(label, folder.SetChildHeight)
+					end
 					continue
 				elseif item.Kind == "space" then
 					CreateSpace(folder.Box, item.Height)

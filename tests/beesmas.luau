@@ -72,7 +72,13 @@ do
 	end
 	equal(table.concat(names, " "), "Strong Near Later Blue", "order of suggestions")
 
-	local tip = { Name = "Fury", Bees = { "Spicy", "Rage", "Spicy" }, Gifted = true, Gives = "" }
+	local tip = {
+		Slots = {
+			{ Type = "Spicy", Gifted = true },
+			{ Type = "Rage", Gifted = true },
+			{ Type = "Spicy", Gifted = true },
+		},
+	}
 	equal(
 		table.concat(
 			value.TipMissing(tip, function(bee)
@@ -119,44 +125,6 @@ do
 		"without a plan"
 	)
 
-	for color, tips in load("src/plus/constants/combo_tips.luau") do
-		assert(#tips <= 10, `{color} has more tips than lines`)
-		for _, entry in tips do
-			assert(#entry.Bees >= 3 and entry.Name ~= "" and entry.Gives ~= "" and entry.Worth > 0)
-			for _, bee in entry.Bees do
-				assert(fs.readFile("src/plus/constants/bees.luau"):find(`"{bee}"`, 1, true), `there is no {bee} Bee`)
-			end
-			if not entry.Slots then
-				equal(core.FromGuide(entry), nil, "nobody knows where its bees go")
-				continue
-			end
-			local combo = assert(core.FromGuide(entry), `{entry.Name} is not on the slots of a hive`)
-			equal(#combo.Slots, #entry.Bees, entry.Name)
-			--all bees touch each other, like the game wants it: in one column, or next to each other
-			local reached, more = { [1] = true }, true
-			while more do
-				more = false
-				for i in reached do
-					for j, to in entry.Slots do
-						local from = entry.Slots[i]
-						local dx, dy = math.abs(from[1] - to[1]), math.abs(from[2] - to[2])
-						if not reached[j] and (dx == 0 and dy == 2 or dx == 1 and dy == 1) then
-							reached[j], more = true, true
-						end
-					end
-				end
-			end
-			for i, bee in entry.Bees do
-				assert(reached[i], `{entry.Name}: the {bee} Bee touches no other`)
-			end
-			--from the left, and from the bottom up
-			for i = 2, #entry.Slots do
-				local a, b = entry.Slots[i - 1], entry.Slots[i]
-				assert(b[1] > a[1] or b[1] == a[1] and b[2] > a[2], `{entry.Name} is not in order`)
-			end
-		end
-	end
-
 	--a form is the same wherever it is, but not mirrored or turned
 	local function form(slots)
 		local list = {}
@@ -184,7 +152,7 @@ do
 		x2 = { y1 = { Type = "Vector", Lvl = 21 }, y2 = { Type = "Tadpole", Lvl = 21 } },
 		x3 = { y1 = { Type = "Rage", Lvl = 21 }, y2 = { Type = "Rad", Lvl = 21 } },
 	}
-	local time = 0
+	local time, version = 0, 1
 	local modules = {
 		HiveCombos = {
 			GetAll = function()
@@ -192,7 +160,7 @@ do
 			end,
 			Get = function() end,
 			GetVersion = function()
-				return 1
+				return version
 			end,
 			Resolve = function()
 				return { Active = {} }
@@ -217,6 +185,11 @@ do
 						Cache = function()
 							return { Honeycomb = hive_bees, UnlockedCells = 50 }
 						end,
+						BeeTypes = {
+							Get = function()
+								return { ColorType = "Red" }
+							end,
+						},
 					}
 				elseif name == "@s/services" then
 					local storage = {
@@ -230,19 +203,27 @@ do
 						return module
 					end
 				elseif name == "@s/core/config" then
-					return { State = { field = "Pepper Patch" } }
+					return { State = { field = "Pepper Patch" }, Values = {} }
 				elseif name == "@s/plus/hive" then
 					return {
 						Read = function()
 							return { Color = "Red", Bees = 50 }
 						end,
 					}
+				elseif name == "@s/plus/mutation_groups" then
+					return function() end
 				end
 				return load(`src/{name:sub(4)}.luau`)
 			end,
 		},
 	})()
-	equal(table.concat(combos.Names(), ", "), "Flames of Fury, Known, Mythic Trio", "only forms the game has")
+	local names_now = combos.Names()
+	for _, name in { "Flames of Fury", "Known", "Mythic Trio" } do
+		assert(table.find(names_now, name), `{name} can't be picked`)
+	end
+	for _, name in { "The Kindlers", "Pentamarks", "Normies" } do
+		assert(not table.find(names_now, name), `{name} has a form that the game does not have`)
+	end
 	local summary = combos.Summarize()
 	equal(summary.Known, 1, "guides are not discoveries")
 	equal(summary.Total, 4)
@@ -269,12 +250,30 @@ do
 	equal(middle.Y, if left.X % 2 == 0 then left.Y else left.Y - 1, "half a slot lower")
 	assert(combos.IsGuide("Mythic Trio") and not combos.IsGuide("Known") and not combos.IsGuide("The Kindlers"))
 	assert(combos.Score("Mythic Trio") > 0 and combos.Gives("Mythic Trio")[2]:find("guides", 1, true))
+	assert(combos.Score("Mythic Trio") < combos.Score("Flames of Fury"))
+	--the best ones for the hive first, and what they need
+	local tips = combos.Undiscovered(3)
+	equal(#tips, 3)
+	assert(combos.Score(tips[1].Name) >= combos.Score(tips[3].Name), "order of the tips")
+	local fury
+	for _, entry in combos.Undiscovered(100) do
+		fury = if entry.Name == "Flames of Fury" then entry else fury
+	end
+	equal(table.concat(fury.Missing, ", "), "2 Gifted Spicy, Gifted Rage", "what a tip needs")
+	--a layout of these six bees: one combo fits
+	local layout = combos.MakeLayout(10)
+	equal(#layout.Combos, 1, "combos in a layout of six bees")
+	equal(#layout.Lost, 0)
+	equal(
+		combos.LayoutPicture(layout, {})[core.Key(layout.Combos[1].Slots[1].X, layout.Combos[1].Slots[1].Y)].Mark,
+		"Combo1"
+	)
 	--it was built and nothing happened
 	combos.GuideFailed("Mythic Trio")
 	assert(not combos.IsGuide("Mythic Trio") and combos.IsGuide("Flames of Fury"))
 	--discovered: the game tells about it, so the guide is not needed any more
 	all[2] = { Name = "Flames of Fury", Level = 10, Slots = { { 1, 1, "Spicy" }, { 2, 1, "Rage" }, { 3, 1, "Spicy" } } }
-	time += 100
+	version += 1
 	assert(not combos.IsGuide("Flames of Fury") and table.find(combos.Names(), "Flames of Fury"))
 end
 

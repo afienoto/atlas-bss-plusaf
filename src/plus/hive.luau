@@ -7,12 +7,17 @@ const HttpService = require("@s/services").HttpService
 const Core = require("@s/plus/hive_core")
 const Setups = require("@s/plus/constants/hive_setups")
 const Nectars = require("@s/utils/constants/planters/nectars")
+const Goals = require("@s/plus/constants/hive_goals")
+const GoalCore = require("@s/plus/hive_goal_core")
+const MutationGroups = require("@s/plus/mutation_groups")
 
 const BACKUP_PATH = "atlas/_hive_setup.json"
 const DEFAULT_CELLS = 25
 
-const function List(): { Core.HiveMember }
-	const bees: { Core.HiveMember } = {}
+type Member = Core.HiveMember & { Groups: { [string]: boolean? }? }
+
+const function List(): { Member }
+	const bees: { Member } = {}
 	const honeycomb = (Remotes.Cache() :: any).Honeycomb
 	for column, rows in if type(honeycomb) == "table" then honeycomb else {} do
 		const x = tonumber(string.sub(tostring(column), 2))
@@ -35,6 +40,7 @@ const function List(): { Core.HiveMember }
 				Color = if color == "Red" or color == "Blue" then color else "White",
 				Rarity = info and info.Rarity or "Common",
 				Mutated = type(bee.Mutas) == "table" and next(bee.Mutas) ~= nil,
+				Groups = MutationGroups(bee.Mutas),
 			})
 		end
 	end
@@ -42,10 +48,36 @@ const function List(): { Core.HiveMember }
 end
 
 const function Read(): (Core.HiveSummary, { string })
-	const bees = List()
+	const bees: { any } = List()
 	const cells = (Remotes.Cache() :: any).UnlockedCells
 	const summary = Core.Summarize(bees, if type(cells) == "number" then cells else DEFAULT_CELLS)
 	return summary, Core.Advice(bees, summary)
+end
+
+--- Names of the goals
+const function GoalNames(): { string }
+	const names = {}
+	for name in Goals.Goals do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	return names
+end
+
+--- How far the hive is from a goal. Without a name it is the usual hive of the color the hive has.
+const function ReadGoal(name: string?): (string, GoalCore.GoalProgress)
+	local picked = name or ""
+	if not Goals.Goals[picked] then
+		const color = Read().Color
+		picked = `{if color == "Mixed" then "Red" else color} Meta`
+	end
+	const goal = Goals.Goals[picked]
+	const guide = Goals.Guides[goal.Color]
+	return picked,
+		GoalCore.Compare(List() :: any, goal, guide.Mutations, function(bee)
+			const info: any = Remotes.BeeTypes:Get(bee)
+			return info and info.Rarity or "Common"
+		end)
 end
 
 --- A setup with the field and mask this player can use
@@ -149,6 +181,8 @@ return {
 	List = List,
 	Resolve = resolve,
 	Read = Read,
+	GoalNames = GoalNames,
+	ReadGoal = ReadGoal,
 	Apply = Apply,
 	Undo = Undo,
 }

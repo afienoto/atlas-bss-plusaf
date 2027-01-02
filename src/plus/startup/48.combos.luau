@@ -9,8 +9,8 @@ const Core = require("@s/plus/beesmas/combos_core")
 const Value = require("@s/plus/beesmas/combo_value")
 
 const PLAN_LINES, TIP_LINES, GIVE_LINES = 5, 10, 3
+const READ_TIPS = 20
 const INTERVAL = 30
-const BEST = "Best Suggestion"
 
 const function set_label(id: string, value: any)
 	const update = Config.GetUpdateEvent(id)
@@ -21,27 +21,6 @@ end
 
 local summary: Types.ComboSummary?
 
---- The combo that is chosen in the maker, or the best suggestion
-const function picked(): (Types.ComboPlan?, string?)
-	const current = summary
-	if not current then
-		return nil, "Hive Combos are not in the game now"
-	end
-	const name = Config.Values.combo_pick
-	if type(name) ~= "string" or name == BEST then
-		const best = current.Suggested[1]
-		return best, if best then nil else "Discover a combo first, then it can be built here"
-	elseif table.find(current.Active, name) then
-		return nil, `{name} is active already`
-	end
-	for _, plan in current.Plans do
-		if plan.Name == name then
-			return plan, nil
-		end
-	end
-	return nil, `{name} does not fit next to your active combos`
-end
-
 const function grade(name: string): string
 	return Value.GradeText[Value.Grade(Combos.Score(name))]
 end
@@ -51,7 +30,7 @@ const function describe(plan: Types.ComboPlan): string
 end
 
 const function show_maker()
-	const plan, reason = picked()
+	const plan, reason = Combos.Picked()
 	const lines = if plan then Combos.Gives(plan.Name) else {}
 	set_label("combo_pick_name", if plan then describe(plan) else reason or "")
 	set_label("combo_pick_grade", if plan then `{plan.Name}: {grade(plan.Name)}` else "")
@@ -61,8 +40,8 @@ const function show_maker()
 	set_label("combo_map", Combos.Picture(plan))
 end
 
-const function update()
-	const ok, result = pcall(Combos.Summarize)
+const function update(again: boolean?)
+	const ok, result = pcall(Combos.Summarize, again)
 	summary = if ok then result else nil
 	const current = summary
 	if not current then
@@ -89,7 +68,7 @@ const function update()
 		)
 	end
 
-	const tips = Combos.Undiscovered()
+	const tips = Combos.Undiscovered(TIP_LINES)
 	for i = 1, TIP_LINES do
 		const tip = tips[i]
 		set_label(
@@ -98,7 +77,7 @@ const function update()
 				then `{tip.Name}: {if #tip.Missing > 0
 					then `needs {table.concat(tip.Missing, ", ")}`
 					else "you have the bees"}`
-				elseif i == 1 then "Nothing for the color of your hive"
+				elseif i == 1 then "Nothing new that helps your hive"
 				else ""
 		)
 	end
@@ -111,7 +90,7 @@ Tasks.Add("combos", function()
 		if TabOpen("Hive") or not summary then
 			if os.clock() >= next_update then
 				next_update = os.clock() + INTERVAL
-				pcall(update)
+				pcall(update, false)
 			end
 		else
 			--look again at once when the tab is opened
@@ -133,7 +112,7 @@ const function tell(title: string, lines: { string }, empty: string)
 end
 
 Config.OnChange("combo_refresh", function()
-	pcall(update)
+	pcall(update, true)
 end)
 Config.OnChange("combo_pick", function()
 	pcall(show_maker)
@@ -155,7 +134,7 @@ Config.OnChange("combo_explain", function()
 end)
 
 Config.OnChange("combo_show", function()
-	const plan, reason = picked()
+	const plan, reason = Combos.Picked()
 	if not plan then
 		tell("Combo Maker", {}, reason or "No combo to show")
 		return
@@ -178,26 +157,26 @@ end)
 
 Config.OnChange("combo_tips_read", function()
 	const lines = {}
-	for _, entry in Combos.Undiscovered() do
-		const tip = entry.Tip
+	for _, entry in Combos.Undiscovered(READ_TIPS) do
+		const recipe = entry.Recipe
+		const bees = {}
+		for i, slot in recipe.Slots do
+			bees[i] = if slot.Gifted then `Gifted {slot.Type}` else slot.Type
+		end
 		table.insert(
 			lines,
-			`{tip.Name}: {tip.Gives}. Bees: {table.concat(tip.Bees, ", ")}`
-				.. (if tip.Gifted then ", all gifted" else "")
-				.. (if tip.Mutation then `, with {tip.Mutation} mutations` else "")
-				.. (if tip.Shape then `. {tip.Shape}` else "")
-				.. (if Combos.IsGuide(tip.Name) then ". The Combo Maker can build it" else "")
-				.. (
-					if #entry.Missing > 0
-						then `. You need {table.concat(entry.Missing, ", ")}`
-						else ". You have the bees"
-				)
+			`{recipe.Name}: {table.concat(recipe.Gives, ", ")}. Bees: {table.concat(bees, ", ")}`
+				.. (if recipe.Mutation then `, all with {recipe.Mutation}` else "")
+				.. (if #entry.Missing > 0
+					then `. You need {table.concat(entry.Missing, ", ")}`
+					else ". You have the bees")
+				.. `. First time: {recipe.Reward}`
 		)
 	end
 	if #lines > 0 then
-		table.insert(lines, "From player guides, the game shows the bees only after the discovery.")
+		table.insert(lines, "From player guides, the Combo Maker shows where every bee goes.")
 	end
-	tell("Worth Discovering", lines, "Nothing to tell for the color of your hive")
+	tell("Worth Discovering", lines, "Nothing new that helps your hive")
 end)
 
 return true

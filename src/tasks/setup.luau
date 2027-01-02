@@ -59,6 +59,9 @@ end)
 Load("plus/startup/48.combos", function()
 	return require("@s/plus/startup/48.combos")
 end)
+Load("plus/startup/49.meta_hive", function()
+	return require("@s/plus/startup/49.meta_hive")
+end)
 
 -- main
 Load("tasks/main/graph_status", function()

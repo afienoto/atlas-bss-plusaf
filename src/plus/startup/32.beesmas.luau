@@ -12,8 +12,10 @@ const Runes = require("@s/plus/beesmas/runes")
 const WakeWatch = require("@s/plus/beesmas/runes_core").WakeWatch
 const Anomalies = require("@s/plus/beesmas/anomalies")
 const Shards = require("@s/plus/beesmas/rune_shards")
+const Combos = require("@s/plus/beesmas/combos")
 
 const RUNE_LINES = 3
+const RUNE_COMBOS = 2
 
 const function set_label(id: string, text: string)
 	const update = GetUpdateEvent(id)
@@ -48,8 +50,12 @@ const function rune_text(rune: Types.Rune): string
 		else `. New shape in {Format.FormatTime(change)}`
 	const names = table.clone(rune.Combos)
 	table.move(rune.Guides, 1, #rune.Guides, #names + 1, names)
-	if #names > 0 then
-		return `{name}: awake, needs {table.concat(names, " or ")}{later}`
+	const closest = Combos.Closest(names, RUNE_COMBOS)
+	if #closest > 0 then
+		const more = if #names > #closest then `, {#names - #closest} more fit` else ""
+		return `{name}: awake. {table.concat(closest, " or ")}{more}{later}`
+	elseif #names > 0 then
+		return `{name}: awake, {#names} combos fit, but not next to your active ones{later}`
 	end
 	return `{name}: awake, needs a new combo ({rune.Unknown} fit){later}`
 end

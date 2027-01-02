@@ -27,7 +27,7 @@ const function read(): ({ string }, string)
 	set_label("hive_gifted", `Gifted: {summary.Gifted} of {summary.Bees}, mutated: {summary.Mutated}`)
 
 	local active = "Hive Combos are not in the game now"
-	const ok, combos = pcall(Combos.Summarize)
+	const ok, combos = pcall(Combos.Summarize, false)
 	if ok and combos then
 		active = if #combos.Active > 0 then `Combos: {table.concat(combos.Active, ", ")}` else "No Hive Combo active"
 		const plan = combos.Suggested[1]

@@ -13,9 +13,7 @@ local MODE = process.args[1]
 if not MODE then
 	-- every part starts from a fresh game
 	local failed = false
-	for _, mode in
-		{ "tasks", "farm", "options", "background", "leftovers", "bundle", "weak" }
-	do
+	for _, mode in { "tasks", "farm", "options", "background", "leftovers", "bundle", "weak" } do
 		local result = process.exec("lune", { "run", "tests/boot.luau", mode })
 		for line in result.stdout:gmatch("[^\n]+") do
 			print(line)
@@ -1257,7 +1255,11 @@ if MODE == "leftovers" then
 		run("import", function()
 			assert(import_config("{}", "default"))
 		end, 60)
-		if Config.State.hide_flowers ~= keep or Config.State.hide_textures ~= keep or Config.State.errands_stay ~= 5 then
+		if
+			Config.State.hide_flowers ~= keep
+			or Config.State.hide_textures ~= keep
+			or Config.State.errands_stay ~= 5
+		then
 			report("import", `with antilag_keep = {keep} flowers are {Config.State.hide_flowers}`)
 		end
 	end
@@ -1373,6 +1375,57 @@ if MODE == "leftovers" then
 			assert(preset.Create(name))
 		end
 	end, 60)
+	-- the Meta Hive page tells something in every state, and its texts are in the labels
+	do
+		local said = {}
+		local before = {}
+		for _, id in
+			{ "goal_have", "goal_about", "goal_step1", "goal_change1", "goal_beequip1", "layout_text1", "layout_map" }
+		do
+			local events = Config.GetEvents(id)
+			before[id] = events.Update
+			events.Update = function(value)
+				said[id] = value
+			end
+		end
+		for _, goal in
+			{ "Automatic", "Red Meta", "Red Combos", "Red Endgame", "Red Robo Bear", "Blue Meta", "White Meta" }
+		do
+			table.clear(said)
+			Config.State.hive_goal, Config.Values.hive_goal = goal, goal
+			run("hive_goal", function()
+				Config.RunAction("hive_goal", goal)
+			end, 60)
+			for _, id in { "goal_have", "goal_about", "goal_step1", "goal_change1", "goal_beequip1" } do
+				if type(said[id]) ~= "string" or said[id] == "" then
+					report("meta hive", `{goal}: {id} is empty`)
+				end
+			end
+			if goal ~= "Automatic" and not (said.goal_have or ""):find(`^{goal}: you have %d+ of %d+ bees`) then
+				report("meta hive", `{goal}: {said.goal_have}`)
+			end
+			for _, from in { "My Bees", "The Goal Hive" } do
+				Config.State.layout_from = from
+				run("layout_find", function()
+					Config.RunAction("layout_find")
+				end, 600)
+				if
+					type(said.layout_text1) ~= "string"
+					or said.layout_text1 == "Looking..."
+					or type(said.layout_map) ~= "table"
+				then
+					report("meta hive", `{goal}, {from}: {tostring(said.layout_text1)}`)
+				end
+			end
+		end
+		for id, update in before do
+			Config.GetEvents(id).Update = update
+		end
+		for _, id in { "hive_goal", "layout_from" } do
+			Config.Set(id, Config.Defaults[id], true)
+		end
+	end
+
 	-- the buttons that load them: every option arrives, whatever the files look like
 	do
 		local autoload = import("@s/features/config/autoload")
@@ -1401,7 +1454,10 @@ if MODE == "leftovers" then
 				end
 			end
 			if State.ActiveConfig ~= name or State.SelectedConfig ~= name or #wrong > 0 then
-				report("load config", `{name} {what}: {State.ActiveConfig} is loaded, {table.concat(wrong, "; ", 1, math.min(#wrong, 3))}`)
+				report(
+					"load config",
+					`{name} {what}: {State.ActiveConfig} is loaded, {table.concat(wrong, "; ", 1, math.min(#wrong, 3))}`
+				)
 			end
 			if not said[1] or not said[1]:find(`^{name}: `) or said[1]:find("did not change", 1, true) then
 				report("load config", `{name} {what} says: {table.concat(said, " / ")}`)
@@ -1427,7 +1483,9 @@ if MODE == "leftovers" then
 		files["atlas/Red 21.json"] = '{"field": "Rose Field", "errands_stay": 7}'
 		files["atlas/_preset_red_21.txt"] = "3"
 		local text = press("preset_red_load", "Red 21", "over an old one")
-		if not text:find("Red 21 before", 1, true) or not files["atlas/Red 21 before.json"]:find("Rose Field", 1, true) then
+		if
+			not text:find("Red 21 before", 1, true) or not files["atlas/Red 21 before.json"]:find("Rose Field", 1, true)
+		then
 			report("load config", `the old file is gone: {text}`)
 		end
 		--a file that is not there yet right after it was written
@@ -1441,7 +1499,10 @@ if MODE == "leftovers" then
 		--Red Farm starts by itself from now on, Red RBC does not
 		press("preset_farm_load", "Red Farm", "to stay")
 		press("preset_rbc_load", "Red RBC", "for a while")
-		if not files["atlas/_autoload.json"]:find("Red Farm", 1, true) or files["atlas/_autoload.json"]:find("Red RBC", 1, true) then
+		if
+			not files["atlas/_autoload.json"]:find("Red Farm", 1, true)
+			or files["atlas/_autoload.json"]:find("Red RBC", 1, true)
+		then
 			report("load config", `the next start uses {files["atlas/_autoload.json"]}`)
 		end
 		files["atlas/_autoload.json"] = nil
@@ -1462,7 +1523,12 @@ if MODE == "leftovers" then
 		run("preset toys", function()
 			options = preset.Options()
 		end, 60)
-		if not options.wealth_clock or not options.dispenser_treat or options.memorymatch_basic or options.dispenser_glue then
+		if
+			not options.wealth_clock
+			or not options.dispenser_treat
+			or options.memorymatch_basic
+			or options.dispenser_glue
+		then
 			report("preset toys", "it does not look at the price")
 		end
 		if not options.toys_enabled or not options.rbc_enabled or options.rbc_daily ~= 1 or not options.ant then
@@ -1700,7 +1766,13 @@ if MODE == "leftovers" then
 	if order[1] ~= "Glitter" or order[2] ~= "Loaded Dice" or order[5] ~= "Super Smoothie" then
 		report("boost_mode", `wrong order: {table.concat(order, ", ", 1, math.min(#order, 8))}`)
 	end
-	if used["Super Smoothie"] ~= 1 or used["Loaded Dice"] ~= 3 or used.Glitter ~= 1 or used["Purple Potion"] or used.Oil then
+	if
+		used["Super Smoothie"] ~= 1
+		or used["Loaded Dice"] ~= 3
+		or used.Glitter ~= 1
+		or used["Purple Potion"]
+		or used.Oil
+	then
 		report("boost_mode", `used {used["Super Smoothie"]} drinks and {used["Loaded Dice"]} dice`)
 	end
 	--60 are there and 50 are kept
@@ -1770,7 +1842,7 @@ if MODE == "leftovers" then
 	table.clear(sent)
 
 	-- Stick Bug: joins a challenge, stays out of his reach, follows him, breaks a totem, and starts the free one
-		local Stick = import("@s/plus/stick_bug")
+	local Stick = import("@s/plus/stick_bug")
 	do
 		local FieldApi = import("@s/movement/field")
 		local lines, console_event = {}, State.Console.Event
@@ -1838,7 +1910,12 @@ if MODE == "leftovers" then
 		Stick.OnEvent({ Action = "Start", TimeLeft = 600, Score = 0, Target = "Clover Field" })
 		stand(place_of["Clover Field"])
 		local result = challenge_step()
-		if result ~= "farm" or State.FieldName ~= "Clover Field" or not State.Context.SkipConvert or not heard("Joining") then
+		if
+			result ~= "farm"
+			or State.FieldName ~= "Clover Field"
+			or not State.Context.SkipConvert
+			or not heard("Joining")
+		then
 			report("stick_bug", `joining gave {result} in {State.FieldName}`)
 		end
 		local bug, bug_root = stick_monster("Stick Bug (Lvl 3)", place_of["Clover Field"] + vector3(8, 0, 0))
@@ -1873,7 +1950,11 @@ if MODE == "leftovers" then
 		clock += 5
 		stand(place_of["Clover Field"] + vector3(5, 0, 5))
 		challenge_step()
-		if State.FieldName ~= "Clover Field" or State.Context.Range ~= 22 or not heard("Defense Totem in Clover Field") then
+		if
+			State.FieldName ~= "Clover Field"
+			or State.Context.Range ~= 22
+			or not heard("Defense Totem in Clover Field")
+		then
 			report("stick_bug", `a totem is next to it but it goes to {State.FieldName}`)
 		end
 		clock += 50
@@ -1952,7 +2033,9 @@ if MODE == "leftovers" then
 		local remotes = import("@s/plus/remotes")
 		local data_was, progress_was, active_was = remotes.QuestData, remotes.QuestProgress, cache.Quests.Active
 		local state_was = table.clone(Config.State)
-		for _, id in { "quest_enabled", "quest_xmas", "quest_all_npcs", "quest_anywhere", "anomaly_farm", "quest_pollen" } do
+		for _, id in
+			{ "quest_enabled", "quest_xmas", "quest_all_npcs", "quest_anywhere", "anomaly_farm", "quest_pollen" }
+		do
 			Config.State[id] = true
 		end
 		for _, id in { "lobs", "showers", "honey_tokens", "coconuts" } do
@@ -2377,7 +2460,10 @@ if MODE == "leftovers" then
 				report("toys", "a toy that did not work counts as done")
 			end
 		end, 400)
-		if presses_done ~= 1 or not (warned[1] or ""):find("Treat Dispenser does not work now: \"Needs 5 Bee Types\"", 1, true) then
+		if
+			presses_done ~= 1
+			or not (warned[1] or ""):find('Treat Dispenser does not work now: "Needs 5 Bee Types"', 1, true)
+		then
 			report("toys", `{presses_done} presses, {table.concat(warned, " | ")}`)
 		end
 		for id, value in kept do
@@ -2398,7 +2484,12 @@ if MODE == "leftovers" then
 		end
 		return plan
 	end
-	local plans = { combo_plan("Blue One", 1), combo_plan("Red One", 2), combo_plan("Big", 9), combo_plan("Lost", 1, { "Rage Bee" }) }
+	local plans = {
+		combo_plan("Blue One", 1),
+		combo_plan("Red One", 2),
+		combo_plan("Big", 9),
+		combo_plan("Lost", 1, { "Rage Bee" }),
+	}
 	Combos.Swappers = constant(10)
 	Combos.CanFinish = constant(true)
 	Combos.Score = function(name)
@@ -2455,6 +2546,98 @@ if MODE == "leftovers" then
 		report("combo_maker", `without the switch it swapped "{table.concat(swapped, " ")}"`)
 	end
 	Config.State.combo_auto = false
+
+	-- the whole hive: every swap once and in order, also when something else came in between
+	local HiveLayout = import("@s/plus/hive_layout")
+	local active = {}
+	Combos.Active = function()
+		return active
+	end
+	Combos.Summarize = function()
+		return { Total = 9, Known = 4, Active = active, Plans = {}, Suggested = {} }
+	end
+	Combos.IsGuide = function(name)
+		return name == "New"
+	end
+	local failed = {}
+	Combos.GuideFailed = function(name)
+		table.insert(failed, name)
+	end
+	local function layout_of(count, lost)
+		local swaps = {}
+		for i = 1, count do
+			swaps[i] = { FromX = i, FromY = 1, ToX = i, ToY = 2, Bee = tostring(i) }
+		end
+		local parts = { { Name = "Old", Slots = {}, Worth = 1 }, { Name = "New", Slots = {}, Worth = 1 } }
+		return { Combos = parts, Swaps = swaps, Worth = 2, Hive = {}, Lost = lost or {} }
+	end
+	local limit
+	local function build_layout(layout, running)
+		table.clear(swapped)
+		table.clear(told)
+		active = running
+		Combos.MakeLayout = function(most)
+			limit = most
+			return layout
+		end
+		Config.State.layout_from, Config.State.layout_swaps = "My Bees", 7
+		run("layout_find", function()
+			Config.RunAction("layout_find")
+		end, 60)
+		Config.RunAction("layout_build")
+		run_task("auto_combo")
+		return table.concat(swapped, " "), told[1] or ""
+	end
+	done, text = build_layout(layout_of(4), { "Old", "New" })
+	if done ~= "1 2 3 4" or limit ~= 7 or not text:find("All 2 combos", 1, true) or Manager.EnabledTasks.auto_combo then
+		report("layout", `four swaps: did "{done}" with a limit of {limit} and said "{text}"`)
+	end
+	done, text = build_layout(layout_of(4), { "Old" })
+	if done ~= "1 2 3 4" or not text:find("Not running: New", 1, true) or failed[1] ~= "New" then
+		report("layout", `a combo that does not start: {text}`)
+	end
+	done, text = build_layout(layout_of(9), {})
+	if done ~= "" or not text:find("9 Slot Swappers, 8 may be spent", 1, true) then
+		report("layout", `more swaps than allowed: "{done}", {text}`)
+	end
+	done, text = build_layout(nil, {})
+	if done ~= "" or not text:find("Find The Best Layout", 1, true) then
+		report("layout", `without a layout: "{done}", {text}`)
+	end
+	if not HiveLayout.Question():find("Find The Best Layout", 1, true) then
+		report("layout", "it asks to build a layout that is not there")
+	end
+	--refused in the middle
+	local swap_before = Combos.Swap
+	Combos.Swap = function(swap)
+		if swap.Bee == "3" then
+			return false, "Changed"
+		end
+		return swap_before(swap)
+	end
+	done, text = build_layout(layout_of(4), {})
+	if done ~= "1 2" or not text:find("after 2 of 4 swaps: the hive changed", 1, true) then
+		report("layout", `refused in the middle: "{done}", {text}`)
+	end
+	run_task("auto_combo")
+	if #swapped ~= 2 then
+		report("layout", "it goes on after it was refused")
+	end
+	--something more important comes after the second swap, then it goes on with the third
+	Combos.Swap = function(swap)
+		if #swapped == 1 then
+			State.Context.Cancelled = true
+		end
+		return swap_before(swap)
+	end
+	done = build_layout(layout_of(4), { "Old", "New" })
+	local goes_on = Manager.EnabledTasks.auto_combo
+	Combos.Swap = swap_before
+	run_task("auto_combo")
+	if done ~= "1 2" or not goes_on or table.concat(swapped, " ") ~= "1 2 3 4" then
+		report("layout", `stopped for something else: "{done}", then "{table.concat(swapped, " ")}"`)
+	end
+	Combos.Swap = swap_before
 	for name, fn in combos_before do
 		Combos[name] = fn
 	end

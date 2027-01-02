@@ -13,10 +13,13 @@ const COLORS: { read [string]: Color3 } = {
 	Empty = Color3.fromRGB(48, 48, 48),
 	Locked = Color3.fromRGB(28, 28, 28),
 }
-const MARKS: { read [string]: Color3 } = {
+const MARKS: { [string]: Color3 } = {
 	Combo = Color3.fromRGB(255, 205, 60),
 	From = Color3.fromRGB(255, 255, 255),
 }
+for i, color in require("@s/plus/constants/combo_colors") do
+	MARKS[`Combo{i}`] = color
+end
 
 export type MapCell = { Text: string, Color: string, Mark: string? }
 

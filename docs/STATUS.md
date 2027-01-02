@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.5.1`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.6.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,15 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.6.0: stup roșu meta și combouri pentru tot stupul
+
+- **Rețete** (`src/plus/constants/combo_recipes.luau`): toate cele 204 combouri, cu locul fiecărei albine. Vin din două liste ale jucătorilor (hivecombos.org și bssmeta.org, decembrie 2026), comparate automat: aceleași albine și aceleași locuri la toate. Testul le caută și într-un stup publicat cu 15 combouri și le găsește pe toate 15. Jocul spune forma combourilor nedescoperite, deci una greșită e lăsată deoparte.
+- **Valoarea** (`combo_text.luau`, `combo_value.luau`): cuvintele unei rețete devin bonusuri ca în joc. Ce nu are număr (*Inferno lobs Rage*) primește o estimare, în ordinea în care le-au notat jucătorii. E bună pentru ordine, nu ca procent de miere.
+- **Tot stupul** (`layout_core.luau`): căutare prin așezări, cu limită de mutări. 40 ms pe calculator, împărțită pe cadre. Din albinele stupului publicat, amestecate, găsește cel puțin 12 din 15 combouri. Mutările din 20 de stupuri au trecut toate de regulile din `SlotSwapper` al jocului.
+- **Ținte** (`hive_goals.luau`, `hive_goal_core.luau`): *Red Meta*, *Red Endgame*, *Red Robo Bear*, *Blue Meta* și *White Meta* sunt din ghiduri. *Red Combos* este al nostru: o căutare după albinele care lasă cele mai multe combouri roșii recomandate să meargă împreună. Stupul din ghid poate ține doar 2 combouri; cu 8 albine schimbate ține 8. Nimeni nu a măsurat mierea.
+- **Nu face singur**: nu clocește, nu dă jeleu și nu hrănește albine. Mută albine doar la apăsarea butonului sau cu *Auto Build Combos*.
+- **Neverificat în jocul real**: construirea unui stup întreg și nivelul cerut de combourile nedescoperite, pe care listele nu îl spun.
 
 ### v2.5.1: configurile gata făcute
 

@@ -43,7 +43,7 @@ const function space(height: number?): Types.SchemaSpace
 	}
 end
 
---- `options`: `Indent`, `ShowIf` (when to show).
+--- `options`: `Indent`, `Color`, `Wrap` (more lines when it is long), `ShowIf` (when to show).
 const function label(text: string, id: string?, options: Types.LabelOptions?): Types.SchemaLabel
 	return {
 		Kind = "label",

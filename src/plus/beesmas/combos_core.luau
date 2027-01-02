@@ -5,6 +5,9 @@
 const COLUMNS = 5
 const ROWS = 10
 
+--- Places that are looked at closely for a combo that can't be built yet
+const UNREADY_PLACES = 3
+
 export type HiveBee = { Type: string, Gifted: boolean, Mutations: { [string]: boolean? }?, Level: number }
 export type HiveBees = { [number]: HiveBee? }
 export type ComboSlot = { X: number, Y: number, Type: string, Gifted: boolean? }
@@ -49,27 +52,21 @@ end
 
 --- A combo from a guide in the form of the ones the game tells about, or nil when its places are not known. The
 --- level its bees need is not known either.
-const function FromGuide(tip: {
+const function FromGuide(recipe: {
 	read Name: string,
-	read Bees: { string },
-	read Gifted: boolean?,
 	read Mutation: string?,
-	read Slots: { { number } }?,
+	read Slots: { { read Type: string, read Gifted: boolean, read Column: number, read Height: number } },
 }): KnownCombo?
-	const places = tip.Slots
-	if not places or #places ~= #tip.Bees then
-		return nil
-	end
 	const slots: { ComboSlot } = {}
-	for i, bee in tip.Bees do
-		const column, up = 1 + places[i][1], 10 + places[i][2]
+	for i, slot in recipe.Slots do
+		const column, up = 1 + slot.Column, 10 + slot.Height
 		const row = (if column % 2 == 0 then up - 1 else up) / 2
 		if row % 1 ~= 0 then
 			return nil
 		end
-		slots[i] = { X = column, Y = row, Type = bee, Gifted = tip.Gifted }
+		slots[i] = { X = column, Y = row, Type = slot.Type, Gifted = if slot.Gifted then true else nil }
 	end
-	return { Name = tip.Name, Level = 1, Mutation = tip.Mutation, Slots = slots }
+	return { Name = recipe.Name, Level = 1, Mutation = recipe.Mutation, Slots = slots }
 end
 
 const function describe(combo: KnownCombo, slot: ComboSlot): string
@@ -220,30 +217,65 @@ end
 
 --- The cheapest way to place one combo. `busy` holds the slots of combos that already run.
 const function PlanCombo(hive: HiveBees, combo: KnownCombo, busy: { [number]: boolean? }): ComboPlan?
-	local best: ComboPlan?
-
+	--following every swap at every place is a lot for 204 combos, so first count the slots with the right bee
+	type Spot = { Placed: { { X: number, Y: number } }, Wrong: number }
+	const spots: { Spot } = {}
 	for x = 1, COLUMNS do
 		for y = 1, ROWS do
 			const placed = Place(combo.Slots, x, y)
-			const plan = if placed then plan_at(hive, combo, placed, busy) else nil
-			if plan and better(plan, best) then
-				best = plan
+			if not placed then
+				continue
+			end
+			local wrong = 0
+			for i, spot in placed do
+				const key = Key(spot.X, spot.Y)
+				if busy[key] then
+					wrong = math.huge
+					break
+				elseif not fits(combo, combo.Slots[i], hive[key]) then
+					wrong += 1
+				end
+			end
+			if wrong < math.huge then
+				table.insert(spots, { Placed = placed, Wrong = wrong })
 			end
 		end
 	end
 
+	table.sort(spots, function(a: Spot, b: Spot): boolean
+		return a.Wrong < b.Wrong
+	end)
+
+	local best: ComboPlan?
+	for i, spot in spots do
+		if best then
+			const ready = #best.Missing == 0 and best.LowLevel == 0
+			--one swap can put two bees right. With a bee missing it does not matter that much where it goes
+			if if ready then math.ceil(spot.Wrong / 2) >= #best.Swaps else i > UNREADY_PLACES then
+				break
+			end
+		end
+		const plan = plan_at(hive, combo, spot.Placed, busy)
+		if plan and better(plan, best) then
+			best = plan
+		end
+	end
 	return best
 end
 
---- Plans for every combo that is not running, the closest first.
+--- Plans for every combo that is not running, the closest first. `pause` is called in between, to let the game go on.
 const function PlanAll(
 	hive: HiveBees,
 	combos: { KnownCombo },
 	busy: { [number]: boolean? },
-	active: { [string]: boolean? }
+	active: { [string]: boolean? },
+	pause: (() -> ())?
 ): { ComboPlan }
 	const plans = {}
 	for _, combo in combos do
+		if pause then
+			pause()
+		end
 		const plan = if active[combo.Name] then nil else PlanCombo(hive, combo, busy)
 		if plan then
 			table.insert(plans, plan)
@@ -350,6 +382,39 @@ const function Picture(
 	return cells
 end
 
+--- Most combos that get a color of their own in the picture
+const MARKS = 8
+
+--- A hive with many combos, each in its own color. `new` has the slots with another bee than now.
+const function LayoutPicture(
+	hive: HiveBees,
+	combos: { { read Slots: { { X: number, Y: number } } } },
+	new: { [number]: boolean? },
+	color_of: (bee: string) -> string,
+	locked: (x: number, y: number) -> boolean
+): { [number]: { Text: string, Color: string, Mark: string? } }
+	const mark: { [number]: string } = {}
+	for i, combo in combos do
+		for _, slot in combo.Slots do
+			mark[Key(slot.X, slot.Y)] = `Combo{(i - 1) % MARKS + 1}`
+		end
+	end
+	const cells: { [number]: { Text: string, Color: string, Mark: string? } } = {}
+	for x = 1, COLUMNS do
+		for y = 1, ROWS do
+			const key = Key(x, y)
+			const bee = hive[key]
+			const text = if bee then string.sub(bee.Type, 1, SHORT) else ""
+			cells[key] = {
+				Text = if new[key] then `+{text}` else text,
+				Color = if bee then color_of(bee.Type) elseif locked(x, y) then "Locked" else "Empty",
+				Mark = mark[key],
+			}
+		end
+	end
+	return cells
+end
+
 const function Describe(plan: ComboPlan): string
 	if #plan.Missing > 0 then
 		return `{plan.Name}: needs {table.concat(plan.Missing, ", ")}`
@@ -369,5 +434,6 @@ return {
 	Choose = Choose,
 	Share = Share,
 	Picture = Picture,
+	LayoutPicture = LayoutPicture,
 	Describe = Describe,
 }

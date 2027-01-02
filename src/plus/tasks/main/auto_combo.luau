@@ -11,6 +11,7 @@ const Combos = require("@s/plus/beesmas/combos")
 const Core = require("@s/plus/beesmas/combos_core")
 const Choose = Core.Choose
 const Grade = require("@s/plus/beesmas/combo_value").Grade
+const Layout = require("@s/plus/hive_layout")
 const Services = require("@s/services")
 const Player = Services.LocalPlayer
 const WaitWhile = Services.WaitWhile
@@ -32,9 +33,12 @@ const REASONS: { [string]: string? } = {
 }
 
 local next_check = 0
-const BEST = "Best Suggestion"
+const BEST = Combos.BEST
 --- Set by the button on the Hive tab, builds one combo even with the switch off
 local once: string?
+--- The layout for the whole hive that is being built, and how many of its swaps are done
+type Whole = { Swaps: { Types.ComboSwap }, Names: { string }, Done: number }
+local whole: Whole?
 
 --- Combos that would open a Rune that is awake now
 const function rune_combos(): { [string]: boolean? }
@@ -99,7 +103,9 @@ const function get_plan(name: string?): (Types.ComboPlan?, string?)
 	end
 	const runes = rune_combos()
 	const plan = Choose(summary.Suggested, available, StateConfig.combo_allowed, runes, function(entry)
-		if Combos.IsGuide(entry.Name) and not (StateConfig.combo_guides or StateConfig.combo_allowed[entry.Name]) then
+		--the button builds what the picture shows, and asks first when it is from a guide
+		const guides = StateConfig.combo_guides or name == BEST or StateConfig.combo_allowed[entry.Name]
+		if Combos.IsGuide(entry.Name) and not guides then
 			return false
 		end
 		if StateConfig.combo_good_only and not runes[entry.Name] and Grade(Combos.Score(entry.Name)) == "bad" then
@@ -114,8 +120,23 @@ const function get_plan(name: string?): (Types.ComboPlan?, string?)
 end
 
 const function is_active(name: string): boolean
-	const summary = Combos.Summarize()
-	return summary ~= nil and table.find(summary.Active, name) ~= nil
+	return table.find(Combos.Active(), name) ~= nil
+end
+
+--- The ones that do not run a while after the last swap
+const function not_running(names: { string }, seconds: number): { string }
+	local missing = names
+	WaitWhile(function()
+		const active = Combos.Active()
+		missing = {}
+		for _, name in names do
+			if not table.find(active, name) then
+				table.insert(missing, name)
+			end
+		end
+		return #missing > 0 and task.wait(0.2) ~= nil
+	end, seconds)
+	return missing
 end
 
 const function near_hive(): boolean
@@ -124,11 +145,82 @@ const function near_hive(): boolean
 	return Vector2.new(spawn.X - pos.X, spawn.Z - pos.Z).Magnitude < HIVE_RANGE
 end
 
+const function tell(text: string, kind: string)
+	const notify = State.Notify
+	if notify then
+		notify("Hive Combos", text, { Type = kind :: any, Persistent = true })
+	end
+end
+
+--- Every swap of the layout. It goes on where it was when something more important came in between.
+const function build_whole(context: any, job: Whole): boolean
+	const console = assert(State.Console)
+	const total = #job.Swaps
+	console.Status(true, `Building {#job.Names} Hive Combos, {job.Done} of {total} swaps`)
+	if not near_hive() and not Reach(Player.SpawnPos.Value.Position, "your hive") then
+		if not context.Cancelled then
+			whole = nil
+			console.Warn("Could not reach the hive to build the layout")
+			tell("Could not reach your hive, nothing was changed", "warning")
+		end
+		return false
+	end
+
+	while job.Done < total do
+		if context.Cancelled then
+			next_check = 0
+			return false
+		end
+		const ok, why = Combos.Swap(job.Swaps[job.Done + 1])
+		if not ok then
+			whole = nil
+			const text = `Stopped after {job.Done} of {total} swaps: {why and (REASONS[why] or why) or "refused"}`
+			console.Warn(text)
+			tell(text, "warning")
+			return false
+		end
+		job.Done += 1
+		console.Status(true, `Building {#job.Names} Hive Combos, {job.Done} of {total} swaps`)
+		task.wait(SWAP_DELAY)
+	end
+	whole = nil
+	Layout.Clear()
+
+	const missing = not_running(job.Names, 10)
+	const running = #job.Names - #missing
+	console.Log(`{running} of {#job.Names} Hive Combos of the layout run`)
+	if #missing == 0 then
+		tell(`All {running} combos run now`, "success")
+		return false
+	end
+	for _, name in missing do
+		if Combos.IsGuide(name) then
+			Combos.GuideFailed(name)
+		end
+	end
+	const text = `{running} of {#job.Names} combos run. Not running: {table.concat(missing, ", ")}. `
+		.. "A bee needs a higher level or the guide is wrong"
+	console.Warn(text)
+	tell(text, "warning")
+	return false
+end
+
 Manager.Add("auto_combo", function(context)
 	if os.clock() < next_check then
 		return true
 	end
 	next_check = os.clock() + CHECK_INTERVAL
+
+	if whole then
+		if Remotes.StatTools.CheckIfRoboBearChallengeIsActive(Remotes.Cache()) then
+			whole = nil
+			tell("Bees can't be swapped during a Robo Bear Challenge", "warning")
+			return true
+		end
+		const again = build_whole(context, whole)
+		Manager.EnabledTasks.auto_combo = StateConfig.combo_auto or whole ~= nil or nil
+		return again
+	end
 
 	const asked = once
 	const plan, reason = get_plan(once)
@@ -201,7 +293,8 @@ end, { "Passive", "Stay" })
 
 const function refresh()
 	next_check = 0
-	Manager.Cancel("auto_combo", StateConfig.combo_auto or once ~= nil, State.Task1, "Cancelled", true)
+	const wanted = StateConfig.combo_auto or once ~= nil or whole ~= nil
+	Manager.Cancel("auto_combo", wanted, State.Task1, "Cancelled", true)
 end
 
 for _, id in
@@ -220,6 +313,20 @@ end
 Config.OnChange("combo_build", function()
 	const name = Config.Values.combo_pick
 	once = if type(name) == "string" then name else BEST
+	refresh()
+end)
+Config.OnChange("layout_build", function()
+	const problem = Layout.Problem()
+	const current = Layout.Current()
+	if problem or not current then
+		tell(problem or "Press Find The Best Layout first", "warning")
+		return
+	end
+	const names = {}
+	for i, combo in current.Layout.Combos do
+		names[i] = combo.Name
+	end
+	whole = { Swaps = current.Layout.Swaps, Names = names, Done = 0 }
 	refresh()
 end)
 refresh()

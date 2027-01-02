@@ -5,9 +5,9 @@ const anomaly_fields = { "Sunflower Field", "Rose Field", "Bamboo Field" }
 return UI.Tab("Beesmas", "rbxassetid://1436824376", {
 	UI.NavBar("Runes", {
 		UI.Folder("Rune Timers", {
-			UI.Label("Runes: loading", "rune_line1"),
-			UI.Label("", "rune_line2"),
-			UI.Label("", "rune_line3"),
+			UI.Label("Runes: loading", "rune_line1", { Wrap = true }),
+			UI.Label("", "rune_line2", { Wrap = true }),
+			UI.Label("", "rune_line3", { Wrap = true }),
 			UI.Switch("Notify When Ready", "rune_notify", true, {
 				Tooltip = "Tells you when a Rune wakes up and when an anomaly starts",
 			}),
@@ -59,5 +59,4 @@ return UI.Tab("Beesmas", "rbxassetid://1436824376", {
 			}),
 		}, { Enabled = true }),
 	}),
-
 })

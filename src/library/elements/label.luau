@@ -22,6 +22,9 @@ return function(parent: Instance, text: string, id: string?, options: Types.Labe
 
 	const label = label_instance:Clone()
 	label.Text = text
+	if options and options.Color then
+		label.TextColor3 = options.Color
+	end
 
 	if id then
 		Config.GetEvents(id).Update = Own(function(new_text)

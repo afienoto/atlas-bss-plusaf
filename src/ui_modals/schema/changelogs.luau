@@ -1,5 +1,17 @@
 return {
 	{
+		Version = "Plus v2.6.0",
+		Changes = {
+			"Hive > Meta Hive, new: how far your hive is from the hives of guides. It lists the bees to get, which of yours goes for each, what to make gifted, mutations and beequips. For red: Red Meta, Red Combos, Red Endgame and Red Robo Bear, and one hive for blue and white",
+			"Whole Hive Combo Maker: fits as many good combos into one hive as it can with your bees and the swaps you allow, shows each in its own color, and builds all of them with one button",
+			"Red Combos is a red meta hive with eight bees changed, so that 8 combos run at once. Nobody has measured it yet",
+			"The Combo Maker knows all 204 combos with their places, also the ones you have not discovered. Before it was ten for red",
+			"Combos are rated better: Unique Instant Conversion counts, capacity for other fields does not, and effects without a number count after the discovery too",
+			"Runes show the two easiest combos that fit",
+			"Long advice on Hive and Home gets more lines instead of being cut off",
+		},
+	},
+	{
 		Version = "Plus v2.5.1",
 		Changes = {
 			"Load Red Farm and the other ready-made configs always load the new settings. Before, an empty, broken or older file of that name was loaded instead. A file you changed is kept as a copy, like Red 21 before",
