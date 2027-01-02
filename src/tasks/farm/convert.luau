@@ -189,7 +189,9 @@ const function should_convert(
 		const micro = times["Micro-Converter"]
 		const coconut = times["Coconut"]
 
-		if micro and now - micro < 5 or coconut and now - coconut < 10 then
+		--Boost Mode throws Coconuts for a part of the bag, and a full one still needs more than that
+		const waits_for_nut = coconut and now - coconut < 10 and State.Boosting == nil
+		if micro and now - micro < 5 or waits_for_nut then
 			return nil
 		end
 	end
@@ -201,15 +203,15 @@ const function should_convert(
 		return nil
 	end
 
+	const star = if instant and StateConfig.scorching then Remotes.GetBuffTile("Scorching Star Aura") else nil
 	const stats = Player.CoreStats
 	--only in a field, because the capacity shown elsewhere is many times smaller
 	const full = FindField(root.Position) ~= nil
-		and bag_blocked(stats.Pollen.Value, stats.Capacity.Value, os.clock())
+		and bag_blocked(stats.Pollen.Value, stats.Capacity.Value, os.clock(), star ~= nil)
 	const blocked = StateConfig.convert_after_boost and full
 
 	--The end of a Scorching Star converts the whole bag, and that is sooner than any way to the hive and back.
 	--A Micro-Converter makes room for the x2 to x5 pollen of the star.
-	const star = if instant and StateConfig.scorching then Remotes.GetBuffTile("Scorching Star Aura") else nil
 	if star then
 		const left = star.TimerStart + star.TimerDur - now
 		if full and cache and left > MICRO_WORTH and not Remotes.GetBuffInfo("Festive Blessing") then

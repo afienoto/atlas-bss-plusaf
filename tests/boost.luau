@@ -264,6 +264,91 @@ assert(Core.WantsSnowflake("Max", melts, options()), "they do not melt")
 melts.Buffs[Core.Breeze] = 895
 assert(not Core.WantsSnowflake("Max", melts, options()), "the breeze is full")
 
+-- Gumdrops, Coconuts and Cloud Vials: a boost of 15 minutes with a star of 45 seconds in every 110. Goo stays for a
+-- while where it fell. What it is worth is from players: about 40% more honey from the flowers that have it
+local GOO_STAYS = 15
+local function stream(settings, have, spread)
+	local used, last, clouds = {}, {}, {}
+	local plain, sweet, goo, under = 0, 0, {}, 0
+	local bag, wasted = 0, 0
+	local STEP = 0.5
+	for step = 0, settings.Length / STEP - 1 do
+		local now = step * STEP
+		local star = now % 110 >= 65
+		for i = #clouds, 1, -1 do
+			if clouds[i] <= now then
+				table.remove(clouds, i)
+			end
+		end
+		local since = {}
+		for item, at in last do
+			since[item] = now - at
+		end
+		local look = {
+			Left = settings.Length - now,
+			Buffs = {},
+			Have = {},
+			InField = now % 60 > 1,
+			Since = since,
+			Used = used,
+			Failed = {},
+			Star = star,
+			Bag = bag,
+			Clouds = #clouds,
+		}
+		for item, count in have do
+			look.Have[item] = count - (used[item] or 0)
+		end
+		local items = Core.Streams(look, settings)
+		if spread then
+			items = if look.InField and (last.Gumdrops or -99) + math.max(settings.Length / have.Gumdrops, 2.2) <= now then { "Gumdrops" } else {}
+		end
+		for _, item in items do
+			assert(look.InField and look.Have[item] > 0, `{item} outside of the field or without one`)
+			assert(not last[item] or now - last[item] >= ({ Gumdrops = 2, Coconut = 10, ["Cloud Vial"] = 1 })[item], item)
+			used[item] = (used[item] or 0) + 1
+			last[item] = now
+			if item == "Gumdrops" then
+				table.insert(goo, now + GOO_STAYS)
+			elseif item == "Cloud Vial" then
+				table.insert(clouds, now + 180)
+			elseif item == "Coconut" then
+				bag = math.max(bag - 0.3, 0)
+			end
+		end
+		local rate = if star then 3.5 else 1
+		wasted += if bag >= 1 then STEP else 0
+		bag = math.min(bag + rate * STEP / 60, 1)
+		bag = if now % 110 == 0 then 0 else bag
+		plain += rate
+		while goo[1] and goo[1] <= now do
+			table.remove(goo, 1)
+		end
+		--a Gumdrop is five spots, a small part of what the bees reach
+		sweet += rate * (1 + 0.4 * math.min(#goo * 0.06, 1))
+		under += if #clouds > 0 then STEP else 0
+	end
+	return used, sweet / plain, under / settings.Length, wasted
+end
+for _, drops in { 60, 150, 300, 500 } do
+	local settings = options({ MostGumdrops = drops })
+	local taken, gain = stream(settings, { Gumdrops = drops })
+	local _, even = stream(settings, { Gumdrops = drops }, true)
+	print(string.format("%d Gumdrops: x%.3f honey, spread evenly x%.3f", taken.Gumdrops, gain, even))
+	assert(taken.Gumdrops <= drops and gain >= even * 0.998, "Gumdrops")
+end
+do
+	local taken, _, under = stream(options({ MostClouds = 5 }), { ["Cloud Vial"] = 9 })
+	assert(taken["Cloud Vial"] == 5 and under > 0.97, `clouds for {under} of the time`)
+	taken = stream(options({ MostClouds = 10 }), { ["Cloud Vial"] = 4 })
+	assert(taken["Cloud Vial"] == 4, "no more than there are")
+	local _, _, _, without_nuts = stream(options(), { Coconut = 99 })
+	local nuts, _, _, with_nuts = stream(options({ MostCoconuts = 60, CoconutFrom = 0.85 }), { Coconut = 99 })
+	print(string.format("%d Coconuts: bag full for %.0f s, %.0f s without", nuts.Coconut, with_nuts, without_nuts))
+	assert(nuts.Coconut <= 60 and with_nuts < without_nuts * 0.6, "Coconuts")
+	assert(#Core.Streams({ InField = true, Left = 900, Used = {}, Have = PLENTY, Since = {}, Bag = 1 }, options()) == 0, "off")
+end
+
 -- nothing that a drink from before already covers
 for _, level in { "Easy", "Medium" } do
 	local view = {

@@ -18,7 +18,8 @@ const Puffshrooms = require("@s/features/puffshrooms")
 const Targets = require("@s/plus/precise")
 const LobFlight = require("@s/plus/lobs")
 const Showering = require("@s/plus/showers")
-const CoconutCount = require("@s/plus/coconuts").Count
+const Nuts = require("@s/plus/coconuts")
+const CoconutCount, CoconutsForBoost = Nuts.Count, Nuts.ForBoost
 const Wants = require("@s/plus/quest_wants")
 const LobKey = require("@s/plus/lobs_core").Key
 const RobotShots = require("@s/plus/robot_shots")
@@ -264,7 +265,12 @@ const function on_event(name: string, t: unknown): ...unknown
 					else
 						CancelTask2("combo")
 					end
-				elseif StateConfig.coconuts or StateConfig.convert_coconut_stand or Wants.Now.Coconuts then
+				elseif
+					StateConfig.coconuts
+					or StateConfig.convert_coconut_stand
+					or Wants.Now.Coconuts
+					or CoconutsForBoost()
+				then
 					Coconuts[data.Pos] = {
 						Start = clock(),
 						End = clock() + data.Dur,

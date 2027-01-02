@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.10.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.11.0`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -13,10 +13,30 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Build, sintaxă, compilare cu Luau 0.600, 0.650 și 0.700 | trece |
 | Toate testele din `tests/`, și într-o copie curată | trec |
 | `tests/boot.luau`: tot scriptul pornit într-un joc fals, cu toate opțiunile, butoanele și taskurile rulate; și pe un executor aproape fără funcții (`weak`) | nicio eroare |
-| `tests/options.luau`: fiecare opțiune din meniu face ceva | 597 de opțiuni |
+| `tests/options.luau`: fiecare opțiune din meniu face ceva | 594 de opțiuni |
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.11.0: Gumdrops, nuci și Cloud Vials în Boost Mode
+
+Toate trei sunt oprite implicit și în configurile gata făcute. Regulile sunt în `Streams` din `boost_core.luau`, iar lumea simulată le joacă cu `WORLD_BAG` (`tests/parts/world_boost.luau`).
+
+Cât de repede se umple sacul vine din consola utilizatorului: la farm normal era plin 0–1% din timp, fiindcă îl golesc stelele (`WORLD_BAG=2500`). Celelalte valori sunt pentru un stup la care se umple mai repede.
+
+| Boost de 15 minute, *Red Boost* | înainte | acum |
+|---|---|---|
+| Ținte prinse cu 10 Cloud Vials | 65% | 79% |
+| Scor în câmp cu 10 Cloud Vials | 47,4 ± 1,9 | 52,9 ± 0,9 |
+| Polen păstrat, sac mic (`WORLD_BAG=400`) | 64% | 69%, cu nuci 74% |
+| Polen păstrat, sac mediu (`WORLD_BAG=900`) | 85% | 88%, cu nuci tot 88% |
+
+- **Nori**: erau o țintă cu valoarea 4, deci caracterul alerga după ei. Sub nor stătea la fel de mult (13%) și când nu-i urmărea deloc. Acum valoarea e 0,3: aleg doar între două drumuri la fel de bune. Se vede și la norii altora, pentru că *Farm Under Clouds* e pornit implicit.
+- **Sac plin în stea**: se aștepta 6 secunde fără creștere până la Micro-Converter, acum 2,5. Afară din stea au rămas 6.
+- **Nuci**: regula Atlas „după o nucă nu se convertește 10 secunde” bloca și Micro-Converter-ul, deci cu nuci pornite sacul stătea plin mai mult (20% față de 14%). În Boost Mode nu se mai aplică.
+- **Gumdrops**: puține sunt păstrate pentru stele, peste 180 la un boost de 15 minute sunt puse și între ele. Câștigul (x1,06 cu 150, x1,13 cu 400) e o estimare: 40% miere în plus pe florile acoperite vine de la jucători, iar cât stă goo și cât acoperă nu e în fișierele jocului.
+
+**Nu se știe din fișiere:** cât de mare e un nor, cât convertește exact o nucă folosită din inventar și unde cade. Codul lor e pe server.
 
 ### v2.10.0: peșteri, Gummy Invasion și fulgi în Boost Mode
 
@@ -338,7 +358,7 @@ Planul spunea că boșii, RBC, Vicious și Mondo „rămân ale Atlas”. În co
 
 ## Ce urmează
 
-1. Raportul din joc pentru v2.10.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
-2. Boost Mode: din ghidul pentru stup roșu lipsesc Gumdrops aruncate tot boostul, nucile folosite ca să golească sacul și Cloud Vials. Toate consumă mult, deci ar fi opțiuni oprite.
+1. Raportul din joc pentru v2.11.0. Cu el se reglează simularea: câte tokenuri apar, cât stau, viteza reală.
+2. Boost Mode: după un boost real cu Gumdrops, comparat cu unul fără, se vede dacă merită pornite în *Red Boost*.
 3. *Configure Amulet*, *Monthly Rewards*, *Change Field (Alt)* pentru combouri: opțiuni Atlas fără cod public. Se iau de la ei dacă le publică.
 4. Următoarea sincronizare cu Atlas: [UPSTREAM.md](UPSTREAM.md).

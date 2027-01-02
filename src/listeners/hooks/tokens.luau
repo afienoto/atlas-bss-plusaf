@@ -41,6 +41,11 @@ for _, decal in require("@s/services").ReplicatedStorage.EggTypes:GetChildren() 
 	end
 end
 
+const Remotes = require("@s/remotes")
+for _, beequip in Remotes.BeequipTypes do
+	item_icons[beequip.Icon] = true
+end
+
 const buff_tokens: { read [string]: string? } = {
 	["rbxassetid://1629649299"] = "Focus",
 	["rbxassetid://1472256444"] = "Baby Love",
@@ -56,7 +61,7 @@ const HONEY = "rbxassetid://1472135114"
 const TREAT = "rbxassetid://2028574353"
 const TOKEN_LINK = "rbxassetid://1629547638"
 
-const Events = require("@s/remotes").Events
+const Events = Remotes.Events
 const func = getconnections(Events.CollectibleEvent.OnClientEvent)[1].Function
 local original: (...unknown) -> ...unknown
 
@@ -112,9 +117,7 @@ const function on_event(name: string, t: unknown): ...unknown
 				End = os.clock() + dur,
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
-				Name = token_names[icon]
-					or buff_tokens[icon]
-					or (if icon_to_morph[icon] then "Bear Morph" else nil),
+				Name = token_names[icon] or buff_tokens[icon] or (if icon_to_morph[icon] then "Bear Morph" else nil),
 			}
 
 			--stop walking to a random flower when there is a token to collect

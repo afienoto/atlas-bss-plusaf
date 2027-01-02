@@ -117,14 +117,16 @@ const function DelayConvert(pollen_bonus: Buckets, now: number, field: string?, 
 end
 
 const FULL_SECONDS = 6
+--- In a star so much comes in that a bag that does not rise for this long is full, and every second counts
+const FULL_IN_STAR = 2.5
 -- A full bag still wiggles by a few pollen; filling is at least this much.
 const RISE = 1.002
 
 --- Tells when the bag takes no more pollen: past its capacity and not risen for a few seconds. The capacity in
 --- the game's stats leaves out field and colour bonuses, so passing it alone does not mean full.
-const function BagWatch(): (pollen: number, capacity: number, now: number) -> boolean
+const function BagWatch(): (pollen: number, capacity: number, now: number, star: boolean?) -> boolean
 	local last, rose_at, called_at = 0, 0, -math.huge
-	return function(pollen, capacity, now)
+	return function(pollen, capacity, now, star)
 		--after an errand nothing is known about the bag, so start counting again
 		const gap = now - called_at >= FULL_SECONDS
 		called_at = now
@@ -133,7 +135,7 @@ const function BagWatch(): (pollen: number, capacity: number, now: number) -> bo
 			last = pollen
 		end
 		last = math.min(last, pollen)
-		return now - rose_at >= FULL_SECONDS
+		return now - rose_at >= if star then FULL_IN_STAR else FULL_SECONDS
 	end
 end
 

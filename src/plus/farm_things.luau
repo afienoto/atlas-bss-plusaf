@@ -69,7 +69,8 @@ const GUIDE_RADIUS, GUIDE_VALUE = 6, 0.8
 --- A coconut is 13 studs wide. The first drop of a combo only goes on in this field when it is caught within 5.85
 const NUT_RADIUS, FIRST_RADIUS = 7, 3
 --- It turns pollen into honey tokens. A combo is up to x2 pollen for half a minute, and lost when it is missed
-const NUT_VALUE, COMBO_VALUE = 3, 14
+--- With a full bag it is also room for more
+const NUT_VALUE, NUT_FULL, COMBO_VALUE = 3, 6, 14
 --- How long before the end Atlas wants to be there, the duration of the game is not always right
 const NUT_SECONDS = 2.5
 --- A lob is caught when it is close to the ground
@@ -78,7 +79,9 @@ const LOB_VALUE, LOB_PRIORITY, LOB_QUEST = 0.5, 0.25, 6
 --- Things that lie or fly around: petals by their priority, bubbles, clouds (+25% pollen) and fuzz bombs
 const PETAL_RADIUS, PETAL_VALUE, PETAL_QUEST = 4.5, 1, 4
 const BUBBLE_RADIUS, BUBBLE_VALUE, BUBBLE_STAR = 8, 0.7, 2.5
-const CLOUD_RADIUS, CLOUD_VALUE, CLOUD_WAIT = 7, 4, 0.3
+--- A second under a cloud is worth about a tenth of a second of farming, and clouds drift. Going after them costs more
+--- targets than they give, so they only decide between two ways that are as good
+const CLOUD_RADIUS, CLOUD_VALUE, CLOUD_WAIT = 7, 0.3, 0.3
 const FUZZ_RADIUS, FUZZ_VALUE = 1.8, 1.5
 --- Around a Puffshroom, a bloom or a monster that is fought, what is further away is worth this much of it, and
 --- nothing when that is too little to leave for. Without anything else it goes back there
@@ -261,7 +264,8 @@ const function Collect(
 	local group_value = GROUP_VALUE
 
 	const function add(id: any, x: number, z: number, radius: number, from: number, to: number, value: number)
-		const item: Core.PlanItem = { ID = id, X = x, Z = z, Radius = radius, From = from, To = to, Hold = 0, Value = value }
+		const item: Core.PlanItem =
+			{ ID = id, X = x, Z = z, Radius = radius, From = from, To = to, Hold = 0, Value = value }
 		table.insert(items, item)
 		return item
 	end
@@ -378,11 +382,7 @@ const function Collect(
 		const value = (Value.Ability("Inspire", moment) + STAR_EXTRA) * weight("showers")
 		for pos, star_data in Items.Shower do
 			const down = star_data.Start + STAR_SECONDS - delay - now
-			if
-				down > 0
-				and GetField(pos, star_data, Items.Shower, pos) == field
-				and CheckRange(pos, origin, range)
-			then
+			if down > 0 and GetField(pos, star_data, Items.Shower, pos) == field and CheckRange(pos, origin, range) then
 				add(pos, pos.X, pos.Z, STAR_RADIUS, down + LATE, math.max(down - EARLY, 0.02), value)
 			end
 		end
@@ -400,8 +400,9 @@ const function Collect(
 		end
 	end
 	if Coconuts.Wanted() then
+		const value = (if Coconuts.Converts() then NUT_FULL else NUT_VALUE) * weight("coconuts")
 		for pos, data in Items.Coconut do
-			nut(pos, data, Items.Coconut, math.max(data.End - data.Start - NUT_SECONDS, EARLY), NUT_VALUE * weight("coconuts"))
+			nut(pos, data, Items.Coconut, math.max(data.End - data.Start - NUT_SECONDS, EARLY), value)
 		end
 	end
 	if Coconuts.ComboWanted() then

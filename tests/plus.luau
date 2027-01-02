@@ -317,6 +317,17 @@ do
 	local bonus = { ["Zone:Rose,"] = boost("Rose", 2, 500), ["Zone:Cactus,"] = boost("Cactus", 4, 20) }
 	assert(core.Strongest(bonus, 0, { "Rose", "Cactus" }) == "Rose", "an ending boost does not count")
 	assert(core.Strongest(bonus, 0, { "Clover" }) == nil)
+	-- a full bag is noticed sooner in a star, where every second counts
+	for _, case in { { false, 6 }, { true, 2.5 } } do
+		local blocked, noticed = core.BagWatch(), nil
+		for step = 0, 40 do
+			local now = step * 0.5
+			if blocked(math.min(90 + now * 10, 130), 100, now, case[1]) then
+				noticed = noticed or now
+			end
+		end
+		assert(noticed and math.abs(noticed - 4 - case[2]) < 0.6, `a full bag was noticed after {noticed} s`)
+	end
 end
 
 print("Plus feature tests passed")

@@ -138,6 +138,12 @@ export type BoostOptions = {
 	DrinkFrom: number,
 	MostStingers: number,
 	MostSnowflakes: number?,
+	--- How many of these may be used, 0 for none
+	MostGumdrops: number?,
+	MostCoconuts: number?,
+	MostClouds: number?,
+	--- How full the bag is before a Coconut is worth it, 1 is full
+	CoconutFrom: number?,
 	Beans: boolean,
 	Marshmallow: boolean,
 	Blue: boolean?,
@@ -162,6 +168,9 @@ export type BoostLook = {
 	Failed: { [string]: number },
 	Star: boolean,
 	Saw: boolean,
+	--- How full the bag is, and the clouds over the field
+	Bag: number?,
+	Clouds: number?,
 }
 
 const function DrinkOf(level: string, blue: boolean?): string
@@ -313,6 +322,56 @@ const function WantsSnowflake(level: string, look: BoostLook, options: BoostOpti
 		and not (used >= FLAKES_TRIED and breeze <= 0)
 end
 
+--- The game takes one Gumdrop every 2 seconds and one Coconut every 10. A cloud of a vial stays for 3 minutes, and a
+--- field holds 6 of them
+const DROP_EVERY, NUT_EVERY, CLOUD_EVERY = 2.2, 10.3, 1.5
+const CLOUD_SECONDS, MOST_CLOUDS = 180, 6
+--- The part of a boost that is in a star
+const STAR_PART = 0.45
+
+--- Gumdrops, Coconuts and Cloud Vials, only in the boost itself and when the player turned them on. They do not wait
+--- for each other: the game has a time for each.
+---
+--- Goo adds to the honey of what is collected from it, and that is several times more in a star. So with fewer
+--- Gumdrops than the boost has room for they are kept for stars. A Coconut empties the bag, which only helps when it is
+--- nearly full. Vials are spread, so that there are as many clouds as possible all the time.
+const function Streams(look: BoostLook, options: BoostOptions): { string }
+	const list: { string } = {}
+	if not look.InField or look.Left <= 0 then
+		return list
+	end
+	const function left_of(item: string, most: number?): number
+		return math.min((most or 0) - (look.Used[item] or 0), look.Have[item] or 0)
+	end
+
+	const drops = left_of("Gumdrops", options.MostGumdrops)
+	if drops > 0 then
+		--what the stars do not need is spread over the time between them
+		const in_stars = look.Left * STAR_PART
+		const spare = drops - in_stars / DROP_EVERY
+		const every = if look.Star then DROP_EVERY else math.max((look.Left - in_stars) / spare, DROP_EVERY)
+		if (look.Star or spare > 0) and (look.Since.Gumdrops or math.huge) >= every then
+			table.insert(list, "Gumdrops")
+		end
+	end
+	if
+		left_of("Coconut", options.MostCoconuts) > 0
+		and (look.Bag or 0) >= (options.CoconutFrom or 1)
+		and (look.Since.Coconut or math.huge) >= NUT_EVERY
+	then
+		table.insert(list, "Coconut")
+	end
+	const vials = left_of("Cloud Vial", options.MostClouds)
+	if vials > 0 and (look.Since["Cloud Vial"] or math.huge) >= CLOUD_EVERY then
+		--how many times the clouds still have to be made new, this time included
+		const times = math.max(math.ceil(look.Left / CLOUD_SECONDS - 0.2), 1)
+		if (look.Clouds or 0) < math.clamp(math.ceil(vials / times), 1, MOST_CLOUDS) then
+			table.insert(list, "Cloud Vial")
+		end
+	end
+	return list
+end
+
 --- How often something that lasts `seconds` is used in a boost
 const function uses(seconds: number, length: number): number
 	local times, left = 1, length - seconds
@@ -355,6 +414,9 @@ const function Preview(level: string, have: { [string]: number }, options: Boost
 	if rule.Breeze then
 		add("Snowflake", options.MostSnowflakes or 0)
 	end
+	add("Gumdrops", math.min(options.MostGumdrops or 0, math.ceil(options.Length / DROP_EVERY)))
+	add("Coconut", math.min(options.MostCoconuts or 0, math.ceil(options.Length / NUT_EVERY)))
+	add("Cloud Vial", options.MostClouds or 0)
 	if options.Marshmallow then
 		add("Marshmallow Bee", uses(SECONDS["Marshmallow Bee"], options.Length))
 	end
@@ -459,6 +521,7 @@ return {
 	Next = Next,
 	Breeze = BREEZE,
 	WantsSnowflake = WantsSnowflake,
+	Streams = Streams,
 	Rolling = Rolling,
 	Preview = Preview,
 	Missing = Missing,

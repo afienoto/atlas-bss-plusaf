@@ -20,6 +20,7 @@ return UI.Tab("Toys", "", {
 			UI.Label("Easy: Red Extract, Glue, Enzymes, Oil"),
 			UI.Label("Medium: Purple Potion, Glitter, dice to x2, Snowflakes"),
 			UI.Label("Max: Super Smoothie, Glitter, dice to x4, Snowflakes"),
+			UI.Label("Gumdrops, Coconuts and Cloud Vials: any level, off until you turn them on under Extras"),
 			UI.Slider("Length (minutes)", "boost_length", 5, 60, 15, {
 				Tooltip = "The time starts when the field is ready. Glitter can be used again after 15 minutes",
 			}),
@@ -57,6 +58,47 @@ return UI.Tab("Toys", "", {
 				Tooltip = "Medium and Max. Each makes the Cool Breeze longer, and a long one gives up to 25% more pollen, 5% more honey and a bigger bag. 130 fill it",
 			}),
 			UI.Slider("Most Snowflakes Per Boost", "boost_snowflakes_most", 0, 300, 130),
+			UI.Switch("Gumdrops", "boost_gumdrops", false, {
+				Tooltip = "Goo gives more honey from the flowers it covers, and most of it in a star. So few Gumdrops are kept for stars, and many are used all the time: 400 for 15 minutes",
+			}),
+			UI.Slider(
+				"Most Gumdrops Per Boost",
+				"boost_gumdrops_most",
+				0,
+				1200,
+				150,
+				{ ShowIf = { Id = "boost_gumdrops" } }
+			),
+			UI.Switch("Coconuts When The Bag Is Full", "boost_coconuts", false, {
+				Tooltip = "Catching one turns pollen from the bag into honey tokens: as much as your bees convert at once, and a quarter more for every stack of the field boost",
+			}),
+			UI.Slider(
+				"Coconut At (% of the bag)",
+				"boost_coconuts_at",
+				10,
+				100,
+				85,
+				{ ShowIf = { Id = "boost_coconuts" } }
+			),
+			UI.Slider(
+				"Most Coconuts Per Boost",
+				"boost_coconuts_most",
+				0,
+				240,
+				40,
+				{ ShowIf = { Id = "boost_coconuts" } }
+			),
+			UI.Switch("Cloud Vials", "boost_clouds", false, {
+				Tooltip = "More pollen while you are under a cloud. Each stays for 3 minutes, so 5 keep one over the field for 15 minutes and 10 keep two",
+			}),
+			UI.Slider(
+				"Most Cloud Vials Per Boost",
+				"boost_clouds_most",
+				0,
+				30,
+				5,
+				{ ShowIf = { Id = "boost_clouds" } }
+			),
 			UI.Switch("Jelly Beans During Stars", "boost_beans", false),
 			UI.Switch("Marshmallow Bee", "boost_marshmallow", false),
 		}, { Enabled = true }),
@@ -78,6 +120,9 @@ return UI.Tab("Toys", "", {
 			UI.Slider("Stinger", "boost_keep_stinger", 0, 500, 50),
 			UI.Slider("Jelly Beans", "boost_keep_jellybeans", 0, 200, 10),
 			UI.Slider("Marshmallow Bee", "boost_keep_marshmallowbee", 0, 50, 1),
+			UI.Slider("Gumdrops", "boost_keep_gumdrops", 0, 2000, 100),
+			UI.Slider("Coconut", "boost_keep_coconut", 0, 500, 50),
+			UI.Slider("Cloud Vial", "boost_keep_cloudvial", 0, 50, 3),
 			UI.Slider("Snowflake", "boost_keep_snowflake", 0, 500, 100, {
 				Tooltip = "Bee Bear's Catalog takes them",
 			}),

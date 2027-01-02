@@ -36,7 +36,7 @@ Everything of Atlas 1.3: Farming Priorities, Priority Tokens, blooms, petals and
 - **One plan for everything in the field**: targets, falling stars, coconuts, lobs, tokens, petals, bubbles, clouds and flames, each with what it is worth right now. The character walks it without standing under things that still fall.
 - **Precise targets** are only done when the server confirms them, missed ones are walked to again, and the way goes through as many complete groups as possible. In the simulated world Precision is x7.9 on average, with the tasks of Atlas x0.2 (the script of the game draws targets with a radius of 4.25 studs, Atlas stops 6 studs away).
 - **Lobs**: 38 kinds with their own switch and priority. Knows where a lob lands after it bounced: 68% caught instead of 59% in the simulated world.
-- **Boost Mode** (Home): one button for a whole boost in three levels (Red Extract, Purple Potion, Super Smoothie). Never goes below the amounts you keep, and tells what it earned and used.
+- **Boost Mode** (Home): one button for a whole boost in three levels (Red Extract, Purple Potion, Super Smoothie). Gumdrops, Coconuts and Cloud Vials can be turned on for it. Never goes below the amounts you keep, and tells what it earned and used.
 - **Stay In The Field**: farms your field for a while, then does toys, mobs, planters and quests in one trip. The order of the toys is planned for the whole trip.
 
 **Robo Bear Challenge**

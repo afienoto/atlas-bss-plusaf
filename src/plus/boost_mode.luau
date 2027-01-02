@@ -38,7 +38,12 @@ const ITEMS: { read [string]: string } = {
 	["Jelly Beans"] = "JellyBeans",
 	["Marshmallow Bee"] = "MarshmallowBee",
 	Snowflake = "Snowflake",
+	Gumdrops = "Gumdrops",
+	Coconut = "Coconut",
+	["Cloud Vial"] = "CloudVial",
 }
+--- So many of them are used that the console only says it once
+const QUIET: { [string]: boolean? } = { Snowflake = true, Gumdrops = true, Coconut = true }
 
 type Run = {
 	Level: string,
@@ -100,6 +105,10 @@ const function options(): Core.BoostOptions
 		MostSnowflakes = if Remotes.IsBeesmas and StateConfig.boost_snowflakes
 			then StateConfig.boost_snowflakes_most
 			else 0,
+		MostGumdrops = if StateConfig.boost_gumdrops then StateConfig.boost_gumdrops_most else 0,
+		MostCoconuts = if StateConfig.boost_coconuts then StateConfig.boost_coconuts_most else 0,
+		MostClouds = if StateConfig.boost_clouds then StateConfig.boost_clouds_most else 0,
+		CoconutFrom = StateConfig.boost_coconuts_at / 100,
 		Beans = StateConfig.boost_beans,
 		Marshmallow = StateConfig.boost_marshmallow,
 		Blue = Field.FieldColors[if run then run.Field else StateConfig.field] == "Blue",
@@ -164,6 +173,19 @@ const function field_of(current: Run): string
 	return if boost_of(best) >= boost_of(current.Field) + BETTER_STACKS then best else current.Field
 end
 
+--- Clouds over a field, of everybody
+const function clouds_over(field: string): number
+	const clouds = workspace:FindFirstChild("Clouds")
+	local count = 0
+	for _, cloud in if clouds then clouds:GetChildren() else {} do
+		const plane = cloud:FindFirstChild("Plane")
+		if plane and plane:IsA("BasePart") and Field.Find(plane.Position) == field then
+			count += 1
+		end
+	end
+	return count
+end
+
 const function look(current: Run, now: number): Core.BoostLook
 	const field = field_of(current)
 	const stacks, stacks_left = boost_of(field)
@@ -178,10 +200,13 @@ const function look(current: Run, now: number): Core.BoostLook
 	for item, at in current.Last do
 		since[item] = now - at
 	end
-	const glitter = Remotes.Cache().PlayerActiveTimes.Glitter
-	if glitter then
-		const ago = math.max(workspace:GetServerTimeNow() - glitter, 0)
-		since.Glitter = math.min(since.Glitter or math.huge, ago)
+	--these have a cooldown of their own, and something else may have used them
+	const times = Remotes.Cache().PlayerActiveTimes
+	for _, item in { "Glitter", "Gumdrops", "Coconut", "Cloud Vial", "Snowflake" } do
+		const at = times[item]
+		if at then
+			since[item] = math.min(since[item] or math.huge, math.max(workspace:GetServerTimeNow() - at, 0))
+		end
 	end
 
 	return {
@@ -196,6 +221,8 @@ const function look(current: Run, now: number): Core.BoostLook
 		Failed = current.Failed,
 		Star = star_shines(),
 		Saw = has_saw(),
+		Bag = stats.Pollen.Value / math.max(stats.Capacity.Value, 1),
+		Clouds = if StateConfig.boost_clouds then clouds_over(field) else 0,
 	}
 end
 
@@ -346,8 +373,7 @@ const function use(current: Run, item: string, view: Core.BoostLook, now: number
 		current.Pending[item] = { At = now, Stacks = view.Stacks, Left = view.StacksLeft }
 	end
 	Remotes.Event.PlayerActivesCommand({ Name = item })
-	if item == "Snowflake" and current.Used[item] > 1 then
-		--there are a hundred of them
+	if QUIET[item] and current.Used[item] > 1 then
 		return
 	end
 	say(`Using {item}, {math.max((view.Have[item] or 0) - 1, 0)} left to use`)
@@ -442,6 +468,11 @@ const function Step()
 
 	if current.Phase ~= "Finish" and Core.WantsSnowflake(current.Level, view, settings) then
 		use(current, "Snowflake", view, now)
+	end
+	if current.Phase == "Boost" then
+		for _, item in Core.Streams(view, settings) do
+			use(current, item, view, now)
+		end
 	end
 	if current.Phase == "Dice" or current.Phase == "Boost" then
 		const item = Core.Next(current.Level, view, settings)

@@ -19,8 +19,19 @@ const function converts(): boolean
 		and CoreStats.Pollen.Value / CoreStats.Capacity.Value * 100 >= StateConfig.convert_coconut_stand_at
 end
 
+--- Coconuts that Boost Mode throws have to be caught, also when the others are left alone
+const function ForBoost(): boolean
+	return State.Boosting ~= nil and StateConfig.boost_coconuts
+end
+
+--- Whether one is caught for the bag now
+const function Converts(): boolean
+	return converts()
+		or ForBoost() and CoreStats.Pollen.Value / CoreStats.Capacity.Value * 100 >= StateConfig.boost_coconuts_at
+end
+
 const function Wanted(): boolean
-	return StateConfig.coconuts or Wants.Coconuts == true or converts()
+	return StateConfig.coconuts or Wants.Coconuts == true or converts() or ForBoost()
 end
 
 --- Combo Coconuts, until there are as many as the player wants
@@ -50,4 +61,4 @@ const function Count(pos: Vector3, seconds: number)
 	end)
 end
 
-return { Count = Count, Wanted = Wanted, ComboWanted = ComboWanted }
+return { Count = Count, Wanted = Wanted, ComboWanted = ComboWanted, ForBoost = ForBoost, Converts = Converts }

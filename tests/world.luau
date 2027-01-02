@@ -84,6 +84,7 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		"7 3 gummy",
 		"8 4 beetle",
 		"7 4 bear",
+		"20 5 red medium items",
 	}
 	local phone = {
 		WORLD_PHONE = "1",
@@ -93,6 +94,10 @@ if debug.info(1, "s") ~= '[string "world"]' then
 		WORLD_REAL = "1",
 		WORLD_COMBO = "120",
 	}
+	--a boost with Gumdrops, Coconuts and Cloud Vials turned on
+	local items = table.clone(phone)
+	items.WORLD_BAG = "1500"
+	items.WORLD_SET = "boost_gumdrops=true;boost_gumdrops_most=60;boost_coconuts=true;boost_coconuts_at=20;boost_coconuts_most=10;boost_clouds=true;boost_clouds_most=4"
 	local windy = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_BOSS = "1" }
 	local puff = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_PUFF = "1" }
 	local vicious = { WORLD_PHONE = "1", WORLD_SPEED = "30", WORLD_REAL = "1", WORLD_VICIOUS = "1" }
@@ -122,6 +127,7 @@ if debug.info(1, "s") ~= '[string "world"]' then
 				env = if how:find("slow")
 					then slow_phone
 					elseif how:find("phone") then phone
+					elseif how:find("items") then items
 					elseif how:find("windy") then windy
 					elseif how:find("puff") then puff
 					elseif how:find("vicious") then vicious
@@ -589,6 +595,9 @@ return function(game)
 						used_outside[item] = (used_outside[item] or 0) + 1
 					end
 					used[item] = (used[item] or 0) + 1
+					if game.items and game.items.Use then
+						game.items.Use(item)
+					end
 					cache.PlayerActiveTimes[item] = game.now()
 					if BUFFS[item] then
 						tiles[item] = {
@@ -702,11 +711,13 @@ return function(game)
 			"Gumdrops",
 			"Stinger",
 			"Snowflake",
+			"Coconut",
+			"CloudVial",
 			"JellyBeans",
 			"Micro-Converter",
 		}
 	do
-		cache.Eggs[item] = if item == "Snowflake" then 200 else 30
+		cache.Eggs[item] = if item == "Snowflake" then 200 elseif process.env.WORLD_BAG and (item == "Gumdrops" or item == "Coconut") then 1000 else 30
 	end
 	-- everything on finds tasks that fight each other or never end
 	if game.everything then
@@ -1199,6 +1210,22 @@ return function(game)
 		end,
 	})
 
+	-- WORLD_BAG=40: the bag matters, and Gumdrops, Coconuts and clouds do something
+	game.items = luau.load(fs.readFile("tests/parts/world_boost.luau"), { debugName = "world_boost" })()({
+		game = game,
+		body = body,
+		vector3 = vector3,
+		PLACES = PLACES,
+		State = State,
+		stats = stats,
+		roll = roll,
+		tile = tile,
+		drop = function()
+			nuts.Thrown += 1
+			drop_nut()
+		end,
+	})
+
 	-- WORLD_MOBS=1: three mobs follow the player for a minute now and then. They are walked around, not run from
 	local mobs = { On = setting("WORLD_MOBS", 0) == 1, Next = 40, List = {}, Time = 0, Hits = 0, Tokens = 0, Before = 0 }
 	if mobs.On then
@@ -1513,11 +1540,13 @@ return function(game)
 		-- pollen and honey
 		local field = here()
 		if body.Dead <= 0 and field and field == State.FieldName then
-			rawset(
-				stats.Pollen,
-				"Value",
-				math.min(stats.Pollen.Value + 1e6 / 150 * (if tiles["Scorching Star Aura"] then 3 else 1) * TICK, 1e6)
-			)
+			if not game.items.On then
+				rawset(
+					stats.Pollen,
+					"Value",
+					math.min(stats.Pollen.Value + 1e6 / 150 * (if tiles["Scorching Star Aura"] then 3 else 1) * TICK, 1e6)
+				)
+			end
 			share.field += TICK
 			precision_sum += stacks_of("Precision") * TICK
 		elseif hive_distance() < 15 then
@@ -1675,6 +1704,9 @@ return function(game)
 				elseif way < 11.7 and body.Dead <= 0 then
 					nuts.Caught += 1
 					real.Score += 4
+					if game.items.Convert then
+						game.items.Convert(stacks_of(`{State.FieldName} Boost`))
+					end
 					local part = stats.Pollen.Value * 0.1
 					rawset(stats.Pollen, "Value", stats.Pollen.Value - part)
 					rawset(stats.Honey, "Value", stats.Honey.Value + part)
@@ -2118,6 +2150,9 @@ return function(game)
 			end
 			--flowers are empty where the player stand.Tasks
 			rate *= if time - stand.From > 1 then 0.6 else 1
+			if game.items.Rate then
+				rate *= game.items.Rate(time, TICK, rate, stacks_of(`{field} Boost`))
+			end
 			real.Score += rate * TICK
 			real.Now = rate
 		end
@@ -2229,11 +2264,12 @@ return function(game)
 			and not game.anomaly
 			and not game.rbc
 			and not boost_started
+			and process.env.WORLD_BOOST ~= "0"
 			and not fight.On
 			and time > 360
 		then
 			boost_started = true
-			Config.State.boost_length = 5
+			Config.State.boost_length = tonumber(process.env.WORLD_BOOST) or 5
 			local ok, text = import("@s/plus/boost_mode").Start(game.level)
 			if not ok then
 				report("world", `the boost did not start: {text}`)
@@ -2545,6 +2581,9 @@ return function(game)
 	end
 	print(table.concat(parts, ", "))
 	print(import("@s/plus/farm_check").Text())
+	if game.items.On then
+		print(game.items.Text())
+	end
 	if fight.On then
 		print(fight.Text())
 		expect_later = fight.Check
@@ -2684,6 +2723,11 @@ return function(game)
 			--100 of 200 are kept. Easy takes none
 			local flakes = used.Snowflake or 0
 			expect(if game.level == "Easy" then flakes == 0 else flakes >= 60 and flakes <= 100, `{flakes} Snowflakes`)
+			for item, option in { Gumdrops = "boost_gumdrops", Coconut = "boost_coconuts", ["Cloud Vial"] = "boost_clouds" } do
+				local limit = if Config.State[option] then Config.State[`{option}_most`] else 0
+				local count = used[item] or 0
+				expect(count <= limit and count >= limit * 0.5, `{count} of {limit} {item} in one boost`)
+			end
 			expect(
 				(used["Micro-Converter"] or 0) <= most,
 				`{used["Micro-Converter"]} of {most} Micro-Converters in one boost`

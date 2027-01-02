@@ -1,5 +1,16 @@
 return {
 	{
+		Version = "Plus v2.11.0",
+		Changes = {
+			"Boost Mode can use Gumdrops, Coconuts and Cloud Vials, in every level. All three are off until you turn them on in Toys > Boost Mode > Extras, each has its own limit per boost and an amount that is always kept",
+			"Gumdrops: few are saved for stars, many are used all the time. Coconuts: thrown when the bag is filling up. Cloud Vials: spread, so that there is a cloud for the whole boost",
+			"Farm Under Clouds does not run after clouds any more, it only prefers a way under one. Running after them lost one in six Precise targets for nothing",
+			"A full bag in a Scorching Star is noticed after 2.5 seconds, not 6, so a Micro-Converter makes room sooner",
+			"A Coconut that Boost Mode throws does not keep a Micro-Converter waiting for 10 seconds",
+			"From Atlas: beequips are picked up as loot, and the name of the chosen autoload profile fits",
+		},
+	},
+	{
 		Version = "Plus v2.10.0",
 		Changes = {
 			"Boost Mode uses Snowflakes on Medium and Max while it is Beesmas: each makes the Cool Breeze longer, and a long one gives up to 25% more pollen, 5% more honey and a bigger bag. By the numbers of the game a boost of 15 minutes makes 19% more with 130 of them. 100 are kept for the catalog. Toys > Boost Mode > Extras",

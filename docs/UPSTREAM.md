@@ -4,7 +4,7 @@ Atlas BSS Plus v2 pornește de la [Chris12089/atlasbss](https://github.com/Chris
 
 | | |
 |---|---|
-| Ultimul commit luat | `7aacc1d9291473fd52a160b8638f284160ce7b20` (2 ianuarie 2027, #267) |
+| Ultimul commit luat | `9c355d77ed64035b55bef69edf398b4d79e7153b` (2 ianuarie 2027, #280) |
 
 Nu sunt luate: `bss/` (codul decompilat al jocului), `script.lua` (fișierul obfuscat) și `rewrite.lua`. Din cauza lor nici istoricul original nu e aici.
 
@@ -24,7 +24,7 @@ Fișiere Atlas scoase, pentru că varianta noastră a ieșit mai bună în simul
 | `tasks/farm/materials.luau` | `plus/tasks/farm/materials.luau` (materiale pentru RBC) |
 | `tasks/main/toys.luau`, `quests.luau` | `plus/tasks/main/` cu aceleași nume |
 
-Lăsate deoparte la sincronizarea cu `7aacc1d`:
+Lăsate deoparte la sincronizările de până acum:
 
 - `integrations/dashboard` (#87): un server străin poate schimba setări și apăsa butoane în jocul tău. Opțiunile Dashboard sunt ascunse în Plus.
 - `tasks/main/hidden_stickers.luau`, `vicious.luau`, `stacker.luau`: avem deja taskuri care fac mai mult. Din ele am luat regula pentru recompensa zilnică de la Vicious Bee și faptul că *Star Sign* nu se pune în Sticker Stack.
