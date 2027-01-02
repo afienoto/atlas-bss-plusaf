@@ -597,7 +597,7 @@ NewBreaker = u,
 Short = o,
 }
 end a.d=function()local c=a.cache.d if not c then c={c=b()}a.cache.d=c end return c.c end end do local function b()
-return "Atlas BSS Plus v2.5.0"
+return "Atlas BSS Plus v2.5.1"
 end a.e=function()local c=a.cache.e if not c then c={c=b()}a.cache.e=c end return c.c end end do local function b()
 local c = a.d()
 local d = a.e()
@@ -6621,6 +6621,14 @@ g("Petal Priorities", "petals_"),
 end a.aI=function()local c=a.cache.aI if not c then c={c=b()}a.cache.aI=c end return c.c end end do local function b()
 return {
 {
+Version = "Plus v2.5.1",
+Changes = {
+"Load Red Farm and the other ready-made configs always load the new settings. Before, an empty, broken or older file of that name was loaded instead. A file you changed is kept as a copy, like Red 21 before",
+"Red Farm and Red 21 also start by themselves the next time",
+"The console says what was loaded, or why not. Home shows the name of the loaded config",
+},
+},
+{
 Version = "Plus v2.5.0",
 Changes = {
 "New config Red Farm, for honey: stays in Pepper Patch and leaves it once every 45 minutes for the Wealth Clock, the booster and planters",
@@ -11590,6 +11598,7 @@ ab.Label"Settings and limits: Toys > Boost Mode",
 }, { Enabled = true }),
 ab.Folder("Now", {
 ab.Label("Now: nothing", "home_status"),
+ab.Label("", "home_config"),
 ab.Label("", "home_errands"),
 ab.Label("Reading your hive...", "home_tip"),
 ab.Label("", "home_combo"),
@@ -14059,55 +14068,107 @@ pcall(writefile, F(J), tostring(assert(C[J]).Version))
 end
 return if L then K else nil, M
 end
-local function I(J, K)
-ac.SaveConfig(true)
-if K or not isfile(`atlas/{J}.json`) then
-local L, M = H(J)
-if not L then
-return false, M
+local function I(J)
+if not isfile(`atlas/{J}.json`) then
+local K, L = H(J)
+if not K then
+return false, L
 end
 end
-local L, M = al.LoadConfig(J)
-if L then
+local K, L = ab.SelectedConfig, ab.SelectedProfile
+local M, N = b.Select(e.Name)
+if not M then
+return false, N
+end
 ab.SelectedConfig = J
-end
-return L, M
+local O, P = b.Set()
+local Q = ab.SelectedProfile
+ab.SelectedConfig = K
+ab.SelectedProfile = if L.UserId == Q.UserId then Q else L
+return O, P
 end
 local function J(K)
-if not isfile(`atlas/{K}.json`) then
-local L, M = H(K)
-if not L then
-return false, M
+local L = `atlas/{K}.json`
+local M, N = pcall(function()
+return if isfile(L) then readfile(L) else nil
+end)
+if not M or type(N) ~= "string" then
+return nil
+end
+local O, P = pcall(d.JSONDecode, d, N)
+return if O and type(P) == "table" and next(P) ~= nil then N else nil
+end
+local function K(L)
+local M = {}
+for N, O in ac.Defaults do
+local P, Q= L[N], ac.Values[N]
+if P == nil or type(P) ~= type(O) or ai[N] then
+continue
+end
+local R = Q == P
+if type(P) == "table" and type(Q) == "table" then
+R = true
+for S, T in P do
+R = R and (T ~= true or Q[S] == true)
+end
+for S in Q do
+R = R and P[S] == true
+end
+elseif type(P) == "number" and type(Q) == "number" then
+R = math.abs(P - Q) < 1
+end
+if not R then
+table.insert(M, N)
 end
 end
-local L, M = ab.SelectedConfig, ab.SelectedProfile
-local N, O = b.Select(e.Name)
-if not N then
-return false, O
+table.sort(M)
+return M
 end
-ab.SelectedConfig = K
-local P, Q = b.Set()
-local R = ab.SelectedProfile
-ab.SelectedConfig = L
-ab.SelectedProfile = if M.UserId == R.UserId then R else M
-return P, Q
+local L= { ["Red Farm"] = true, ["Red 21"] = true }
+local function M(N, O)
+ac.SaveConfig(true)
+local P = J(N)
+local Q
+if O or not P or G(N) then
+if P then
+Q = `{N} before`
+pcall(writefile, `atlas/{Q}.json`, P)
 end
-local function K()
-local L = ac.Values.field
-if not ae["Pepper Patch"] and L ~= "Pepper Patch" then
-return `{L}, because you can't enter Pepper Patch yet`
+local R, S = H(N)
+if not R then
+return nil, S
 end
-return tostring(L)
+P = d:JSONEncode(R)
+end
+local R = P
+local S, T = al.ImportJSON(R, N)
+if not S then
+return nil, T
+end
+ab.SelectedConfig = N
+local U= d:JSONDecode(R)
+local V = 0
+for W in U do
+V += 1
+end
+local W = L[N] == true and (I(N)) == true
+return { Options = V, Kept = Q, Stays = W, Wrong = K(U) }, nil
+end
+local function N()
+local O = ac.Values.field
+if not ae["Pepper Patch"] and O ~= "Pepper Patch" then
+return `{O}, because you can't enter Pepper Patch yet`
+end
+return tostring(O)
 end
 return {
 Names = { "Red Farm", "Red 21", "Red Boost", "Red RBC" },
 Current = D,
 Options = E,
 Create = H,
-IsOld = G,
-Load = I,
-StartWith = J,
-FieldText = K,
+Load = M,
+StartWith = I,
+FieldText = N,
 }
 end a.bV=function()local ab=a.cache.bV if not ab then ab={c=aa()}a.cache.bV=ab end return ab.c end end do local function aa()
 local ab = a.aG()
@@ -14129,7 +14190,8 @@ ab.Button("Load Red RBC", "preset_rbc_load"),
 ab.Folder("The Loaded One", {
 ab.Label"Items are only used in Boost Mode. Red 21",
 ab.Label"uses some for quests, and keeps 25 of each.",
-ab.Label"Your own configs stay as they are.",
+ab.Label"Your own configs stay as they are. Red Farm",
+ab.Label"and Red 21 also start by themselves next time.",
 ab.Button("Start With It Every Time", "preset_start"),
 ab.Button("Make It New Again", "preset_new", {
 Confirm = function()
@@ -15663,38 +15725,72 @@ local g= {
 ["Red Boost"] = ". Press Start Boost on Home when you are ready",
 ["Red RBC"] = ". The first challenge starts now, when you have a Robo Pass",
 }
-local function h(i, j)
-local k, l = aj.Load(i, j)
-local m = if aj.IsOld(i) then ". There are new settings: Make It New Again" else g[i] or ""
-f(i, k, l, `Farming {aj.FieldText()}{m}`)
+local h = 3
+local function i(j, k)
+local l, m, n = pcall(aj.Load, j, k)
+local o = ae.Console
+if not l or not m then
+local p = tostring(if l then n else m)
+if o then
+o.Error(`Config {j} was not loaded: {p}`)
+end
+f(j, false, p, "")
+return
+end
+local p = { `Farming {aj.FieldText()}` }
+if m.Kept then
+table.insert(p, `your changed one is kept as "{m.Kept}"`)
+end
+table.insert(
+p,
+if m.Stays
+then "it also starts by itself from now on"
+else "until you leave, Start With It Every Time keeps it"
+)
+if not ac.State.autofarm then
+table.insert(p, "turn on Auto Farm to begin")
+end
+if #m.Wrong > 0 then
+table.insert(p, `{#m.Wrong} options did not change: {table.concat(
+m.Wrong,
+", ",
+1,
+math.min(#m.Wrong, h)
+)}`)
+end
+local q = table.concat(p, ", ")
+if o then
+o.Log(`Config {j} loaded, {m.Options} options. {q}`)
+end
+f(j, true, nil, `{q}{g[j] or ""}`)
 end
 ad("preset_farm_load", function()
-h"Red Farm"
+i"Red Farm"
 end)
 ad("preset_red_load", function()
-h"Red 21"
+i"Red 21"
 end)
 ad("preset_boost_load", function()
-h"Red Boost"
+i"Red Boost"
 end)
 ad("preset_rbc_load", function()
-h"Red RBC"
+i"Red RBC"
 end)
 ad("preset_new", function()
-h(aj.Current(), true)
+i(aj.Current(), true)
 end)
 ad("preset_start", function()
-local i = aj.Current()
-local j, k = aj.StartWith(i)
-f(i, j, k, "Used from the next start on. Load it to use it now")
+local j = aj.Current()
+local k, l = aj.StartWith(j)
+f(j, k, l, "Used from the next start on. Load it to use it now")
 end)
 return {
 Schemas = b,
-Setup = function(i)
-a.cd()(i)
-for j, k in c do
-ad(j, function()
-k(i)
+Setup = function(j)
+a.cd()(j)
+for k, l in c do
+ad(k, function()
+l(j)
 end)
 end
 end,
@@ -25309,6 +25405,7 @@ end
 if af"Home"then
 am("home_errands", if ac.State.autofarm then ad.Describe() else "")
 local e = ac.State.autofarm
+am("home_config", `Config: {ae.ActiveConfig}`)
 am("home_status", if e then `Now: {ae.StatusText or "starting"}` else "Stopped")
 if os.clock() >= d then
 d = os.clock() + al

@@ -1373,6 +1373,85 @@ if MODE == "leftovers" then
 			assert(preset.Create(name))
 		end
 	end, 60)
+	-- the buttons that load them: every option arrives, whatever the files look like
+	do
+		local autoload = import("@s/features/config/autoload")
+		local function press(id, name, what)
+			local said = {}
+			local notify = State.Notify
+			State.Notify = function(title, text)
+				table.insert(said, `{title}: {text}`)
+			end
+			run(id, function()
+				Config.RunAction(id, true)
+			end, 600)
+			State.Notify = notify
+			local wrong = {}
+			for option, wanted in all_presets[name] do
+				local now = Config.Values[option]
+				local same = now == wanted
+				if type(wanted) == "table" and type(now) == "table" then
+					same = true
+					for key, value in wanted do
+						same = same and (now[key] == true) == (value == true)
+					end
+				end
+				if not same then
+					table.insert(wrong, `{option} is {tostring(now)}, not {tostring(wanted)}`)
+				end
+			end
+			if State.ActiveConfig ~= name or State.SelectedConfig ~= name or #wrong > 0 then
+				report("load config", `{name} {what}: {State.ActiveConfig} is loaded, {table.concat(wrong, "; ", 1, math.min(#wrong, 3))}`)
+			end
+			if not said[1] or not said[1]:find(`^{name}: `) or said[1]:find("did not change", 1, true) then
+				report("load config", `{name} {what} says: {table.concat(said, " / ")}`)
+			end
+			return said[1] or ""
+		end
+		local buttons = {
+			{ "preset_farm_load", "Red Farm" },
+			{ "preset_red_load", "Red 21" },
+			{ "preset_boost_load", "Red Boost" },
+			{ "preset_rbc_load", "Red RBC" },
+		}
+		for _, button in buttons do
+			files[`atlas/{button[2]}.json`] = nil
+			press(button[1], button[2], "for the first time")
+			press(button[1], button[2], "again")
+		end
+		--a file of that name that the player made, one that was cut off, and one of an older version
+		files["atlas/Red Farm.json"] = "{}"
+		press("preset_farm_load", "Red Farm", "over an empty file")
+		files["atlas/Red Farm.json"] = '{"field": "Rose Fi'
+		press("preset_farm_load", "Red Farm", "over a broken file")
+		files["atlas/Red 21.json"] = '{"field": "Rose Field", "errands_stay": 7}'
+		files["atlas/_preset_red_21.txt"] = "3"
+		local text = press("preset_red_load", "Red 21", "over an old one")
+		if not text:find("Red 21 before", 1, true) or not files["atlas/Red 21 before.json"]:find("Rose Field", 1, true) then
+			report("load config", `the old file is gone: {text}`)
+		end
+		--a file that is not there yet right after it was written
+		local read = env.readfile
+		files["atlas/Red Farm.json"] = nil
+		env.readfile = function(path)
+			return if path == "atlas/Red Farm.json" then error("not there yet") else read(path)
+		end
+		press("preset_farm_load", "Red Farm", "with a slow executor")
+		env.readfile = read
+		--Red Farm starts by itself from now on, Red RBC does not
+		press("preset_farm_load", "Red Farm", "to stay")
+		press("preset_rbc_load", "Red RBC", "for a while")
+		if not files["atlas/_autoload.json"]:find("Red Farm", 1, true) or files["atlas/_autoload.json"]:find("Red RBC", 1, true) then
+			report("load config", `the next start uses {files["atlas/_autoload.json"]}`)
+		end
+		files["atlas/_autoload.json"] = nil
+		assert(autoload)
+		for id, default in Config.Defaults do
+			Config.Set(id, default, true)
+		end
+		State.ActiveConfig, State.SelectedConfig = "default", "default"
+	end
+
 	-- only toys that cost nothing are turned on, whatever the game asks for them
 	do
 		local prices = { ["Wealth Clock"] = 0, ["Treat Dispenser"] = 0, ["Memory Match"] = 1 }

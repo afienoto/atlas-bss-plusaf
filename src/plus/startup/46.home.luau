@@ -58,6 +58,7 @@ Tasks.Add("home_lines", function()
 		if TabOpen("Home") then
 			set_label("home_errands", if Config.State.autofarm then Errands.Describe() else "")
 			const running = Config.State.autofarm
+			set_label("home_config", `Config: {State.ActiveConfig}`)
 			set_label("home_status", if running then `Now: {State.StatusText or "starting"}` else "Stopped")
 			if os.clock() >= next_check then
 				next_check = os.clock() + CHECK_SECONDS

@@ -1,6 +1,6 @@
 # Stadiul proiectului
 
-Ultima actualizare: 2 ianuarie 2027, versiunea `v2.5.0`.
+Ultima actualizare: 2 ianuarie 2027, versiunea `v2.5.1`.
 
 Versiunea 2 pornește de la zero pe Atlas din 1 ianuarie 2027 (`b1263aa`), cu părțile Plus în `src/plus`. Versiunea dinainte, `v1.3.0-plus.30`, e pe ramura `plus-30` și are loadstring propriu (README).
 
@@ -17,6 +17,10 @@ Din 31 decembrie 2026 există și [instrumente de diagnostic offline](OFFLINE.md
 | Lumea simulată, 52 de partide noi: stup roșu, toate boosturile, haos în meniu, questuri, anomalii | nicio eroare |
 | Red Farm și Red 21, partide de 60 de minute cu questuri și mobi | 94% și 72% din timp în câmpul propriu |
 | Cele 7 combouri din ghiduri, verificate cu modulul `HiveCombos` al jocului | active la 420 din 420 de stupi |
+
+### v2.5.1: configurile gata făcute
+
+Raportat din joc: *Red Farm* nu se încarcă. În jocul fals butonul mergea, dar numai dacă nu exista deja un fișier cu acel nume. Cu unul gol, tăiat la jumătate sau dintr-o versiune mai veche, încărca setările lui sau dădea eroare. Acum configul se face din nou, cel vechi rămâne ca `<nume> before`, iar rezultatul se compară opțiune cu opțiune și apare în consolă. *Red Farm* și *Red 21* pornesc singure și data viitoare; înainte țineau doar până la ieșire.
 
 ### v2.5.0: două configuri și lupte jucate cap-coadă
 

@@ -1,1 +1,1 @@
-return "Atlas BSS Plus v2.5.0"
+return "Atlas BSS Plus v2.5.1"

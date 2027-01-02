@@ -19,6 +19,7 @@ return UI.Tab("Home", "", {
 
 	UI.Folder("Now", {
 		UI.Label("Now: nothing", "home_status"),
+		UI.Label("", "home_config"),
 		UI.Label("", "home_errands"),
 		UI.Label("Reading your hive...", "home_tip"),
 		UI.Label("", "home_combo"),

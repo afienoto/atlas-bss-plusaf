@@ -371,7 +371,7 @@ const function version_path(name: string): string
 end
 
 --- Whether the file was made by an older version
-const function IsOld(name: string?): boolean
+const function is_old(name: string?): boolean
 	const config = name or DEFAULT
 	if not isfile(`atlas/{config}.json`) then
 		return false
@@ -392,23 +392,6 @@ const function Create(name: string?): (Core.Values?, string?)
 		pcall(writefile, version_path(config), tostring(assert(READY[config]).Version))
 	end
 	return if ok then values else nil, err
-end
-
---- Loads it, and makes it first when it is not there yet or `again` is set
-const function Load(name: string, again: boolean?): (boolean, string?)
-	--loading saves the running config first, and that may be this one with the old values
-	Config.SaveConfig(true)
-	if again or not isfile(`atlas/{name}.json`) then
-		const values, err = Create(name)
-		if not values then
-			return false, err
-		end
-	end
-	const ok, err = Utils.LoadConfig(name)
-	if ok then
-		State.SelectedConfig = name
-	end
-	return ok, err
 end
 
 --- Uses it from the next start on
@@ -434,6 +417,96 @@ const function StartWith(name: string): (boolean, string?)
 	return ok, err
 end
 
+--- The text of the file, when it is a config with something in it
+const function saved(name: string): string?
+	const path = `atlas/{name}.json`
+	const ok, text = pcall(function(): string?
+		return if isfile(path) then readfile(path) else nil
+	end)
+	if not ok or type(text) ~= "string" then
+		return nil
+	end
+	const decoded, content = pcall(HttpService.JSONDecode, HttpService, text)
+	return if decoded and type(content) == "table" and next(content) ~= nil then text else nil
+end
+
+--- What did not get the value of the config, for somebody who wants to know why it does something else
+const function wrong_options(content: { [string]: any }): { string }
+	const wrong = {}
+	for id, default in Config.Defaults do
+		const wanted, now: any = content[id], Config.Values[id]
+		if wanted == nil or type(wanted) ~= type(default) or SessionOptions[id] then
+			continue
+		end
+		local same = now == wanted
+		if type(wanted) == "table" and type(now) == "table" then
+			same = true
+			for key, value in wanted do
+				same = same and (value ~= true or now[key] == true)
+			end
+			for key in now do
+				same = same and wanted[key] == true
+			end
+		elseif type(wanted) == "number" and type(now) == "number" then
+			--sliders round
+			same = math.abs(wanted - now) < 1
+		end
+		if not same then
+			table.insert(wrong, id)
+		end
+	end
+	table.sort(wrong)
+	return wrong
+end
+
+export type Loaded = {
+	--- Options that are on or changed in it
+	Options: number,
+	--- The one from before was kept under this name
+	Kept: string?,
+	--- It starts by itself the next time
+	Stays: boolean,
+	Wrong: { string },
+}
+
+--- These are for every day, so they are used from now on. The other two are for a while
+const STAYS: { [string]: boolean? } = { ["Red Farm"] = true, ["Red 21"] = true }
+
+--- Loads it. It is made first when it is not there, can't be read, is from an older version, or `again` is set. The
+--- old file is kept as a copy then.
+const function Load(name: string, again: boolean?): (Loaded?, string?)
+	--loading saves the running config first, and that may be this one with the old values
+	Config.SaveConfig(true)
+	local text = saved(name)
+	local kept: string?
+	if again or not text or is_old(name) then
+		if text then
+			kept = `{name} before`
+			pcall(writefile, `atlas/{kept}.json`, text)
+		end
+		const values, err = Create(name)
+		if not values then
+			return nil, err
+		end
+		--not read from the file: some executors need a moment until it is there
+		text = HttpService:JSONEncode(values)
+	end
+	const json = text :: string
+	const ok, err = Utils.ImportJSON(json, name)
+	if not ok then
+		return nil, err
+	end
+	State.SelectedConfig = name
+
+	const content: any = HttpService:JSONDecode(json)
+	local count = 0
+	for _ in content do
+		count += 1
+	end
+	const stays = STAYS[name] == true and (StartWith(name)) == true
+	return { Options = count, Kept = kept, Stays = stays, Wrong = wrong_options(content) }, nil
+end
+
 --- "Pepper Patch", and why another one when that is locked
 const function FieldText(): string
 	const field = Config.Values.field
@@ -448,7 +521,6 @@ return {
 	Current = Current,
 	Options = Options,
 	Create = Create,
-	IsOld = IsOld,
 	Load = Load,
 	StartWith = StartWith,
 	FieldText = FieldText,

@@ -18,7 +18,8 @@ return UI.Tab("Config", "", {
 	UI.Folder("The Loaded One", {
 		UI.Label("Items are only used in Boost Mode. Red 21"),
 		UI.Label("uses some for quests, and keeps 25 of each."),
-		UI.Label("Your own configs stay as they are."),
+		UI.Label("Your own configs stay as they are. Red Farm"),
+		UI.Label("and Red 21 also start by themselves next time."),
 		UI.Button("Start With It Every Time", "preset_start"),
 		UI.Button("Make It New Again", "preset_new", {
 			Confirm = function()

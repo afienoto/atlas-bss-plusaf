@@ -108,10 +108,47 @@ const PRESET_HINTS: { [string]: string } = {
 	["Red RBC"] = ". The first challenge starts now, when you have a Robo Pass",
 }
 
+const SHOWN_WRONG = 3
+
 const function load_preset(name: string, again: boolean?)
-	const ok, err = Preset.Load(name, again)
-	const more = if Preset.IsOld(name) then ". There are new settings: Make It New Again" else PRESET_HINTS[name] or ""
-	preset(name, ok, err, `Farming {Preset.FieldText()}{more}`)
+	const fine, loaded, err = pcall(Preset.Load, name, again)
+	const console = State.Console
+	if not fine or not loaded then
+		--a red line in the console is in the report, a message on the screen is not
+		const reason = tostring(if fine then err else loaded)
+		if console then
+			console.Error(`Config {name} was not loaded: {reason}`)
+		end
+		preset(name, false, reason, "")
+		return
+	end
+
+	const parts = { `Farming {Preset.FieldText()}` }
+	if loaded.Kept then
+		table.insert(parts, `your changed one is kept as "{loaded.Kept}"`)
+	end
+	table.insert(
+		parts,
+		if loaded.Stays
+			then "it also starts by itself from now on"
+			else "until you leave, Start With It Every Time keeps it"
+	)
+	if not Config.State.autofarm then
+		table.insert(parts, "turn on Auto Farm to begin")
+	end
+	if #loaded.Wrong > 0 then
+		table.insert(parts, `{#loaded.Wrong} options did not change: {table.concat(
+			loaded.Wrong,
+			", ",
+			1,
+			math.min(#loaded.Wrong, SHOWN_WRONG)
+		)}`)
+	end
+	const text = table.concat(parts, ", ")
+	if console then
+		console.Log(`Config {name} loaded, {loaded.Options} options. {text}`)
+	end
+	preset(name, true, nil, `{text}{PRESET_HINTS[name] or ""}`)
 end
 
 OnChange("preset_farm_load", function()

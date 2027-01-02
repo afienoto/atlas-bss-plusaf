@@ -1,5 +1,13 @@
 return {
 	{
+		Version = "Plus v2.5.1",
+		Changes = {
+			"Load Red Farm and the other ready-made configs always load the new settings. Before, an empty, broken or older file of that name was loaded instead. A file you changed is kept as a copy, like Red 21 before",
+			"Red Farm and Red 21 also start by themselves the next time",
+			"The console says what was loaded, or why not. Home shows the name of the loaded config",
+		},
+	},
+	{
 		Version = "Plus v2.5.0",
 		Changes = {
 			"New config Red Farm, for honey: stays in Pepper Patch and leaves it once every 45 minutes for the Wealth Clock, the booster and planters",
